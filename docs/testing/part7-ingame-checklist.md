@@ -100,5 +100,4 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   (neues Profil startet mit deinen bisherigen RestedUI-Einstellungen); Deckkraft/Schrift/Position ändern, zurück
   wechseln → RestedUI zeigt sofort die Werte des jeweiligen Profils. Kopieren/Zurücksetzen in RestedXP ebenso.
   Gelernte NPCs bleiben in allen Profilen.
-- [ ] **38. Deckkraft bis 0 %.** Zahnrad → Deckkraft lässt sich bis 0 % (nur Text) stellen; unter 50 % haben die Texte im
-  Fenster einen Schatten und bleiben vor hellem Hintergrund lesbar; Pfeil-Text unverändert.
+- [ ] **38. Deckkraft bis 20 %.** Zahnrad → Deckkraft geht von 100 % bis 20 %, Texte ohne Schatten.

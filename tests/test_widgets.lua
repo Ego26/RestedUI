@@ -29,31 +29,6 @@ return {
     T.eq(fs.size, 14)
   end,
 
-  -- Spieltest: Deckkraft unter 40 % – dann Textschatten, aber nur im Fenster (Pfeil hat eigenen)
-  ["SetTextShadow: nur Texte unterhalb des Rahmens"] = function()
-    local ns = load("normal")
-    local root = {}
-    local child = { GetParent = function() return root end }
-    local other = {}
-    local function parentOf(p)
-      return { CreateFontString = function()
-        local fs = fontString()
-        function fs:GetParent() return p end
-        function fs:SetShadowOffset(x, y) self.sx, self.sy = x, y end
-        function fs:SetShadowColor(r, g, b, a) self.sa = a end
-        return fs
-      end }
-    end
-    local inside = ns.W.Text(parentOf(child), 12)
-    local outside = ns.W.Text(parentOf(other), 12)
-    outside:SetShadowOffset(1, -1)
-    ns.W.SetTextShadow(true, root)
-    T.eq(inside.sx, 1); T.eq(inside.sy, -1); T.truthy(inside.sa > 0)
-    ns.W.SetTextShadow(false, root)
-    T.eq(inside.sx, 0); T.eq(inside.sa, 0)
-    T.eq(outside.sx, 1, "Text außerhalb unberührt")
-  end,
-
   ["ApplyFontScale skaliert alle registrierten Texte neu"] = function()
     local ns, parent = load("normal")
     local a, b = ns.W.Text(parent, 12), ns.W.Text(parent, 10)

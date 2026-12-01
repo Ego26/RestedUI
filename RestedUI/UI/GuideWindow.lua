@@ -833,7 +833,9 @@ end
 function GW:ApplyAppearance()
   if not self.frame then return end
   W.ApplyFontScale(W.FontScale())
-  local a = ns.db.window.bgAlpha or 1
+  -- mindestens 20 % (kleinste Stufe); ältere Werte darunter anheben
+  local a = math.max(0.2, ns.db.window.bgAlpha or 1)
+  ns.db.window.bgAlpha = a
   self.frame:SetFill("bg", a)
   self.frame:SetBorder("border", a)
   if self.frame._shadow then self.frame._shadow:SetAlpha(0.45 * a) end
@@ -841,8 +843,7 @@ function GW:ApplyAppearance()
   self.card:SetFill("card", a)
   if self.prestep then self.prestep:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
-  -- wenig Deckkraft (bis 0 %): Textschatten, damit es vor hellem Hintergrund lesbar bleibt
-  W.SetTextShadow(a < 0.5, self.frame)
+
   -- neue Schriftgröße: Popover und offene Optionsseite mit passenden Maßen neu aufbauen
   if self.lastFontScale and self.lastFontScale ~= W.FontScale() then
     if self.settings then
