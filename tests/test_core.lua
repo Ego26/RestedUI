@@ -60,6 +60,19 @@ return {
     T.eq(defaults.point[2], 0)
   end,
 
+  ["ParseSlash erkennt Befehle unabhängig von Groß-/Kleinschreibung"] = function()
+    local ns = newCore()
+    T.eq(ns.ParseSlash(""), "toggle")
+    T.eq(ns.ParseSlash(nil), "toggle")
+    T.eq(ns.ParseSlash("focus"), "focus")
+    T.eq(ns.ParseSlash("rxp"), "rxp")
+    T.eq(ns.ParseSlash("reset"), "reset")
+    T.eq(ns.ParseSlash("FOCUS "), "focus")
+    T.eq(ns.ParseSlash("  Rxp"), "rxp")
+    T.eq(ns.ParseSlash("xyz"), "help")
+    T.eq(ns.ParseSlash("help"), "help")
+  end,
+
   ["Event-Konstanten existieren"] = function()
     local ns = newCore()
     for _, k in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED" }) do

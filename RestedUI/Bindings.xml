@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="RESTEDUI_FOCUS" header="RESTEDUI" category="ADDONS">
+    RestedUI_ToggleFocus()
+  </Binding>
+</Bindings>

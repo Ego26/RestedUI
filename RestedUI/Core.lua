@@ -75,3 +75,55 @@ ns.DEFAULTS = {
   failNoticeForVersion = nil,
 }
 ns.CDEFAULTS = {}
+
+-- Slash-Befehle ------------------------------------------------------------
+local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true }
+
+function ns.ParseSlash(msg)
+  local cmd = tostring(msg or ""):match("^%s*(%S*)") or ""
+  cmd = cmd:lower()
+  if cmd == "" then return "toggle" end
+  if SLASH_ACTIONS[cmd] then return cmd end
+  return "help"
+end
+
+function ns.SetRXPWindowShown(show)
+  ns.db.showRXPWindow = show and true or false
+  if ns.Adapter and ns.Adapter:IsReady() then
+    ns.Adapter:SetRXPWindowVisible(ns.db.showRXPWindow)
+  end
+  if ns.GuideWindow and ns.GuideWindow.UpdateSettings then ns.GuideWindow:UpdateSettings() end
+end
+
+function ns.HandleSlash(msg)
+  local action = ns.ParseSlash(msg)
+  if not (ns.Adapter and ns.Adapter:IsReady()) and action ~= "help" then
+    print(string.format(ns.L.FAIL_NOTICE, ns.Adapter and ns.Adapter:GetRXPVersion() or "?"))
+    return
+  end
+  if action == "toggle" then
+    ns.GuideWindow:Toggle()
+  elseif action == "focus" then
+    ns.FocusBar:SetEnabled(not ns.db.focus.enabled)
+  elseif action == "rxp" then
+    ns.SetRXPWindowShown(not ns.db.showRXPWindow)
+  elseif action == "reset" then
+    ns.GuideWindow:ResetPosition()
+    ns.FocusBar:ResetPosition()
+  else
+    for line in tostring(ns.L.HELP):gmatch("[^\n]+") do print(line) end
+  end
+end
+
+function RestedUI_ToggleFocus()
+  if ns.FocusBar and ns.db then ns.FocusBar:SetEnabled(not ns.db.focus.enabled) end
+end
+
+BINDING_HEADER_RESTEDUI = "RestedUI"
+BINDING_NAME_RESTEDUI_FOCUS = ns.L.BINDING_FOCUS
+
+if SlashCmdList then
+  SLASH_RESTEDUI1 = "/rui"
+  SLASH_RESTEDUI2 = "/restedui"
+  SlashCmdList.RESTEDUI = ns.HandleSlash
+end
