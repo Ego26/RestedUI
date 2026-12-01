@@ -34,6 +34,30 @@ return {
     T.eq(Th.Style("kill").color, "gold")
   end,
 
+  ["Schriften werden beim Laden vorgeladen (sonst bleiben Texte beim ersten Login leer)"] = function()
+    local used, texted = {}, 0
+    local oldCF, oldUI = _G.CreateFrame, _G.UIParent
+    _G.UIParent = {}
+    _G.CreateFrame = function()
+      return {
+        SetPoint = function() end, SetSize = function() end,
+        CreateFontString = function()
+          return {
+            SetAllPoints = function() end,
+            SetFont = function(_, path) used[path] = true; return true end,
+            SetText = function() texted = texted + 1 end,
+          }
+        end,
+      }
+    end
+    local ok, err = pcall(load)
+    _G.CreateFrame, _G.UIParent = oldCF, oldUI
+    T.truthy(ok, tostring(err))
+    local Th = load()
+    for _, path in pairs(Th.FONT) do T.truthy(used[path], "vorgeladen: " .. path) end
+    T.eq(texted, 3)
+  end,
+
   ["Pfade zeigen auf Addon-Medien"] = function()
     local Th = load()
     T.eq(Th.TEX.r14, "Interface\\AddOns\\RestedUI\\Media\\Textures\\r14")

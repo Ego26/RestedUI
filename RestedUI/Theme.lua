@@ -48,6 +48,22 @@ Theme.FONT = {
   bold = MEDIA .. "Fonts\\Inter-Bold.ttf",
 }
 
+-- Schriften sofort beim Laden einmal benutzen: Beim ersten Login lädt WoW eine
+-- Schriftdatei erst bei Bedarf, und Texte, die vorher gesetzt werden, bleiben
+-- leer, bis sich ihr Text ändert. (Gleiches Muster wie ElvUIs Font-Preloader.)
+if CreateFrame and UIParent then
+  local preloader = CreateFrame("Frame")
+  preloader:SetPoint("TOP", UIParent, "BOTTOM", 0, -5000)
+  preloader:SetSize(100, 100)
+  for _, path in pairs(Theme.FONT) do
+    local fs = preloader:CreateFontString()
+    fs:SetAllPoints()
+    if pcall(fs.SetFont, fs, path, 14, "") then
+      pcall(fs.SetText, fs, "cache")
+    end
+  end
+end
+
 Theme.TEX = {
   r14 = MEDIA .. "Textures\\r14",
   r10 = MEDIA .. "Textures\\r10",
