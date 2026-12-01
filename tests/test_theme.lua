@@ -73,4 +73,20 @@ return {
     T.eq(Th.TravelColor("fly"), "turnin")
     T.eq(Th.TravelColor("ship"), "ship")
   end,
+  -- Teil 6: einheitlicher Symbolsatz aus eigenen Texturen
+  ["jede Aufgaben-Art hat ein eigenes Symbol, das als Datei existiert"] = function()
+    local Th = load()
+    -- accept/turnin bleiben Inter-Glyphen „!“/„?“ im selben Kästchen
+    for _, kind in ipairs({ "talk", "complete", "kill", "collect", "fly", "hearth", "home",
+                            "goto", "vendor", "train", "xp", "done" }) do
+      local st = Th.Style(kind)
+      T.truthy(st.texture, "Symbol für " .. kind)
+      T.truthy(st.texture:find("RestedUI\\Media\\Textures\\icon_", 1, true), "eigene Textur für " .. kind)
+      local file = st.texture:gsub("^Interface\\AddOns\\", ""):gsub("\\", "/") .. ".tga"
+      local f = io.open(file, "rb")
+      T.truthy(f, "Datei " .. file)
+      if f then f:close() end
+    end
+    T.eq(Th.Style("gibtsnicht").texture, nil)
+  end,
 }

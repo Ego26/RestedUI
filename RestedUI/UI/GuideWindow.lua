@@ -339,7 +339,7 @@ end
 -- Layout ---------------------------------------------------------------------
 local function layoutTaskRow(row, task, width)
   row.task = task
-  row.badge:SetKind(task.kind)
+  row.badge:SetKind(task.completed and "done" or task.kind)
   row.text:SetWidth(width - TEXT_X - 2)
   row.text:SetText(task.text or "")
   local h = math.max(H.task, math.ceil((row.text:GetStringHeight() or 14) + 14))

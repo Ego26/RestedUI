@@ -166,14 +166,16 @@ function W.Badge(parent)
   f.glyph:SetPoint("CENTER", 0, 0)
   f.glyph:SetJustifyH("CENTER")
   f.icon = f:CreateTexture(nil, "ARTWORK")
-  f.icon:SetSize(13, 13)
+  f.icon:SetSize(12, 12)
   f.icon:SetPoint("CENTER")
-  f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  noSnap(f.icon)
   function f:SetKind(kind)
     local st = Theme.Style(kind)
     self:SetFill(st.color, 0.16)
     if st.texture then
+      -- eigene einfarbige Symbole (Teil 6): weiß gezeichnet, hier in der Art-Farbe
       self.icon:SetTexture(st.texture)
+      self.icon:SetVertexColor(Theme.RGBA(st.color))
       self.icon:Show()
       self.glyph:Hide()
     else

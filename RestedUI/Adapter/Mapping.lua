@@ -31,6 +31,28 @@ function Mapping.TaskKind(tag)
   return (tag and KIND[tag]) or "note"
 end
 
+-- RestedXP setzt vor viele Zeilen ein Symbol (functions.lua addon.icons). Ein bekanntes
+-- Symbol am Textanfang bestimmt die Art und fällt weg (wir zeigen eigene Symbole);
+-- Gegenstands- und unbekannte Symbole bleiben stehen.
+local ICON_KIND = {
+  { "GossipGossipIcon", "talk" }, { "AvailableQuestIcon", "accept" }, { "DailyQuestIcon", "accept" },
+  { "DailyActiveQuestIcon", "turnin" }, { "ActiveQuestIcon", "turnin" }, { "VendorGossipIcon", "collect" },
+  { "BattleMasterGossipIcon", "kill" }, { "HealerGossipIcon", "complete" }, { "BankerGossipIcon", "vendor" },
+  { "TaxiGossipIcon", "fly" }, { "Textures/fp", "fly" }, { "TRACKING/Innkeeper", "hearth" },
+  { "TrainerGossipIcon", "train" }, { "MINIMAP/POIICONS", "goto" }, { "MinimapArrow", "goto" },
+  { "ColumnIcon-FlagCapture", "goto" }, { "BattleBar-AbilityBadge", "xp" },
+}
+
+function Mapping.IconKind(text)
+  if type(text) ~= "string" then return nil, text end
+  local path, rest = text:match("^%s*|T([^|]*)|t%s*(.*)$")
+  if not path then return nil, text end
+  for _, e in ipairs(ICON_KIND) do
+    if path:find(e[1], 1, true) then return e[2], rest end
+  end
+  return nil, text
+end
+
 local function hasText(text)
   return type(text) == "string" and text ~= "" and text ~= " "
 end
@@ -49,13 +71,19 @@ end
 function Mapping.MapElement(el, deps)
   if type(el) ~= "table" then return nil end
   local text
+  local kind = Mapping.TaskKind(el.tag)
   if hasText(el.text) then
     text = deps.formatText(el.text)
+    local iconKind, stripped = Mapping.IconKind(text)
+    if iconKind then
+      text = stripped
+      if kind == "note" then kind = iconKind end
+    end
   else
     text = deps.L.LOADING
   end
   return {
-    kind = Mapping.TaskKind(el.tag),
+    kind = kind,
     text = text,
     questId = el.questId,
     -- RestedXP setzt completed=true auf jeder textOnly-Zeile, nur um die Checkbox

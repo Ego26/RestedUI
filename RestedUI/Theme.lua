@@ -79,20 +79,28 @@ Theme.TEX = {
   arrow = MEDIA .. "Textures\\arrow",
   dot = MEDIA .. "Textures\\dot",
   ring = MEDIA .. "Textures\\ring",
+  shadow = MEDIA .. "Textures\\shadow",
 }
+-- Teil 6: einheitlicher, einfarbiger Symbolsatz (tools/gen_textures.lua)
+local function icon(name) return MEDIA .. "Textures\\icon_" .. name end
 
 Theme.RADIUS = { window = 14, card = 10, button = 9 }
 
 Theme.TaskStyle = {
   turnin = { glyph = "?", color = "turnin" },
   accept = { glyph = "!", color = "accept" },
-  complete = { texture = "Interface\\Icons\\Ability_DualWield", color = "gold" },
-  kill = { texture = "Interface\\Icons\\Ability_DualWield", color = "gold" },
-  collect = { texture = "Interface\\Icons\\INV_Misc_Bag_08", color = "gold" },
-  talk = { texture = "Interface\\GossipFrame\\GossipGossipIcon", color = "text" },
-  fly = { texture = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", color = "text" },
-  hearth = { texture = "Interface\\Icons\\INV_Misc_Rune_01", color = "text" },
-  home = { texture = "Interface\\Icons\\INV_Misc_Rune_01", color = "text" },
+  complete = { texture = icon("kill"), color = "gold" },
+  kill = { texture = icon("kill"), color = "gold" },
+  collect = { texture = icon("collect"), color = "gold" },
+  talk = { texture = icon("talk"), color = "text" },
+  fly = { texture = icon("fly"), color = "turnin" },
+  hearth = { texture = icon("hearth"), color = "accept" },
+  home = { texture = icon("hearth"), color = "accept" },
+  ["goto"] = { texture = icon("goto"), color = "gold" },
+  vendor = { texture = icon("vendor"), color = "accept" },
+  train = { texture = icon("train"), color = "text" },
+  xp = { texture = icon("xp"), color = "gold" },
+  done = { texture = icon("done"), color = "turnin" },
 }
 local FALLBACK_STYLE = { glyph = "•", color = "muted" }
 

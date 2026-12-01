@@ -180,4 +180,36 @@ return {
     T.eq(s.npc.id, 1001)
     T.eq(s.npc.name, "Connor Rivers")
   end,
+  -- Teil 6: RestedXPs Symbol am Textanfang bestimmt die Art und wird entfernt
+  ["IconKind erkennt RestedXP-Symbol am Anfang und entfernt es"] = function()
+    local M = load()
+    local k, t = M.IconKind("|TInterface/GossipFrame/GossipGossipIcon:0|t Talk to |cFF00FF25Vincent Hyal|r")
+    T.eq(k, "talk"); T.eq(t, "Talk to |cFF00FF25Vincent Hyal|r")
+    k, t = M.IconKind("|TInterface/GossipFrame/AvailableQuestIcon:0|tAnnehmen")
+    T.eq(k, "accept"); T.eq(t, "Annehmen")
+    k = M.IconKind("|TInterface/MINIMAP/TRACKING/Innkeeper:0|t Set your Hearthstone")
+    T.eq(k, "hearth")
+    k = M.IconKind("|TInterface/AddOns/RXPGuides/Textures/fp:0|t Get the flight path")
+    T.eq(k, "fly")
+  end,
+
+  ["IconKind lässt Gegenstands- und unbekannte Symbole stehen"] = function()
+    local M = load()
+    local s = "Use the |T134943:0|t[Assassin's Contract]"
+    local k, t = M.IconKind(s)
+    T.eq(k, nil); T.eq(t, s)
+    s = "|TInterface/Icons/INV_Misc_Bag_08:0|t Something"
+    k, t = M.IconKind(s)
+    T.eq(k, nil); T.eq(t, s)
+    T.eq((M.IconKind(nil)), nil)
+  end,
+
+  ["MapElement: Textzeile mit Gossip-Symbol wird talk ohne Doppel-Symbol"] = function()
+    local d = deps(); d.formatText = function(s) return s end
+    local e = load().MapElement({ text = "|TInterface/GossipFrame/GossipGossipIcon:0|t Talk to X", textOnly = true }, d)
+    T.eq(e.kind, "talk"); T.eq(e.text, "Talk to X")
+    -- eigene Art des Elements gewinnt, Symbol fällt trotzdem weg
+    e = load().MapElement({ tag = "accept", questId = 1, text = "|TInterface/GossipFrame/AvailableQuestIcon:0|t Accept Y" }, d)
+    T.eq(e.kind, "accept"); T.eq(e.text, "Accept Y")
+  end,
 }
