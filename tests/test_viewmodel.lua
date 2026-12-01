@@ -186,7 +186,7 @@ return {
       followCount = 1, breadcrumb = 1302, breadcrumbName = "James Hyal",
     }, "Sturmwind")
     T.eq(r.title, "Optionale Hinweis-Quest: James Hyal")
-    T.eq(r.verdict, "Nicht nötig – die Folgequest „James Hyal“ gibt es auch ohne sie")
+    T.eq(r.verdict, "Nicht nötig – die Folgequest „James Hyal“ gibt es auch ohne sie.")
     T.eq(r.verdictTone, "muted")
     T.eq(r.worth, false, "Überspringen ist die Empfehlung")
     T.eq(r.follow, nil); T.eq(r.basis, nil)
