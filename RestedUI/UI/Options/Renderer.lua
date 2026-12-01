@@ -228,7 +228,22 @@ function R:RenderQuick(parent, width)
     end
     if #actions > 0 then
       page:Add(C.Header(page, width, ns.L.OPT_RESTEDXP))
-      for _, c in ipairs(actions) do pcall(self.AddRXPOption, self, page, app, opts, c.path, c.option) end
+      -- Knöpfe als Kacheln (Name + Beschreibung), andere Arten wie gewohnt
+      local cards, other = {}, {}
+      for _, c in ipairs(actions) do
+        if AM.Kind(c.option) == "execute" then
+          local path, opt = c.path, c.option
+          cards[#cards + 1] = {
+            name = AM.Eval(opts, path, opt, "name") or tostring(c.key),
+            desc = AM.Eval(opts, path, opt, "desc"),
+            onClick = function() self:SetRXP(page, app, opts, path, opt) end,
+          }
+        else
+          other[#other + 1] = c
+        end
+      end
+      if #cards > 0 then page:Add(C.ActionGrid(page, width, cards), 6) end
+      for _, c in ipairs(other) do pcall(self.AddRXPOption, self, page, app, opts, c.path, c.option) end
     end
   end
   page:Add(C.Header(page, width, ns.L.OPT_QUICK))

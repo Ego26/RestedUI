@@ -385,6 +385,50 @@ function C.Button(parent, width, text, desc, onClick)
   return f
 end
 
+-- Aktionskacheln (Teil 6): Raster aus Karten mit Name und kurzer Beschreibung, zwei Spalten.
+-- items: { name, desc, onClick }
+function C.ActionGrid(parent, width, items)
+  local GAP, CARD_H, COLS = 8, 58, 2
+  local rows = math.ceil(#items / COLS)
+  local f = base(parent, width, rows * CARD_H + math.max(0, rows - 1) * GAP + 4)
+  local cardW = (width - GAP * (COLS - 1)) / COLS
+  f.cards = {}
+  for i, it in ipairs(items) do
+    local col, row = (i - 1) % COLS, math.floor((i - 1) / COLS)
+    local c = CreateFrame("Button", nil, f)
+    c:SetSize(cardW, CARD_H)
+    c:SetPoint("TOPLEFT", col * (cardW + GAP), -row * (CARD_H + GAP))
+    c.bg = W.Panel(c, Theme.RADIUS.card, "surface", "border")
+    c.bg:SetAllPoints()
+    c.accent = c:CreateTexture(nil, "ARTWORK")
+    c.accent:SetTexture(Theme.TEX.r9)
+    c.accent:SetVertexColor(Theme.RGBA("gold"))
+    c.accent:SetSize(3, CARD_H - 24)
+    c.accent:SetPoint("LEFT", 8, 0)
+    c.name = W.Text(c, 12, "semibold", "text")
+    c.name:SetPoint("TOPLEFT", 20, -11)
+    c.name:SetPoint("RIGHT", -12, 0)
+    c.name:SetWordWrap(false)
+    c.name:SetText(it.name or "")
+    c.desc = W.Text(c, 11, "regular", "muted")
+    c.desc:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -3)
+    c.desc:SetPoint("RIGHT", -12, 0)
+    c.desc:SetJustifyV("TOP")
+    if c.desc.SetMaxLines then pcall(c.desc.SetMaxLines, c.desc, 2) end
+    c.desc:SetText(it.desc or "")
+    if not it.desc or it.desc == "" then
+      c.name:ClearAllPoints()
+      c.name:SetPoint("LEFT", 20, 0)
+      c.name:SetPoint("RIGHT", -12, 0)
+    end
+    c:SetScript("OnEnter", function(self) self.bg:SetBorder("gold", 0.6); self.bg:SetFill("surface", 1) end)
+    c:SetScript("OnLeave", function(self) self.bg:SetBorder("border"); self.bg:SetFill("surface") end)
+    c:SetScript("OnClick", function() if f.enabled and it.onClick then it.onClick() end end)
+    f.cards[i] = c
+  end
+  return f
+end
+
 -- Farbfeld → Blizzards Farbwähler. set wird beim Ziehen laufend aufgerufen (nur setzen,
 -- nicht neu aufbauen); onDone einmal, wenn der Farbwähler schließt.
 local pickerDone, pickerHooked
