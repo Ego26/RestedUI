@@ -400,7 +400,10 @@ function GW:LayoutCard(main, y)
     else
       self.chip:SetPoint("TOPLEFT", card, "TOPLEFT", left, -(CARD_PAD + 6))
     end
-    self.chip:SetText(loc and zoneName(loc.mapID) or nil)
+    -- Titel des NPCs (z. B. „Gastwirt“) vor der Zone: sagt, wo man suchen muss
+    local sub = npc and npc.id and ns.QuestieData and ns.QuestieData:IsAvailable() and ns.QuestieData:GetNpcSubName(npc.id)
+    local zone = loc and zoneName(loc.mapID)
+    self.chip:SetText((sub and zone) and (sub .. " · " .. zone) or sub or zone)
     inner = inner + PORTRAIT + 10
   else
     self.portrait:Hide(); self.npcName:Hide(); self.chip:Hide()

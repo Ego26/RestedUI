@@ -6,7 +6,7 @@ local function fakeDB(opts)
     [200] = { objectives = { [3] = { { 30 } } } },
   }
   local npcs = {
-    [10] = { name = "Tapoke Jahn", spawns = { [11] = { { 40, 50 }, { 41, 51 }, { -1, -1 } }, [12] = { { 5, 5 } } } },
+    [10] = { name = "Tapoke Jahn", subName = "Gastwirt", spawns = { [11] = { { 40, 50 }, { 41, 51 }, { -1, -1 } }, [12] = { { 5, 5 } } } },
     [20] = { name = "Murloc", spawns = { [11] = { { 60, 70 } } } },
   }
   if opts.many then
@@ -86,6 +86,9 @@ return {
     local Q = load(fakeDB())
     T.eq(Q:GetNpcName(10), "Tapoke Jahn")
     T.eq(Q:GetNpcName(999), nil)
+    -- Titel unter dem Namen (z. B. „Gastwirt“) – sagt wie Zygor, wo man sucht
+    T.eq(Q:GetNpcSubName(10), "Gastwirt")
+    T.eq(Q:GetNpcSubName(20), nil)
     teardown()
   end,
 

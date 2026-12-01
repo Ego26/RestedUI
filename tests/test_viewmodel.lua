@@ -296,6 +296,21 @@ return {
     T.eq(m.basis, nil, "ohne Bewertung keine Grundlage")
   end,
 
+  -- Spieltest: Karte ohne Erkundungsgrafik = leeres Pergament. Kacheln wie die Weltkarte:
+  -- 256er-Raster, Randkacheln aus Dateien mit Zweierpotenz-Größe (Texturkoordinaten kürzen)
+  ["OverlayTiles: Kacheln und Texturkoordinaten einer Erkundungsgrafik"] = function()
+    local VM = load()
+    local t = VM.OverlayTiles({ textureWidth = 300, textureHeight = 200, offsetX = 10, offsetY = 20,
+      fileDataIDs = { 101, 102 } }, 256, 256)
+    T.eq(#t, 2)
+    T.eq(t[1].file, 101); T.eq(t[1].x, 10); T.eq(t[1].y, 20); T.eq(t[1].w, 256); T.eq(t[1].h, 200)
+    T.near(t[1].right, 1); T.near(t[1].bottom, 200 / 256)
+    T.eq(t[2].file, 102); T.eq(t[2].x, 266); T.eq(t[2].w, 44)
+    T.near(t[2].right, 44 / 64)
+    T.eq(#VM.OverlayTiles({ textureWidth = 100, textureHeight = 100, offsetX = 0, offsetY = 0,
+      fileDataIDs = {}, isShownByMouseOver = true }, 256, 256), 0, "nur bei Mausberührung → nicht zeichnen")
+  end,
+
   -- Spieltest: Popover ragte links aus dem Bildschirm (Fenster am linken Rand)
   ["PopoverSide: rechtsbündig, wenn Platz; sonst linksbündig"] = function()
     local VM = load()

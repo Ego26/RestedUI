@@ -157,6 +157,36 @@ function VM.ModelNeedsLoad(prevId, id, okFile, fileId, hasApi)
   return not fileId or fileId == 0
 end
 
+-- Erkundungsgrafik (C_MapExplorationInfo.GetExploredMapTextures) in Kacheln wie die Weltkarte:
+-- Raster tileW×tileH; Randkacheln liegen in Dateien mit Zweierpotenz-Größe → Koordinaten kürzen
+local function pow2(n)
+  local p = 1
+  while p < n do p = p * 2 end
+  return p
+end
+
+function VM.OverlayTiles(info, tileW, tileH)
+  local out = {}
+  if type(info) ~= "table" or info.isShownByMouseOver then return out end
+  local w, h = info.textureWidth or 0, info.textureHeight or 0
+  local wide, tall = math.ceil(w / tileW), math.ceil(h / tileH)
+  local ids = info.fileDataIDs or {}
+  for j = 1, tall do
+    local ph = (j < tall) and tileH or (h - tileH * (tall - 1))
+    local fh = (j < tall) and tileH or pow2(ph)
+    for k = 1, wide do
+      local pw = (k < wide) and tileW or (w - tileW * (wide - 1))
+      local fw = (k < wide) and tileW or pow2(pw)
+      local id = ids[(j - 1) * wide + k]
+      if id then
+        out[#out + 1] = { file = id, x = (info.offsetX or 0) + tileW * (k - 1), y = (info.offsetY or 0) + tileH * (j - 1),
+                          w = pw, h = ph, right = pw / fw, bottom = ph / fh }
+      end
+    end
+  end
+  return out
+end
+
 -- Popover am Zahnrad: rechtsbündig darunter, wenn es links genug Platz hat, sonst linksbündig
 function VM.PopoverSide(anchorLeft, anchorRight, width, screenW)
   if anchorRight - width >= 0 then return "right" end

@@ -4,7 +4,7 @@ local ADDON, ns = ...
 -- Reiseart und Ziel. Karte = kleinste gemeinsame Karte von Spieler und Ziel (Zone → Kontinent),
 -- Ausschnitt so, dass alles hineinpasst. Klick öffnet die Weltkarte dort.
 local MP = { HEIGHT = 128, ZOOM = 0.35, PAD = 18, PAD_TOP = 32, CORNER = 10,
-             MIN_YARDS = 500, REFIT_SEC = 2 }
+             MIN_YARDS = 800, MAX_SCALE = 1.25, REFIT_SEC = 2, INDOOR_NEAR = 60 }
 ns.MapPreview = MP
 
 local W, Theme, VM = ns.W, ns.Theme, ns.ViewModel
@@ -269,6 +269,8 @@ function MP.Show(f, o)
       local okZ, zw = pcall(H.GetZoneSize, H, mapID)
       zoom = VM.ZoomFrac(okZ and zw or nil, MP.MIN_YARDS, MP.ZOOM)
     end
+    -- nie stärker als ~1,25× vergrößern: sonst wird die Kartengrafik verwaschen
+    zoom = math.max(zoom, o.width / (info.layerW * MP.MAX_SCALE))
     local scale, ox, oy, fits = VM.FitViewport(info.layerW, info.layerH, o.width, MP.HEIGHT, pts, MP.PAD, zoom, MP.PAD_TOP)
     v = { key = key, scale = scale, offX = ox, offY = oy, fits = fits,
           mapW = info.layerW * scale, mapH = info.layerH * scale }
@@ -287,6 +289,34 @@ function MP.Show(f, o)
     t:ClearAllPoints()
     t:SetSize(info.tileW * scale, info.tileH * scale)
     t:SetPoint("TOPLEFT", f.holder, "TOPLEFT", col * info.tileW * scale, -row * info.tileH * scale)
+  end
+  -- erkundete Gebiete wie auf der Weltkarte (ohne sie ist eine Classic-Zone leeres Pergament)
+  f.ov = f.ov or {}
+  for _, t in ipairs(f.ov) do t:Hide() end
+  local now = GetTime and GetTime() or 0
+  if f.ovMap ~= mapID or now - (f.ovAt or 0) > 30 then
+    local okE, list = false, nil
+    if C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures then
+      okE, list = pcall(C_MapExplorationInfo.GetExploredMapTextures, mapID)
+    end
+    f.ovList, f.ovMap, f.ovAt = (okE and type(list) == "table") and list or {}, mapID, now
+  end
+  local n = 0
+  for _, e in ipairs(f.ovList) do
+    for _, tile in ipairs(VM.OverlayTiles(e, info.tileW, info.tileH)) do
+      n = n + 1
+      local t = f.ov[n]
+      if not t then
+        t = f.holder:CreateTexture(nil, "ARTWORK", nil, 1)
+        f.ov[n] = t
+      end
+      t:SetTexture(tile.file)
+      t:SetTexCoord(0, tile.right, 0, tile.bottom)
+      t:ClearAllPoints()
+      t:SetSize(tile.w * scale, tile.h * scale)
+      t:SetPoint("TOPLEFT", f.holder, "TOPLEFT", tile.x * scale, -tile.y * scale)
+      t:Show()
+    end
   end
   local function place(t, p) t:SetPoint("CENTER", f.holder, "TOPLEFT", p.x * mapW, -p.y * mapH) end
 
@@ -342,7 +372,14 @@ function MP.Show(f, o)
 
   -- Kopfzeile
   f.zoneText:SetText(zoneName(o.mapID) or "")
-  f.etaText:SetText(eta and ns.Geo.FormatTime(eta) or "")
+  -- drinnen und nah am Ziel: die Karte hilft dort kaum – sagen, wo es ist (wie Zygor)
+  local indoorsNear = player and targetW and player.instance == targetW.instance and IsIndoors and IsIndoors()
+    and ns.Geo.Distance(player.wx, player.wy, targetW.wx, targetW.wy) <= MP.INDOOR_NEAR
+  if indoorsNear then
+    f.etaText:SetText(ns.L.MAP_INDOORS)
+  else
+    f.etaText:SetText(eta and ns.Geo.FormatTime(eta) or "")
+  end
   MP.UpdatePlayer(f)
   f:Show()
   return true

@@ -175,3 +175,9 @@ function Q:GetNpcName(id)
   local name = get("Npc", id, "name")
   return type(name) == "string" and name or nil
 end
+
+-- Titel unter dem NPC-Namen (z. B. „Gastwirt“, „Flugmeister“)
+function Q:GetNpcSubName(id)
+  local sub = get("Npc", id, "subName")
+  return (type(sub) == "string" and sub ~= "") and sub or nil
+end
