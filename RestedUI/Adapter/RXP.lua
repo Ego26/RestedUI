@@ -299,11 +299,35 @@ function Adapter:IsRXPHiddenByUser()
   return false
 end
 
+-- Diagnose: wer setzt RestedXP wieder sichtbar, obwohl wir es ausblenden?
+local alphaResets, lastReset = 0, nil
+local alphaHooked = false
+
+local function hookAlpha(frame)
+  if alphaHooked or not frame.SetAlpha then return end
+  alphaHooked = true
+  hooksecurefunc(frame, "SetAlpha", function(_, a)
+    if rxpHidden and type(a) == "number" and a > 0 then
+      alphaResets = alphaResets + 1
+      lastReset = {
+        alpha = a,
+        time = GetTime and GetTime() or 0,
+        stack = debugstack and debugstack(3, 4, 0) or "?",
+      }
+    end
+  end)
+end
+
 -- Nur für /rui debug
 function Adapter:GetDebugInfo()
   local f = rxp and rxp.RXPFrame
   if not f then return { present = false } end
+  local bottom = f.BottomFrame
   return {
+    alphaResets = alphaResets,
+    lastReset = lastReset,
+    bottomVisible = bottom and bottom.IsVisible and bottom:IsVisible() or nil,
+    bottomEffAlpha = bottom and bottom.GetEffectiveAlpha and bottom:GetEffectiveAlpha() or nil,
     present = true,
     shown = f.IsShown and f:IsShown() or nil,
     alpha = f.GetAlpha and f:GetAlpha() or nil,
@@ -316,6 +340,7 @@ end
 function Adapter:SetRXPWindowVisible(visible)
   if not (rxp and rxp.RXPFrame) then return end
   rxpHidden = not visible
+  hookAlpha(rxp.RXPFrame)
   if visible then
     rxp.RXPFrame:SetAlpha(1)
     applyVisible(rxp.RXPFrame)

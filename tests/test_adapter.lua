@@ -289,6 +289,19 @@ return {
     S.uninstall()
   end,
 
+  ["Diagnose merkt sich, wer RestedXP trotz Ausblenden wieder sichtbar macht"] = function()
+    local ns, ctl, fired, rxp = setup()
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPWindowVisible(false)
+    rxp.RXPFrame:SetAlpha(1)
+    local d = ns.Adapter:GetDebugInfo()
+    T.eq(d.alphaResets, 1)
+    T.eq(d.lastReset.alpha, 1)
+    ns.Adapter:SetRXPWindowVisible(false)
+    T.eq(ns.Adapter:GetDebugInfo().alphaResets, 1, "eigenes SetAlpha(0) zählt nicht")
+    S.uninstall()
+  end,
+
   ["SetRXPWindowVisible(true) stellt vorherigen Mauszustand wieder her"] = function()
     local ns, ctl, fired, rxp = setup()
     ns.Adapter:Init()
