@@ -436,6 +436,29 @@ function ns.DebugDump()
   dumpText("prev", GW.prevButton and GW.prevButton.label)
   dumpText("next", GW.nextButton and GW.nextButton.label)
   dumpText("collapse", GW.collapseButton and GW.collapseButton.label)
+  -- Vorschritte („Quest fehlt“): woher Questgeber und Ort kommen (Spieltest: Ziel am Stadtrand)
+  local QS = ns.QuestService
+  for i, p in ipairs(QS and QS.presteps or {}) do
+    local s, loc = p.starter or {}, p.location or {}
+    local hasQ = ns.QuestData and ns.QuestData:HasQuestie()
+    local fromQuestie = hasQ and ns.QuestieData and ns.QuestieData:GetQuest(p.chain and p.chain[1] or p.questId) ~= nil
+    out(string.format("prestep%d quest=%s first=%s guided=%s src=%s starter=%s npc=%s map=%s x=%s y=%s world=%s/%s/%s loc=%s/%s/%s",
+      i, tostring(p.questId), tostring(p.chain and p.chain[1]), tostring(p.guided),
+      fromQuestie and "questie" or "guide", tostring(s.name), tostring(s.id or s.npcId), tostring(s.uiMap),
+      num(s.x), num(s.y), num(s.world and s.world.wx), num(s.world and s.world.wy), tostring(s.world and s.world.instance),
+      num(loc.wx), num(loc.wy), tostring(loc.instance)))
+    local starters = p.quest and p.quest.starters or {}
+    for j, o in ipairs(starters) do
+      if j > 6 then break end
+      out(string.format("  starter%d %s npc=%s map=%s x=%s y=%s", j, tostring(o.name), tostring(o.id or o.npcId),
+        tostring(o.uiMap), num(o.x), num(o.y)))
+    end
+  end
+  local nav = ns.Navigator and ns.Navigator:GetState()
+  if nav and nav.point then
+    out(string.format("nav status=%s point=%s/%s/%s text=%s", tostring(nav.status), num(nav.point.wx), num(nav.point.wy),
+      tostring(nav.point.instance), tostring(nav.point.text or nav.point.name)))
+  end
   -- Porträt und Kartenvorschau (Teil 5)
   if GW.portrait then
     out(string.format("portrait shown=%s visible=%s model=%s",
