@@ -1,0 +1,273 @@
+local ADDON, ns = ...
+
+-- EINZIGES Modul mit Zugriff auf RestedXP-Interna (getestet gegen v4.11.40).
+-- Alles andere in RestedUI spricht nur mit ns.Adapter und dem Event-Bus.
+
+local Adapter = {}
+ns.Adapter = Adapter
+
+local rxp          -- RestedXP-Addon-Tabelle
+local events       -- AceEvent-Empfänger
+local ready = false
+
+-- Pfade, die beim Start vorhanden sein müssen (Reihenfolge = Prüfreihenfolge)
+local REQUIRED = {
+  "GetGuideProgress", "SetStep", "NextStep", "LoadGuide", "GetGuideTable", "GetGuideName",
+  "UpdateMap", "SetElementComplete",
+  "RXPFrame", "RXPFrame.activeSteps", "RXPFrame.CurrentStepFrame", "RXPFrame.CurrentStepFrame.UpdateText",
+  "guideList", "icons", "ReplaceNpcIds", "locale.Get",
+}
+
+local function resolve(root, path)
+  local v = root
+  for part in path:gmatch("[^%.]+") do
+    if type(v) ~= "table" then return nil end
+    v = v[part]
+  end
+  return v
+end
+
+-- Throttle: höchstens ein Fire pro Event je Frame ---------------------------
+local pending = {}
+local scheduled = false
+
+local function flush()
+  scheduled = false
+  local list = pending
+  pending = {}
+  -- feste Reihenfolge, damit GUIDE_CHANGED vor STEP_CHANGED vor TASKS_UPDATED kommt
+  for _, e in ipairs({ ns.E.GUIDE_CHANGED, ns.E.STEP_CHANGED, ns.E.TASKS_UPDATED }) do
+    if list[e] then ns.Fire(e) end
+  end
+end
+
+local function queue(event)
+  pending[event] = true
+  if not scheduled then
+    scheduled = true
+    C_Timer.After(0, flush)
+  end
+end
+
+-- Text wie RestedXP selbst aufbereiten (GuideWindow.lua:1323)
+local function formatText(raw)
+  local ok, text = pcall(function()
+    return rxp.ReplaceNpcIds(rxp.locale.Get(raw))
+  end)
+  if ok and type(text) == "string" then return text end
+  return raw
+end
+
+local mapDeps = {
+  formatText = formatText,
+  L = ns.L,
+  npcName = nil, -- Teil 3 hängt hier die Questie-Suche ein
+}
+
+function Adapter:SetNpcNameLookup(fn)
+  mapDeps.npcName = fn
+end
+
+-- Init / Selbsttest ---------------------------------------------------------
+function Adapter:Init()
+  local aceAddon = LibStub and LibStub("AceAddon-3.0", true)
+  rxp = aceAddon and aceAddon:GetAddon("RXPGuides", true)
+  local reason
+  if not rxp then
+    reason = "missing: RXPGuides"
+  else
+    for _, path in ipairs(REQUIRED) do
+      if resolve(rxp, path) == nil then
+        reason = "missing: " .. path
+        break
+      end
+    end
+  end
+  local aceEvent = not reason and LibStub("AceEvent-3.0", true)
+  if not reason and not aceEvent then reason = "missing: AceEvent-3.0" end
+
+  if reason then
+    ready = false
+    ns.Fire(ns.E.ADAPTER_FAILED, reason)
+    return false, reason
+  end
+
+  events = aceEvent:Embed({})
+  local function on(msg, event)
+    events:RegisterMessage(msg, function() queue(event) end)
+  end
+  on("RXP_GUIDE_LOADED", ns.E.GUIDE_CHANGED)
+  on("RXP_GUIDE_LOADED", ns.E.STEP_CHANGED)
+  on("RXP_STEP_ACTIVATED", ns.E.STEP_CHANGED)
+  on("RXP_STEP_DEACTIVATED", ns.E.STEP_CHANGED)
+  on("RXP_STEP_COMPLETE", ns.E.STEP_CHANGED)
+  on("RXP_OBJECTIVE_COMPLETE", ns.E.TASKS_UPDATED)
+
+  hooksecurefunc(rxp, "SetStep", function() queue(ns.E.STEP_CHANGED) end)
+  hooksecurefunc(rxp, "SetElementComplete", function() queue(ns.E.TASKS_UPDATED) end)
+  if type(rxp.SetElementIncomplete) == "function" then
+    hooksecurefunc(rxp, "SetElementIncomplete", function() queue(ns.E.TASKS_UPDATED) end)
+  end
+  hooksecurefunc(rxp.RXPFrame.CurrentStepFrame, "UpdateText", function() queue(ns.E.TASKS_UPDATED) end)
+
+  ready = true
+  ns.Fire(ns.E.ADAPTER_READY)
+  return true
+end
+
+function Adapter:IsReady() return ready end
+
+function Adapter:GetRXPVersion()
+  return rxp and tostring(rxp.release or "?") or "?"
+end
+
+-- Getter --------------------------------------------------------------------
+function Adapter:GetGuide()
+  local g = rxp and rxp.currentGuide
+  if not g then return nil end
+  local okName, displayName = pcall(rxp.GetGuideName, g)
+  return {
+    key = g.key,
+    name = g.name,
+    displayName = (okName and displayName) or g.displayname or g.name,
+    group = g.group,
+    next = g.next,
+    stepCount = g.steps and #g.steps or 0,
+    isEmpty = g.empty and true or false,
+  }
+end
+
+function Adapter:GetCurrentIndex()
+  if not (rxp and rxp.currentGuide) then return nil end
+  local ok, idx = pcall(rxp.GetGuideProgress)
+  return ok and tonumber(idx) or nil
+end
+
+function Adapter:GetActiveSteps()
+  local out = {}
+  local list = rxp and rxp.RXPFrame and rxp.RXPFrame.activeSteps
+  if type(list) ~= "table" then return out end
+  for i = 1, #list do
+    out[#out + 1] = ns.Mapping.MapStep(list[i], mapDeps)
+  end
+  table.sort(out, function(a, b) return (a.index or 0) < (b.index or 0) end)
+  return out
+end
+
+function Adapter:GetUpcomingSteps(fromIndex, n)
+  local out = {}
+  local g = rxp and rxp.currentGuide
+  if not (g and g.steps) then return out end
+  for i = (fromIndex or 0) + 1, #g.steps do
+    if #out >= n then break end
+    local step = g.steps[i]
+    if step and not step.active and not step.completed then
+      out[#out + 1] = ns.Mapping.MapStep(step, mapDeps)
+    end
+  end
+  return out
+end
+
+function Adapter:GetGuideList()
+  local out = {}
+  if not (rxp and rxp.guideList) then return out end
+  for display, data in pairs(rxp.guideList) do
+    if type(data) == "table" and type(data.names_) == "table" then
+      local guides = {}
+      for _, pair in ipairs(data.names_) do
+        local name, group = pair[1], pair[2]
+        local g = name and group and rxp.GetGuideTable(group, name)
+        local active = g and (type(rxp.IsGuideActive) ~= "function" or rxp.IsGuideActive(g))
+        if g and active then
+          guides[#guides + 1] = {
+            name = name, group = group, subgroup = g.subgroup,
+            displayName = g.displayname or name,
+          }
+        end
+      end
+      if #guides > 0 then
+        out[#out + 1] = { display = display, weight = tonumber(data.weight_) or 0, guides = guides }
+      end
+    end
+  end
+  return out
+end
+
+-- Aktionen ------------------------------------------------------------------
+function Adapter:NextStep()
+  if rxp then rxp.NextStep() end
+end
+
+function Adapter:PrevStep()
+  if not rxp then return end
+  local cur = self:GetCurrentIndex() or 1
+  rxp.SetStep(math.max(1, cur - 1))
+end
+
+function Adapter:SetTaskSkipped(task, value)
+  if not (rxp and task and task.ref) then return end
+  -- wie RestedXPs Checkbox (GuideWindow.lua:232-244)
+  task.ref.skip = value and true or false
+  rxp.updateSteps = true
+  rxp.UpdateMap()
+  queue(ns.E.TASKS_UPDATED)
+end
+
+function Adapter:LoadGuide(group, name)
+  if not rxp then return end
+  local g = rxp.GetGuideTable(group, name)
+  if g then rxp:LoadGuide(g) end
+end
+
+function Adapter:LoadNextGuide()
+  if rxp and rxp.functions and rxp.functions.next then rxp.functions.next() end
+end
+
+-- RestedXP-Fenster unsichtbar schalten ---------------------------------------
+-- Niemals Hide(): RestedXP setzt sonst addon.isHidden und stoppt seine Logik.
+local rxpHidden = false
+local savedMouse = setmetatable({}, { __mode = "k" })
+
+local function applyHidden(frame)
+  if savedMouse[frame] == nil and frame.IsMouseEnabled then
+    savedMouse[frame] = frame:IsMouseEnabled() and true or false
+  end
+  if frame.EnableMouse then pcall(frame.EnableMouse, frame, false) end
+  if frame.GetChildren then
+    local children = { frame:GetChildren() }
+    for i = 1, #children do applyHidden(children[i]) end
+  end
+end
+
+local function applyVisible(frame)
+  if savedMouse[frame] ~= nil and frame.EnableMouse then
+    pcall(frame.EnableMouse, frame, savedMouse[frame])
+    savedMouse[frame] = nil
+  end
+  if frame.GetChildren then
+    local children = { frame:GetChildren() }
+    for i = 1, #children do applyVisible(children[i]) end
+  end
+end
+
+local function reapply()
+  if rxpHidden and rxp and rxp.RXPFrame then
+    rxp.RXPFrame:SetAlpha(0)
+    applyHidden(rxp.RXPFrame)
+  end
+end
+
+function Adapter:SetRXPWindowVisible(visible)
+  if not (rxp and rxp.RXPFrame) then return end
+  rxpHidden = not visible
+  if visible then
+    rxp.RXPFrame:SetAlpha(1)
+    applyVisible(rxp.RXPFrame)
+  else
+    reapply()
+  end
+end
+
+ns.On(ns.E.STEP_CHANGED, reapply)
+ns.On(ns.E.TASKS_UPDATED, reapply)
+ns.On(ns.E.GUIDE_CHANGED, reapply)
