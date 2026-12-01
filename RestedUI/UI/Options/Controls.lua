@@ -402,6 +402,16 @@ function C.ActionGrid(parent, width, items)
     W.Decorate(c, Theme.RADIUS.card, "surface", "border")
     c.bg = c
     local top = c
+    -- Farbe der Kachel (Lichtschein, Kästchen, Symbol); volles Kästchen z. B. für Discord (Markenregeln)
+    local tint = it.color or "gold"
+    local tileA = it.solidTile and 1 or 0.18
+    c.glow = top:CreateTexture(nil, "BORDER", nil, 0)
+    c.glow:SetTexture(Theme.TEX.glow)
+    c.glow:SetTexCoord(0, 0.62, 0.12, 0.88)
+    c.glow:SetPoint("TOPRIGHT", top, "TOPRIGHT", -3, -3)
+    c.glow:SetPoint("BOTTOMRIGHT", top, "BOTTOMRIGHT", -3, 3)
+    c.glow:SetWidth(cardW * 0.62)
+    c.glow:SetVertexColor(Theme.RGBA(tint, 0.30))
     -- Wasserzeichen: dasselbe Symbol groß und blass, rechts am Kachelrand angeschnitten
     if it.icon then
       c.mark = top:CreateTexture(nil, "BORDER", nil, 1)
@@ -409,7 +419,7 @@ function C.ActionGrid(parent, width, items)
       c.mark:SetTexCoord(0, 0.7, 0, 1)
       c.mark:SetSize(CARD_H * 1.1 * 0.7, CARD_H * 1.1)
       c.mark:SetPoint("RIGHT", top, "RIGHT", -1, -6)
-      c.mark:SetVertexColor(Theme.RGBA("gold", 0.07))
+      c.mark:SetVertexColor(Theme.RGBA("white", 0.07))
     end
     -- Symbol in einem dezent getönten, abgerundeten Kästchen
     local TILE = 32
@@ -417,12 +427,12 @@ function C.ActionGrid(parent, width, items)
     c.tile:SetTexture(Theme.TEX.r14)
     c.tile:SetSize(TILE, TILE)
     c.tile:SetPoint("LEFT", 12, 0)
-    c.tile:SetVertexColor(Theme.RGBA("gold", 0.14))
+    c.tile:SetVertexColor(Theme.RGBA(tint, tileA))
     c.icon = top:CreateTexture(nil, "ARTWORK")
     c.icon:SetTexture(it.icon or Theme.Icon("gear"))
     c.icon:SetSize(18, 18)
     c.icon:SetPoint("CENTER", c.tile, "CENTER")
-    c.icon:SetVertexColor(Theme.RGBA("gold"))
+    c.icon:SetVertexColor(Theme.RGBA(it.iconColor or tint))
     local TEXT_L = 12 + TILE + 12
     c.name = W.Text(top, 12, "semibold", "text")
     c.name:SetPoint("TOPLEFT", TEXT_L, -11)
@@ -445,8 +455,9 @@ function C.ActionGrid(parent, width, items)
     c:SetScript("OnEnter", function(self)
       if it.disabled then return end
       self.bg:SetBorder("gold", 0.6); self.bg:SetFill("surface", 1)
-      if self.mark then self.mark:SetVertexColor(Theme.RGBA("gold", 0.12)) end
-      self.tile:SetVertexColor(Theme.RGBA("gold", 0.22))
+      if self.mark then self.mark:SetVertexColor(Theme.RGBA("white", 0.12)) end
+      self.tile:SetVertexColor(Theme.RGBA(tint, math.min(1, tileA + 0.1)))
+      if self.glow then self.glow:SetVertexColor(Theme.RGBA(tint, 0.45)) end
       if it.desc and it.desc ~= "" then
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(it.name or "", 1, 1, 1)
@@ -456,8 +467,9 @@ function C.ActionGrid(parent, width, items)
     end)
     c:SetScript("OnLeave", function(self)
       self.bg:SetBorder("border"); self.bg:SetFill("surface")
-      if self.mark then self.mark:SetVertexColor(Theme.RGBA("gold", 0.07)) end
-      self.tile:SetVertexColor(Theme.RGBA("gold", 0.14))
+      if self.mark then self.mark:SetVertexColor(Theme.RGBA("white", 0.07)) end
+      self.tile:SetVertexColor(Theme.RGBA(tint, tileA))
+      if self.glow then self.glow:SetVertexColor(Theme.RGBA(tint, 0.30)) end
       GameTooltip:Hide()
     end)
     c:SetScript("OnClick", function() if f.enabled and not it.disabled and it.onClick then it.onClick() end end)

@@ -201,6 +201,95 @@ local ICONS = {
 }
 for name, shape in pairs(ICONS) do writeTGA(dir .. "icon_" .. name .. ".tga", shape) end
 
+-- Offizielles Discord-Symbol (Discord-Markenrichtlinien: unverändert, nur in Blurple/Schwarz/Weiß;
+-- erlaubt, um auf einen Discord-Server hinzuweisen). Pfad aus dem offiziellen SVG (24×24, Quelle:
+-- Simple Icons, discord.svg). Kleiner SVG-Pfad-Rasterer: M/m, L/l, H/h, V/v, C/c, A/a (Bögen hier nur
+-- winzige Eckrundungen → als Gerade), Z/z; gefüllt nach gerade/ungerade (Augen sind Löcher).
+local DISCORD = "M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"
+
+local function svgPolys(d)
+  -- Zahlen und Befehle lesen (kompakte Schreibweise: „-.0785.0371“, Bogen-Flags „00“)
+  local pos, n = 1, #d
+  local function skip() while pos <= n and d:sub(pos, pos):match("[%s,]") do pos = pos + 1 end end
+  local function num()
+    skip()
+    local s, e = d:find("^[%+%-]?%d*%.?%d+", pos)
+    if not s then s, e = d:find("^[%+%-]?%d+%.?", pos) end
+    local v = tonumber(d:sub(s, e)); pos = e + 1
+    return v
+  end
+  local function flag() skip(); local c = d:sub(pos, pos); pos = pos + 1; return tonumber(c) end
+  local polys, poly = {}, nil
+  local cx, cy, sx, sy = 0, 0, 0, 0
+  local function lineTo(x, y) poly[#poly + 1] = { x, y }; cx, cy = x, y end
+  local cmd
+  while true do
+    skip()
+    if pos > n then break end
+    local c = d:sub(pos, pos)
+    if c:match("%a") then cmd = c; pos = pos + 1 end
+    local rel = cmd == cmd:lower()
+    local C = cmd:upper()
+    local ox, oy = rel and cx or 0, rel and cy or 0
+    if C == "M" then
+      local x, y = num() + ox, num() + oy
+      poly = { { x, y } }; polys[#polys + 1] = poly
+      cx, cy, sx, sy = x, y, x, y
+      cmd = rel and "l" or "L"
+    elseif C == "L" then lineTo(num() + ox, num() + oy)
+    elseif C == "H" then lineTo(num() + ox, cy)
+    elseif C == "V" then lineTo(cx, num() + oy)
+    elseif C == "C" then
+      local x1, y1, x2, y2 = num() + ox, num() + oy, num() + ox, num() + oy
+      local x, y = num() + ox, num() + oy
+      local x0, y0 = cx, cy
+      for i = 1, 16 do
+        local t = i / 16; local u = 1 - t
+        lineTo(u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x,
+               u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y)
+      end
+    elseif C == "A" then
+      num(); num(); num(); flag(); flag()
+      lineTo(num() + ox, num() + oy)
+    elseif C == "Z" then
+      cx, cy = sx, sy
+    else
+      error("SVG-Befehl nicht unterstützt: " .. tostring(cmd))
+    end
+  end
+  return polys
+end
+
+local function svgShape(d, viewSize, pad)
+  local polys = svgPolys(d)
+  local scale = (SIZE - 2 * pad) / viewSize
+  for _, p in ipairs(polys) do
+    for _, v in ipairs(p) do v[1], v[2] = pad + v[1] * scale, pad + v[2] * scale end
+  end
+  return function(px, py)
+    local inside = false
+    for _, poly in ipairs(polys) do
+      local j = #poly
+      for i = 1, #poly do
+        local xi, yi, xj, yj = poly[i][1], poly[i][2], poly[j][1], poly[j][2]
+        if ((yi > py) ~= (yj > py)) and (px < (xj - xi) * (py - yi) / (yj - yi) + xi) then inside = not inside end
+        j = i
+      end
+    end
+    return inside
+  end
+end
+writeTGA(dir .. "icon_discord.tga", svgShape(DISCORD, 24, 2))
+
+-- Weicher Lichtschein für farbige Kacheln (wie dot, aber größer auslaufend)
+writeTGA(dir .. "glow.tga", nil, function(x, y)
+  local dx, dy = x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2
+  local d = math.sqrt(dx * dx + dy * dy) / (SIZE / 2)
+  if d >= 1 then return 0 end
+  local a = (1 - d) * (1 - d)
+  return math.floor(a * 255 + 0.5)
+end)
+
 -- Weicher Schatten für 9-Slice (Ecken 24 px): innen gleichmäßig, zum Rand ausklingend
 writeTGA(dir .. "shadow.tga", nil, function(x, y)
   local inset = 24

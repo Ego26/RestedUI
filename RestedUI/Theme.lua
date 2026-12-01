@@ -22,6 +22,10 @@ local HEX = {
   ship = "60a5fa",
   zeppelin = "a78bfa",
   tram = "9ca3af",
+  -- Aktionskacheln im Optionsfenster (Discord nur in Markenfarben: Blurple, Weiß)
+  discord = "5865f2",
+  teal = "2dd4bf",
+  white = "ffffff",
 }
 
 local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppelin", tram = "tram" }
@@ -82,6 +86,7 @@ Theme.TEX = {
   shadow = MEDIA .. "Textures\\shadow",
   fade = MEDIA .. "Textures\\fade",
   corner = MEDIA .. "Textures\\corner",
+  glow = MEDIA .. "Textures\\glow",
 }
 -- Teil 6: einheitlicher, einfarbiger Symbolsatz (tools/gen_textures.lua)
 local function icon(name) return MEDIA .. "Textures\\icon_" .. name end

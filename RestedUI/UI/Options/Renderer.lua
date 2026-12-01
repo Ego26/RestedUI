@@ -8,9 +8,13 @@ ns.OptionRenderer = R
 local C, AM, OO = ns.OptionControls, ns.AceModel, ns.OwnOptions
 local Theme = ns.Theme
 
--- Symbole der RestedXP-Aktionskacheln (Schlüssel aus RestedXPs SettingsPanel.lua)
-local ACTION_ICONS = {
-  discordButton = "community", importGuidesButton = "import", feedbackButton = "feedback", splashUI = "sliders",
+-- Symbol und Farbe der RestedXP-Aktionskacheln (Schlüssel aus RestedXPs SettingsPanel.lua).
+-- Discord: offizielles Symbol weiß auf Blurple (Discord-Markenrichtlinien: nicht umfärben).
+local ACTION_STYLE = {
+  discordButton = { icon = "discord", color = "discord", iconColor = "white", solidTile = true },
+  importGuidesButton = { icon = "import", color = "teal" },
+  feedbackButton = { icon = "feedback", color = "warn" },
+  splashUI = { icon = "sliders", color = "zeppelin" },
 }
 local GAP = 4
 
@@ -272,7 +276,10 @@ function R:RenderQuick(parent, width)
             desc = AM.Eval(opts, path, opt, "desc"),
             onClick = function() self:SetRXP(page, app, opts, path, opt) end,
             disabled = AM.IsDisabled(opts, path, opt),
-            icon = Theme.Icon(ACTION_ICONS[c.key] or "gear"),
+            icon = Theme.Icon((ACTION_STYLE[c.key] or {}).icon or "gear"),
+            color = (ACTION_STYLE[c.key] or {}).color,
+            iconColor = (ACTION_STYLE[c.key] or {}).iconColor,
+            solidTile = (ACTION_STYLE[c.key] or {}).solidTile,
           }
         else
           other[#other + 1] = c

@@ -66,6 +66,16 @@ return {
     T.eq(Th.FONT.semibold, "Interface\\AddOns\\RestedUI\\Media\\Fonts\\Inter-SemiBold.ttf")
   end,
 
+  -- Spieltest: Aktionskacheln bunter; Discord nur in Markenfarben (Blurple, Weiß)
+  ["Kachelfarben: Discord-Blurple, Türkis, Weiß; Lichtschein-Textur"] = function()
+    local Th = load()
+    T.eq(Th.Hex("discord"), "ff5865f2")
+    T.eq(Th.Hex("teal"), "ff2dd4bf")
+    T.eq(Th.Hex("white"), "ffffffff")
+    T.truthy(Th.TEX.glow and Th.TEX.glow:find("glow", 1, true), "glow")
+    T.truthy(Th.Icon("discord"):find("icon_discord", 1, true))
+  end,
+
   ["Farben für Schiff, Zeppelin und Tram"] = function()
     local Th = load()
     T.eq(Th.Hex("ship"), "ff60a5fa")
