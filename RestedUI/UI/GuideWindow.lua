@@ -104,12 +104,21 @@ local function createSmallRow(parent)
   row.badge = W.Badge(row)
   row.badge:SetScale(0.8)
   row.badge:SetPoint("TOPLEFT", 0, -5)
-  -- bis zu zwei Zeilen (Teil 6), danach „…“
+  -- bis zu drei Zeilen (Spieltest: zwei schnitten zu oft ab); noch länger → voller Text beim Darüberfahren
   row.text = W.Text(row, 12, "regular", "muted")
   row.text:SetPoint("TOPLEFT", 22, -5)
   row.text:SetJustifyV("TOP")
   row.text:SetWordWrap(true)
-  if row.text.SetMaxLines then pcall(row.text.SetMaxLines, row.text, 2) end
+  if row.text.SetMaxLines then pcall(row.text.SetMaxLines, row.text, 3) end
+  row:SetScript("OnEnter", function(self)
+    if not (GameTooltip and self.text.IsTruncated and self.text:IsTruncated()) then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(self.text:GetText() or "", 1, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  row:SetScript("OnLeave", function(self)
+    if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+  end)
   return row
 end
 

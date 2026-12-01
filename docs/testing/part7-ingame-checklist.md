@@ -68,3 +68,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   angesprochen (z. B. Vincent Hyal) → beim nächsten Mal (auch Twink) „Im Gebäude · …“.
 - [ ] **26. Kein Rückfall auf RestedXPs Pfeil im Kampf.** Gegner bekämpfen, während der Pfeil läuft → RestedUI-Pfeil und
   -Karte bleiben; `/rui debug` zeigt keinen „secret number value“-Fehler.
+- [ ] **27. Fundgebiet-Tooltip.** Über einen orangen Fleck fahren → „Questziele in diesem Gebiet“ und darunter die Aufgabe
+  (z. B. „Toeten Mountain Lions and Hulking Mountain Lions“) mit Symbol; Klick öffnet den Schritt.
+- [ ] **28. „Nebenbei“/„Danach“ ohne „…“.** Lange Zeilen (z. B. „Check the westernmost hill …“) bis drei Zeilen voll
+  lesbar; noch längere zeigen beim Darüberfahren den ganzen Text.

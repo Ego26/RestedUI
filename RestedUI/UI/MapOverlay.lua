@@ -298,7 +298,11 @@ function MO:CollectAreas()
       if not (task.completed or task.skipped) then
         for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, mapID)) do
           local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, mapID)
-          if wx then out[#out + 1] = { wx = wx, wy = wy, instance = inst, x = wx, y = wy } end
+          if wx then
+            -- Aufgabe und Schritt fürs Tooltip („was ist hier zu tun“) und den Klick
+            out[#out + 1] = { wx = wx, wy = wy, instance = inst, x = wx, y = wy,
+                              task = { text = task.text, kind = task.kind }, step = step.index }
+          end
         end
       end
     end
@@ -361,7 +365,8 @@ function MO:RefreshWorld()
   end
 
   for _, a in ipairs(self.areas or {}) do
-    worldPin(Theme.TEX.dot, 36, "warn", 0.28, a.instance, a.wx, a.wy, { kind = "area" })
+    worldPin(Theme.TEX.dot, 36, "warn", 0.28, a.instance, a.wx, a.wy,
+      { kind = "area", data = { tasks = { a.task } }, step = a.step })
   end
 
   if db.mapLine then
@@ -432,7 +437,8 @@ function MO:RefreshMini()
 
   for _, a in ipairs(self.areas or {}) do
     if ns.Geo.Distance(pl.wx, pl.wy, a.wx, a.wy) <= MINI_RADIUS + 100 then
-      miniPin(Theme.TEX.dot, 22, "warn", 0.3, a.instance, a.wx, a.wy, false, { kind = "area" })
+      miniPin(Theme.TEX.dot, 22, "warn", 0.3, a.instance, a.wx, a.wy, false,
+        { kind = "area", data = { tasks = { a.task } }, step = a.step })
     end
   end
 

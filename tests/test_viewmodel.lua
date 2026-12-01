@@ -355,6 +355,11 @@ return {
     T.eq(st, "Anlegestelle: Menethil Harbor"); T.eq(sl[1].text, "Nimm das Schiff nach Theramore Isle")
     T.eq((VM.PinTip("waypoint", { text = "|cFFFFFFFFZum Gasthaus|r" })), "Zum Gasthaus")
     T.eq((VM.PinTip("area", {})), "Questziele in diesem Gebiet")
+    -- Spieltest: Fundgebiet nannte nicht, was dort zu tun ist → Aufgaben des Gebiets mit Symbol
+    local at, al = VM.PinTip("area", { tasks = {
+      { text = "Toeten |cFFFF5555Mountain Lions|r and |cFFFF5555Hulking Mountain Lions|r", kind = "kill" } } })
+    T.eq(at, "Questziele in diesem Gebiet")
+    T.eq(al[1].text, "Toeten Mountain Lions and Hulking Mountain Lions"); T.eq(al[1].kind, "kill")
   end,
 
   -- Spieltest: am Pfeil fehlte, was zu tun ist (RestedXP/Zygor zeigen es). Gemeinsame Quelle für

@@ -271,6 +271,11 @@ function VM.PinTip(kind, d)
     local t = d.text and plainText(d.text) or ""
     return (t ~= "" and t or L.MAP_TIP_WAYPOINT), lines
   end
+  -- Fundgebiet: welche Aufgaben hier zu erledigen sind
+  for _, task in ipairs(d.tasks or {}) do
+    local s = plainText(task.text or "")
+    if s ~= "" then lines[#lines + 1] = { text = s, kind = task.kind or "kill" } end
+  end
   return L.MAP_TIP_AREA, lines
 end
 
