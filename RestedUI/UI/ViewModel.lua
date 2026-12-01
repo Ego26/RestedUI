@@ -157,6 +157,12 @@ function VM.ModelNeedsLoad(prevId, id, okFile, fileId, hasApi)
   return not fileId or fileId == 0
 end
 
+-- Popover am Zahnrad: rechtsbündig darunter, wenn es links genug Platz hat, sonst linksbündig
+function VM.PopoverSide(anchorLeft, anchorRight, width, screenW)
+  if anchorRight - width >= 0 then return "right" end
+  return "left"
+end
+
 -- Welche Karte die Routenkarte zeigt: kurze Wege über eine Zonengrenze bleiben auf einer
 -- Zone (Zonenrechtecke überlappen); erst sonst die gemeinsame Karte (Kontinent)
 function VM.ChooseMap(o)

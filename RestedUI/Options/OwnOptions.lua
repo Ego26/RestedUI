@@ -112,7 +112,7 @@ function OO.PopoverGroups()
   return {
     { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "mapPreview" } },
     { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas" } },
-    { title = "OPT_SEC_WINDOW", keys = { "focus", "lock", "showRXP" } },
+    { title = "OPT_SEC_WINDOW", keys = { "focus", "lock" } },
   }
 end
 

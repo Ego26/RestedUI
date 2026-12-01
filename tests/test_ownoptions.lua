@@ -70,7 +70,8 @@ return {
           keys[#keys + 1] = k
         end
       end
-      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,mapPreview,arrow,mapLine,areas,focus,lock,showRXP")
+      -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster
+      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,mapPreview,arrow,mapLine,areas,focus,lock")
     end
   end,
 

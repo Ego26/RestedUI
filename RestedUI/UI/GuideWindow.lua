@@ -842,6 +842,7 @@ function GW:BuildSettings()
   local R, OO = ns.OptionRenderer, ns.OwnOptions
   local inner = POP_W - 2 * POP_PAD
   local page = R.NewPage(p, inner)
+  page.rowH = 28 -- kompakter als im Optionsfenster (32)
   page:SetPoint("TOPLEFT", POP_PAD, -8)
   for gi, g in ipairs(OO.PopoverGroups()) do
     if gi > 1 then page:Add(separator(page, inner)) end
@@ -879,7 +880,15 @@ function GW:OpenSettings(anchor)
   end
   if p:IsShown() then p:Hide(); return end
   p:ClearAllPoints()
-  p:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -8)
+  -- nie über den Bildschirmrand: am linken Rand linksbündig unter dem Zahnrad öffnen
+  local ratio = anchor:GetEffectiveScale() / p:GetEffectiveScale()
+  local side = VM.PopoverSide((anchor:GetLeft() or 0) * ratio, (anchor:GetRight() or 0) * ratio, p:GetWidth(),
+    UIParent:GetWidth())
+  if side == "right" then
+    p:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -8)
+  else
+    p:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -8)
+  end
   self:UpdateSettings()
   p:Show()
 end

@@ -12,7 +12,7 @@ local CONTROL_W = 200
 
 local function base(parent, width, height)
   local f = CreateFrame("Frame", nil, parent)
-  f:SetSize(width, height or ROW_H)
+  f:SetSize(width, height or parent.rowH or ROW_H) -- Popover: kompaktere Zeilen (parent.rowH)
   f.enabled = true
   function f:Refresh() end
   function f:SetEnabled(on)

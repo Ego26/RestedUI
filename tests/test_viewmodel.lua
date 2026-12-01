@@ -296,6 +296,14 @@ return {
     T.eq(m.basis, nil, "ohne Bewertung keine Grundlage")
   end,
 
+  -- Spieltest: Popover ragte links aus dem Bildschirm (Fenster am linken Rand)
+  ["PopoverSide: rechtsbündig, wenn Platz; sonst linksbündig"] = function()
+    local VM = load()
+    T.eq(VM.PopoverSide(600, 624, 300, 1920), "right", "genug Platz links vom Zahnrad")
+    T.eq(VM.PopoverSide(260, 284, 300, 1920), "left", "Fenster am linken Rand")
+    T.eq(VM.PopoverSide(1800, 1824, 300, 1920), "right")
+  end,
+
   -- Review Teil 6: passt nicht alles hinein, bleibt das Ziel (erster Punkt) sichtbar
   ["FitViewport: zu weit verteilt → um das Ziel zentriert und als nicht passend gemeldet"] = function()
     local VM = load()
