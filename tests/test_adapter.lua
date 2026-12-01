@@ -488,4 +488,92 @@ return {
     T.eq(ns.Adapter:GetRXPVersion(), "v4.11.40")
     S.uninstall()
   end,
+
+  ["GetDockPanels liefert targets und items"] = function()
+    local ns = setup({ rxp = S.newRXPWithDock() })
+    ns.Adapter:Init()
+    local p = ns.Adapter:GetDockPanels()
+    T.eq(#p, 2)
+    T.eq(p[1].key, "targets")
+    T.eq(p[2].key, "items")
+    T.truthy(p[1].frame and p[1].title and p[1].titleText, "Felder vorhanden")
+    S.uninstall()
+  end,
+
+  ["PrepareDockPanels schaltet RestedXP-Hintergrund ab und hält ihn aus"] = function()
+    local rxp = S.newRXPWithDock()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local ok = ns.Adapter:PrepareDockPanels(function() end)
+    T.eq(ok, true)
+    local w = rxp.targeting.activeTargetWindow
+    T.eq(S.lastBackdrop(rxp, w.frame), false)
+    T.eq(S.lastBackdrop(rxp, w.title), false)
+    rxp.backdropCalls = {}
+    w:UpdateSubTheme()
+    T.eq(S.lastBackdrop(rxp, w.frame), false, "nach UpdateSubTheme wieder aus")
+    S.uninstall()
+  end,
+
+  ["PrepareDockPanels verhindert Ziehen außerhalb des Kampfs"] = function()
+    local rxp = S.newRXPWithDock()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.Adapter:PrepareDockPanels(function() end)
+    local w = rxp.activeItemWindow
+    T.eq(w.frame:IsMouseEnabled(), false)
+    T.eq(w.title:IsMouseEnabled(), false)
+    T.eq(w.frame.hideCalls, 0)
+    S.uninstall()
+  end,
+
+  ["im Kampf wird die Maus erst nach Kampfende abgeschaltet"] = function()
+    local rxp = S.newRXPWithDock()
+    local ns, ctl = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ctl.combat = true
+    ns.Adapter:PrepareDockPanels(function() end)
+    local w = rxp.targeting.activeTargetWindow
+    T.eq(w.frame:IsMouseEnabled(), true)
+    ctl.combat = false
+    ctl.fireEvent("PLAYER_REGEN_ENABLED")
+    T.eq(w.frame:IsMouseEnabled(), false)
+    S.uninstall()
+  end,
+
+  ["Show, Hide und Größe melden onChange"] = function()
+    local rxp = S.newRXPWithDock()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local n = 0
+    ns.Adapter:PrepareDockPanels(function() n = n + 1 end)
+    local f = rxp.targeting.activeTargetWindow.frame
+    f:Show(); f:Hide(); f:SetSize(100, 50)
+    T.eq(n, 3)
+    S.uninstall()
+  end,
+
+  ["PrepareDockPanels zweimal hängt nichts doppelt ein"] = function()
+    local rxp = S.newRXPWithDock()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local n = 0
+    ns.Adapter:PrepareDockPanels(function() n = n + 1 end)
+    ns.Adapter:PrepareDockPanels(function() n = n + 1 end)
+    rxp.targeting.activeTargetWindow.frame:Show()
+    T.eq(n, 1)
+    S.uninstall()
+  end,
+
+  ["ohne SetFrameBackdropShown: false und Grund, nichts verändert"] = function()
+    local rxp = S.newRXPWithDock()
+    rxp.ui = nil
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local ok, reason = ns.Adapter:PrepareDockPanels(function() end)
+    T.eq(ok, false)
+    T.truthy(reason, "Grund")
+    T.eq(rxp.targeting.activeTargetWindow.frame:IsMouseEnabled(), true)
+    S.uninstall()
+  end,
 }

@@ -365,6 +365,87 @@ local function hookAlpha(frame)
   end)
 end
 
+-- Andock-Leiste: RestedXPs Mini-Rahmen „Aktive Ziele“ / „Aktive Gegenstände“ ------
+-- (AceGUI-Widget RXPV2MiniFrame, Targeting.lua:826 / ActiveItemFrame.lua:203).
+-- Ein-/Ausblenden und Größe bleiben bei RestedXP; wir nehmen Hintergrund und
+-- Ziehen weg und melden Änderungen. Geschützte Knöpfe → nie im Kampf anfassen.
+local DOCK_SOURCES = {
+  { key = "targets", get = function() return rxp.targeting and rxp.targeting.activeTargetWindow end },
+  { key = "items", get = function() return rxp.activeItemWindow end },
+}
+
+local function validWidget(w)
+  return type(w) == "table" and type(w.frame) == "table" and type(w.title) == "table"
+    and type(w.title.text) == "table"
+end
+
+function Adapter:GetDockPanels()
+  local out = {}
+  if not rxp then return out end
+  for _, src in ipairs(DOCK_SOURCES) do
+    local w = src.get()
+    if validWidget(w) then
+      out[#out + 1] = { key = src.key, frame = w.frame, title = w.title, titleText = w.title.text, widget = w }
+    end
+  end
+  return out
+end
+
+local prepared = setmetatable({}, { __mode = "k" })
+local pendingMouse = {}
+local dockOnChange
+local regenHooked = false
+
+local function hideBackdrop(w)
+  rxp.ui.v2:SetFrameBackdropShown(w.frame, false)
+  rxp.ui.v2:SetFrameBackdropShown(w.title, false)
+end
+
+local function disableDrag(w)
+  if InCombatLockdown and InCombatLockdown() then
+    pendingMouse[#pendingMouse + 1] = w
+    return
+  end
+  w.frame:EnableMouse(false)
+  w.title:EnableMouse(false)
+end
+
+function Adapter:PrepareDockPanels(onChange)
+  local v2 = rxp and type(rxp.ui) == "table" and rxp.ui.v2
+  if not (type(v2) == "table" and type(v2.SetFrameBackdropShown) == "function") then
+    return false, "missing: ui.v2.SetFrameBackdropShown"
+  end
+  local panels = self:GetDockPanels()
+  if #panels == 0 then return false, "missing: dock windows" end
+  dockOnChange = onChange
+
+  if not regenHooked and events and events.RegisterEvent then
+    regenHooked = true
+    events:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+      local list = pendingMouse
+      pendingMouse = {}
+      for _, w in ipairs(list) do disableDrag(w) end
+    end)
+  end
+
+  local function changed() if dockOnChange then dockOnChange() end end
+  for _, p in ipairs(panels) do
+    local w = p.widget
+    if not prepared[w] then
+      prepared[w] = true
+      hideBackdrop(w)
+      if type(w.UpdateSubTheme) == "function" then
+        hooksecurefunc(w, "UpdateSubTheme", function() hideBackdrop(w) end)
+      end
+      disableDrag(w)
+      for _, script in ipairs({ "OnShow", "OnHide", "OnSizeChanged" }) do
+        w.frame:HookScript(script, changed)
+      end
+    end
+  end
+  return true
+end
+
 -- Nur für /rui debug
 function Adapter:GetDebugInfo()
   local f = rxp and rxp.RXPFrame

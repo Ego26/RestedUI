@@ -13,10 +13,40 @@ function S.newFrame(name)
   function f:EnableMouseWheel(v) self._wheel = v and true or false end
   function f:IsMouseWheelEnabled() return self._wheel end
   function f:GetChildren() self.childCalls = self.childCalls + 1; return unpack(self._children) end
-  function f:Hide() self.hideCalls = self.hideCalls + 1; self._shown = false end
-  function f:Show() self._shown = true end
+  f._hooks = {}
+  local function runHooks(self, script)
+    for _, fn in ipairs(self._hooks[script] or {}) do fn(self) end
+  end
+  function f:HookScript(script, fn)
+    self._hooks[script] = self._hooks[script] or {}
+    table.insert(self._hooks[script], fn)
+  end
+  function f:Hide() self.hideCalls = self.hideCalls + 1; self._shown = false; runHooks(self, "OnHide") end
+  function f:Show() self._shown = true; runHooks(self, "OnShow") end
   function f:IsShown() return self._shown end
+  -- Geometrie (für Andock-Tests)
+  f._w, f._h, f._scale, f._level, f.points = 80, 40, 1, 5, {}
+  function f:GetWidth() return self._w end
+  function f:GetHeight() return self._h end
+  function f:SetSize(w, h) self._w, self._h = w, h; runHooks(self, "OnSizeChanged") end
+  function f:GetEffectiveScale() return self._scale end
+  function f:GetFrameLevel() return self._level end
+  function f:SetFrameLevel(l) self._level = l end
+  function f:ClearAllPoints() self.points = {} end
+  function f:SetPoint(...) table.insert(self.points, { ... }) end
   return f
+end
+
+-- RestedXPs AceGUI-Widget „RXPV2MiniFrame“ (Targeting.lua / ActiveItemFrame.lua)
+function S.newMiniWindow(name)
+  local frame = S.newFrame(name)
+  local title = S.newFrame(name .. "_title")
+  title.text = { font = nil }
+  function title.text:SetFont(path, size) self.font, self.size = path, size; return true end
+  function title.text:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end
+  local w = { frame = frame, title = title, subThemeCalls = 0 }
+  function w:UpdateSubTheme() self.subThemeCalls = self.subThemeCalls + 1 end
+  return w
 end
 
 -- Fake-RestedXP mit allen Feldern, die der Adapter prüft.
@@ -93,13 +123,25 @@ function S.install(opts)
   local rxp = opts.rxp
 
   local aceEvent = {}
+  ctl.events = {}
   function aceEvent:Embed(target)
     function target:RegisterMessage(msg, fn)
       ctl.messages[msg] = ctl.messages[msg] or {}
       table.insert(ctl.messages[msg], fn)
     end
+    function target:RegisterEvent(ev, fn)
+      ctl.events[ev] = ctl.events[ev] or {}
+      table.insert(ctl.events[ev], fn)
+    end
     return target
   end
+
+  function ctl.fireEvent(ev, ...)
+    for _, fn in ipairs(ctl.events[ev] or {}) do fn(ev, ...) end
+  end
+
+  ctl.combat = false
+  _G.InCombatLockdown = function() return ctl.combat end
 
   _G.LibStub = function(name, silent)
     if name == "AceAddon-3.0" then
@@ -136,7 +178,27 @@ function S.install(opts)
 end
 
 function S.uninstall()
-  _G.LibStub, _G.hooksecurefunc, _G.C_Timer = nil, nil, nil
+  _G.LibStub, _G.hooksecurefunc, _G.C_Timer, _G.InCombatLockdown = nil, nil, nil, nil
+end
+
+-- RestedXP mit beiden Mini-Rahmen und V2-Hintergrund-Funktion
+function S.newRXPWithDock()
+  local rxp = S.newRXP()
+  rxp.targeting = { activeTargetWindow = S.newMiniWindow("targets") }
+  rxp.activeItemWindow = S.newMiniWindow("items")
+  rxp.backdropCalls = {}
+  rxp.ui = { v2 = {} }
+  function rxp.ui.v2:SetFrameBackdropShown(frame, shown)
+    table.insert(rxp.backdropCalls, { frame = frame, shown = shown })
+  end
+  return rxp
+end
+
+-- letzter SetFrameBackdropShown-Aufruf für einen Frame
+function S.lastBackdrop(rxp, frame)
+  local last
+  for _, c in ipairs(rxp.backdropCalls) do if c.frame == frame then last = c.shown end end
+  return last
 end
 
 -- Lädt Locale, Core, Mapping, RXP-Adapter in ein frisches ns.
