@@ -50,6 +50,9 @@ function R:AddOwnItem(page, it, style)
     if OW and OW.page and OW.page ~= page and OW.frame and OW.frame:IsShown() then OW.page:RefreshValues() end
   end
   local text = L[it.label]
+  -- Erklärtext für den Tooltip (Spieltest: zu jeder Einstellung)
+  local descKey = it.label .. "_DESC"
+  local desc = (L[descKey] ~= descKey) and L[descKey] or nil
   if style == "popover" and it.kind == "cycle" then
     if #(it.values or {}) <= 3 then
       local function entries()
@@ -58,24 +61,24 @@ function R:AddOwnItem(page, it, style)
         return out
       end
       -- gleiche Steuerelemente im Popover und im Optionsfenster
-      return page:Add(C.Segmented(page, width, text, nil, entries, get, set, 168))
+      return page:Add(C.Segmented(page, width, text, desc, entries, get, set, 168))
     end
     local function step(v, dir) return OO.Step(it.values, v, dir) end
-    return page:Add(C.Stepper(page, width, text, nil, step, it.display, get, set))
+    return page:Add(C.Stepper(page, width, text, desc, step, it.display, get, set))
   end
   if it.kind == "toggle" then
-    return page:Add(C.Toggle(page, width, text, nil, get, set))
+    return page:Add(C.Toggle(page, width, text, desc, get, set))
   elseif it.kind == "cycle" then
     local function entries()
       local out = {}
       for _, v in ipairs(it.values or {}) do out[#out + 1] = { value = v, text = it.display and it.display(v) or tostring(v) } end
       return out
     end
-    return page:Add(C.Select(page, width, text, nil, entries, get, set))
+    return page:Add(C.Select(page, width, text, desc, entries, get, set))
   elseif it.kind == "range" then
-    return page:Add(C.Range(page, width, text, nil, it.min, it.max, it.step, get, set, it.format))
+    return page:Add(C.Range(page, width, text, desc, it.min, it.max, it.step, get, set, it.format))
   elseif it.kind == "action" then
-    return page:Add(C.Button(page, width, text, nil, function() pcall(it.run); page:RefreshValues() end))
+    return page:Add(C.Button(page, width, text, desc, function() pcall(it.run); page:RefreshValues() end))
   end
 end
 

@@ -44,6 +44,19 @@ local function label(f, text, desc, reserve)
   end
 end
 
+-- Tooltip der Zeile auch über den Bedienelementen selbst zeigen (Schalter, Regler, Knöpfe)
+local function bindTip(f, ...)
+  local show = f:GetScript("OnEnter")
+  if not show then return end
+  for i = 1, select("#", ...) do
+    local region = select(i, ...)
+    if region and region.HookScript then
+      region:HookScript("OnEnter", function() show(f) end)
+      region:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+  end
+end
+
 function C.Header(parent, width, text)
   local f = base(parent, width, 30)
   f.text = W.Text(f, 13, "semibold", "text")
@@ -81,6 +94,7 @@ function C.Toggle(parent, width, text, desc, get, set)
   sw.knob:SetTexture(Theme.TEX.circle)
   sw.knob:SetSize(14, 14)
   f.input = sw
+  bindTip(f, sw)
   function f:Refresh()
     local on = get() and true or false
     self.value = on
@@ -120,6 +134,7 @@ function C.Range(parent, width, text, desc, min, max, step, get, set, format)
   thumb:SetSize(14, 14)
   thumb:SetVertexColor(Theme.RGBA("gold"))
   f.input = s
+  bindTip(f, s)
   local fmt = format or function(v)
     local n = math.floor(v / (step or 1) + 0.5) * (step or 1)
     return (math.abs(n - math.floor(n)) < 1e-6) and tostring(math.floor(n)) or string.format("%.2f", n)
@@ -219,6 +234,7 @@ function C.Select(parent, width, text, desc, entries, get, set)
   b:SetSize(CONTROL_W, 24)
   b:SetPoint("RIGHT", 0, 0)
   f.input = b
+  bindTip(f, b)
   function f:Refresh()
     local cur = get()
     local shown = tostring(cur or "")
@@ -261,6 +277,7 @@ function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
     f.segs[i] = b
   end
   f.input = track
+  bindTip(f, unpack(f.segs))
   function f:Refresh()
     local cur = get()
     for _, b in ipairs(self.segs) do
@@ -289,6 +306,7 @@ function C.Stepper(parent, width, text, desc, step, display, get, set, controlW)
   f.valueText:SetJustifyH("CENTER")
   f.valueText:SetWordWrap(false)
   f.input = plus
+  bindTip(f, plus, minus)
   function f:Refresh()
     local v = get()
     self.valueText:SetText(display and display(v) or tostring(v))
@@ -363,6 +381,7 @@ function C.Button(parent, width, text, desc, onClick)
   b:SetWidth(math.min(width, math.max(160, (b.label:GetStringWidth() or 100) + 32)))
   if desc and desc ~= "" then b.tooltip = desc end
   f.input = b
+  bindTip(f, b)
   return f
 end
 
@@ -392,6 +411,7 @@ function C.Color(parent, width, text, desc, hasAlpha, get, set, onDone)
   sw.fill:SetPoint("TOPLEFT", 3, -3)
   sw.fill:SetPoint("BOTTOMRIGHT", -3, 3)
   f.input = sw
+  bindTip(f, sw)
   function f:Refresh()
     local r, g, b, a = get()
     sw.fill:SetVertexColor(r or 1, g or 1, b or 1, a or 1)
@@ -432,6 +452,7 @@ function C.Keybind(parent, width, text, desc, get, set)
   b:SetSize(CONTROL_W, 24)
   b:SetPoint("RIGHT", 0, 0)
   f.input = b
+  bindTip(f, b)
   function f:Refresh()
     local key = get()
     b:SetLabel((key and key ~= "") and key or ns.L.OPT_NONE)

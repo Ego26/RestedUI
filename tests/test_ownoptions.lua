@@ -75,6 +75,19 @@ return {
     end
   end,
 
+  -- Spieltest: „zu jeder Einstellung Tooltips beim Drüberfahren“
+  ["jede eigene Einstellung hat einen Erklärtext (de und en)"] = function()
+    for _, loc in ipairs({ "deDE", "enUS" }) do
+      local ns = load(loc)
+      for _, s in ipairs(ns.OwnOptions.Sections()) do
+        for _, it in ipairs(s.items) do
+          local key = it.label .. "_DESC"
+          T.truthy(ns.L[key] and ns.L[key] ~= key and #ns.L[key] > 10, loc .. " Erklärung fehlt: " .. key)
+        end
+      end
+    end
+  end,
+
   ["Step: −/+ in Werte-Reihenfolge, bleibt am Rand stehen"] = function()
     local OO = load().OwnOptions
     T.eq(OO.Step({ 0.8, 0.9, 1, 1.1, 1.25 }, 1, 1), 1.1)
