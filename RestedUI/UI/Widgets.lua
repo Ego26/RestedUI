@@ -16,9 +16,10 @@ local function noSnap(tex)
 end
 
 -- 9-Slice aus einer 64x64-Rundrechteck-Textur -------------------------------
-local function createSlices(frame, path, radius, layer, sublevel, inset)
+local function createSlices(frame, path, radius, layer, sublevel, inset, anchor)
   local f = radius / TEX_SIZE
   local s = {}
+  anchor = anchor or frame -- Ecken an einer Fläche des Rahmens statt am Rahmen selbst
   local function tex(l, r, t, b)
     local x = frame:CreateTexture(nil, layer, nil, sublevel)
     x:SetTexture(path)
@@ -26,10 +27,10 @@ local function createSlices(frame, path, radius, layer, sublevel, inset)
     noSnap(x)
     return x
   end
-  s.TL = tex(0, f, 0, f); s.TL:SetSize(radius, radius); s.TL:SetPoint("TOPLEFT", inset, -inset)
-  s.TR = tex(1 - f, 1, 0, f); s.TR:SetSize(radius, radius); s.TR:SetPoint("TOPRIGHT", -inset, -inset)
-  s.BL = tex(0, f, 1 - f, 1); s.BL:SetSize(radius, radius); s.BL:SetPoint("BOTTOMLEFT", inset, inset)
-  s.BR = tex(1 - f, 1, 1 - f, 1); s.BR:SetSize(radius, radius); s.BR:SetPoint("BOTTOMRIGHT", -inset, inset)
+  s.TL = tex(0, f, 0, f); s.TL:SetSize(radius, radius); s.TL:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset, -inset)
+  s.TR = tex(1 - f, 1, 0, f); s.TR:SetSize(radius, radius); s.TR:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -inset, -inset)
+  s.BL = tex(0, f, 1 - f, 1); s.BL:SetSize(radius, radius); s.BL:SetPoint("BOTTOMLEFT", anchor, "BOTTOMLEFT", inset, inset)
+  s.BR = tex(1 - f, 1, 1 - f, 1); s.BR:SetSize(radius, radius); s.BR:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -inset, inset)
   s.T = tex(f, 1 - f, 0, f); s.T:SetPoint("TOPLEFT", s.TL, "TOPRIGHT"); s.T:SetPoint("BOTTOMRIGHT", s.TR, "BOTTOMLEFT")
   s.B = tex(f, 1 - f, 1 - f, 1); s.B:SetPoint("TOPLEFT", s.BL, "TOPRIGHT"); s.B:SetPoint("BOTTOMRIGHT", s.BR, "BOTTOMLEFT")
   s.L = tex(0, f, f, 1 - f); s.L:SetPoint("TOPLEFT", s.TL, "BOTTOMLEFT"); s.L:SetPoint("BOTTOMRIGHT", s.BL, "TOPRIGHT")
@@ -69,6 +70,13 @@ local function decoratePanel(frame, radius, fillToken, borderToken, fillAlpha)
   for k, v in pairs(PanelMixin) do frame[k] = v end
   frame:SetFill(fillToken, fillAlpha)
   return frame
+end
+
+-- Panel-Optik direkt auf einen bestehenden Rahmen zeichnen (Texturen ganz unten). Text auf
+-- demselben Rahmen liegt so immer darüber – anders als bei einem Kind-Panel, dessen Ebene WoW
+-- beim Einhängen in Scrollbereiche angleichen kann (Spieltest: leere Kacheln/Segmente).
+function W.Decorate(frame, radius, fillToken, borderToken, fillAlpha)
+  return decoratePanel(frame, radius or 10, fillToken or "card", borderToken, fillAlpha)
 end
 
 function W.Panel(parent, radius, fillToken, borderToken, fillAlpha)
@@ -301,15 +309,17 @@ function W.ProgressPill(parent, height)
   height = height or 16
   local f = CreateFrame("Button", nil, parent)
   f:SetHeight(height)
-  f.track = W.Panel(f, Theme.RADIUS.button, "surface", "border")
-  f.track:SetAllPoints()
-  f.fill = W.Panel(f.track, Theme.RADIUS.button, "gold", nil, 0.45)
-  f.fill:SetPoint("TOPLEFT"); f.fill:SetPoint("BOTTOMLEFT")
-  -- Beschriftung über der Füllung (eigene Ebene, sonst läge die Füllung darüber)
-  local top = CreateFrame("Frame", nil, f)
-  top:SetAllPoints()
-  top:SetFrameLevel(f.fill:GetFrameLevel() + 1)
-  f.label = W.Text(top, 10.5, "semibold", "text")
+  -- alles auf diesem einen Rahmen (eindeutige Ebenen – Spieltest: Text unter Flächen verschwunden):
+  -- Spur = Panel-Optik (BACKGROUND), Füllung = abgerundete Teile an einer unsichtbaren Fläche
+  -- (ARTWORK), Beschriftung OVERLAY
+  W.Decorate(f, Theme.RADIUS.button, "surface", "border")
+  f.fillArea = f:CreateTexture(nil, "ARTWORK")
+  f.fillArea:SetPoint("TOPLEFT", 1, -1)
+  f.fillArea:SetPoint("BOTTOMLEFT", 1, 1)
+  f.fillArea:SetColorTexture(0, 0, 0, 0)
+  f.fillSlices = createSlices(f, texFor(height / 2), math.floor(height / 2) - 1, "ARTWORK", 1, 0, f.fillArea)
+  colorSlices(f.fillSlices, Theme.RGBA("gold", 0.45))
+  f.label = W.Text(f, 10.5, "semibold", "text")
   f.label:SetPoint("CENTER", 0, 0)
   f.label:SetJustifyH("CENTER")
   f.label:SetWordWrap(false)
@@ -319,21 +329,18 @@ function W.ProgressPill(parent, height)
   end
   f.value = 0
   local function layout(self)
-    local w = self:GetWidth() or 0
+    local w = (self:GetWidth() or 0) - 2
     local v = math.max(0, math.min(1, self.value or 0))
-    if v <= 0 or w <= 0 then
-      self.fill:Hide()
-    else
-      self.fill:Show()
-      -- mindestens so breit wie hoch, damit die runden Enden nicht verzerren
-      self.fill:SetWidth(math.max(height, w * v))
-    end
+    local show = v > 0 and w > 0
+    for _, t in pairs(self.fillSlices) do t:SetShown(show) end
+    -- mindestens so breit wie hoch, damit die runden Enden nicht verzerren
+    if show then self.fillArea:SetWidth(math.max(height - 2, w * v)) end
   end
   f:SetScript("OnSizeChanged", layout)
   function f:SetValue(v) self.value = v; layout(self) end
   function f:SetText(t) self.label:SetText(t or "") end
-  f:SetScript("OnEnter", function(self) self.track:SetBorder("gold", 0.6) end)
-  f:SetScript("OnLeave", function(self) self.track:SetBorder("border") end)
+  f:SetScript("OnEnter", function(self) self:SetBorder("gold", 0.6) end)
+  f:SetScript("OnLeave", function(self) self:SetBorder("border") end)
   return f
 end
 

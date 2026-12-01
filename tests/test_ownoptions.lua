@@ -66,12 +66,21 @@ return {
       for _, g in ipairs(groups) do
         T.truthy(ns.L[g.title] ~= g.title, loc .. " Titel " .. g.title)
         for _, k in ipairs(g.keys) do
-          T.truthy(ns.OwnOptions.Find(k), "Schlüssel " .. k)
-          keys[#keys + 1] = k
+          if type(k) == "table" then
+            -- RestedXP-Schalter (Aktive Ziele/Gegenstände): Pfad, Text und Erklärung vorhanden
+            T.eq(k.source, "rxp"); T.eq(#k.path, 2)
+            T.truthy(ns.L[k.label] ~= k.label and ns.L[k.label .. "_DESC"] ~= k.label .. "_DESC", loc .. " Text " .. k.label)
+            keys[#keys + 1] = "rxp:" .. table.concat(k.path, ".") .. (k.invert and "!" or "")
+          else
+            T.truthy(ns.OwnOptions.Find(k), "Schlüssel " .. k)
+            keys[#keys + 1] = k
+          end
         end
       end
-      -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster
-      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,mapPreview,arrow,mapLine,areas,focus,lock")
+      -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster;
+      -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
+      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,mapPreview,arrow,mapLine,areas,focus,lock,"
+        .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
     end
   end,
 

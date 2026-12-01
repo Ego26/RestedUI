@@ -112,7 +112,11 @@ function OO.PopoverGroups()
   return {
     { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "mapPreview" } },
     { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas" } },
-    { title = "OPT_SEC_WINDOW", keys = { "focus", "lock" } },
+    { title = "OPT_SEC_WINDOW", keys = { "focus", "lock",
+      -- RestedXPs eigene Fenster (Spieltest): direkt RestedXPs Einstellungen schalten
+      { source = "rxp", path = { "targeting", "enableTargetFrame" }, label = "POP_ACTIVE_TARGETS" },
+      { source = "rxp", path = { "generalSettings", "disableItemWindow" }, label = "POP_ACTIVE_ITEMS", invert = true },
+    } },
   }
 end
 

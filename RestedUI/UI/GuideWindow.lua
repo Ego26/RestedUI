@@ -850,8 +850,12 @@ function GW:BuildSettings()
     if gi > 1 then page:Add(separator(page, inner)) end
     page:Add(groupTitle(page, inner, L(g.title)))
     for _, key in ipairs(g.keys) do
-      local it = OO.Find(key)
-      if it then R:AddOwnItem(page, it, "popover") end
+      if type(key) == "table" then
+        pcall(R.AddRXPToggle, R, page, key) -- RestedXP-Einstellung (z. B. Aktive Ziele)
+      else
+        local it = OO.Find(key)
+        if it then R:AddOwnItem(page, it, "popover") end
+      end
     end
   end
   page:Add(separator(page, inner))
