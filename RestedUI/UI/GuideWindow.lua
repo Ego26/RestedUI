@@ -89,6 +89,41 @@ local function createTaskRow(parent)
   return row
 end
 
+-- „Nebenbei“ nach Quest (Spieltest): Überschrift mit Punkt in der Questfarbe (wie auf der Karte)
+local function createGroupHead(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f.dot = f:CreateTexture(nil, "ARTWORK")
+  f.dot:SetTexture(Theme.TEX.circle)
+  f.dot:SetSize(7, 7)
+  f.dot:SetPoint("LEFT", 1, 0)
+  f.text = W.Text(f, 12, "semibold", "text")
+  f.text:SetPoint("LEFT", f.dot, "RIGHT", 7, 0)
+  f.text:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+  f.text:SetWordWrap(false)
+  return f
+end
+
+-- senkrechte Linie, die die Aufgaben einer Quest zusammenhält
+local function createGroupLine(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f.tex = f:CreateTexture(nil, "ARTWORK")
+  f.tex:SetTexture("Interface\\Buttons\\WHITE8X8")
+  f.tex:SetAllPoints()
+  return f
+end
+
+-- Questname: Spiel (Questlog), sonst Questdaten (Questie/Guides)
+local function questTitle(id)
+  local api = C_QuestLog and C_QuestLog.GetTitleForQuestID
+  if api then
+    local ok, t = pcall(api, id)
+    if ok and type(t) == "string" and t ~= "" then return t end
+  end
+  local QD = ns.QuestData
+  local ok, q = pcall(function() return QD and QD:GetQuest(id) end)
+  return ok and q and q.name or nil
+end
+
 -- Zeile in „Nebenbei“/„Danach“: Rechtsklick = Menü, Linksklick in „Danach“ = Vorschau
 local function createSmallRow(parent)
   local row = CreateFrame("Button", nil, parent)
@@ -242,6 +277,8 @@ function GW:Create()
 
   self.taskRows = pool(createTaskRow)
   self.sideRows = pool(createSmallRow)
+  self.groupHeads = pool(createGroupHead)
+  self.groupLines = pool(createGroupLine)
   self.nextRows = pool(createSmallRow)
 
   -- Vorschritt-Karte (Teil 3, ruhiger in Teil 6): Kartenfläche, schmaler Warnbalken links
@@ -533,6 +570,55 @@ function GW:LayoutPrestep(p, more, y, width)
   return h
 end
 
+-- „Nebenbei“ in Gruppen je Quest: Überschrift (Punkt + Name in Questfarbe), Aufgaben eingerückt mit Linie
+local GROUP_HEAD, GROUP_INDENT = 22, 12
+local function layoutSideGroups(self, groups, y)
+  releaseAll(self.sideRows); releaseAll(self.groupHeads); releaseAll(self.groupLines)
+  if #groups == 0 then self.sideTitle:Hide(); return y end
+  local titleFS = self.sideTitle
+  titleFS:ClearAllPoints()
+  titleFS:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -(y + 6))
+  titleFS:SetText(L("ON_THE_SIDE"))
+  titleFS:Show()
+  y = y + H.sectionTitle
+  local rowW = self:GetWidth() - 28
+  for _, g in ipairs(groups) do
+    local indent, top = 0, nil
+    if g.title then
+      local head = acquire(self.groupHeads, self.content)
+      head:ClearAllPoints()
+      head:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
+      head:SetSize(rowW, GROUP_HEAD)
+      head.dot:SetVertexColor(Theme.RGBA(g.color or "muted"))
+      head.text:SetTextColor(Theme.RGBA(g.color or "text"))
+      head.text:SetText(g.title)
+      y = y + GROUP_HEAD
+      indent, top = GROUP_INDENT, y
+    end
+    for _, it in ipairs(g.items) do
+      local row = acquire(self.sideRows, self.content)
+      row:ClearAllPoints()
+      row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14 + indent, -y)
+      row.badge:SetKind(it.icon or it.kind)
+      row.text:SetWidth(rowW - indent - 22)
+      row.text:SetText(it.text)
+      local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 10)
+      row:SetSize(rowW - indent, h)
+      row.ctx = { stepIndex = it.stepIndex, task = it.task }
+      y = y + h
+    end
+    if top then
+      local line = acquire(self.groupLines, self.content)
+      line:ClearAllPoints()
+      line:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14 + 3, -(top - 4))
+      line:SetSize(1, math.max(1, y - top))
+      line.tex:SetVertexColor(Theme.RGBA(g.color or "muted", 0.45))
+    end
+    y = y + 4
+  end
+  return y
+end
+
 local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
   releaseAll(rowsPool)
   if #items == 0 then titleFS:Hide(); return y end
@@ -547,6 +633,12 @@ local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
     row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
     local rowW = self:GetWidth() - 28
     row.badge:SetKind(item.icon or item.kind)
+    -- „Danach“: Symbol in der Questfarbe – zeigt, zu welcher Quest der Schritt gehört
+    if item.color then
+      row.badge:SetFill(item.color, 0.2)
+      row.badge.icon:SetVertexColor(Theme.RGBA(item.color))
+      row.badge.glyph:SetTextColor(Theme.RGBA(item.color))
+    end
     row.text:SetWidth(rowW - 22)
     row.text:SetText(item.text)
     local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 10) -- oben 5, unten 5
@@ -651,19 +743,18 @@ function GW:Refresh()
     self.hearthText:Hide()
   end
 
-  local sideItems = {}
-  for _, s in ipairs(vm.side) do
-    for _, t in ipairs(VM.OpenTasks(s)) do
-      sideItems[#sideItems + 1] = { text = t.text or "", kind = t.kind, ctx = { stepIndex = s.index, task = t } }
-    end
-  end
-  y = layoutSection(self, self.sideTitle, self.sideRows, L("ON_THE_SIDE"), sideItems, y)
+  -- Farbe je Quest wie auf der Karte; „Nebenbei“ nach Quest gruppiert (Spieltest)
+  local colors = VM.QuestColors(active)
+  y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors), y)
 
   local nextItems = {}
   for _, s in ipairs(vm.next) do
     local t = s.tasks[1]
+    local q
+    for _, task in ipairs(s.tasks or {}) do if task.questId then q = task.questId break end end
     nextItems[#nextItems + 1] = {
-      text = t and t.text or (s.title or ""), kind = t and t.kind or "note",
+      text = t and t.text or (s.title or ""), kind = t and t.kind or "note", icon = t and t.icon,
+      color = q and colors[q] or nil,
       ctx = { stepIndex = s.index, preview = true },
     }
   end

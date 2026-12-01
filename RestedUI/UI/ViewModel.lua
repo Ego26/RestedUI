@@ -334,6 +334,51 @@ function VM.AreaColor(i)
   return AREA_COLORS[((i - 1) % #AREA_COLORS) + 1]
 end
 
+-- Farbe je Quest (Spieltest: Liste und Karte zeigen dieselbe Farbe): Quests mit Fundgebiet-Aufgaben
+-- (Töten/Erledigen/Sammeln) in Reihenfolge der aktiven Schritte → questId → Farb-Token
+local AREA_TASK = { complete = true, kill = true, collect = true }
+function VM.QuestColors(steps)
+  local out, n = {}, 0
+  for _, s in ipairs(steps or {}) do
+    for _, t in ipairs(s.tasks or {}) do
+      if t.questId and AREA_TASK[t.kind] and not out[t.questId] then
+        n = n + 1
+        out[t.questId] = VM.AreaColor(n)
+      end
+    end
+  end
+  return out
+end
+
+-- Quest eines Schritts: erste Aufgabe mit Quest
+local function stepQuest(step)
+  for _, t in ipairs(step.tasks or {}) do
+    if t.questId then return t.questId end
+  end
+  return nil
+end
+
+-- „Nebenbei“ nach Quest gruppiert: aufeinanderfolgende Schritte derselben Quest unter einem Namen.
+-- → { { questId, title, color, items = { { text, kind, icon, stepIndex, task } } } }
+function VM.SideGroups(steps, titleOf, colors)
+  local groups, cur = {}, nil
+  for _, s in ipairs(steps or {}) do
+    local open = VM.OpenTasks(s)
+    if #open > 0 then
+      local q = stepQuest(s)
+      if not cur or cur.questId ~= q then
+        cur = { questId = q, title = q and titleOf and titleOf(q) or nil, color = q and colors and colors[q] or nil,
+                items = {} }
+        groups[#groups + 1] = cur
+      end
+      for _, t in ipairs(open) do
+        cur.items[#cur.items + 1] = { text = t.text or "", kind = t.kind, icon = t.icon, stepIndex = s.index, task = t }
+      end
+    end
+  end
+  return groups
+end
+
 -- Was am Ziel zu tun ist (Pfeil und Kartentooltip): hingeführter Vorschritt (Questgeber +
 -- „Annehmen: Quest“) vor dem aktiven Schritt (NPC als Titel, bis zu 4 offene Aufgaben, wie Zygor)
 function VM.TargetInfo(presteps, step)

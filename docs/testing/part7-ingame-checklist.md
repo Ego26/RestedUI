@@ -100,4 +100,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   (neues Profil startet mit deinen bisherigen RestedUI-Einstellungen); Deckkraft/Schrift/Position ändern, zurück
   wechseln → RestedUI zeigt sofort die Werte des jeweiligen Profils. Kopieren/Zurücksetzen in RestedXP ebenso.
   Gelernte NPCs bleiben in allen Profilen.
-- [ ] **38. Deckkraft bis 20 %.** Zahnrad → Deckkraft geht von 100 % bis 20 %, Texte ohne Schatten.
+- [ ] **38. Deckkraft bis 20 %.** Zahnrad → Deckkraft geht von 100 % bis 20 %, Texte ohne Schatten.- [ ] **39. „Nebenbei“ nach Quest.** Aufgaben stehen unter dem Questnamen (z. B. „Teure Bedrohung“,
+  „Auftragsmörder des Syndikats“) mit Punkt und Linie in der Questfarbe – dieselbe Farbe wie das Fundgebiet auf der
+  Karte. Hinweise ohne Quest stehen ohne Überschrift. „Danach“: Symbol in der Farbe der zugehörigen Quest. Schwert/
+  Rucksack-Symbole auch unter „Nebenbei“.

@@ -365,6 +365,36 @@ return {
     T.eq(cl[1].color, "areaPink")
   end,
 
+  -- Spieltest: „welche Aufgaben gehören zu welcher Quest“ → Farbe je Quest (gleich wie Karte) und
+  -- Gruppen mit Questnamen in „Nebenbei“
+  ["QuestColors: Farbe je Quest mit Fundgebiet-Aufgaben, in Reihenfolge"] = function()
+    local VM = load()
+    local c = VM.QuestColors({
+      { tasks = { { kind = "complete", questId = 564 }, { kind = "complete", questId = 564 } } },
+      { tasks = { { kind = "turnin", questId = 9 } } },
+      { tasks = { { kind = "complete", questId = 505 } } },
+    })
+    T.eq(c[564], "warn"); T.eq(c[505], "areaPink"); T.eq(c[9], nil, "Abgabe: keine Gebietsfarbe")
+  end,
+
+  ["SideGroups: Schritte derselben Quest unter einem Questnamen"] = function()
+    local VM = load()
+    local steps = {
+      { index = 30, tasks = { { kind = "note", text = "Tötet Mountain Lions" }, { kind = "complete", questId = 564, text = "Berglöwe 6/8" } } },
+      { index = 31, tasks = { { kind = "complete", questId = 564, text = "Titanischer 1/10" } } },
+      { index = 32, tasks = { { kind = "complete", questId = 505, text = "Schleicher 0/12" } } },
+      { index = 33, tasks = { { kind = "note", text = "Ereignis" } } },
+      { index = 34, tasks = { { kind = "complete", questId = 505, text = "erledigt", completed = true } } },
+    }
+    local titles = { [564] = "Teure Bedrohung", [505] = "Auftragsmörder des Syndikats" }
+    local g = VM.SideGroups(steps, function(id) return titles[id] end, { [564] = "warn", [505] = "areaPink" })
+    T.eq(#g, 3)
+    T.eq(g[1].title, "Teure Bedrohung"); T.eq(g[1].color, "warn"); T.eq(#g[1].items, 3)
+    T.eq(g[1].items[1].text, "Tötet Mountain Lions"); T.eq(g[1].items[3].stepIndex, 31)
+    T.eq(g[2].title, "Auftragsmörder des Syndikats"); T.eq(#g[2].items, 1)
+    T.eq(g[3].title, nil, "ohne Quest: keine Überschrift"); T.eq(g[3].items[1].text, "Ereignis")
+  end,
+
   ["AreaColor: je Aufgabe eine eigene Farbe, reihum"] = function()
     local VM = load()
     local seen = {}

@@ -299,14 +299,16 @@ function MO:CollectAreas()
   -- Fundorte kommen je Quest (Questie): je Quest eine Farbe und jeder Fleck nur einmal; das Tooltip
   -- nennt alle offenen Aufgaben dieser Quest (Spieltest: zwei Ziele unterscheiden)
   local byQuest, count = {}, 0
-  for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
+  local steps = ns.Adapter:GetActiveSteps()
+  local colors = ns.ViewModel.QuestColors(steps) -- dieselben Farben wie im Fenster („Nebenbei“)
+  for _, step in ipairs(steps) do
     for _, task in ipairs(step.tasks) do
       if not (task.completed or task.skipped) and task.questId then
         local q = byQuest[task.questId]
         local pts = q and {} or ns.QuestieData:GetAreaPoints(task, mapID)
         if not q and #pts > 0 then
           count = count + 1
-          q = { color = ns.ViewModel.AreaColor(count), tasks = {}, step = step.index }
+          q = { color = colors[task.questId] or ns.ViewModel.AreaColor(count), tasks = {}, step = step.index }
           byQuest[task.questId] = q
           for _, p in ipairs(pts) do
             local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, mapID)
