@@ -45,6 +45,18 @@ function VM.Build(guide, activeSteps, currentIndex, upcoming, opts)
   vm.state = "ok"
   vm.title = guide.displayName
 
+  -- Vorschau eines früheren Schritts: nur dieser Schritt, kein „Nebenbei“
+  if opts and opts.preview then
+    vm.main, vm.isPreview = opts.preview, true
+    for i = 1, math.min(nextCount, #(upcoming or {})) do vm.next[i] = upcoming[i] end
+    local total = guide.stepCount or 0
+    if total > 0 then
+      vm.stepLabel = string.format(L.STEP_X_OF_Y, opts.preview.index, total)
+      vm.progress = math.max(0, math.min(1, opts.preview.index / total))
+    end
+    return vm
+  end
+
   local main
   for _, s in ipairs(activeSteps or {}) do
     if s.index == currentIndex then main = s end

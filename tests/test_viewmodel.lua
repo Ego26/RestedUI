@@ -134,4 +134,14 @@ return {
     local h = load().WindowHeight(100, { top = 71, footer = 44, fixedHeight = 150, maxHeight = 620 })
     T.eq(h, 220)
   end,
+
+  ["VM in Vorschau zeigt Vorschau-Schritt, kein Nebenbei"] = function()
+    local preview = step(12)
+    local vm = load().Build(guide, { step(2, { sticky = true }), step(14) }, 14, { step(13) }, { preview = preview })
+    T.eq(vm.isPreview, true)
+    T.eq(vm.main.index, 12)
+    T.eq(#vm.side, 0)
+    T.eq(vm.next[1].index, 13)
+    T.eq(vm.stepLabel, "Schritt 12 von 48")
+  end,
 }
