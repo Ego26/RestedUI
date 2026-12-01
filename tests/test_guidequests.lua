@@ -47,6 +47,18 @@ return {
     T.eq(load().FromGuides({ GUIDE })[600].name, "Ein alter Groll")
   end,
 
+  ["Questziele aus .complete gezählt (ohne Questie), reines Überbringen = 0"] = function()
+    local g = { steps = {
+      { elements = { accept(1301, "Accept A"), target("X") } },
+      { elements = { accept(700, "Accept B"), target("Y") } },
+      { elements = { { tag = "complete", questId = 700, obj = 1 }, { tag = "complete", questId = 700, obj = 2 } } },
+      { elements = { { tag = "complete", questId = 700, obj = 1 } } },
+    } }
+    local idx = load().FromGuides({ g })
+    T.eq(idx[700].objectives, 2, "zwei verschiedene Ziele")
+    T.eq(idx[1301].objectives, 0, "nur abgeben")
+  end,
+
   ["ohne Ort und doppelte Guides"] = function()
     local idx = load().FromGuides({ GUIDE, GUIDE })
     T.eq(idx[500].starters[1].uiMap, nil)

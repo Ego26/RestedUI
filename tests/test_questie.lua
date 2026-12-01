@@ -112,6 +112,7 @@ return {
     local s = q.starters[1]
     T.eq(s.kind, "npc"); T.eq(s.id, 10); T.eq(s.name, "Tapoke Jahn")
     T.eq(s.uiMap, 1437); T.near(s.x, 0.40); T.near(s.y, 0.50)
+    T.eq(q.objectives, 0, "James Hyal: nur überbringen")
     teardown()
   end,
 

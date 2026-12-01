@@ -125,6 +125,28 @@ return {
     T.eq(ns.QuestService.presteps[1].noQuestie, false)
   end,
 
+  -- Spieltest: „1 Quest ~3 min“ passt nicht für reines Überbringen (James Hyal)
+  ["Questzeit nach Zielen: reines Überbringen ≈ 30 s statt Pauschale"] = function()
+    local ns = load()
+    local w = world()
+    local orig = w.deps.questie.GetQuest
+    w.deps.questie.GetQuest = function(self, id)
+      local q = orig(self, id)
+      if q and id == 1301 then
+        local c = {}
+        for k, v in pairs(q) do c[k] = v end
+        c.objectives = 0
+        return c
+      end
+      return q
+    end
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.near(p.questMin, 0.5)
+    T.near(p.minutes, 40 / 60 + 0.5)
+  end,
+
   ["Navigationsziel des gelenkten Vorschritts"] = function()
     local ns = load()
     ns.QuestService:SetDeps(world().deps)

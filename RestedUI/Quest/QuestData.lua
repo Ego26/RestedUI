@@ -43,7 +43,8 @@ end
 local function fromGuides(self, id)
   local q = self:Index()[id]
   if not q then return nil end
-  return { id = id, name = title(id, q.name), xp = nil, preSingle = {}, preGroup = {}, starters = q.starters }
+  return { id = id, name = title(id, q.name), xp = nil, preSingle = {}, preGroup = {}, starters = q.starters,
+           objectives = q.objectives }
 end
 
 -- Questie maßgeblich für alles, was es kennt; Forever-eigene Quests, die Questie nicht kennt,

@@ -10,6 +10,15 @@ QC.MAX_TIME_ONLY_SEC = 180
 -- Pauschale je Kettenquest (Ziele erledigen, abgeben) – grobe Schätzung, ohne Daten je Quest
 QC.PER_QUEST_SEC = 180
 
+-- Zeit für eine Quest nach ihren Zielen: nur abgeben/sprechen ≈ 30 s, je Ziel (Töten, Sammeln …)
+-- ~3 min, höchstens 10 min; Ziele unbekannt → Pauschale
+function QC.QuestSeconds(q)
+  local n = q and q.objectives
+  if n == nil then return QC.PER_QUEST_SEC end
+  if n <= 0 then return 30 end
+  return math.min(600, n * 180)
+end
+
 local function satisfied(state, id)
   return state.completed(id) or state.inLog(id)
 end
@@ -140,7 +149,7 @@ end
 -- Zeit gegen Ertrag. chainXP == nil → keine XP-Daten → nur nach Zeit.
 function QC.Evaluate(o)
   local travel = (o.detourSec or 0) / 60
-  local quests = (o.questCount or 0) * (o.perQuestSec or QC.PER_QUEST_SEC) / 60
+  local quests = (o.questSec or (o.questCount or 0) * (o.perQuestSec or QC.PER_QUEST_SEC)) / 60
   local minutes = travel + quests
   local r = { minutes = minutes, travelMin = travel, questMin = quests, questCount = o.questCount or 0,
               rate = o.xpPerMin }

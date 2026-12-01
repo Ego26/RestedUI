@@ -136,10 +136,16 @@ function Q:GetQuest(id)
   for _, item in ipairs(startedBy[3] or {}) do
     starters[#starters + 1] = { kind = "item", id = item, name = get("Item", item, "name") }
   end
+  -- Anzahl der Questziele (Gegner, Objekte, Gegenstände, Kill-Credit, Zauber); 0 = nur überbringen
+  local objectives, nObj = get("Quest", id, "objectives"), 0
+  for _, k in ipairs({ 1, 2, 3, 5, 6 }) do
+    local list = type(objectives) == "table" and objectives[k]
+    if type(list) == "table" then nObj = nObj + #list end
+  end
   return {
     id = id, name = name, level = get("Quest", id, "questLevel"), xp = self:GetQuestXP(id),
     preSingle = get("Quest", id, "preQuestSingle") or {}, preGroup = get("Quest", id, "preQuestGroup") or {},
-    starters = starters,
+    starters = starters, objectives = nObj,
   }
 end
 

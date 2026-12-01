@@ -68,6 +68,12 @@ local function scanStep(index, elements)
         lastTarget = el
       elseif el.tag == "goto" then
         lastGoto = el
+      elseif el.tag == "complete" and el.questId and el.obj then
+        -- Questziele zählen (für die Zeitschätzung ohne Questie)
+        local q = index[el.questId] or { id = el.questId, starters = {} }
+        q.objs = q.objs or {}
+        q.objs[el.obj] = true
+        index[el.questId] = q
       elseif el.tag == "accept" and el.questId then
         -- eigenes target/goto bis zum nächsten accept, sonst das letzte davor
         local tgt, loc
@@ -99,6 +105,12 @@ function GQ.FromGuides(guides)
         if type(step) == "table" and type(step.elements) == "table" then scanStep(index, step.elements) end
       end
     end
+  end
+  -- Anzahl der Questziele (0 = nur abgeben/sprechen)
+  for _, q in pairs(index) do
+    local n = 0
+    for _ in pairs(q.objs or {}) do n = n + 1 end
+    q.objectives, q.objs = n, nil
   end
   return index
 end

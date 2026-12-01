@@ -122,9 +122,12 @@ function QSvc:BuildPrestep(m, guideIds)
     else
       detour = d.travelSec(player, p.location)
     end
+    -- Zeit für die Kettenquests nach ihren Zielen (Überbringen ≈ 30 s, je Ziel ~3 min)
+    local questSec = 0
+    for _, id in ipairs(m.chain) do questSec = questSec + ns.QuestCheck.QuestSeconds(getQuest(id)) end
     local r = ns.QuestCheck.Evaluate({
       detourSec = math.max(0, detour), chainXP = sumXP(chainSet, self.getPre),
-      followXP = sumXP(follow, self.getPre) or 0, questCount = #m.chain,
+      followXP = sumXP(follow, self.getPre) or 0, questCount = #m.chain, questSec = questSec,
       xpPerMin = d.xpPerMin(), maxTimeOnlySec = d.settings().maxTimeOnlySec,
     })
     p.worth, p.minutes, p.xp, p.timeOnly = r.worth, r.minutes, r.xp, r.timeOnly
