@@ -149,6 +149,8 @@ function S.install(opts)
     elseif name == "AceEvent-3.0" then
       if opts.noAceEvent then return nil end
       return aceEvent
+    elseif opts.libs and opts.libs[name] then
+      return opts.libs[name]
     end
   end
 
@@ -192,6 +194,43 @@ function S.newRXPWithDock()
     table.insert(rxp.backdropCalls, { frame = frame, shown = shown })
   end
   return rxp
+end
+
+-- RestedXP mit Navigationsdaten (Pfeil, Wegpunkte, Flugdaten)
+function S.newRXPWithNav()
+  local rxp = S.newRXP()
+  local af = S.newFrame("RXPG_ARROW")
+  af.element = { wx = 100, wy = 200, instance = 0, zone = 1437, x = 50, y = 60, text = "Vincent", radius = 5,
+                 step = { index = 3, active = true } }
+  rxp.arrowFrame = af
+  rxp.activeWaypoints = {
+    af.element,
+    { wx = 150, wy = 250, instance = 0, zone = 1437, x = 55, y = 65, step = { index = 4 } },
+    { wx = 1, wy = 1, instance = 0, zone = 1437, x = 1, y = 1, hidden = true, step = { index = 3, active = true } },
+  }
+  -- UnitPosition-Reihenfolge wie DB/forever/db.lua: wx = HBD-y
+  rxp.taxiPos = { [0] = {
+    [2] = { 489.7, -8840.56, 1 },   -- Allianz
+    [5] = { 100, 200, 2 },          -- Horde
+    [7] = { 300, 400, 3 },          -- beide
+  } }
+  rxp.FPDB = { Alliance = {
+    [2] = { name = "Stormwind, Elwynn", [7] = 120 },
+    [7] = { name = "Menethil Harbor, Wetlands", [2] = 125 },
+  } }
+  _G.RXPCData = { flightPaths = { [2] = "Stormwind" }, stepSkip = {} }
+  _G.UnitFactionGroup = function() return "Alliance" end
+  rxp.updateMapCalls = 0
+  rxp.UpdateMap = function() rxp.updateMapCalls = rxp.updateMapCalls + 1 end
+  return rxp
+end
+
+-- Fake HereBeDragons-Pins-2.0 (zählt Entfernungen je ref)
+function S.newPins()
+  local pins = { removedWorld = {}, removedMini = {} }
+  function pins:RemoveAllWorldMapIcons(ref) table.insert(self.removedWorld, ref) end
+  function pins:RemoveAllMinimapIcons(ref) table.insert(self.removedMini, ref) end
+  return pins
 end
 
 -- letzter SetFrameBackdropShown-Aufruf für einen Frame

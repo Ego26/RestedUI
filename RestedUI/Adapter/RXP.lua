@@ -496,6 +496,156 @@ function Adapter:PrepareDockPanels(onChange)
   return true
 end
 
+-- Navigation (Teil 2) ----------------------------------------------------------
+-- RestedXP entscheidet weiter, welches Ziel dran ist (arrowFrame.element, map.lua:1053)
+-- und wann es erreicht ist. Wir lesen nur und zeichnen selbst.
+local function stepIndexOf(el)
+  return type(el.step) == "table" and el.step.index or nil
+end
+
+function Adapter:GetArrowTarget()
+  local af = rxp and rxp.arrowFrame
+  local el = af and af.element
+  if type(el) ~= "table" or not (el.wx and el.wy) then return nil end
+  return {
+    wx = el.wx, wy = el.wy, instance = el.instance, zone = el.zone,
+    x = el.x and el.x / 100, y = el.y and el.y / 100,
+    text = el.text, radius = el.radius, stepIndex = stepIndexOf(el),
+  }
+end
+
+function Adapter:GetMapWaypoints()
+  local out = {}
+  local list = rxp and rxp.activeWaypoints
+  if type(list) ~= "table" then return out end
+  local target = rxp.arrowFrame and rxp.arrowFrame.element
+  for _, el in ipairs(list) do
+    if type(el) == "table" and el.wx and not el.hidden and not el.hidePin then
+      out[#out + 1] = {
+        wx = el.wx, wy = el.wy, instance = el.instance, zone = el.zone,
+        x = el.x and el.x / 100, y = el.y and el.y / 100,
+        isTarget = el == target, active = (type(el.step) == "table" and el.step.active) and true or false,
+      }
+    end
+  end
+  return out
+end
+
+-- Pfadlinien aus `.line` (element.segments = {x1,y1,x2,y2,...} in 0–100) aktiver Schritte
+function Adapter:GetPathLines()
+  local out = {}
+  local list = rxp and rxp.RXPFrame and rxp.RXPFrame.activeSteps
+  if type(list) ~= "table" then return out end
+  for _, step in ipairs(list) do
+    for _, el in ipairs(step.elements or {}) do
+      if type(el.segments) == "table" and el.zone and #el.segments >= 4 then
+        local pts = {}
+        for i = 1, #el.segments - 1, 2 do
+          local x, y = el.segments[i], el.segments[i + 1]
+          if type(x) == "number" and type(y) == "number" then
+            pts[#pts + 1] = { x = math.abs(x) / 100, y = math.abs(y) / 100 }
+          end
+        end
+        out[#out + 1] = { zone = el.zone, points = pts }
+      end
+    end
+  end
+  return out
+end
+
+local FACTION_FLAG = { Alliance = 1, Horde = 2 }
+
+-- Flugmeister aus RestedXPs Daten (zur Laufzeit gelesen, nicht kopiert).
+-- taxiPos hat UnitPosition-Reihenfolge: [1] = HBD-y, [2] = HBD-x (functions.lua:2767-2772).
+function Adapter:GetFlightNodes()
+  local out = {}
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  local flag = FACTION_FLAG[faction]
+  local fpdb = rxp and rxp.FPDB and rxp.FPDB[faction]
+  local known = _G.RXPCData and _G.RXPCData.flightPaths or {}
+  if not (flag and type(rxp.taxiPos) == "table") then return out end
+  for instance, nodes in pairs(rxp.taxiPos) do
+    for id, pos in pairs(nodes) do
+      local f = pos[3]
+      if f == flag or f == 3 then
+        out[#out + 1] = {
+          id = id, wx = pos[2], wy = pos[1], instance = instance,
+          name = fpdb and fpdb[id] and fpdb[id].name or nil,
+          known = known[id] ~= nil,
+        }
+      end
+    end
+  end
+  table.sort(out, function(a, b) return a.id < b.id end)
+  return out
+end
+
+function Adapter:GetFlightTime(fromId, toId)
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  local fpdb = rxp and rxp.FPDB and rxp.FPDB[faction]
+  local row = fpdb and fpdb[fromId]
+  local t = row and row[toId]
+  return type(t) == "number" and t or nil
+end
+
+function Adapter:FindUpcomingHearth(fromIndex, n)
+  local g = rxp and rxp.currentGuide
+  if not (g and g.steps) then return nil end
+  for i = (fromIndex or 0) + 1, math.min(#g.steps, (fromIndex or 0) + n) do
+    for _, el in ipairs(g.steps[i].elements or {}) do
+      if el.tag == "hs" then return i end
+    end
+  end
+  return nil
+end
+
+-- RestedXPs Pfeil/Pins unsichtbar halten, ohne Einstellungen zu ändern
+-- (disableArrow hätte Nebenwirkungen bei Rundwegen, map.lua:1231-1249).
+local rxpNavHidden = false
+local navHooked = false
+
+local function removeRXPPins()
+  local pins = LibStub and LibStub("HereBeDragons-Pins-2.0", true)
+  if pins then
+    pins:RemoveAllWorldMapIcons(rxp)
+    pins:RemoveAllMinimapIcons(rxp)
+  end
+  local wm = _G.WorldMapFrame
+  local canvas = wm and wm.GetCanvas and wm:GetCanvas()
+  if canvas and canvas.GetChildren then
+    local children = { canvas:GetChildren() }
+    for i = 1, #children do
+      if children[i].lineData then children[i]:Hide() end
+    end
+  end
+end
+
+function Adapter:SetRXPNavigationVisible(visible)
+  if not rxp then return end
+  rxpNavHidden = not visible
+  local af = rxp.arrowFrame
+  if not navHooked then
+    navHooked = true
+    if type(af) == "table" and af.SetAlpha then
+      hooksecurefunc(af, "SetAlpha", function(self, a)
+        if rxpNavHidden and a and a > 0 then self:SetAlpha(0) end
+      end)
+    end
+    if type(rxp.UpdateMap) == "function" then
+      hooksecurefunc(rxp, "UpdateMap", function() if rxpNavHidden then removeRXPPins() end end)
+    end
+  end
+  if type(af) == "table" and af.SetAlpha then
+    af:SetAlpha(visible and 1 or 0)
+    if af.EnableMouse then pcall(af.EnableMouse, af, visible and true or false) end
+  end
+  if visible then
+    if type(rxp.UpdateMap) == "function" then rxp.UpdateMap(true) end
+  else
+    removeRXPPins()
+  end
+end
+
 -- Nur für /rui debug
 function Adapter:GetDebugInfo()
   local f = rxp and rxp.RXPFrame

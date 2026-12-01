@@ -695,4 +695,101 @@ return {
     T.eq(ns.cdb.history.key, "other")
     S.uninstall()
   end,
+
+  ["Pfeilziel aus arrowFrame.element"] = function()
+    local ns = setup({ rxp = S.newRXPWithNav() })
+    ns.Adapter:Init()
+    local t = ns.Adapter:GetArrowTarget()
+    T.eq(t.wx, 100); T.eq(t.wy, 200); T.eq(t.instance, 0); T.eq(t.zone, 1437)
+    T.near(t.x, 0.5); T.near(t.y, 0.6)
+    T.eq(t.text, "Vincent"); T.eq(t.radius, 5); T.eq(t.stepIndex, 3)
+    S.uninstall()
+  end,
+
+  ["kein Pfeilziel ohne Weltkoordinaten"] = function()
+    local rxp = S.newRXPWithNav()
+    rxp.arrowFrame.element = { text = "nur Text" }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:GetArrowTarget(), nil)
+    rxp.arrowFrame.element = nil
+    T.eq(ns.Adapter:GetArrowTarget(), nil)
+    S.uninstall()
+  end,
+
+  ["Kartenwegpunkte ohne versteckte, mit Ziel-Markierung"] = function()
+    local ns = setup({ rxp = S.newRXPWithNav() })
+    ns.Adapter:Init()
+    local w = ns.Adapter:GetMapWaypoints()
+    T.eq(#w, 2)
+    T.eq(w[1].isTarget, true)
+    T.eq(w[2].isTarget, false)
+    T.eq(w[2].active, false)
+    S.uninstall()
+  end,
+
+  ["Flugknoten tauschen wx/wy, filtern Fraktion, kennen bekannte"] = function()
+    local ns = setup({ rxp = S.newRXPWithNav() })
+    ns.Adapter:Init()
+    local nodes = ns.Adapter:GetFlightNodes()
+    local byId = {}
+    for _, n in ipairs(nodes) do byId[n.id] = n end
+    T.eq(byId[5], nil, "Horde-Knoten fehlt")
+    T.eq(byId[2].wx, -8840.56); T.eq(byId[2].wy, 489.7)
+    T.eq(byId[2].known, true); T.eq(byId[7].known, false)
+    T.eq(byId[2].name, "Stormwind, Elwynn")
+    T.eq(byId[2].instance, 0)
+    S.uninstall()
+  end,
+
+  ["Flugzeit aus FPDB, fehlend nil"] = function()
+    local ns = setup({ rxp = S.newRXPWithNav() })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:GetFlightTime(2, 7), 120)
+    T.eq(ns.Adapter:GetFlightTime(2, 99), nil)
+    T.eq(ns.Adapter:GetFlightTime(99, 2), nil)
+    S.uninstall()
+  end,
+
+  ["RestedXP-Pfeil bleibt unsichtbar, Pins werden nach UpdateMap entfernt"] = function()
+    local rxp = S.newRXPWithNav()
+    local pins = S.newPins()
+    local ns = setup({ rxp = rxp, libs = { ["HereBeDragons-Pins-2.0"] = pins } })
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPNavigationVisible(false)
+    T.eq(rxp.arrowFrame:GetAlpha(), 0)
+    rxp.arrowFrame:SetAlpha(1) -- RestedXPs DrawArrow
+    T.eq(rxp.arrowFrame:GetAlpha(), 0)
+    T.eq(rxp.arrowFrame:IsMouseEnabled(), false)
+    rxp.UpdateMap(true)
+    T.eq(pins.removedWorld[#pins.removedWorld], rxp)
+    T.eq(pins.removedMini[#pins.removedMini], rxp)
+    S.uninstall()
+  end,
+
+  ["sichtbar schalten stellt RestedXPs Pfeil her und entfernt nichts mehr"] = function()
+    local rxp = S.newRXPWithNav()
+    local pins = S.newPins()
+    local ns = setup({ rxp = rxp, libs = { ["HereBeDragons-Pins-2.0"] = pins } })
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPNavigationVisible(false)
+    ns.Adapter:SetRXPNavigationVisible(true)
+    T.eq(rxp.arrowFrame:GetAlpha(), 1)
+    T.eq(rxp.arrowFrame:IsMouseEnabled(), true)
+    local before = #pins.removedWorld
+    rxp.UpdateMap(true)
+    T.eq(#pins.removedWorld, before)
+    T.truthy(rxp.updateMapCalls >= 2, "Kartenneuaufbau angestoßen")
+    S.uninstall()
+  end,
+
+  ["Ruhestein in den nächsten Schritten"] = function()
+    local rxp = S.newRXPWithNav()
+    rxp.currentGuide.steps[5].elements = { { tag = "hs", text = "Ruhestein" } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:FindUpcomingHearth(3, 8), 5)
+    T.eq(ns.Adapter:FindUpcomingHearth(3, 1), nil)
+    S.uninstall()
+  end,
 }
