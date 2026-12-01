@@ -386,6 +386,24 @@ return {
     S.uninstall()
   end,
 
+  ["Start: Fehler beim Aufbau steht im Chat und bleibt für /rui debug gespeichert"] = function()
+    local ns = setup()
+    ns.GuideWindow = { Create = function() error("kaputt") end, Refresh = function() end }
+    _G.RestedUIDB, _G.RestedUICharDB = nil, nil
+    local printed = {}
+    local oldPrint = print
+    print = function(s) printed[#printed + 1] = tostring(s) end
+    ns.Start()
+    print = oldPrint
+    local found = false
+    for _, line in ipairs(printed) do
+      if line:find("kaputt", 1, true) then found = true end
+    end
+    T.truthy(found, "Fehlertext erscheint im Chat")
+    T.truthy(tostring(ns.startError):find("kaputt", 1, true), "Fehler gespeichert")
+    S.uninstall()
+  end,
+
   ["GetRXPVersion liefert release"] = function()
     local ns = setup()
     ns.Adapter:Init()

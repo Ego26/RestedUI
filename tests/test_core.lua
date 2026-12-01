@@ -71,6 +71,7 @@ return {
     T.eq(ns.ParseSlash("  Rxp"), "rxp")
     T.eq(ns.ParseSlash("xyz"), "help")
     T.eq(ns.ParseSlash("help"), "help")
+    T.eq(ns.ParseSlash("debug"), "debug")
   end,
 
   ["Event-Konstanten existieren"] = function()

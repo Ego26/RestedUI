@@ -9,7 +9,12 @@ end
 -- Event-Bus --------------------------------------------------------------
 local listeners = {}
 
+-- Letzte Fehler für /rui debug (WoW blendet Lua-Fehler standardmäßig aus)
+ns.errors = {}
+
 local function report(err)
+  table.insert(ns.errors, tostring(err))
+  if #ns.errors > 5 then table.remove(ns.errors, 1) end
   if type(geterrorhandler) == "function" then
     geterrorhandler()(err)
   else
@@ -77,7 +82,7 @@ ns.DEFAULTS = {
 ns.CDEFAULTS = {}
 
 -- Slash-Befehle ------------------------------------------------------------
-local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true }
+local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true, debug = true }
 
 function ns.ParseSlash(msg)
   local cmd = tostring(msg or ""):match("^%s*(%S*)") or ""
@@ -97,6 +102,10 @@ end
 
 function ns.HandleSlash(msg)
   local action = ns.ParseSlash(msg)
+  if action == "debug" then
+    if ns.DebugDump then ns.DebugDump() end
+    return
+  end
   if not (ns.Adapter and ns.Adapter:IsReady()) and action ~= "help" then
     print(string.format(ns.L.FAIL_NOTICE, ns.Adapter and ns.Adapter:GetRXPVersion() or "?"))
     return
@@ -150,6 +159,9 @@ function ns.Start()
   if not started then
     -- Anti-Ziel 1: niemand soll ohne Guide dastehen
     pcall(ns.Adapter.SetRXPWindowVisible, ns.Adapter, true)
+    -- WoW zeigt Lua-Fehler standardmäßig nicht an, daher zusätzlich im Chat
+    ns.startError = tostring(err)
+    print(ns.L.START_ERROR .. " " .. ns.startError)
     report(err)
     return false
   end
@@ -169,4 +181,63 @@ if SlashCmdList then
   SLASH_RESTEDUI1 = "/rui"
   SLASH_RESTEDUI2 = "/restedui"
   SlashCmdList.RESTEDUI = ns.HandleSlash
+end
+
+
+-- /rui debug: Zustand in den Chat schreiben, damit Spieler Fehler melden können.
+
+local function out(...)
+  local parts = {}
+  for i = 1, select("#", ...) do parts[#parts + 1] = tostring((select(i, ...))) end
+  print("|cffe6b24cRestedUI|r " .. table.concat(parts, " "))
+end
+
+local function num(v)
+  if type(v) ~= "number" then return tostring(v) end
+  return string.format("%.1f", v)
+end
+
+local function call(obj, method)
+  if not (obj and obj[method]) then return "n/a" end
+  local ok, a, b, c, d = pcall(obj[method], obj)
+  if not ok then return "err" end
+  if method == "GetTextColor" then return string.format("%.2f/%.2f/%.2f/%.2f", a or 0, b or 0, c or 0, d or 0) end
+  if method == "GetFont" then return tostring(a and a:match("[^\\]+$") or a) .. "@" .. num(b) end
+  return num(a)
+end
+
+local function dumpText(name, fs)
+  if not fs then out(name, "= nil"); return end
+  out(name, string.format("text=%q shown=%s visible=%s alpha=%s eff=%s sw=%s w=%s h=%s font=%s color=%s layer=%s",
+    tostring(fs.GetText and fs:GetText()), call(fs, "IsShown"), call(fs, "IsVisible"), call(fs, "GetAlpha"),
+    call(fs, "GetEffectiveAlpha"), call(fs, "GetStringWidth"), call(fs, "GetWidth"), call(fs, "GetHeight"),
+    call(fs, "GetFont"), call(fs, "GetTextColor"), call(fs, "GetDrawLayer")))
+end
+
+function ns.DebugDump()
+  local A = ns.Adapter
+  out("ready=" .. tostring(A and A:IsReady()), "rxp=" .. tostring(A and A:GetRXPVersion()))
+  out("startError=" .. tostring(ns.startError))
+  for i, e in ipairs(ns.errors or {}) do out("error" .. i .. ": " .. e) end
+  if A and A.GetDebugInfo then
+    local d = A:GetDebugInfo()
+    out(string.format("RXPFrame present=%s shown=%s alpha=%s eff=%s hiddenByUs=%s hiddenByUser=%s",
+      tostring(d.present), tostring(d.shown), num(d.alpha), num(d.effectiveAlpha),
+      tostring(d.hiddenByUs), tostring(d.hiddenByUser)))
+  end
+  local GW = ns.GuideWindow
+  if not (GW and GW.frame) then out("GuideWindow: nicht erstellt"); return end
+  local vm = GW.vm
+  if vm and vm.main then
+    local m = vm.main
+    out(string.format("main index=%s tasks=%d npc=%s npcId=%s mapID=%s",
+      tostring(m.index), #m.tasks, tostring(m.npc and m.npc.name), tostring(m.npc and m.npc.id),
+      tostring(m.location and m.location.mapID)))
+  end
+  dumpText("title", GW.title)
+  dumpText("npcName", GW.npcName)
+  dumpText("chip", GW.chip and GW.chip.text)
+  dumpText("prev", GW.prevButton and GW.prevButton.label)
+  dumpText("next", GW.nextButton and GW.nextButton.label)
+  dumpText("collapse", GW.collapseButton and GW.collapseButton.label)
 end

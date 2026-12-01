@@ -299,6 +299,20 @@ function Adapter:IsRXPHiddenByUser()
   return false
 end
 
+-- Nur für /rui debug
+function Adapter:GetDebugInfo()
+  local f = rxp and rxp.RXPFrame
+  if not f then return { present = false } end
+  return {
+    present = true,
+    shown = f.IsShown and f:IsShown() or nil,
+    alpha = f.GetAlpha and f:GetAlpha() or nil,
+    effectiveAlpha = f.GetEffectiveAlpha and f:GetEffectiveAlpha() or nil,
+    hiddenByUs = rxpHidden,
+    hiddenByUser = self:IsRXPHiddenByUser(),
+  }
+end
+
 function Adapter:SetRXPWindowVisible(visible)
   if not (rxp and rxp.RXPFrame) then return end
   rxpHidden = not visible
