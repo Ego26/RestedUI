@@ -66,6 +66,12 @@ return {
     T.eq(Th.FONT.semibold, "Interface\\AddOns\\RestedUI\\Media\\Fonts\\Inter-SemiBold.ttf")
   end,
 
+  ["Logo-Texturen: K3 und kleine Fassung S1"] = function()
+    local Th = load()
+    T.eq(Th.TEX.logo, "Interface\\AddOns\\RestedUI\\Media\\Textures\\logo")
+    T.eq(Th.TEX.logoSmall, "Interface\\AddOns\\RestedUI\\Media\\Textures\\logo-small")
+  end,
+
   -- Spieltest: Aktionskacheln bunter; Discord nur in Markenfarben (Blurple, Weiß)
   ["Kachelfarben: Discord-Blurple, Türkis, Weiß; Lichtschein-Textur"] = function()
     local Th = load()

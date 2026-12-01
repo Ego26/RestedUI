@@ -1,14 +1,15 @@
 ## Interface: 16001
 ## Title: RestedUI
-## Notes: Modern interface for RestedXP Guides
-## Notes-deDE: Moderne Oberfläche für RestedXP Guides
+## Notes: Modern UI for RestedXP guides
+## Notes-deDE: Modernes UI für RestedXP-Guides
 ## Author: RestedUI
 ## Version: 0.1.0
+## X-License: GPL-3.0
 ## Dependencies: RXPGuides
 ## OptionalDeps: Questie, QuestieDB
 ## SavedVariables: RestedUIDB
 ## SavedVariablesPerCharacter: RestedUICharDB
-## IconTexture: Interface\AddOns\RestedUI\Media\Textures\circle
+## IconTexture: Interface\AddOns\RestedUI\Media\Textures\logo-small
 
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua

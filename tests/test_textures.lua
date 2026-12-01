@@ -11,15 +11,16 @@ local function readTGA(path)
     local o = 18 + idLen + (y * w + x) * 4
     return data:byte(o + 1), data:byte(o + 2), data:byte(o + 3), data:byte(o + 4) -- B,G,R,A
   end
-  return { type = imageType, w = w, h = h, bpp = bpp, px = px, size = #data }
+  return { type = imageType, w = w, h = h, bpp = bpp, desc = data:byte(18), px = px, size = #data }
 end
 
-local function checkBase(path)
+local function checkBase(path, size)
+  size = size or 64
   local t = readTGA(path)
   T.eq(t.type, 2, "unkomprimiertes Truecolor")
   T.eq(t.bpp, 32, "32 Bit")
-  T.eq(t.w, 64); T.eq(t.h, 64)
-  T.eq(t.size, 18 + 64 * 64 * 4)
+  T.eq(t.w, size); T.eq(t.h, size)
+  T.eq(t.size, 18 + size * size * 4)
   return t
 end
 
@@ -80,5 +81,25 @@ return {
     T.truthy(r >= 200, "Ring oben")
     local _, _, _, k = t.px(0, 0)
     T.eq(k, 0, "Ecke")
+  end,
+  -- Branding: Symbol K3 (64) und kleine Fassung S1 (32), erzeugt von branding/tools/brand.js
+  -- Ursprung unten links (0x08) wie alle anderen Addon-Texturen: px(x, 63 - yOben)
+  ["logo.tga: 64x64, Ursprung unten links, das rote X steht oben rechts"] = function()
+    local t = checkBase("RestedUI/Media/Textures/logo.tga", 64)
+    T.eq(t.desc, 0x08, "Ursprung unten links, 8 Alpha-Bits")
+    local _, _, _, a = t.px(32, 32)
+    T.eq(a, 255, "Mitte deckend")
+    -- X der Route bei (73,16) im Raster 0..100 → Bildpunkt (47, 10) von oben
+    local b, g, r = t.px(47, 63 - 10)
+    T.truthy(r > g + 40 and r > b + 40, "X rotbraun oben rechts (nicht auf dem Kopf)")
+  end,
+
+  ["logo-small.tga: 32x32, Ecke transparent, Mitte deckend, Ursprung unten links"] = function()
+    local t = checkBase("RestedUI/Media/Textures/logo-small.tga", 32)
+    T.eq(t.desc, 0x08, "Ursprung unten links, 8 Alpha-Bits")
+    local _, _, _, c = t.px(0, 0)
+    T.eq(c, 0, "Ecke")
+    local _, _, _, m = t.px(16, 16)
+    T.eq(m, 255, "Mitte")
   end,
 }

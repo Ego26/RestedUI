@@ -29,7 +29,7 @@ end
 function MB:Create()
   local mm = _G.Minimap
   if self.button or not mm then return end
-  local W, Theme = ns.W, ns.Theme
+  local Theme = ns.Theme
   local b = CreateFrame("Button", "RestedUIMinimapButton", mm)
   b:SetSize(30, 30)
   b:SetFrameStrata("MEDIUM")
@@ -44,9 +44,10 @@ function MB:Create()
   b.ring:SetTexture(Theme.TEX.ring)
   b.ring:SetAllPoints()
   b.ring:SetVertexColor(Theme.RGBA("gold"))
-  b.text = W.Text(b, 13, "bold", "gold")
-  b.text:SetPoint("CENTER", 0, 0)
-  b.text:SetText("R")
+  b.logo = b:CreateTexture(nil, "ARTWORK")
+  b.logo:SetTexture(Theme.TEX.logoSmall)
+  b.logo:SetSize(22, 22)
+  b.logo:SetPoint("CENTER", 0, 0)
   b:SetScript("OnClick", function(_, button)
     if button == "RightButton" then
       if ns.GuideWindow then ns.GuideWindow:Toggle() end
