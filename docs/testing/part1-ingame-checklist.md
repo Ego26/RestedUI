@@ -62,3 +62,15 @@ Wichtig: Nach diesem Update WoW **komplett neu starten** (neue Datei im Addon).
   → Grenzen ca. 280 × 220 bis 600 breit. Texte brechen um, langer Inhalt scrollt. Größe bleibt nach `/reload`. „Fenster sperren“ blendet den Griff aus. Zahnrad → „Größe zurücksetzen“ macht die Höhe wieder automatisch.
 - [ ] **16. Zahnrad-Menü.** Schrift (Klein/Normal/Groß), Deckkraft, „Danach: 0–5“, „Nebenbei zeigen“, „Skalierung“ durchklicken.
   → Jede Einstellung wirkt sofort und bleibt nach `/reload`. Die Leiste folgt der Deckkraft.
+
+## Teil 1c – Zurück, Rechtsklick-Menü, Schrittliste
+
+- [ ] **17. Zurück zeigt Vorschau.** Ein paar Schritte weiterspielen, dann „Zurück“ (auch bei „Innkeeper Anderson“ mit der leeren Sprungmarke davor).
+  → Oben steht „Vorschau – Schritt N“ mit dem zuletzt besuchten Schritt. Kein Zurückwerfen nach vorne. Mehrmals „Zurück“ geht weiter zurück, „Weiter“ wieder vor bis zum aktuellen Schritt. Gibt es keinen früheren Schritt, ist „Zurück“ ausgegraut.
+- [ ] **18. Hierhin springen / Zum aktuellen Schritt.** In der Vorschau beide Knöpfe ausprobieren.
+  → „Hierhin springen“ setzt RestedXP auf diesen Schritt (bei schon erledigten Schritten springt RestedXP wie gewohnt weiter). „Zum aktuellen Schritt“ beendet die Vorschau.
+- [ ] **19. Rechtsklick-Menü.** Rechtsklick auf die Karte, eine Aufgabe, eine „Nebenbei“- und eine „Danach“-Zeile.
+  → Menü mit: Zu Schritt N springen bzw. Schritt überspringen, Aufgabe überspringen/zurücknehmen (nur auf Aufgaben), Guide neu laden, Anderen Guide wählen, RestedXP-Optionen, Feedback zu Schritt N. Jeder Eintrag tut, was er sagt.
+- [ ] **20. Schrittliste.** Auf „Schritt x von y“ klicken.
+  → Liste aller Schritte, aktueller in Gold, erledigte ausgegraut, Mausrad scrollt. Linksklick zeigt die Vorschau, Rechtsklick das Menü. Esc schließt.
+- [ ] **21. Linksklick auf Aufgaben** tut absichtlich nichts (später: Pfeil auf dieses Ziel). Ein Linksklick auf eine „Danach“-Zeile zeigt deren Vorschau.
