@@ -68,4 +68,19 @@ return {
     T.eq(s.completed(5), false)
     clear()
   end,
+
+  ["Abbrechen nur, wenn die Quest im Log ist"] = function()
+    local calls = 0
+    _G.C_QuestLog = {
+      GetLogIndexForQuestID = function(id) return id == 5 and 1 or nil end,
+      SetSelectedQuest = function() calls = calls + 1 end,
+      SetAbandonQuest = function() end, AbandonQuest = function() end,
+    }
+    local QS = load()
+    T.eq(QS:Abandon(6), false)
+    T.eq(calls, 0)
+    T.eq(QS:Abandon(5), true)
+    T.eq(calls, 1)
+    clear()
+  end,
 }

@@ -918,4 +918,16 @@ return {
     T.eq(complete, false)
     S.uninstall()
   end,
+
+  ["Freigeben nimmt skip an RestedXPs Elementen zurück"] = function()
+    local rxp = S.newRXP()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.Adapter:ApplyQuestSkips({ [103] = true })
+    rxp.updateSteps = nil
+    ns.Adapter:ClearQuestSkips({ [103] = true })
+    T.eq(rxp.currentGuide.steps[3].elements[1].skip, nil)
+    T.eq(rxp.updateSteps, true)
+    S.uninstall()
+  end,
 }

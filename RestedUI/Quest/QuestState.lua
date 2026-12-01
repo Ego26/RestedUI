@@ -46,6 +46,7 @@ end
 
 -- Abbrechen – nur auf ausdrücklichen Klick des Spielers aufrufen
 function QS:Abandon(id)
+  if not self:IsInLog(id) then return false end -- veraltete Zeile, schon abgebrochen
   local C = _G.C_QuestLog
   if C and C.SetSelectedQuest and C.SetAbandonQuest and C.AbandonQuest then
     C.SetSelectedQuest(id)

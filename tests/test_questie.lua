@@ -141,4 +141,18 @@ return {
     T.eq(Q:GetQuestXP(1), nil)
     teardown()
   end,
+
+  ["leichte Vorquest-Abfrage ohne Questgeber"] = function()
+    local db = fakeDB()
+    db.Quest.Get = function(id, key)
+      local q = ({ [1301] = { name = "James Hyal", preQuestSingle = { 1300 }, startedBy = { [1] = { 10 } } } })[id]
+      return q and q[key]
+    end
+    db.Support = { Get = function() return { db = { [1301] = { 30, 2450 } } } end }
+    local Q = load(db)
+    local p = Q:GetPrereqs(1301)
+    T.eq(p.preSingle[1], 1300); T.eq(#p.preGroup, 0); T.eq(p.xp, 2450); T.eq(p.starters, nil)
+    T.eq(Q:GetPrereqs(999), nil)
+    teardown()
+  end,
 }

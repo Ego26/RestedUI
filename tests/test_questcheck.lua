@@ -109,4 +109,33 @@ return {
     r = QC.Evaluate({ detourSec = 400, chainXP = nil, followXP = 0, xpPerMin = 1000, maxTimeOnlySec = 180 })
     T.eq(r.worth, false)
   end,
+
+  ["Annahme und Abgabe im selben Schritt: nicht fehlend"] = function()
+    local m = load().FindMissing({ tasks = { task("accept", 1301), task("turnin", 1301) } },
+      state({}, { [1300] = true }), getQuest)
+    T.eq(#m, 0)
+  end,
+
+  ["Annahme in einem anderen aktiven Schritt zählt auch"] = function()
+    local m = load().FindMissing({ tasks = { task("turnin", 1301) } }, state(), getQuest, { [1301] = true })
+    T.eq(#m, 0)
+  end,
+
+  ["Abhängige: erfüllte preQuestSingle-Alternative und erledigte Quests zählen nicht"] = function()
+    local QC = load()
+    local dep = QC.Dependents({ [11] = true }, { [10] = true }, getQuest, state({}, { [12] = true }))
+    T.eq(dep[10], nil, "Alternative 12 erledigt")
+    dep = QC.Dependents({ [11] = true }, { [10] = true }, getQuest, state())
+    T.eq(dep[10], nil, "Alternative 12 noch offen und nicht übersprungen")
+    dep = QC.Dependents({ [11] = true, [12] = true }, { [10] = true }, getQuest, state())
+    T.eq(dep[10], true, "alle Alternativen übersprungen")
+    dep = QC.Dependents({ [1300] = true }, { [1301] = true }, getQuest, state({}, { [1301] = true }))
+    T.eq(dep[1301], nil, "schon erledigt")
+  end,
+
+  ["Bewertung ohne XP-Rate (Höchststufe): nur nach Zeit"] = function()
+    local r = load().Evaluate({ detourSec = 600, chainXP = 5000, followXP = 0, xpPerMin = 0 })
+    T.eq(r.timeOnly, true)
+    T.eq(r.worth, false)
+  end,
 }

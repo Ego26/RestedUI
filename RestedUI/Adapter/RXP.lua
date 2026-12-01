@@ -656,6 +656,19 @@ function Adapter:ApplyQuestSkips(set)
   return n
 end
 
+-- Freigeben: skip-Flags dieser Quests im geladenen Guide zurücknehmen
+function Adapter:ClearQuestSkips(set)
+  local g = rxp and rxp.currentGuide
+  if not (g and g.steps) then return end
+  for _, step in ipairs(g.steps) do
+    for _, el in ipairs(step.elements or {}) do
+      if el.questId and set[el.questId] then el.skip = nil end
+    end
+  end
+  rxp.updateSteps = true
+  if type(rxp.UpdateMap) == "function" then rxp.UpdateMap() end
+end
+
 -- Quest-IDs aller registrierten Guides. complete = false, wenn ein Guide weder
 -- geparste Schritte noch lesbaren Text hat (dann keine Abbruch-Vorschläge).
 local QUEST_PATTERNS = { "%.accept%s+%-?(%d+)", "%.turnin%s+%-?(%d+)", "%.complete%s+%-?(%d+)" }

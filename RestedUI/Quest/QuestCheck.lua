@@ -53,12 +53,21 @@ end
 
 local CHECKED = { turnin = true, complete = true }
 
-function QC.FindMissing(step, state, getQuest)
+-- acceptedElsewhere: Quests, die ein anderer aktiver Schritt annimmt (Menge, optional)
+function QC.FindMissing(step, state, getQuest, acceptedElsewhere)
   local out, seen = {}, {}
+  -- „.accept X“ und „.turnin X“ im selben Schritt (61× in den Forever-Guides): nicht fehlend
+  local acceptedHere = {}
+  for _, t in ipairs(step and step.tasks or {}) do
+    if t.kind == "accept" and t.questId then acceptedHere[t.questId] = true end
+  end
+  acceptedElsewhere = acceptedElsewhere or {}
   for _, t in ipairs(step and step.tasks or {}) do
     local id = t.questId
     if id and not (t.optional or t.completed or t.skipped) and not seen[id] then
-      if CHECKED[t.kind] then
+      if CHECKED[t.kind] and (acceptedHere[id] or acceptedElsewhere[id]) then
+        seen[id] = true
+      elseif CHECKED[t.kind] then
         if not satisfied(state, id) then
           local chain = QC.BuildChain(id, state, getQuest)
           for _, c in ipairs(chain) do seen[c] = true end
@@ -81,21 +90,39 @@ function QC.FindMissing(step, state, getQuest)
   return out
 end
 
--- Guide-Quests, die transitiv eine der Quests in `ids` (Menge) als Vorquest brauchen
-function QC.Dependents(ids, guideQuestIds, getQuest)
+-- Guide-Quests, die transitiv eine der Quests in `ids` (Menge) brauchen und dadurch
+-- unerreichbar werden. preQuestGroup: ein blockiertes Mitglied reicht; preQuestSingle:
+-- nur wenn keine Alternative erfüllt und alle Alternativen blockiert sind.
+-- Bereits erfüllte Quests (state) sind nie abhängig.
+function QC.Dependents(ids, guideQuestIds, getQuest, state)
   local memo, out = {}, {}
-  local function depends(id, stack)
+  local function sat(id) return state and satisfied(state, id) or false end
+  local depends
+  local function blocked(p, stack)
+    if ids[p] then return true end
+    if sat(p) then return false end
+    return depends(p, stack)
+  end
+  depends = function(id, stack)
     if memo[id] ~= nil then return memo[id] end
     if stack[id] then return false end
     stack[id] = true
     local q = getQuest(id)
     local result = false
     if q then
-      for _, list in ipairs({ q.preGroup or {}, q.preSingle or {} }) do
-        for _, p in ipairs(list) do
-          if ids[p] or depends(p, stack) then result = true break end
+      for _, p in ipairs(q.preGroup or {}) do
+        if blocked(p, stack) then result = true break end
+      end
+      local single = q.preSingle or {}
+      if not result and #single > 0 then
+        local anySat, all = false, true
+        for _, p in ipairs(single) do if sat(p) then anySat = true break end end
+        if not anySat then
+          for _, p in ipairs(single) do
+            if not blocked(p, stack) then all = false break end
+          end
+          result = all
         end
-        if result then break end
       end
     end
     stack[id] = nil
@@ -103,7 +130,7 @@ function QC.Dependents(ids, guideQuestIds, getQuest)
     return result
   end
   for g in pairs(guideQuestIds) do
-    if not ids[g] and depends(g, {}) then out[g] = true end
+    if not ids[g] and not sat(g) and depends(g, {}) then out[g] = true end
   end
   return out
 end
@@ -112,7 +139,8 @@ end
 function QC.Evaluate(o)
   local minutes = (o.detourSec or 0) / 60
   local r = { minutes = minutes }
-  if o.chainXP == nil then
+  -- ohne XP-Daten oder ohne XP-Rate (Höchststufe) nur nach Zeit bewerten
+  if o.chainXP == nil or not (o.xpPerMin and o.xpPerMin > 0) then
     r.timeOnly = true
     r.xp = nil
     r.worth = (o.detourSec or 0) <= (o.maxTimeOnlySec or QC.MAX_TIME_ONLY_SEC)

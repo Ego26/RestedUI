@@ -136,13 +136,13 @@ return {
     T.eq(w.applied[1302], true, "Abhängige im neuen Guide")
   end,
 
-  ["Freigeben leert Skips und lädt den Guide neu"] = function()
+  ["Freigeben leert Skips (ohne Neuladen, das hilft bei RestedXP nicht)"] = function()
     local ns = load()
     local w = world({ skipped = { [1301] = true, [1302] = true } })
     ns.QuestService:SetDeps(w.deps)
     T.eq(ns.QuestService:Unskip(), 2)
     T.eq(next(w.cdb.skippedQuests), nil)
-    T.eq(w.reloads, 1)
+    T.eq(w.reloads, 0)
   end,
 
   ["ohne Questie aus"] = function()
@@ -185,5 +185,50 @@ return {
     local m = ns.QuestService:GuideMissing()
     T.eq(#m, 1)
     T.eq(m[1].questId, 1301)
+  end,
+
+  ["Skips werden bei jedem Refresh erneut angewandt (RestedXP löscht sie beim Schrittwechsel)"] = function()
+    local ns = load()
+    local w = world({ skipped = { [1301] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    w.applied = {}
+    ns.QuestService:Refresh()
+    T.eq(w.applied[1301], true)
+  end,
+
+  ["Freigeben nimmt skip an RestedXP-Elementen zurück, ohne neu zu laden"] = function()
+    local ns = load()
+    local w = world({ skipped = { [1301] = true } })
+    w.cleared = {}
+    w.deps.adapter.ClearQuestSkips = function(_, set) for id in pairs(set) do w.cleared[id] = true end end
+    ns.QuestService:SetDeps(w.deps)
+    T.eq(ns.QuestService:Unskip(), 1)
+    T.eq(w.cleared[1301], true)
+    T.eq(w.cleared[1302], true, "Abhängige ebenfalls")
+    T.eq(w.reloads, 0)
+  end,
+
+  ["Questgeber auf anderem Kontinent: keine Bewertung, nicht gelenkt"] = function()
+    local ns = load()
+    local w = world()
+    w.deps.worldOf = function(_, x, y) return { wx = x * 1000, wy = y * 1000, instance = 1 } end
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.otherContinent, true)
+    T.eq(p.minutes, nil)
+    T.eq(p.guided, false)
+  end,
+
+  ["einmal automatisch gelenkt bleibt gelenkt"] = function()
+    local ns = load()
+    local w = world()
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(ns.QuestService.presteps[1].guided, true)
+    w.xpPerMin = 1e9
+    ns.QuestService:Refresh()
+    T.eq(ns.QuestService.presteps[1].guided, true)
   end,
 }
