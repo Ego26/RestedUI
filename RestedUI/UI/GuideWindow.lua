@@ -359,12 +359,13 @@ function GW:Create()
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
   grip:SetScript("OnMouseDown", function()
     if ns.db.window.locked then return end
-    GW.sizing = true
-    f:StartSizing("BOTTOMRIGHT")
+    GW:StartSizing()
   end)
   grip:SetScript("OnMouseUp", function() GW:StopSizing() end)
   self.grip = grip
-  f:SetScript("OnSizeChanged", function() if GW.sizing then GW:Refresh() end end)
+  -- Spieltest: Ziehen ruckelte (bei jedem Größen-Ereignis kompletter Neuaufbau samt RestedXP-/Questie-
+  -- Abfragen). Jetzt: nur vormerken; neu angeordnet wird höchstens ~30×/s mit gemerkten Daten.
+  f:SetScript("OnSizeChanged", function() if GW.sizing then GW.sizePending = true end end)
 
   ns.On(ns.E.GUIDE_CHANGED, function() GW:Refresh() end)
   ns.On(ns.E.STEP_CHANGED, function() GW:Refresh() end)
@@ -475,14 +476,16 @@ function GW:LayoutCard(main, y)
     local mp = self.mapPreview
     mp:ClearAllPoints()
     mp:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -(inner + 6))
-    local areas = {}
-    if ns.QuestieData and ns.QuestieData:IsAvailable() and ns.db.nav.areas then
+    local sc = self.sizing and self.sizeCache
+    local areas = sc and sc.areas or {}
+    if not (sc and sc.areas) and ns.QuestieData and ns.QuestieData:IsAvailable() and ns.db.nav.areas then
       for _, task in ipairs(main.tasks) do
         if not (task.completed or task.skipped) then
           for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, loc.mapID)) do areas[#areas + 1] = p end
         end
       end
     end
+    if sc then sc.areas = areas end
     -- Routenkarte: live (Spieler + Route) nur für den aktuellen Schritt, nicht in der Vorschau
     -- „Im Gasthaus“/„Im Gebäude“: Gasthaus-Schritt oder selbst gelernt (drinnen angesprochen)
     local npcName = main.npc and main.npc.name
@@ -654,9 +657,14 @@ function GW:Refresh()
   local f = self.frame
   if not f then return end
   local A = ns.Adapter
-  local guide = A:GetGuide()
-  local cur = A:GetCurrentIndex()
-  local active = A:GetActiveSteps()
+  -- beim Ziehen der Größe: Daten einmal holen und merken, danach nur neu anordnen
+  local sc = self.sizing and self.sizeCache
+  if sc and not sc.active then
+    sc.guide, sc.cur, sc.active = A:GetGuide(), A:GetCurrentIndex(), A:GetActiveSteps()
+  end
+  local guide = sc and sc.guide or A:GetGuide()
+  local cur = sc and sc.cur or A:GetCurrentIndex()
+  local active = sc and sc.active or A:GetActiveSteps()
   local db = ns.db.window
   local nextCount = db.nextCount or VM.MAX_NEXT
   -- Vorschau eines früheren Schritts (nil, wenn der Schritt nicht mehr existiert)
@@ -888,11 +896,27 @@ function GW:StopMoving()
   ns.Fire(ns.E.WINDOW_MOVED)
 end
 
+local SIZE_TICK = 1 / 30
+function GW:StartSizing()
+  self.sizing, self.sizePending, self.sizeCache = true, false, {}
+  self.sizeDriver = self.sizeDriver or CreateFrame("Frame")
+  local acc = 0
+  self.sizeDriver:SetScript("OnUpdate", function(_, elapsed)
+    acc = acc + elapsed
+    if acc < SIZE_TICK or not GW.sizePending then return end
+    acc, GW.sizePending = 0, false
+    GW:Refresh()
+  end)
+  self.frame:StartSizing("BOTTOMRIGHT")
+end
+
 function GW:StopSizing()
   if not self.sizing then return end
   local f = self.frame
   f:StopMovingOrSizing()
   self.sizing = false
+  if self.sizeDriver then self.sizeDriver:SetScript("OnUpdate", nil) end
+  self.sizeCache, self.sizePending = nil, false
   ns.db.window.width = clampWidth(math.floor(f:GetWidth() + 0.5))
   ns.db.window.height = math.max(VM.MIN_H, math.floor(f:GetHeight() + 0.5))
   savePoint(f, ns.db.window)

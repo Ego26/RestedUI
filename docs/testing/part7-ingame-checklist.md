@@ -104,3 +104,5 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   „Auftragsmörder des Syndikats“) mit Punkt und Linie in der Questfarbe – dieselbe Farbe wie das Fundgebiet auf der
   Karte. Hinweise ohne Quest stehen ohne Überschrift. „Danach“: Symbol in der Farbe der zugehörigen Quest. Schwert/
   Rucksack-Symbole auch unter „Nebenbei“.
+- [ ] **40. Größe ziehen ohne Ruckeln.** Am Griff unten rechts das Fenster größer/kleiner ziehen → flüssig, Inhalt ordnet
+  sich laufend neu an; nach dem Loslassen ist alles aktuell (Karte, Nebenbei, Danach).
