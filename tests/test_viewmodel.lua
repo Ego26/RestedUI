@@ -195,4 +195,25 @@ return {
       starter = { name = "N" }, location = {}, otherContinent = true, followCount = 0 }, "Sturmwind")
     T.eq(r.lines[2], "Ziel auf anderem Kontinent")
   end,
+
+  ["Kartenkacheln aus der Kartenebene"] = function()
+    local t = load().MapTiles({ layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 })
+    T.eq(t.cols, 4); T.eq(t.rows, 3); T.eq(t.tileW, 256); T.eq(t.layerW, 1002)
+    T.eq(load().MapTiles(nil), nil)
+  end,
+
+  ["Kartenausschnitt zentriert das Ziel"] = function()
+    local s, x, y = load().MapViewport(1000, 500, 300, 100, 0.5, 0.5, 0.3)
+    T.near(s, 1); T.near(x, -350); T.near(y, -200)
+  end,
+
+  ["Kartenausschnitt bleibt am Kartenrand stehen"] = function()
+    local VM = load()
+    local _, x = VM.MapViewport(1000, 500, 300, 100, 0.02, 0.5, 0.3)
+    T.near(x, 0, nil, "links")
+    _, x = VM.MapViewport(1000, 500, 300, 100, 0.99, 0.5, 0.3)
+    T.near(x, -700, nil, "rechts")
+    local s = VM.MapViewport(1000, 500, 300, 400, 0.5, 0.5, 0.9)
+    T.truthy(500 * s >= 400, "Karte füllt die Höhe")
+  end,
 }

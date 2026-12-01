@@ -61,6 +61,28 @@ function VM.PrestepLines(p, zoneText)
   return out
 end
 
+-- Kartenvorschau (Teil 5): Kachelraster einer Kartenebene (C_Map.GetMapArtLayers()[1])
+function VM.MapTiles(layer)
+  if type(layer) ~= "table" then return nil end
+  local lw, lh = tonumber(layer.layerWidth) or 1002, tonumber(layer.layerHeight) or 668
+  local tw, th = tonumber(layer.tileWidth) or 256, tonumber(layer.tileHeight) or 256
+  return { cols = math.max(1, math.ceil(lw / tw)), rows = math.max(1, math.ceil(lh / th)),
+           tileW = tw, tileH = th, layerW = lw, layerH = lh }
+end
+
+-- Skalierung und Versatz der Karte, sodass zoomFrac der Kartenbreite die Ansicht füllt,
+-- das Ziel (tx, ty in 0–1) mittig liegt und nie über den Kartenrand gescrollt wird.
+function VM.MapViewport(layerW, layerH, viewW, viewH, tx, ty, zoomFrac)
+  local scale = viewW / (layerW * (zoomFrac or 0.35))
+  scale = math.max(scale, viewW / layerW, viewH / layerH)
+  local mapW, mapH = layerW * scale, layerH * scale
+  local offX = viewW / 2 - (tx or 0.5) * mapW
+  local offY = viewH / 2 - (ty or 0.5) * mapH
+  offX = math.max(viewW - mapW, math.min(0, offX))
+  offY = math.max(viewH - mapH, math.min(0, offY))
+  return scale, offX, offY
+end
+
 -- Fensterhöhe: automatisch (wächst mit Inhalt bis maxHeight) oder fest
 -- (vom Spieler gezogen; Inhalt scrollt). Liefert Höhe und Höhe des Scrollbereichs.
 function VM.WindowHeight(contentH, opts)

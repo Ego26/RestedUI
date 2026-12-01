@@ -78,7 +78,7 @@ ns.DEFAULTS = {
   window = {
     point = { "RIGHT", "UIParent", "RIGHT", -40, 0 }, scale = 1, locked = false, collapsed = false, shown = true,
     -- width/height = nil: Standardbreite und automatische Höhe
-    fontSize = "normal", bgAlpha = 1, nextCount = 3, showSide = true,
+    fontSize = "normal", bgAlpha = 1, nextCount = 3, showSide = true, mapPreview = true,
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,

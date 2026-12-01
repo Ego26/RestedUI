@@ -32,6 +32,7 @@ Options\AceModel.lua
 Options\OwnOptions.lua
 UI\Widgets.lua
 UI\ViewModel.lua
+UI\MapPreview.lua
 UI\History.lua
 UI\GuideMenu.lua
 UI\ContextMenu.lua

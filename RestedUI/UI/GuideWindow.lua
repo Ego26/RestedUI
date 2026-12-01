@@ -395,6 +395,33 @@ function GW:LayoutCard(main, y)
     row.stepIndex = main.index
     inner = inner + layoutTaskRow(row, task, innerW)
   end
+
+  -- Kartenausschnitt des Ziels (Teil 5)
+  local loc = main.location
+  local showMap = loc and loc.mapID and loc.x and ns.db.window.mapPreview ~= false and ns.MapPreview
+  if showMap then
+    self.mapPreview = self.mapPreview or ns.MapPreview:Create(card)
+    local mp = self.mapPreview
+    mp:ClearAllPoints()
+    mp:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -(inner + 6))
+    local areas = {}
+    if ns.QuestieData and ns.QuestieData:IsAvailable() and ns.db.nav.areas then
+      for _, task in ipairs(main.tasks) do
+        if not (task.completed or task.skipped) then
+          for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, loc.mapID)) do areas[#areas + 1] = p end
+        end
+      end
+    end
+    local ok, shown = pcall(ns.MapPreview.Show, mp, loc.mapID, loc.x / 100, loc.y / 100, areas, innerW)
+    if ok and shown then
+      inner = inner + 6 + ns.MapPreview.HEIGHT
+    else
+      mp:Hide()
+    end
+  elseif self.mapPreview then
+    self.mapPreview:Hide()
+  end
+
   local h = inner + CARD_PAD
   card:SetHeight(h)
   card:Show()
@@ -757,6 +784,8 @@ function GW:OpenSettings(anchor)
         end },
       { label = function() return L("SHOW_SIDE") end, get = function() return ns.db.window.showSide ~= false end,
         toggle = function() ns.db.window.showSide = ns.db.window.showSide == false; GW:Refresh() end },
+      { label = function() return L("MAP_PREVIEW") end, get = function() return ns.db.window.mapPreview ~= false end,
+        toggle = function() ns.db.window.mapPreview = ns.db.window.mapPreview == false; GW:Refresh() end },
       { label = function() return L("RESET_SIZE") end, get = function() return nil end,
         toggle = function() GW:ResetSize() end },
       { label = function() return L("OPT_ALL_SETTINGS") end, get = function() return nil end,

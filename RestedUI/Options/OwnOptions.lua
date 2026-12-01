@@ -36,6 +36,8 @@ function OO.Sections()
       { key = "next", label = "OPT_NEXT", kind = "cycle", path = { "window", "nextCount" }, values = ns.NEXT_COUNTS,
         display = tostring, onChange = refreshWindow },
       { key = "side", label = "SHOW_SIDE", kind = "toggle", path = { "window", "showSide" }, onChange = refreshWindow },
+      { key = "mapPreview", label = "MAP_PREVIEW", kind = "toggle", path = { "window", "mapPreview" },
+        onChange = refreshWindow },
       { key = "focus", label = "FOCUS_MODE", kind = "toggle", path = { "focus", "enabled" },
         onChange = function(v) if ns.FocusBar then ns.FocusBar:SetEnabled(v) end end },
       { key = "showRXP", label = "SHOW_RXP", kind = "toggle", path = { "showRXPWindow" },
