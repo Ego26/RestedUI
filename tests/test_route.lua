@@ -63,4 +63,45 @@ return {
     r = R.Plan(player, { wx = 10000, wy = 0, instance = 0 }, { A, B }, flight, 0)
     T.eq(r.mode, "walk")
   end,
+
+  ["anderer Kontinent mit Schiff: Laufen, Schiff, Laufen"] = function()
+    local ship = { kind = "ship", sec = 240, from = { wx = 100, wy = 0, instance = 0, name = "Menethil" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Theramore" } }
+    local r = load().Plan(player, { wx = 5000, wy = 0, instance = 1 }, {}, flight, 7, nil, { ship })
+    T.eq(r.mode, "transport")
+    T.eq(#r.legs, 3)
+    T.eq(r.legs[1].kind, "walk"); T.eq(r.legs[1].to.name, "Menethil")
+    T.eq(r.legs[2].kind, "ship"); T.eq(r.legs[2].name, "Theramore"); T.eq(r.legs[2].sec, 240)
+    T.eq(r.legs[3].kind, "walk"); T.eq(r.legs[3].to.wx, 5000)
+    T.near(r.total, 100 / 7 + 240 + 1000 / 7)
+  end,
+
+  ["anderer Kontinent ohne passende Verbindung: wie bisher"] = function()
+    local r = load().Plan(player, { wx = 5000, wy = 0, instance = 1 }, {}, flight, 7, nil, {})
+    T.eq(r.mode, "walk"); T.eq(#r.legs, 1)
+  end,
+
+  ["Schiff und danach Flug auf dem Zielkontinent"] = function()
+    local ship = { kind = "ship", sec = 240, from = { wx = 100, wy = 0, instance = 0, name = "Menethil" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Theramore" } }
+    local C = { id = 5, wx = 4100, wy = 0, instance = 1, known = true, name = "Theramore FM" }
+    local D = { id = 6, wx = 39900, wy = 0, instance = 1, known = true, name = "Far" }
+    local fly = function(a, b) if a == 5 and b == 6 then return 100 end end
+    local r = load().Plan(player, { wx = 40000, wy = 0, instance = 1 }, { C, D }, fly, 7, nil, { ship })
+    T.eq(r.mode, "transport")
+    local kinds = {}
+    for i, l in ipairs(r.legs) do kinds[i] = l.kind end
+    T.eq(table.concat(kinds, ","), "walk,ship,walk,fly,walk")
+  end,
+
+  ["Tram auf demselben Kontinent nur, wenn schneller"] = function()
+    local R = load()
+    local tram = { kind = "tram", sec = 90, from = { wx = 100, wy = 0, instance = 0, name = "SW" },
+                   to = { wx = 2900, wy = 0, instance = 0, name = "IF" } }
+    local r = R.Plan(player, { wx = 3000, wy = 0, instance = 0 }, {}, flight, 7, nil, { tram })
+    T.eq(r.mode, "transport")
+    tram.sec = 400
+    r = R.Plan(player, { wx = 3000, wy = 0, instance = 0 }, {}, flight, 7, nil, { tram })
+    T.eq(r.mode, "walk")
+  end,
 }

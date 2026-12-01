@@ -137,4 +137,28 @@ return {
     local s = ns.Navigator:Compute(1)
     T.truthy(s.eta == nil or s.eta < math.huge, "keine unendliche Zeit")
   end,
+
+  ["Schiffsroute: Anlegestelle, unterwegs, nach Ankunft zum Ziel"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 5000, wy = 0, instance = 1 } })
+    local ship = { kind = "ship", sec = 240, from = { wx = 100, wy = 0, instance = 0, name = "Menethil" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Theramore" } }
+    w.deps.edges = function() return { ship } end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.point.wx, 100)
+    T.eq(s.hint, "Nimm das Schiff nach Theramore")
+    T.near(s.eta, 100 / 7 + 240 + 1000 / 7)
+    w.player = { wx = 95, wy = 0, instance = 0 }
+    T.eq(ns.Navigator:Compute(1).hint, "Nimm das Schiff nach Theramore")
+    w.player = { wx = 600, wy = 0, instance = 0 } -- an Bord, das Schiff fährt los
+    s = ns.Navigator:Compute(2)
+    T.eq(s.status, "transit")
+    T.eq(s.hint, "Unterwegs nach Theramore")
+    w.player = { wx = 4010, wy = 0, instance = 1 }
+    s = ns.Navigator:Compute(3)
+    T.eq(s.status, "ok")
+    T.eq(s.point.wx, 5000)
+    T.eq(s.hint, nil)
+  end,
 }

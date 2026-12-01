@@ -16,6 +16,7 @@ end
 function Arrow:ConnectNavigator()
   HBD = LibStub("HereBeDragons-2.0", true)
   local nodes, nodesAt = {}, -100
+  local edgesCache
   ns.Navigator:SetDeps({
     playerPos = function()
       if not HBD then return nil end
@@ -34,6 +35,17 @@ function Arrow:ConnectNavigator()
       return nodes
     end,
     flightTime = function(a, b) return ns.Adapter:GetFlightTime(a, b) end,
+    -- Schiffe/Zeppeline/Tram (Teil 5), einmal in Weltkoordinaten umgerechnet
+    edges = function()
+      if not edgesCache and ns.Transports and HBD then
+        local faction = UnitFactionGroup and UnitFactionGroup("player")
+        edgesCache = ns.Transports.Edges(faction, function(map, x, y)
+          local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(x, y, map)
+          if wx then return { wx = wx, wy = wy, instance = inst } end
+        end)
+      end
+      return edgesCache
+    end,
     speed = function()
       local _, run = GetUnitSpeed("player")
       return run

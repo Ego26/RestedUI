@@ -1,18 +1,23 @@
 local ADDON, ns = ...
 
--- Navigationszustand: Ziel (von RestedXP), Route (Laufen/Fliegen), aktueller Abschnitt.
--- Rein über deps testbar: playerPos, target, onTaxi, nodes, flightTime, speed, opts?
+-- Navigationszustand: Ziel (von RestedXP), Route (Abschnitte: Laufen, Flug, Schiff, Zeppelin,
+-- Tram) und aktueller Abschnitt. Rein über deps testbar:
+-- playerPos, target, onTaxi, nodes, flightTime, speed, opts?, edges?
 local Nav = { state = { status = "none" } }
 ns.Navigator = Nav
 
-Nav.FM_REACHED = 15     -- yd: am Flugmeister angekommen
+Nav.FM_REACHED = 15     -- yd: Abschnittsziel (Flugmeister, Anlegestelle) erreicht
 Nav.FM_LEFT = 50        -- yd: vom Flugmeister wieder weggegangen
+Nav.BOARD_RADIUS = 30   -- yd: an der Anlegestelle
+Nav.ARRIVE_RADIUS = 300 -- yd: am Zielhafen angekommen
 Nav.REPLAN_SEC = 15     -- im ersten Abschnitt regelmäßig neu planen
 Nav.DEFAULT_RADIUS = 5
 
+local TRANSPORT_HINT = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
+
 function Nav:SetDeps(deps)
   self.deps = deps
-  self.route, self.leg, self.targetKey, self.lastKey = nil, 1, nil, nil
+  self.route, self.leg, self.targetKey, self.lastKey, self.boarded = nil, 1, nil, nil, false
 end
 
 local function shortName(node)
@@ -22,38 +27,39 @@ end
 
 local function key(t) return string.format("%.1f:%.1f:%s", t.wx, t.wy, tostring(t.instance)) end
 
+local function dist(a, b) return ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy) end
+
 function Nav:Plan(player, target, now)
   local d = self.deps
-  self.route = ns.Route.Plan(player, target, d.nodes(), d.flightTime, d.speed(), d.opts and d.opts() or nil)
-  self.leg, self.planned = 1, now
+  self.route = ns.Route.Plan(player, target, d.nodes(), d.flightTime, d.speed(), d.opts and d.opts() or nil,
+    d.edges and d.edges() or nil)
+  self.leg, self.planned, self.boarded = 1, now, false
 end
 
 function Nav:Compute(now)
   local d = self.deps
   local L = ns.L
   local state
-  local onTaxi = d.onTaxi()
   local player, target = d.playerPos(), d.target()
 
-  if onTaxi then
+  if d.onTaxi() then
     self.wasOnTaxi = true
     state = { status = "taxi", hint = L.NAV_ON_TAXI }
+  elseif not (player and target and player.wx and target.wx) then
+    state = { status = "none" }
   else
-    local rel = ns.Geo.Relative(target, player)
-    if rel == "none" then
-      state = { status = "none" }
-    elseif rel == "otherContinent" then
+    local k = key(target)
+    local landed = self.wasOnTaxi
+    self.wasOnTaxi = false
+    if k ~= self.targetKey or landed or not self.route
+      or (self.leg == 1 and not self.boarded and now - (self.planned or 0) > Nav.REPLAN_SEC) then
+      self.targetKey = k
+      self:Plan(player, target, now)
+    end
+    if self.route.mode ~= "transport" and target.instance ~= player.instance then
       state = { status = "otherContinent", hint = L.NAV_OTHER_CONTINENT, point = target }
     else
-      local k = key(target)
-      local landed = self.wasOnTaxi
-      self.wasOnTaxi = false
-      if k ~= self.targetKey or landed or not self.route
-        or (self.leg == 1 and now - (self.planned or 0) > Nav.REPLAN_SEC) then
-        self.targetKey = k
-        self:Plan(player, target, now)
-      end
-      state = self:Describe(player, target)
+      state = self:Describe(player, target, false)
     end
   end
 
@@ -66,43 +72,83 @@ function Nav:Compute(now)
   return state
 end
 
+-- Dauer eines späteren Abschnitts
+local function legTime(l, speed)
+  if l.kind == "walk" then
+    return (l.from and l.from.instance == l.to.instance and speed > 0) and dist(l.from, l.to) / speed or 0
+  elseif l.kind == "fly" then
+    return ns.Route.DEFAULTS.flyOverheadSec + (l.sec or 0)
+  end
+  return l.sec or 0
+end
+
 -- Aktueller Abschnitt → Punkt, Entfernung, Restzeit, Hinweis
-function Nav:Describe(player, target)
-  local r, speed, L = self.route, self.deps.speed(), ns.L
-  local overhead = ns.Route.DEFAULTS.flyOverheadSec
+function Nav:Describe(player, target, replanned)
+  local r, speed, L = self.route, self.deps.speed() or 0, ns.L
+  local legs = r.legs
+
+  -- erledigte Abschnitte überspringen
+  while self.leg <= #legs do
+    local leg, last = legs[self.leg], self.leg == #legs
+    if leg.kind == "walk" then
+      if not last and player.instance == leg.to.instance and dist(player, leg.to) <= Nav.FM_REACHED then
+        self.leg = self.leg + 1
+      else
+        break
+      end
+    elseif leg.kind == "fly" then
+      if not replanned and player.instance == leg.from.instance and dist(player, leg.from) > Nav.FM_LEFT then
+        -- nicht geflogen, sondern weggegangen: neu planen
+        self:Plan(player, target, self.planned or 0)
+        return self:Describe(player, target, true)
+      end
+      break
+    else
+      if player.instance == leg.to.instance and dist(player, leg.to) <= Nav.ARRIVE_RADIUS then
+        self.leg, self.boarded = self.leg + 1, false
+      else
+        if player.instance == leg.from.instance and dist(player, leg.from) <= Nav.BOARD_RADIUS then
+          self.boarded = true
+        end
+        break
+      end
+    end
+  end
+  local leg = legs[math.min(self.leg, #legs)]
+  local nextLeg = legs[self.leg + 1]
   local state = { status = "ok", route = r }
 
-  if r.mode == "fly" then
-    local origin, fly, dest = r.legs[1].node, r.legs[2], r.legs[2].to
-    local toOrigin = ns.Geo.Distance(player.wx, player.wy, origin.wx, origin.wy)
-    if self.leg == 1 and toOrigin <= Nav.FM_REACHED then
-      self.leg = 2
-    elseif self.leg == 2 and toOrigin > Nav.FM_LEFT then
-      -- nicht geflogen, sondern weggegangen: neu planen
-      self:Plan(player, target, self.planned or 0)
-      return self:Describe(player, target)
+  if leg.kind == "walk" then
+    state.point = leg.to
+    if leg.node then
+      state.hint = string.format(L.NAV_TO_FLIGHTMASTER, shortName(leg.node))
+    elseif nextLeg and TRANSPORT_HINT[nextLeg.kind] then
+      state.hint = string.format(L[TRANSPORT_HINT[nextLeg.kind]], shortName(nextLeg.to))
     end
-    local rest = speed > 0 and ns.Geo.Distance(dest.wx, dest.wy, target.wx, target.wy) / speed or 0
-    if self.leg == 1 then
-      state.point = origin
-      state.hint = string.format(L.NAV_TO_FLIGHTMASTER, shortName(origin))
-      if r.learn then
-        state.hint = state.hint .. " · " .. string.format(L.NAV_LEARN_FP, shortName(r.learn))
-      end
-    else
-      state.point = origin
-      state.hint = string.format(L.NAV_FLY_TO, shortName(dest))
+    if r.learn and self.leg == 1 then
+      local learn = string.format(L.NAV_LEARN_FP, shortName(r.learn))
+      state.hint = state.hint and (state.hint .. " · " .. learn) or learn
     end
-    state.dist = ns.Geo.Distance(player.wx, player.wy, state.point.wx, state.point.wy)
-    state.eta = (speed > 0 and state.dist / speed or 0) + overhead + fly.sec + rest
-    return state
+  elseif leg.kind == "fly" then
+    state.point = leg.from
+    state.hint = string.format(L.NAV_FLY_TO, shortName(leg.to))
+  else
+    if self.boarded and (player.instance ~= leg.from.instance or dist(player, leg.from) > Nav.BOARD_RADIUS) then
+      return { status = "transit", hint = string.format(L.NAV_TRANSIT, shortName(leg.to)), route = r }
+    end
+    state.point = leg.from
+    state.hint = string.format(L[TRANSPORT_HINT[leg.kind]], shortName(leg.to))
   end
 
-  state.point = target
-  state.dist = ns.Geo.Distance(player.wx, player.wy, target.wx, target.wy)
-  state.eta = ns.Geo.ETA(state.dist, speed)
-  state.arrived = state.dist <= (target.radius or Nav.DEFAULT_RADIUS)
-  if r.learn then state.hint = string.format(L.NAV_LEARN_FP, shortName(r.learn)) end
+  state.dist = dist(player, state.point)
+  local eta = speed > 0 and state.dist / speed or 0
+  if leg.kind == "fly" then eta = eta + ns.Route.DEFAULTS.flyOverheadSec + (leg.sec or 0)
+  elseif TRANSPORT_HINT[leg.kind] then eta = eta + (leg.sec or 0) end
+  for i = self.leg + 1, #legs do eta = eta + legTime(legs[i], speed) end
+  state.eta = (#legs == 1 and speed <= 0) and nil or eta
+  if self.leg == #legs then
+    state.arrived = state.dist <= (target.radius or Nav.DEFAULT_RADIUS)
+  end
   return state
 end
 

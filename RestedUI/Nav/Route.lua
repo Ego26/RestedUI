@@ -22,7 +22,7 @@ local function dist(a, b) return ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy) end
 local function walkOnly(player, target, speed)
   local d = (player and target) and dist(player, target) or 0
   local sec = (speed and speed > 0) and d / speed or nil
-  return { mode = "walk", total = sec, direct = sec, legs = { { kind = "walk", to = target } } }
+  return { mode = "walk", total = sec, direct = sec, legs = { { kind = "walk", from = player, to = target } } }
 end
 
 -- Unbekannter Flugpunkt nahe der Strecke a→b mit kleinem Umweg
@@ -42,7 +42,8 @@ local function findLearn(a, b, nodes, speed, opts)
   return best
 end
 
-function Route.Plan(player, target, nodes, flightTime, speed, opts)
+-- Laufen oder über bekannte Flugpunkte fliegen (gleicher Kontinent)
+local function planLand(player, target, nodes, flightTime, speed, opts)
   if not (player and target and speed and speed > 0) or player.instance ~= target.instance then
     return walkOnly(player, target, speed)
   end
@@ -76,9 +77,9 @@ function Route.Plan(player, target, nodes, flightTime, speed, opts)
     return {
       mode = "fly", total = best.total, direct = direct,
       legs = {
-        { kind = "walk", to = origin, node = origin },
+        { kind = "walk", from = player, to = origin, node = origin },
         { kind = "fly", from = origin, to = best.node, sec = best.fly },
-        { kind = "walk", to = target },
+        { kind = "walk", from = best.node, to = target },
       },
       learn = findLearn(player, origin, nodes, speed, opts),
     }
@@ -87,4 +88,32 @@ function Route.Plan(player, target, nodes, flightTime, speed, opts)
   local r = walkOnly(player, target, speed)
   r.learn = findLearn(player, target, nodes, speed, opts)
   return r
+end
+
+-- Gesamtplanung. edges (optional, aus ns.Transports.Edges): Schiffe/Zeppeline/Tram.
+-- Anderer Kontinent → beste Kombination Land + Verkehrsmittel + Land; gleicher Kontinent →
+-- Verkehrsmittel nur, wenn es mindestens minSaveSec schneller ist.
+function Route.Plan(player, target, nodes, flightTime, speed, opts, edges)
+  local base = planLand(player, target, nodes, flightTime, speed, opts)
+  if not (edges and player and target and speed and speed > 0) then return base end
+  local sameContinent = player.instance == target.instance
+  local best = sameContinent and base or nil
+  for _, e in ipairs(edges) do
+    if e.from.instance == player.instance and e.to.instance == target.instance then
+      local a = planLand(player, e.from, nodes, flightTime, speed, opts)
+      local b = planLand(e.to, target, nodes, flightTime, speed, opts)
+      if a.total and b.total then
+        local total = a.total + e.sec + b.total
+        local margin = (best == base and sameContinent) and opt(opts, "minSaveSec") or 0
+        if not best or total < best.total - margin then
+          local legs = {}
+          for _, l in ipairs(a.legs) do legs[#legs + 1] = l end
+          legs[#legs + 1] = { kind = e.kind, from = e.from, to = e.to, sec = e.sec, name = e.to.name }
+          for _, l in ipairs(b.legs) do legs[#legs + 1] = l end
+          best = { mode = "transport", total = total, direct = base.direct, legs = legs, learn = a.learn }
+        end
+      end
+    end
+  end
+  return best or base
 end
