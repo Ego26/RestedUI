@@ -35,7 +35,8 @@ end
 R.NewPage = newPage
 
 -- Eigene Einstellungen ------------------------------------------------------------
-function R:AddOwnItem(page, it)
+-- style "popover" (Zahnrad, Teil 6): Schrift als Segmente, andere Stufenwerte als −/+
+function R:AddOwnItem(page, it, style)
   local db, L = ns.db, ns.L
   local width = page:GetWidth()
   local function get() return OO.Get(db, it.path) end
@@ -43,9 +44,24 @@ function R:AddOwnItem(page, it)
     OO.Set(db, it.path, v)
     if it.onChange then pcall(it.onChange, v) end
     page:RefreshValues()
+    -- beide Oberflächen zeigen immer denselben Stand
     if ns.GuideWindow and ns.GuideWindow.UpdateSettings then ns.GuideWindow:UpdateSettings() end
+    local OW = ns.OptionsWindow
+    if OW and OW.page and OW.page ~= page and OW.frame and OW.frame:IsShown() then OW.page:RefreshValues() end
   end
   local text = L[it.label]
+  if style == "popover" and it.kind == "cycle" then
+    if #(it.values or {}) <= 3 then
+      local function entries()
+        local out = {}
+        for _, v in ipairs(it.values) do out[#out + 1] = { value = v, text = it.display and it.display(v) or tostring(v) } end
+        return out
+      end
+      return page:Add(C.Segmented(page, width, text, nil, entries, get, set, 150))
+    end
+    local function step(v, dir) return OO.Step(it.values, v, dir) end
+    return page:Add(C.Stepper(page, width, text, nil, step, it.display, get, set))
+  end
   if it.kind == "toggle" then
     return page:Add(C.Toggle(page, width, text, nil, get, set))
   elseif it.kind == "cycle" then

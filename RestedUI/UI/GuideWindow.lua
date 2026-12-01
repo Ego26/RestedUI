@@ -736,123 +736,89 @@ function GW:ResetPosition()
   ns.Fire(ns.E.WINDOW_MOVED)
 end
 
--- Einstellungs-Popup (Zahnrad) --------------------------------------------------
-local SCALES = { 0.8, 0.9, 1.0, 1.1, 1.25 }
+-- Einstellungs-Popover (Zahnrad, Teil 6) -----------------------------------------
+-- Gruppen aus OwnOptions.PopoverGroups; Steuerelemente und Speichern wie im Optionsfenster.
+local POP_W, POP_PAD = 300, 14
 
-local function nextScale(current)
-  for i, s in ipairs(SCALES) do
-    if math.abs(s - (current or 1)) < 0.01 then return SCALES[i % #SCALES + 1] end
+local function groupTitle(page, width, text)
+  local f = CreateFrame("Frame", nil, page)
+  f:SetSize(width, 22)
+  f.text = W.Text(f, 11, "semibold", "muted")
+  f.text:SetPoint("BOTTOMLEFT", 0, 4)
+  f.text:SetText(text)
+  function f:Refresh() end
+  return f
+end
+
+local function separator(page, width)
+  local f = CreateFrame("Frame", nil, page)
+  f:SetSize(width, 13)
+  local line = f:CreateTexture(nil, "ARTWORK")
+  line:SetTexture("Interface\\Buttons\\WHITE8X8")
+  line:SetVertexColor(Theme.RGBA("sep"))
+  line:SetHeight(1)
+  line:SetPoint("LEFT", 0, 0); line:SetPoint("RIGHT", 0, 0)
+  function f:Refresh() end
+  return f
+end
+
+function GW:BuildSettings()
+  local p = W.Panel(UIParent, Theme.RADIUS.card, "card", "border")
+  W.Shadow(p, 14)
+  p:SetFrameStrata("DIALOG")
+  p:SetClampedToScreen(true)
+  p:SetWidth(POP_W)
+  p:EnableMouse(true)
+  p:Hide()
+  _G.RestedUISettingsPopup = p
+  tinsert(UISpecialFrames, "RestedUISettingsPopup")
+
+  local R, OO = ns.OptionRenderer, ns.OwnOptions
+  local inner = POP_W - 2 * POP_PAD
+  local page = R.NewPage(p, inner)
+  page:SetPoint("TOPLEFT", POP_PAD, -8)
+  for gi, g in ipairs(OO.PopoverGroups()) do
+    if gi > 1 then page:Add(separator(page, inner)) end
+    page:Add(groupTitle(page, inner, L(g.title)))
+    for _, key in ipairs(g.keys) do
+      local it = OO.Find(key)
+      if it then R:AddOwnItem(page, it, "popover") end
+    end
   end
-  return 1.0
+  page:Add(separator(page, inner))
+
+  -- Fuß: zwei gleich breite Knöpfe
+  local foot = CreateFrame("Frame", nil, page)
+  foot:SetSize(inner, 28)
+  local reset = W.Button(foot, L("RESET_SIZE"), "secondary", function() GW:ResetSize() end)
+  reset:SetPoint("TOPLEFT", 0, 0); reset:SetPoint("RIGHT", foot, "CENTER", -4, 0)
+  local all = W.Button(foot, L("OPT_ALL_SETTINGS"), "secondary", function()
+    p:Hide()
+    if ns.OptionsWindow then ns.OptionsWindow:Open() end
+  end)
+  all:SetPoint("TOPLEFT", foot, "TOP", 4, 0); all:SetPoint("RIGHT", 0, 0)
+  function foot:Refresh() end
+  page:Add(foot)
+
+  p.page = page
+  p:SetHeight(page.y + 8 + 6)
+  return p
 end
 
 function GW:OpenSettings(anchor)
   local p = self.settings
   if not p then
-    p = W.Panel(UIParent, Theme.RADIUS.card, "card", "border")
-    p:SetFrameStrata("DIALOG")
-    p:SetWidth(220)
-    p:EnableMouse(true)
-    p:Hide()
+    p = self:BuildSettings()
     self.settings = p
-    _G.RestedUISettingsPopup = p
-    tinsert(UISpecialFrames, "RestedUISettingsPopup")
-
-    local rows = {
-      { label = function() return L("FOCUS_MODE") end, get = function() return ns.db.focus.enabled end,
-        toggle = function() if ns.FocusBar then ns.FocusBar:SetEnabled(not ns.db.focus.enabled) end end },
-      { label = function() return L("LOCK") end, get = function() return ns.db.window.locked end,
-        toggle = function() ns.db.window.locked = not ns.db.window.locked; GW:Refresh() end },
-      { label = function() return L("SCALE") .. ": " .. math.floor((ns.db.window.scale or 1) * 100 + 0.5) .. " %" end,
-        get = function() return nil end,
-        toggle = function() ns.db.window.scale = nextScale(ns.db.window.scale); GW:ApplyScale() end },
-      { label = function() return L("FONT_SIZE") .. ": " .. L("FONT_" .. (ns.db.window.fontSize or "normal")) end,
-        get = function() return nil end,
-        toggle = function()
-          ns.db.window.fontSize = ns.Cycle(ns.FONT_SIZES, ns.db.window.fontSize)
-          GW:ApplyAppearance()
-        end },
-      { label = function() return L("OPACITY") .. ": " .. math.floor((ns.db.window.bgAlpha or 1) * 100 + 0.5) .. " %" end,
-        get = function() return nil end,
-        toggle = function()
-          ns.db.window.bgAlpha = ns.Cycle(ns.BG_ALPHAS, ns.db.window.bgAlpha)
-          GW:ApplyAppearance()
-        end },
-      { label = function() return string.format(L("NEXT_COUNT"), ns.db.window.nextCount or 3) end,
-        get = function() return nil end,
-        toggle = function()
-          ns.db.window.nextCount = ns.Cycle(ns.NEXT_COUNTS, ns.db.window.nextCount)
-          GW:Refresh()
-        end },
-      { label = function() return L("SHOW_SIDE") end, get = function() return ns.db.window.showSide ~= false end,
-        toggle = function() ns.db.window.showSide = ns.db.window.showSide == false; GW:Refresh() end },
-      { label = function() return L("MAP_PREVIEW") end, get = function() return ns.db.window.mapPreview ~= false end,
-        toggle = function() ns.db.window.mapPreview = ns.db.window.mapPreview == false; GW:Refresh() end },
-      { label = function() return L("RESET_SIZE") end, get = function() return nil end,
-        toggle = function() GW:ResetSize() end },
-      { label = function() return L("OPT_ALL_SETTINGS") end, get = function() return nil end,
-        toggle = function()
-          if GW.settings then GW.settings:Hide() end
-          if ns.OptionsWindow then ns.OptionsWindow:Open() end
-        end },
-      { label = function() return L("NAV_ARROW") end, get = function() return ns.db.nav.arrow end,
-        toggle = function()
-          ns.db.nav.arrow = not ns.db.nav.arrow
-          if ns.navigationReady then ns.Adapter:SetRXPNavigationVisible(not ns.db.nav.arrow) end
-          if ns.MapOverlay then ns.MapOverlay:Schedule() end
-        end },
-      { label = function() return L("NAV_MAPLINE") end, get = function() return ns.db.nav.mapLine end,
-        toggle = function()
-          ns.db.nav.mapLine = not ns.db.nav.mapLine
-          if ns.MapOverlay then ns.MapOverlay:Schedule() end
-        end },
-      { label = function() return L("NAV_AREAS") end, get = function() return ns.db.nav.areas end,
-        toggle = function()
-          ns.db.nav.areas = not ns.db.nav.areas
-          if ns.MapOverlay then ns.MapOverlay:Schedule() end
-        end },
-      { label = function() return L("SHOW_RXP") end, get = function() return ns.db.showRXPWindow end,
-        toggle = function() ns.SetRXPWindowShown(not ns.db.showRXPWindow) end },
-    }
-    p.rows = {}
-    for i, def in ipairs(rows) do
-      local b = CreateFrame("Button", nil, p)
-      b:SetHeight(28)
-      b:SetPoint("TOPLEFT", 8, -8 - (i - 1) * 28)
-      b:SetPoint("RIGHT", -8, 0)
-      b.dot = b:CreateTexture(nil, "ARTWORK")
-      b.dot:SetTexture(Theme.TEX.circle)
-      b.dot:SetSize(10, 10)
-      b.dot:SetPoint("LEFT", 4, 0)
-      b.text = W.Text(b, 12, "regular", "text")
-      b.text:SetPoint("LEFT", 22, 0)
-      b.hl = b:CreateTexture(nil, "HIGHLIGHT")
-      b.hl:SetAllPoints()
-      b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
-      b.hl:SetVertexColor(1, 1, 1, 0.04)
-      b.def = def
-      b:SetScript("OnClick", function(self) self.def.toggle(); GW:UpdateSettings() end)
-      p.rows[i] = b
-    end
-    p:SetHeight(16 + #rows * 28)
   end
   if p:IsShown() then p:Hide(); return end
   p:ClearAllPoints()
-  p:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -6)
+  p:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -8)
   self:UpdateSettings()
   p:Show()
 end
 
 function GW:UpdateSettings()
   local p = self.settings
-  if not p then return end
-  for _, b in ipairs(p.rows) do
-    b.text:SetText(b.def.label())
-    local on = b.def.get()
-    if on == nil then
-      b.dot:SetVertexColor(Theme.RGBA("muted", 0.5))
-    else
-      b.dot:SetVertexColor(Theme.RGBA(on and "gold" or "surface"))
-    end
-  end
+  if p and p.page then p.page:RefreshValues() end
 end

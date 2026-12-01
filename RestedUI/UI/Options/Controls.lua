@@ -26,10 +26,10 @@ local function base(parent, width, height)
   return f
 end
 
-local function label(f, text, desc)
+local function label(f, text, desc, reserve)
   f.label = W.Text(f, 12, "regular", "text")
   f.label:SetPoint("LEFT", 0, 0)
-  f.label:SetPoint("RIGHT", f, "RIGHT", -(CONTROL_W + 12), 0)
+  f.label:SetPoint("RIGHT", f, "RIGHT", -(reserve or (CONTROL_W + 12)), 0)
   f.label:SetWordWrap(true)
   f.label:SetText(text or "")
   if desc and desc ~= "" then
@@ -71,7 +71,7 @@ end
 -- Schalter (Pille mit Knopf)
 function C.Toggle(parent, width, text, desc, get, set)
   local f = base(parent, width)
-  label(f, text, desc)
+  label(f, text, desc, 52) -- Schalter ist nur 36 px breit
   local sw = CreateFrame("Button", nil, f)
   sw:SetSize(36, 20)
   sw:SetPoint("RIGHT", 0, 0)
@@ -224,6 +224,72 @@ function C.Select(parent, width, text, desc, entries, get, set)
     local shown = tostring(cur or "")
     for _, e in ipairs(entries()) do if e.value == cur then shown = e.text break end end
     b:SetLabel(shown)
+  end
+  f:Refresh()
+  return f
+end
+
+-- Segmente (Teil 6): wenige Werte nebeneinander, aktiver Wert gold hinterlegt
+function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
+  local f = base(parent, width)
+  label(f, text, desc)
+  local list = entries()
+  local cw = controlW or CONTROL_W
+  local track = W.Panel(f, Theme.RADIUS.button, "surface", "border")
+  track:SetSize(cw, 24)
+  track:SetPoint("RIGHT", 0, 0)
+  f.label:SetPoint("RIGHT", f, "RIGHT", -(cw + 12), 0)
+  f.segs = {}
+  local segW = (cw - 4) / math.max(1, #list)
+  for i, e in ipairs(list) do
+    local b = CreateFrame("Button", nil, track)
+    b:SetSize(segW, 20)
+    b:SetPoint("LEFT", 2 + (i - 1) * segW, 0)
+    b.bg = W.Panel(b, Theme.RADIUS.button, "gold")
+    b.bg:SetAllPoints()
+    b.text = W.Text(b, 11, "semibold", "muted")
+    b.text:SetPoint("CENTER")
+    b.text:SetJustifyH("CENTER")
+    b.text:SetWordWrap(false)
+    b.text:SetText(e.text)
+    b.value = e.value
+    b:SetScript("OnClick", function(self) if f.enabled then set(self.value) end end)
+    f.segs[i] = b
+  end
+  f.input = track
+  function f:Refresh()
+    local cur = get()
+    for _, b in ipairs(self.segs) do
+      local on = b.value == cur
+      b.bg:SetShown(on)
+      b.text:SetTextColor(Theme.RGBA(on and "onGold" or "muted"))
+    end
+  end
+  f:Refresh()
+  return f
+end
+
+-- −/+ (Teil 6): Wert in der Mitte, Knöpfe links/rechts; step(dir) liefert den neuen Wert
+function C.Stepper(parent, width, text, desc, step, display, get, set, controlW)
+  local f = base(parent, width)
+  label(f, text, desc)
+  local cw = controlW or 112
+  f.label:SetPoint("RIGHT", f, "RIGHT", -(cw + 12), 0)
+  local plus = W.Button(f, "+", "icon", function() if f.enabled then set(step(get(), 1)) end end)
+  plus:SetPoint("RIGHT", 0, 0)
+  local minus = W.Button(f, "−", "icon", function() if f.enabled then set(step(get(), -1)) end end)
+  minus:SetPoint("RIGHT", -(cw - 24), 0)
+  f.valueText = W.Text(f, 12, "semibold", "text")
+  f.valueText:SetPoint("LEFT", minus, "RIGHT", 0, 0)
+  f.valueText:SetPoint("RIGHT", plus, "LEFT", 0, 0)
+  f.valueText:SetJustifyH("CENTER")
+  f.input = plus
+  function f:Refresh()
+    local v = get()
+    self.valueText:SetText(display and display(v) or tostring(v))
+    local up, down = step(v, 1), step(v, -1)
+    plus:SetAlpha(up ~= v and 1 or 0.35)
+    minus:SetAlpha(down ~= v and 1 or 0.35)
   end
   f:Refresh()
   return f

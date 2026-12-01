@@ -55,4 +55,35 @@ return {
     end
     T.truthy(own >= 5, "eigene"); T.truthy(rxp >= 5, "RestedXP")
   end,
+
+  -- Teil 6: Zahnrad-Popover nutzt dasselbe Modell wie das Optionsfenster
+  ["Popover-Gruppen: Darstellung, Navigation, Fenster – alle Schlüssel vorhanden"] = function()
+    for _, loc in ipairs({ "deDE", "enUS" }) do
+      local ns = load(loc)
+      local groups = ns.OwnOptions.PopoverGroups()
+      T.eq(#groups, 3)
+      local keys = {}
+      for _, g in ipairs(groups) do
+        T.truthy(ns.L[g.title] ~= g.title, loc .. " Titel " .. g.title)
+        for _, k in ipairs(g.keys) do
+          T.truthy(ns.OwnOptions.Find(k), "Schlüssel " .. k)
+          keys[#keys + 1] = k
+        end
+      end
+      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,mapPreview,arrow,mapLine,areas,focus,lock,showRXP")
+    end
+  end,
+
+  ["Step: −/+ in Werte-Reihenfolge, bleibt am Rand stehen"] = function()
+    local OO = load().OwnOptions
+    T.eq(OO.Step({ 0.8, 0.9, 1, 1.1, 1.25 }, 1, 1), 1.1)
+    T.eq(OO.Step({ 0.8, 0.9, 1, 1.1, 1.25 }, 1, -1), 0.9)
+    T.eq(OO.Step({ 0.8, 0.9, 1, 1.1, 1.25 }, 1.25, 1), 1.25)
+    T.eq(OO.Step({ 0.8, 0.9, 1, 1.1, 1.25 }, 0.8, -1), 0.8)
+    -- absteigende Liste (Deckkraft): + heißt trotzdem „mehr“
+    T.eq(OO.Step({ 1, 0.9, 0.8, 0.7 }, 0.8, 1), 0.9)
+    -- unbekannter Wert → nächstliegender als Ausgang
+    T.eq(OO.Step({ 0, 1, 2, 3 }, 1.4, 1), 2)
+    T.eq(OO.Step({ 0, 1, 2, 3 }, nil, 1), 1)
+  end,
 }

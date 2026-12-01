@@ -108,6 +108,32 @@ function OO.QuickItems()
   }
 end
 
+-- Zahnrad-Popover (Teil 6): Gruppen aus denselben Einträgen wie das Optionsfenster
+function OO.PopoverGroups()
+  return {
+    { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "mapPreview" } },
+    { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas" } },
+    { title = "OPT_SEC_WINDOW", keys = { "focus", "lock", "showRXP" } },
+  }
+end
+
+-- −/+ über eine Werteliste: immer in Zahlenreihenfolge (auch wenn die Liste absteigt),
+-- am Rand stehen bleiben; unbekannter Wert → nächstliegender als Ausgang
+function OO.Step(values, current, dir)
+  local sorted = {}
+  for i, v in ipairs(values) do sorted[i] = v end
+  table.sort(sorted)
+  local idx, best = 1, nil
+  if current ~= nil then
+    for i, v in ipairs(sorted) do
+      local d = math.abs(v - current)
+      if not best or d < best then idx, best = i, d end
+    end
+  end
+  idx = math.max(1, math.min(#sorted, idx + (dir or 0)))
+  return sorted[idx]
+end
+
 -- Eintrag eigener Einstellungen per Schlüssel
 function OO.Find(key)
   for _, s in ipairs(OO.Sections()) do
