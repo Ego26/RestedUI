@@ -60,4 +60,20 @@ return {
     T.eq(G.Relative(nil, { wx = 0, wy = 0, instance = 0 }), "none")
     T.eq(G.Relative({ wx = 1, wy = 1, instance = 0 }, nil), "none")
   end,
+
+  -- Fehler im Spiel: „HBD and HBD:Get…()“ kürzte auf einen Rückgabewert → wy/instance fehlten
+  ["Spieler- und Zonenpunkt aus HBD sind vollständig"] = function()
+    local G = load()
+    local hbd = {
+      GetPlayerWorldPosition = function() return 100, 200, 0 end,
+      GetWorldCoordinatesFromZone = function(_, x, y, map) return x * 10, y * 10, map == 1 and 1 or 0 end,
+    }
+    local p = G.PlayerPoint(hbd)
+    T.eq(p.wx, 100); T.eq(p.wy, 200); T.eq(p.instance, 0)
+    local z = G.ZonePoint(hbd, 1, 0.5, 0.25)
+    T.eq(z.wx, 5); T.eq(z.wy, 2.5); T.eq(z.instance, 1)
+    T.eq(G.PlayerPoint(nil), nil)
+    T.eq(G.ZonePoint(nil, 1, 0.5, 0.5), nil)
+    T.eq(G.PlayerPoint({ GetPlayerWorldPosition = function() return nil, nil, 0 end }), nil)
+  end,
 }

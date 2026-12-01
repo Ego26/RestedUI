@@ -8,6 +8,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Questie aktiv. Bei Pr
   → Kein Porträt (lieber keins als ein falsches), Name bleibt.
 - [ ] **3. Kartenvorschau.** Schritt mit Ziel.
   → Unter den Aufgaben ein Ausschnitt der echten Zonenkarte, Ziel als goldener Ring mittig (am Kartenrand verschoben), eigener Standort als weißer Punkt (wenn in derselben Zone), Fundgebiete als orange Flecken. Klick öffnet die Weltkarte auf dieser Zone. Zahnrad → „Kartenvorschau“ schaltet sie ab.
+  *Stand 2026-12-01:* Kasten erscheint, bleibt aber leer (keine Karte, kein Ring). Diagnose über `/rui debug` (Zeilen „map …“, „tile1 …“).
 - [ ] **4. Zone ohne Kartengrafik** (z. B. Instanz) → keine Vorschau, keine Fehler.
 - [ ] **5. Schiff (Allianz).** Ziel in Theramore/Dustwallow, Spieler im Sumpfland.
   → Hinweis „Nimm das Schiff nach Theramore Isle“, Pfeil zur Anlegestelle in Menethil. **Bitte prüfen, ob die Anlegestelle genau stimmt** (sonst Screenshot mit `/rui debug` und Ort melden – die Koordinaten stammen aus Classic-Wissen). An Bord: „Unterwegs nach Theramore Isle“. Nach Ankunft führt der Pfeil weiter zum Ziel. Schiff verpasst und weggegangen: spätestens nach Fahrtzeit + 2 min plant der Pfeil neu.

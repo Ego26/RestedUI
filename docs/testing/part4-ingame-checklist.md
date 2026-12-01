@@ -10,6 +10,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   → Werte übernehmen sich, Fenster/Pfeil/Karte reagieren, nach `/reload` erhalten.
 - [ ] **4. RestedXP-Reiter vollständig.** Jeden RestedXP-Reiter öffnen und mit RestedXPs eigenem Fenster (`/rxp`) vergleichen.
   → Gleiche Einstellungen, gleiche Werte; ausgegraute Optionen sind auch bei uns gesperrt; scrollt bei langen Reitern.
+  *Stand 2026-12-01:* Alle 11 Reiter da, gesperrte Optionen ausgegraut (Leveltracker, Erweiterte Einstellungen). Vergleich mit `/rxp` noch offen.
 - [ ] **5. Änderungen wirken in RestedXP.** Einige RestedXP-Optionen bei uns ändern und in `/rxp` gegenprüfen (und umgekehrt bei offenem Fenster).
   → Werte stimmen überein; abhängige Optionen springen mit um.
 - [ ] **6. Bestätigung.** Eine Option mit „Reload nötig“ ändern.

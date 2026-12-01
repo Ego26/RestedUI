@@ -3,7 +3,7 @@
 Vorbereitung: WoW **komplett neu starten** (neue Dateien). Teil 1 sollte vorher geprüft sein (`part1-ingame-checklist.md`).
 Bei Problemen: `/rui debug` und Screenshot.
 
-- [ ] **1. Pfeil erscheint.** Einen Schritt mit Ziel aufrufen (z. B. „Sprich mit …“).
+- [x] **1. Pfeil erscheint.** Einen Schritt mit Ziel aufrufen (z. B. „Sprich mit …“).
   → Goldener RestedUI-Pfeil oben in der Bildschirmmitte, darunter „120 m · 0:40“. RestedXPs alter Pfeil ist **nicht** zu sehen.
 - [ ] **2. Richtung stimmt.** Auf das Ziel zulaufen, dann umdrehen.
   → Der Pfeil zeigt immer zum Ziel (Spitze nach oben = geradeaus). Entfernung und Zeit werden kleiner. **Falls die Richtung gespiegelt oder um 90° verdreht ist, sofort melden.**

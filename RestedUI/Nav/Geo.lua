@@ -11,6 +11,20 @@ function Geo.Distance(ax, ay, bx, by)
   return math.sqrt(dx * dx + dy * dy)
 end
 
+-- Punkte aus HereBeDragons, immer mit allen drei Werten (nie „hbd and hbd:…()“ –
+-- das kürzt auf einen Rückgabewert)
+function Geo.PlayerPoint(hbd)
+  if not hbd then return nil end
+  local x, y, inst = hbd:GetPlayerWorldPosition()
+  if x and y then return { wx = x, wy = y, instance = inst } end
+end
+
+function Geo.ZonePoint(hbd, map, x, y)
+  if not (hbd and map and x and y) then return nil end
+  local wx, wy, inst = hbd:GetWorldCoordinatesFromZone(x, y, map)
+  if wx and wy then return { wx = wx, wy = wy, instance = inst } end
+end
+
 function Geo.ETA(yards, speed)
   if not (speed and speed > 0) then return nil end
   return yards / speed

@@ -18,11 +18,7 @@ function Arrow:ConnectNavigator()
   local nodes, nodesAt = {}, -100
   local edgesCache
   ns.Navigator:SetDeps({
-    playerPos = function()
-      if not HBD then return nil end
-      local x, y, inst = HBD:GetPlayerWorldPosition()
-      if x then return { wx = x, wy = y, instance = inst } end
-    end,
+    playerPos = function() return ns.Geo.PlayerPoint(HBD) end,
     target = function()
       -- gelenkter Vorschritt (Teil 3) vor RestedXPs Ziel, Fundgebiet als Rückfall
       return (ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget())
@@ -39,10 +35,7 @@ function Arrow:ConnectNavigator()
     edges = function()
       if not edgesCache and ns.Transports and HBD then
         local faction = UnitFactionGroup and UnitFactionGroup("player")
-        edgesCache = ns.Transports.Edges(faction, function(map, x, y)
-          local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(x, y, map)
-          if wx then return { wx = wx, wy = wy, instance = inst } end
-        end)
+        edgesCache = ns.Transports.Edges(faction, function(map, x, y) return ns.Geo.ZonePoint(HBD, map, x, y) end)
       end
       return edgesCache
     end,

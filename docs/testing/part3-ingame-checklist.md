@@ -3,6 +3,7 @@
 Vorbereitung: WoW **komplett neu starten** (neue Dateien). Questie muss aktiv sein. Bei Problemen `/rui debug` + Screenshot.
 
 - [ ] **1. Der James-Hyal-Fall.** Guide „32-33 Hillsbrad/Arathi“ laden, ohne „James Hyal“ (1301) im Questlog.
+  *Stand 2026-12-01:* Hinweis kam nicht – Quest-Check stürzte ab (Geo.lua:10, halbe Spielerposition aus Core.lua). Behoben, bitte erneut prüfen.
   → Über der Karte erscheint orange „Quest fehlt: James Hyal“ mit „Annehmen bei Connor Rivers (Sturmwind)“ und einer Bewertung („Lohnt sich …“ oder „Umweg ~X min für ~Y XP – lieber überspringen“). Ggf. „Schaltet N weitere Quests in diesem Guide frei“.
 - [ ] **2. Überspringen.** „Überspringen“ klicken.
   → Der Vorschritt verschwindet; „James Hyal abgeben“ **und** die Folgequest „James Hyal annehmen“ (1302) sind übersprungen. Nach `/reload` bleibt das so.

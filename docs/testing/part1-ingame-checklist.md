@@ -4,7 +4,7 @@ Vorbereitung: WoW Forever starten. Im Charakter-Auswahlbildschirm unter „AddOn
 
 Bei jedem Punkt: Kästchen abhaken, wenn das Erwartete passiert. Wenn nicht, notier kurz, was stattdessen passiert ist (ein Screenshot hilft sehr).
 
-- [ ] **1. Start.** Einloggen mit einem Charakter, der einen RestedXP-Guide geladen hat.
+- [x] **1. Start.** Einloggen mit einem Charakter, der einen RestedXP-Guide geladen hat.
   → Das RestedUI-Fenster erscheint rechts. Das alte RestedXP-Fenster ist unsichtbar. Es kommt keine Fehlermeldung.
   Nach einem kompletten WoW-Neustart (nicht nur `/reload`) sind alle Texte da: NPC-Name, Ort, „Zurück“, „–“.
   Mit RestedXP-Beta-Features + V2-Oberfläche: Auch das V2-Fenster (Schrittliste links) bleibt unsichtbar, auch nach Ortswechsel und Schrittwechsel.
@@ -54,7 +54,7 @@ Weitere Befehle: `/rui` (Fenster zeigen/verstecken), `/rui focus`, `/rui reset` 
 
 Wichtig: Nach diesem Update WoW **komplett neu starten** (neue Datei im Addon).
 
-- [ ] **13. Leiste „Aktive Ziele“/„Aktive Gegenstände“.** Einen Schritt mit NPC/Gegner bzw. Quest-Gegenstand aufrufen.
+- [x] **13. Leiste „Aktive Ziele“/„Aktive Gegenstände“.** Einen Schritt mit NPC/Gegner bzw. Quest-Gegenstand aufrufen.
   → Die Rahmen erscheinen in RestedUI-Optik direkt unter dem Fenster, nebeneinander. Klick visiert den NPC an bzw. benutzt den Gegenstand. Ohne Gegenstände rückt „Aktive Ziele“ ganz nach links. Die Rahmen lassen sich nicht mehr einzeln wegziehen.
 - [ ] **14. Leiste am Rand und im Kampf.** Fenster ganz an den unteren Bildschirmrand schieben; danach im Kampf das Fenster verschieben.
   → Unten ohne Platz sitzt die Leiste über dem Fenster. Im Kampf bleibt sie stehen und dockt nach dem Kampf wieder an. Keine Meldung „Aktion blockiert“.

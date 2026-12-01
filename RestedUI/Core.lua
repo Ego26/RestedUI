@@ -266,14 +266,8 @@ function ns.StartQuestCheck()
   local rate = ns.XPRate.New()
   QS:SetDeps({
     adapter = ns.Adapter, questie = QD, state = ns.QuestState:Snapshot(),
-    playerPos = function()
-      local x, y, inst = HBD and HBD:GetPlayerWorldPosition()
-      if x then return { wx = x, wy = y, instance = inst } end
-    end,
-    worldOf = function(map, x, y)
-      local wx, wy, inst = HBD and HBD:GetWorldCoordinatesFromZone(x, y, map)
-      if wx then return { wx = wx, wy = wy, instance = inst } end
-    end,
+    playerPos = function() return ns.Geo.PlayerPoint(HBD) end,
+    worldOf = function(map, x, y) return ns.Geo.ZonePoint(HBD, map, x, y) end,
     travelSec = function(a, b)
       local _, run = GetUnitSpeed("player")
       local r = ns.Route.Plan(a, b, ns.Adapter:GetFlightNodes(),
@@ -435,4 +429,30 @@ function ns.DebugDump()
   dumpText("prev", GW.prevButton and GW.prevButton.label)
   dumpText("next", GW.nextButton and GW.nextButton.label)
   dumpText("collapse", GW.collapseButton and GW.collapseButton.label)
+  -- Porträt und Kartenvorschau (Teil 5)
+  if GW.portrait then
+    out(string.format("portrait shown=%s visible=%s model=%s",
+      call(GW.portrait, "IsShown"), call(GW.portrait, "IsVisible"), tostring(GW.model and GW.model.GetModelFileID
+        and select(2, pcall(GW.model.GetModelFileID, GW.model)))))
+  end
+  local mp = GW.mapPreview
+  if mp then
+    local info = mp.info or {}
+    out(string.format("map shown=%s visible=%s mapID=%s tiles=%s layer=%sx%s tile=%sx%s view=%sx%s holder=%sx%s map=%sx%s",
+      call(mp, "IsShown"), call(mp, "IsVisible"), tostring(mp.mapID), tostring(info.count),
+      tostring(info.layerW), tostring(info.layerH), tostring(info.tileW), tostring(info.tileH),
+      call(mp, "GetWidth"), call(mp, "GetHeight"), call(mp.holder, "GetWidth"), call(mp.holder, "GetHeight"),
+      num(mp.mapW), num(mp.mapH)))
+    local hl, ht = mp.holder:GetLeft(), mp.holder:GetTop()
+    local fl, ft = mp:GetLeft(), mp:GetTop()
+    out(string.format("map holderOff=%s/%s level=%s/%s ringVisible=%s",
+      num(hl and fl and hl - fl), num(ht and ft and ht - ft), call(mp, "GetFrameLevel"),
+      call(mp.holder, "GetFrameLevel"), call(mp.ring, "IsVisible")))
+    local t = mp.tiles and mp.tiles[1]
+    if t then
+      out(string.format("tile1 tex=%s shown=%s visible=%s w=%s h=%s alpha=%s",
+        tostring(t:GetTexture()), call(t, "IsShown"), call(t, "IsVisible"), call(t, "GetWidth"),
+        call(t, "GetHeight"), call(t, "GetAlpha")))
+    end
+  end
 end
