@@ -7,7 +7,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Questie aktiv. Bei Pr
   *Stand 2026-12-01:* Porträt bei „Sprich mit Vincent Hyal“ erscheint (3D, richtiges Modell). Annehmen/Abgeben/Töten noch prüfen.
 - [ ] **2. Kein falsches Modell.** Ein Schritt, bei dem RestedXP mit einem anderen NPC sprechen lässt als dem Questgeber.
   → Kein Porträt (lieber keins als ein falsches), Name bleibt.
-- [ ] **3. Kartenvorschau.** Schritt mit Ziel.
+- [x] **3. Kartenvorschau.** Schritt mit Ziel.
   → Unter den Aufgaben ein Ausschnitt der echten Zonenkarte, Ziel als goldener Ring mittig (am Kartenrand verschoben), eigener Standort als weißer Punkt (wenn in derselben Zone), Fundgebiete als orange Flecken. Klick öffnet die Weltkarte auf dieser Zone. Zahnrad → „Kartenvorschau“ schaltet sie ab.
   *Stand 2026-12-01:* War leer: Karte hing 277 px unter dem Ausschnitt (y-Vorzeichen). Behoben, bitte erneut prüfen.
 - [ ] **4. Zone ohne Kartengrafik** (z. B. Instanz) → keine Vorschau, keine Fehler.
