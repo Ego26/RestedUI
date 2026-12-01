@@ -398,7 +398,11 @@ function GW:LayoutCard(main, y)
     if not sub and npc and npc.name and ns.NpcBook then sub = ns.NpcBook.SubByName(ns.db.npcs, npc.name) end
     local zone = loc and zoneName(loc.mapID)
     self.chip:SetText((sub and zone) and (sub .. " · " .. zone) or sub or zone)
-    inner = inner + PORTRAIT + 10
+    self.npcSub = sub
+    -- Kopf nur so hoch wie nötig (Spieltest: ohne NPC stand oben eine Porträt-hohe Lücke)
+    local nameH = (npc and npc.name) and self.npcName:GetStringHeight() or nil
+    local chipH = self.chip:IsShown() and self.chip:GetHeight() or 0
+    inner = inner + VM.HeaderHeight(hasModel, nameH, chipH, PORTRAIT) + 10
   else
     self.portrait:Hide(); self.npcName:Hide(); self.chip:Hide()
   end
@@ -433,8 +437,12 @@ function GW:LayoutCard(main, y)
       end
     end
     -- Routenkarte: live (Spieler + Route) nur für den aktuellen Schritt, nicht in der Vorschau
+    -- „Im Gasthaus“/„Im Gebäude“: Gasthaus-Schritt oder selbst gelernt (drinnen angesprochen)
+    local npcName = main.npc and main.npc.name
+    local indoor = npcName and ns.NpcBook and ns.NpcBook.IndoorByName(ns.db.npcs, npcName) == true or false
     local ok, shown = pcall(ns.MapPreview.Show, mp, { mapID = loc.mapID, x = loc.x / 100, y = loc.y / 100,
-      areas = areas, width = innerW, live = not (self.vm and self.vm.isPreview) })
+      areas = areas, width = innerW, live = not (self.vm and self.vm.isPreview),
+      inn = VM.IsInn(main, self.npcSub), indoor = indoor })
     if ok and shown then
       inner = inner + 6 + ns.MapPreview.HEIGHT
     else

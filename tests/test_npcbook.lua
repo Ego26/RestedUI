@@ -6,6 +6,20 @@ local function load()
 end
 
 return {
+  -- „Im Gebäude“ selbst lernen: beim Ansprechen drinnen/draußen merken, unter Spiel- und Guide-Namen
+  ["LearnIndoor: drinnen/draußen je Name, letzter Stand gilt"] = function()
+    local B = load()
+    local store = {}
+    B.LearnIndoor(store, { "Gastwirt Anderson", "Innkeeper Anderson" }, true)
+    T.eq(B.IndoorByName(store, "Innkeeper Anderson"), true)
+    T.eq(B.IndoorByName(store, "Gastwirt Anderson"), true)
+    B.LearnIndoor(store, { "Innkeeper Anderson" }, false)
+    T.eq(B.IndoorByName(store, "Innkeeper Anderson"), false)
+    T.eq(B.IndoorByName(store, "Unbekannt"), nil)
+    B.LearnIndoor(store, { nil, "" }, true)
+    T.eq(next(store["Unbekannt"] or {}), nil)
+  end,
+
   ["IdFromGUID: nur Kreaturen, Nummer an 6. Stelle"] = function()
     local B = load()
     T.eq(B.IdFromGUID("Creature-0-4372-0-1437-5082-00001A2B3C"), 5082)

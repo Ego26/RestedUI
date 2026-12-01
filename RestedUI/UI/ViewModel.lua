@@ -274,6 +274,40 @@ function VM.PinTip(kind, d)
   return L.MAP_TIP_AREA, lines
 end
 
+-- Höhe des Kartenkopfs (NPC-Name, Titel/Zone, Porträt): Porträt nur, wenn ein Modell da ist;
+-- Texte beginnen 6 px tiefer, 5 px zwischen Name und Zeile darunter
+function VM.HeaderHeight(hasModel, nameH, chipH, portrait)
+  local text = 6 + (nameH and (nameH + 5) or 0) + (chipH or 0)
+  return math.max(hasModel and portrait or 0, text)
+end
+
+-- „Im Gebäude“-Hinweis der Kartenvorschau (Spieltest; Zygor schreibt es von Hand in die Schritte):
+-- o = { inn, indoor (gelernt), nearInside (Spieler drinnen und nah), eta } → Text oder nil
+function VM.IndoorLabel(o)
+  local L = ns.L
+  local place = (o.inn and L.MAP_INN) or ((o.indoor or o.nearInside) and L.MAP_INSIDE) or nil
+  if not place then return nil end
+  if o.nearInside then return place .. " · " .. L.MAP_VERY_CLOSE end
+  local t = o.eta and ns.Geo.FormatTime(o.eta)
+  return t and (place .. " · " .. t) or place
+end
+
+-- Gasthaus-Schritt: Heimat setzen oder der NPC ist Gastwirt (Name oder Titel, Englisch/Deutsch)
+local INN_WORDS = { "innkeeper", "gastwirt" }
+function VM.IsInn(step, npcSub)
+  if not step then return false end
+  for _, t in ipairs(step.tasks or {}) do
+    if t.kind == "home" then return true end
+  end
+  for _, s in ipairs({ step.npc and step.npc.name or "", npcSub or "" }) do
+    local lower = s:lower()
+    for _, w in ipairs(INN_WORDS) do
+      if lower:find(w, 1, true) then return true end
+    end
+  end
+  return false
+end
+
 -- Was am Ziel zu tun ist (Pfeil und Kartentooltip): hingeführter Vorschritt (Questgeber +
 -- „Annehmen: Quest“) vor dem aktiven Schritt (NPC als Titel, bis zu 4 offene Aufgaben, wie Zygor)
 function VM.TargetInfo(presteps, step)

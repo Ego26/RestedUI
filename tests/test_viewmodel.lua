@@ -380,6 +380,37 @@ return {
     T.eq(VM.ArrowGoal(nil, nil), nil)
   end,
 
+  -- Spieltest: Schritt ohne NPC (nur Zone) hatte oben eine Porträt-hohe Lücke
+  ["HeaderHeight: Porträt nur mit Modell, sonst so hoch wie die Texte"] = function()
+    local VM = load()
+    T.eq(VM.HeaderHeight(true, 18, 12, 56), 56, "mit Modell: Porträthöhe")
+    T.eq(VM.HeaderHeight(false, 18, 12, 56), 6 + 18 + 5 + 12, "Name + Zone")
+    T.eq(VM.HeaderHeight(false, nil, 12, 56), 6 + 12, "nur Zone")
+    T.eq(VM.HeaderHeight(true, 40, 40, 56), 6 + 40 + 5 + 40, "lange Texte schieben über das Porträt hinaus")
+  end,
+
+  -- Spieltest: „Im Gebäude“ fehlte vor dem Gasthaus. Gasthaus (Heimat-Schritt/Gastwirt) immer,
+  -- gelernt drinnen → „Im Gebäude“, sonst wie bisher nur drinnen und nah
+  ["IndoorLabel: Gasthaus, gelernt drinnen, drinnen und nah"] = function()
+    local VM = load()
+    T.eq(VM.IndoorLabel({ inn = true, eta = 7 }), "Im Gasthaus · 7 s")
+    T.eq(VM.IndoorLabel({ inn = true, nearInside = true, eta = 3 }), "Im Gasthaus · ganz nah")
+    T.eq(VM.IndoorLabel({ inn = true }), "Im Gasthaus")
+    T.eq(VM.IndoorLabel({ indoor = true, eta = 95 }), "Im Gebäude · 1:35")
+    T.eq(VM.IndoorLabel({ nearInside = true, eta = 3 }), "Im Gebäude · ganz nah")
+    T.eq(VM.IndoorLabel({ eta = 7 }), nil, "sonst nur die Zeit (wie bisher)")
+  end,
+
+  ["IsInn: Heimat-Schritt, Gastwirt-Titel oder -Name"] = function()
+    local VM = load()
+    T.eq(VM.IsInn({ tasks = { { kind = "talk" }, { kind = "home" } } }), true)
+    T.eq(VM.IsInn({ tasks = {}, npc = { name = "Innkeeper Anderson" } }), true)
+    T.eq(VM.IsInn({ tasks = {}, npc = { name = "Anderson" } }, "Gastwirt"), true)
+    T.eq(VM.IsInn({ tasks = {}, npc = { name = "Anderson" } }, "<Innkeeper>"), true)
+    T.eq(VM.IsInn({ tasks = { { kind = "talk" } }, npc = { name = "Vincent Hyal" } }, "Koch"), false)
+    T.eq(VM.IsInn(nil), false)
+  end,
+
   -- Spieltest: „wenn ich fliegen muss, zeig mir wo ich hinfliegen muss“ (wie Zygor): Ziel auf der
   -- Flugkarte – Knoten aus der eigenen Route, sonst „.fly Ort“ des Guides (Name aus RestedXPs
   -- Flugdaten oder der Spielname der Flugkarte); nur erreichbare Knoten

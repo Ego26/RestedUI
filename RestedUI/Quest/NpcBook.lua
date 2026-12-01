@@ -35,6 +35,24 @@ function B.Learn(store, name, id, sub)
   end
 end
 
+-- Beim Ansprechen drinnen/draußen merken (für „Im Gebäude“); names = Spiel- und Guide-Name
+function B.LearnIndoor(store, names, indoors)
+  if not store then return end
+  for i = 1, 2 do
+    local n = names and names[i]
+    if type(n) == "string" and n ~= "" then
+      store[n] = store[n] or {}
+      store[n].indoor = indoors and true or false
+    end
+  end
+end
+
+function B.IndoorByName(store, name)
+  local e = store and name and store[name]
+  if e then return e.indoor end
+  return nil
+end
+
 function B.IdByName(store, name)
   local e = store and name and store[name]
   return e and e.id or nil
@@ -59,6 +77,23 @@ function B.LearnInteraction(store, guid, unitName, stepName)
     end
   end
   return new
+end
+
+-- Gerade angesprochener NPC: drinnen/draußen merken, unter Spiel-Namen und – wenn es der NPC des
+-- Schritts ist – unter dem Guide-Namen. true, wenn sich etwas geändert hat
+function B.LearnIndoorNow()
+  local unitName = UnitName and UnitName("npc")
+  if not unitName or (UnitIsPlayer and UnitIsPlayer("npc")) then return false end
+  local names = { unitName }
+  local vm = ns.GuideWindow and ns.GuideWindow.vm
+  local gn = vm and vm.main and vm.main.npc
+  local id = B.IdFromGUID(UnitGUID and UnitGUID("npc"))
+  if gn and gn.name and (not gn.id or gn.id == id) then names[2] = gn.name end
+  local inside = IsIndoors and ns.Geo.Readable(IsIndoors()) and true or false
+  local key = names[2] or names[1]
+  local before = B.IndoorByName(ns.db.npcs, key)
+  B.LearnIndoor(ns.db.npcs, names, inside)
+  return before ~= inside
 end
 
 -- Im Spiel beobachten: Ziel, Maus (mit Titel aus dem Tooltip) und Gespräche mit NPCs
@@ -105,6 +140,8 @@ function B.Start()
       local ok, new = pcall(B.LearnInteraction, ns.db.npcs, UnitGUID and UnitGUID("npc"),
         UnitName and UnitName("npc"), stepNpcName())
       if ok and new then refresh() end
+      local okI, changed = pcall(B.LearnIndoorNow)
+      if okI and changed then refresh() end
     end
   end)
 end

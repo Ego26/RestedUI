@@ -61,3 +61,10 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   selbst. Mit gedrückter Umschalttaste: normales Gespräch. In anderen Schritten: normales Gespräch.
 - [ ] **23. Wegpunkt-Schritte.** 32-33 Hillsbrad/Arathi, Schritt „Head to the Alterac Mountains hill located furthest
   west“: Karte zeigt diese Zeile mit Wegpunkt-Symbol (nicht leer), der Pfeil darunter denselben Text.
+- [ ] **24. Kein leerer Platz oben.** Schritt ohne NPC (z. B. 32-33 Hillsbrad, „Click the Syndicate Documents“): oben nur
+  die Zonenzeile, direkt darunter die Aufgaben – keine Porträt-hohe Lücke.
+- [ ] **25. „Im Gasthaus“ / „Im Gebäude“.** Gastwirt-/Heimat-Schritt: Kartenvorschau zeigt rechts oben „Im Gasthaus · 7 s“
+  (auch von draußen), drinnen nah „Im Gasthaus · ganz nah“; Zonenname dann ausgeblendet (kein „…“). Einen NPC drinnen
+  angesprochen (z. B. Vincent Hyal) → beim nächsten Mal (auch Twink) „Im Gebäude · …“.
+- [ ] **26. Kein Rückfall auf RestedXPs Pfeil im Kampf.** Gegner bekämpfen, während der Pfeil läuft → RestedUI-Pfeil und
+  -Karte bleiben; `/rui debug` zeigt keinen „secret number value“-Fehler.

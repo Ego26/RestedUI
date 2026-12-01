@@ -384,13 +384,13 @@ function MP.Show(f, o)
   -- Kopfzeile
   f.zoneText:SetText(zoneName(o.mapID) or "")
   -- drinnen und nah am Ziel: die Karte hilft dort kaum – sagen, wo es ist (wie Zygor)
-  local indoorsNear = player and targetW and player.instance == targetW.instance and IsIndoors and IsIndoors()
-    and ns.Geo.Distance(player.wx, player.wy, targetW.wx, targetW.wy) <= MP.INDOOR_NEAR
-  if indoorsNear then
-    f.etaText:SetText(ns.L.MAP_INDOORS)
-  else
-    f.etaText:SetText(eta and ns.Geo.FormatTime(eta) or "")
-  end
+  local nearInside = player and targetW and player.instance == targetW.instance and IsIndoors
+    and ns.Geo.Readable(IsIndoors()) and ns.Geo.Distance(player.wx, player.wy, targetW.wx, targetW.wy) <= MP.INDOOR_NEAR
+  -- Gasthaus/gelernt drinnen (Spieltest): Hinweis statt Zone – die steht schon unter dem NPC-Namen,
+  -- und so wird nichts mit „…“ abgeschnitten
+  local label = ns.ViewModel.IndoorLabel({ inn = o.inn, indoor = o.indoor, nearInside = nearInside and true, eta = eta })
+  f.zoneText:SetShown(label == nil)
+  f.etaText:SetText(label or (eta and ns.Geo.FormatTime(eta) or ""))
   MP.UpdatePlayer(f)
   f:Show()
   return true
