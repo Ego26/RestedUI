@@ -1,0 +1,69 @@
+local function newCore()
+  local ns = {}
+  T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/Core.lua", ns)
+  return ns
+end
+
+return {
+  ["bus ruft alle Listener mit Argumenten"] = function()
+    local ns = newCore()
+    local got = {}
+    ns.On("X", function(a, b) got[#got + 1] = a .. b end)
+    ns.On("X", function(a, b) got[#got + 1] = b .. a end)
+    ns.Fire("X", "1", "2")
+    T.eq(#got, 2)
+    -- Reihenfolge der Listener ist die Registrierungsreihenfolge
+    T.eq(got[1], "12")
+    T.eq(got[2], "21")
+  end,
+
+  ["Off entfernt Listener"] = function()
+    local ns = newCore()
+    local calls = 0
+    local fn = function() calls = calls + 1 end
+    ns.On("X", fn)
+    ns.Off("X", fn)
+    ns.Fire("X")
+    T.eq(calls, 0)
+  end,
+
+  ["Fehler in einem Listener stoppt die anderen nicht"] = function()
+    local ns = newCore()
+    local calls = 0
+    local oldPrint = print
+    print = function() end
+    ns.On("X", function() error("boom") end)
+    ns.On("X", function() calls = calls + 1 end)
+    ns.Fire("X")
+    print = oldPrint
+    T.eq(calls, 1)
+  end,
+
+  ["ApplyDefaults ergänzt rekursiv ohne zu überschreiben"] = function()
+    local ns = newCore()
+    local t = { window = { scale = 1.2 } }
+    ns.ApplyDefaults(t, { window = { scale = 1, locked = false }, focus = false })
+    T.eq(t.window.scale, 1.2)
+    T.eq(t.window.locked, false)
+    T.eq(t.focus, false)
+  end,
+
+  ["ApplyDefaults kopiert Tabellen statt sie zu teilen"] = function()
+    local ns = newCore()
+    local defaults = { point = { "TOP", 0 } }
+    local a, b = {}, {}
+    ns.ApplyDefaults(a, defaults)
+    ns.ApplyDefaults(b, defaults)
+    a.point[2] = 99
+    T.eq(b.point[2], 0)
+    T.eq(defaults.point[2], 0)
+  end,
+
+  ["Event-Konstanten existieren"] = function()
+    local ns = newCore()
+    for _, k in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED" }) do
+      T.eq(ns.E[k], k)
+    end
+  end,
+}

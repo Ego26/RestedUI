@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: RestedUI
+## Notes: Modern interface for RestedXP Guides
+## Notes-deDE: Moderne Oberfläche für RestedXP Guides
+## Author: RestedUI
+## Version: 0.1.0
+## Dependencies: RXPGuides
+## OptionalDeps: Questie
+## SavedVariables: RestedUIDB
+## SavedVariablesPerCharacter: RestedUICharDB
+## IconTexture: Interface\AddOns\RestedUI\Media\Textures\circle
+
+Locale.lua
+Core.lua
+Theme.lua
+Adapter\Mapping.lua
+Adapter\RXP.lua
+UI\Widgets.lua
+UI\ViewModel.lua
+UI\GuideMenu.lua
+UI\GuideWindow.lua
+UI\FocusBar.lua
