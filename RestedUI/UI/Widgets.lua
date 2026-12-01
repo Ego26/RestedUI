@@ -331,10 +331,12 @@ function W.ProgressPill(parent, height)
   local function layout(self)
     local w = (self:GetWidth() or 0) - 2
     local v = math.max(0, math.min(1, self.value or 0))
-    local show = v > 0 and w > 0
+    -- Füllung erst, wenn sie breit genug für ihre runden Enden ist (sonst entsteht nur ein Punkt –
+    -- Spieltest); danach wächst sie normal mit
+    local fw = w * v
+    local show = fw >= height - 2
     for _, t in pairs(self.fillSlices) do t:SetShown(show) end
-    -- mindestens so breit wie hoch, damit die runden Enden nicht verzerren
-    if show then self.fillArea:SetWidth(math.max(height - 2, w * v)) end
+    if show then self.fillArea:SetWidth(fw) end
   end
   f:SetScript("OnSizeChanged", layout)
   function f:SetValue(v) self.value = v; layout(self) end
