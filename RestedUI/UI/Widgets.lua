@@ -86,9 +86,26 @@ function W.SetFont(fs, size, weight)
   end
 end
 
+-- Schriftgröße aus den Einstellungen; alle W.Text-Texte lassen sich neu skalieren
+local registry = setmetatable({}, { __mode = "k" })
+
+local function round(v) return math.floor(v + 0.5) end
+
+function W.FontScale()
+  local db = ns.db and ns.db.window
+  return (db and ns.FONT_SCALE and ns.FONT_SCALE[db.fontSize]) or 1
+end
+
+function W.ApplyFontScale(factor)
+  for fs, info in pairs(registry) do
+    W.SetFont(fs, round(info.size * factor), info.weight)
+  end
+end
+
 function W.Text(parent, size, weight, colorToken, layer)
   local fs = parent:CreateFontString(nil, layer or "OVERLAY")
-  W.SetFont(fs, size or 13, weight)
+  registry[fs] = { size = size or 13, weight = weight }
+  W.SetFont(fs, round((size or 13) * W.FontScale()), weight)
   fs:SetTextColor(Theme.RGBA(colorToken or "text"))
   fs:SetJustifyH("LEFT")
   fs:SetJustifyV("MIDDLE")

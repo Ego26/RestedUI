@@ -253,7 +253,7 @@ function GW:Create()
   ns.On(ns.E.TASKS_UPDATED, function() GW:Refresh() end)
 
   f:SetShown(db.shown ~= false)
-  self:Refresh()
+  self:ApplyAppearance() -- ruft Refresh
   return f
 end
 
@@ -349,7 +349,10 @@ function GW:Refresh()
   local guide = A:GetGuide()
   local cur = A:GetCurrentIndex()
   local active = A:GetActiveSteps()
-  local vm = VM.Build(guide, active, cur, A:GetUpcomingSteps(cur or 0, VM.MAX_NEXT))
+  local db = ns.db.window
+  local nextCount = db.nextCount or VM.MAX_NEXT
+  local vm = VM.Build(guide, active, cur, A:GetUpcomingSteps(cur or 0, nextCount),
+    { nextCount = nextCount, showSide = db.showSide ~= false })
   self.vm = vm
 
   self.title:SetText(vm.title or L("NO_GUIDE"))
@@ -462,6 +465,18 @@ function GW:Toggle()
   if show then self:Refresh() end
 end
 
+-- Schriftgröße und Hintergrund-Deckkraft aus den Einstellungen anwenden
+function GW:ApplyAppearance()
+  if not self.frame then return end
+  W.ApplyFontScale(W.FontScale())
+  local a = ns.db.window.bgAlpha or 1
+  self.frame:SetFill("bg", a)
+  self.frame:SetBorder("border", a)
+  self.card:SetFill("card", a)
+  ns.Fire(ns.E.APPEARANCE_CHANGED)
+  self:Refresh()
+end
+
 function GW:ApplyScale()
   if self.frame then self.frame:SetScale(ns.db.window.scale or 1) end
 end
@@ -500,10 +515,32 @@ function GW:OpenSettings(anchor)
       { label = function() return L("FOCUS_MODE") end, get = function() return ns.db.focus.enabled end,
         toggle = function() if ns.FocusBar then ns.FocusBar:SetEnabled(not ns.db.focus.enabled) end end },
       { label = function() return L("LOCK") end, get = function() return ns.db.window.locked end,
-        toggle = function() ns.db.window.locked = not ns.db.window.locked end },
+        toggle = function() ns.db.window.locked = not ns.db.window.locked; GW:Refresh() end },
       { label = function() return L("SCALE") .. ": " .. math.floor((ns.db.window.scale or 1) * 100 + 0.5) .. " %" end,
         get = function() return nil end,
         toggle = function() ns.db.window.scale = nextScale(ns.db.window.scale); GW:ApplyScale() end },
+      { label = function() return L("FONT_SIZE") .. ": " .. L("FONT_" .. (ns.db.window.fontSize or "normal")) end,
+        get = function() return nil end,
+        toggle = function()
+          ns.db.window.fontSize = ns.Cycle(ns.FONT_SIZES, ns.db.window.fontSize)
+          GW:ApplyAppearance()
+        end },
+      { label = function() return L("OPACITY") .. ": " .. math.floor((ns.db.window.bgAlpha or 1) * 100 + 0.5) .. " %" end,
+        get = function() return nil end,
+        toggle = function()
+          ns.db.window.bgAlpha = ns.Cycle(ns.BG_ALPHAS, ns.db.window.bgAlpha)
+          GW:ApplyAppearance()
+        end },
+      { label = function() return string.format(L("NEXT_COUNT"), ns.db.window.nextCount or 3) end,
+        get = function() return nil end,
+        toggle = function()
+          ns.db.window.nextCount = ns.Cycle(ns.NEXT_COUNTS, ns.db.window.nextCount)
+          GW:Refresh()
+        end },
+      { label = function() return L("SHOW_SIDE") end, get = function() return ns.db.window.showSide ~= false end,
+        toggle = function() ns.db.window.showSide = ns.db.window.showSide == false; GW:Refresh() end },
+      { label = function() return L("RESET_SIZE") end, get = function() return nil end,
+        toggle = function() GW:ResetSize() end },
       { label = function() return L("SHOW_RXP") end, get = function() return ns.db.showRXPWindow end,
         toggle = function() ns.SetRXPWindowShown(not ns.db.showRXPWindow) end },
     }

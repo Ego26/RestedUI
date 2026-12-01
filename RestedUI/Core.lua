@@ -2,7 +2,7 @@ local ADDON, ns = ...
 
 -- Event-Namen des RestedUI-Busses ----------------------------------------
 ns.E = {}
-for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED" }) do
+for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED", "APPEARANCE_CHANGED" }) do
   ns.E[name] = name
 end
 
