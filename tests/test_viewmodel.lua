@@ -326,6 +326,12 @@ return {
     T.eq(lines[1], "Fliege nach Southshore"); T.eq(lines[2], "120 yd · 1:30")
     t = VM.PinTip("target", {})
     T.eq(t, "Ziel")
+    -- Spieltest „nichtssagend“: Schritt-Inhalt wie bei Zygor – NPC als Titel, offene Aufgaben darunter
+    t, lines = VM.PinTip("target", { title = "Vincent Hyal", tasks = { "Talk to |cFF00FF25Vincent Hyal|r", "Turn in James Hyal" },
+      hint = "Flieg nach Southshore", dist = 7, eta = 1 })
+    T.eq(t, "Vincent Hyal")
+    T.eq(lines[1], "Talk to Vincent Hyal"); T.eq(lines[2], "Turn in James Hyal")
+    T.eq(lines[3], "Flieg nach Southshore"); T.eq(lines[4], "7 yd · 0:01")
     t, lines = VM.PinTip("fly", { from = { name = "Menethil Harbor, Wetlands" }, to = { name = "Southshore, Hillsbrad" } })
     T.eq(t, "Flugmeister: Menethil Harbor"); T.eq(lines[1], "Flieg nach Southshore")
     t, lines = VM.PinTip("ship", { from = { name = "Menethil Harbor" }, to = { name = "Theramore Isle" } })

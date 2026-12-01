@@ -226,6 +226,11 @@ function VM.PinTip(kind, d)
   d = d or {}
   local lines = {}
   if kind == "target" then
+    -- Schritt-Inhalt wie bei Zygor: offene Aufgaben, dann Weg-Hinweis, dann Entfernung · Zeit
+    for _, task in ipairs(d.tasks or {}) do
+      local s = plainText(task)
+      if s ~= "" then lines[#lines + 1] = s end
+    end
     if d.hint and d.hint ~= "" then lines[#lines + 1] = d.hint end
     if d.dist then
       local yd = math.floor(d.dist + 0.5) .. " yd"
@@ -235,7 +240,7 @@ function VM.PinTip(kind, d)
       end
       lines[#lines + 1] = yd
     end
-    local t = d.text and plainText(d.text) or ""
+    local t = plainText(d.title or d.text or "")
     return (t ~= "" and t or L.MAP_TIP_TARGET), lines
   elseif kind == "fly" then
     lines[1] = string.format(L.NAV_FLY_TO, shortPlace(d.to))

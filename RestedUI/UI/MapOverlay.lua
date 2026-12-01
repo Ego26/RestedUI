@@ -18,6 +18,12 @@ local pools = { world = { items = {}, used = 0 }, mini = { items = {}, used = 0 
 local function showTip(self)
   local tip = self.tip
   if not (tip and GameTooltip) then return end
+  -- aktuelles Ziel: erst beim Darüberfahren berechnen (Entfernung/Zeit aktuell)
+  if tip.fn then
+    local okT, t = pcall(tip.fn, ns.Navigator and ns.Navigator:GetState())
+    if not okT then return end
+    tip = t
+  end
   local ok, title, lines = pcall(ns.ViewModel.PinTip, tip.kind, tip.data)
   if not ok then return end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -155,12 +161,29 @@ local function miniRadius()
 end
 
 local function targetTip(state)
+  local data = { hint = state and state.hint, dist = state and state.dist, eta = state and state.eta }
+  -- hingeführter Vorschritt: Questgeber + „Annehmen: Quest“
+  local QS = ns.QuestService
+  for _, p in ipairs(QS and QS.presteps or {}) do
+    if p.guided and p.location then
+      data.title = p.starter and p.starter.name
+      data.tasks = { string.format(ns.L.MAP_TIP_ACCEPT, p.missingName or (p.quest and p.quest.name) or "?") }
+      return { kind = "target", data = data }
+    end
+  end
+  -- sonst der aktive Schritt: NPC als Titel, offene Aufgaben darunter (wie Zygor)
+  local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
+  local step = ok and steps and steps[1]
+  if step then
+    data.title = (step.npc and step.npc.name) or step.title
+    data.tasks = {}
+    for _, t in ipairs(step.tasks or {}) do
+      if not (t.completed or t.skipped) and #data.tasks < 4 then data.tasks[#data.tasks + 1] = t.text end
+    end
+  end
   local p = state and state.point or {}
-  local legs = state and state.route and state.route.legs
-  local final = legs and legs[#legs] and legs[#legs].to
-  local text = p.text or p.name or (final and final.text)
-  return { kind = "target", data = { text = text, hint = state and state.hint, dist = state and state.dist,
-                                     eta = state and state.eta } }
+  data.text = p.text or p.name
+  return { kind = "target", data = data }
 end
 
 local function player()
@@ -371,7 +394,7 @@ function MO:RefreshWorld()
 
   renderWorld()
   if state and state.point and state.point.wx then
-    worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy, targetTip(state))
+    worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy, { fn = targetTip })
   end
   -- bei mehrteiliger Route zeigt der Pfeil auf einen Zwischenpunkt: Endziel zusätzlich markieren
   local legs = state and state.route and state.route.legs
@@ -423,7 +446,7 @@ function MO:RefreshMini()
     end
   end
   if state and state.point and state.point.wx then
-    miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true, targetTip(state))
+    miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true, { fn = targetTip })
   end
 end
 
