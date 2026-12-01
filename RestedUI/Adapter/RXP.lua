@@ -740,6 +740,42 @@ function Adapter:ScanAllGuideQuests()
   return set, complete
 end
 
+-- Teil 7 (ohne Questie): Texte aller registrierten Guides. Nicht geladene hält RestedXP
+-- komprimiert (GuideLoader.lua:482, LibDeflate) – mit RestedXPs eigener LibDeflate entpacken.
+function Adapter:GetGuideTexts()
+  local out, seen = {}, {}
+  local deflate = LibStub and LibStub("LibDeflate", true)
+  for _, guide in pairs(rxp and rxp.guides or {}) do
+    local raw = type(guide) == "table" and guide.groupOrContent
+    if type(raw) == "string" and not seen[raw] then
+      seen[raw] = true
+      local text = raw:find("\nstep", 1, true) and raw or nil
+      if not text and deflate then
+        local ok, d = pcall(deflate.DecompressDeflate, deflate, raw)
+        if ok and type(d) == "string" and d:find("\nstep", 1, true) then text = d end
+      end
+      if text then out[#out + 1] = text end
+    end
+  end
+  return out
+end
+
+-- Ort einer .goto-Angabe wie RestedXP (functions.lua:1937ff): „Karte/Kontinent“ = Weltkoordinaten,
+-- sonst Zone mit Prozentwerten. Rückgabe { uiMap, x, y } oder { uiMap, world = { wx, wy, instance } }
+function Adapter:ResolveGuideLocation(zone, x, y)
+  if not (rxp and type(rxp.GetMapInfo) == "function" and zone) then return nil end
+  local sub, cont = zone:match("^(.-)/(%d+)$")
+  local conv = type(rxp.mapConversion) == "table" and rxp.mapConversion or {}
+  if sub then
+    local ok, z, wx, wy, inst = pcall(rxp.GetMapInfo, sub, x, y, tonumber(cont))
+    if not (ok and z and wx and wy) then return nil end
+    return { uiMap = conv[z] or z, world = { wx = wx, wy = wy, instance = conv[inst] or inst } }
+  end
+  local ok, z, px, py = pcall(rxp.GetMapInfo, zone, x, y)
+  if not (ok and z and px and py) then return nil end
+  return { uiMap = z, x = px / 100, y = py / 100 }
+end
+
 -- RestedXPs Pfeil/Pins unsichtbar halten, ohne Einstellungen zu ändern
 -- (disableArrow hätte Nebenwirkungen bei Rundwegen, map.lua:1231-1249).
 local rxpNavHidden = false

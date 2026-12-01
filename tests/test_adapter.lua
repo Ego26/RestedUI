@@ -919,6 +919,45 @@ return {
     S.uninstall()
   end,
 
+  -- Teil 7: Guide-Texte für den Quest-Check ohne Questie (komprimierte mit RestedXPs LibDeflate)
+  ["GetGuideTexts: lesbare direkt, komprimierte entpackt, kaputte übersprungen"] = function()
+    local rxp = S.newRXP()
+    rxp.guides = {
+      ["A"] = { groupOrContent = "#name A\nstep\n.accept 1 >>Accept X" },
+      ["B"] = { groupOrContent = "\1\2komprimiert" },
+      ["C"] = { groupOrContent = "\1\2kaputt" },
+    }
+    local deflate = {}
+    function deflate:DecompressDeflate(data)
+      if data == "\1\2komprimiert" then return "#name B\nstep\n.accept 2 >>Accept Y" end
+      return nil
+    end
+    local ns = setup({ rxp = rxp, libs = { LibDeflate = deflate } })
+    ns.Adapter:Init()
+    local texts = ns.Adapter:GetGuideTexts()
+    table.sort(texts)
+    T.eq(#texts, 2)
+    T.truthy(texts[1]:find(".accept 1", 1, true)); T.truthy(texts[2]:find(".accept 2", 1, true))
+    S.uninstall()
+  end,
+
+  ["ResolveGuideLocation: Zone → 0–1, Karte/Kontinent → Weltkoordinaten (RestedXP GetMapInfo)"] = function()
+    local rxp = S.newRXP()
+    function rxp.GetMapInfo(zone, x, y, instance)
+      if zone == "Wetlands" then return 1437, tonumber(x), tonumber(y), instance end
+      return tonumber(zone), tonumber(x), tonumber(y), instance
+    end
+    rxp.mapConversion = {}
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local z = ns.Adapter:ResolveGuideLocation("Wetlands", "10.83", "60.40")
+    T.eq(z.uiMap, 1437); T.near(z.x, 0.1083); T.near(z.y, 0.604)
+    local w = ns.Adapter:ResolveGuideLocation("1453/0", "845.37", "-9008.89")
+    T.eq(w.uiMap, 1453); T.near(w.world.wx, 845.37); T.near(w.world.wy, -9008.89); T.eq(w.world.instance, 0)
+    T.eq(ns.Adapter:ResolveGuideLocation("Nirgendwo", "1", "2"), nil)
+    S.uninstall()
+  end,
+
   ["RestedXP-Optionen über die AceConfig-Registry"] = function()
     local tables = { ["RestedXP Guides"] = { type = "group", args = {} } }
     local registry = { callbacks = {} }
