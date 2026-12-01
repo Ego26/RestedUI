@@ -22,6 +22,7 @@ Adapter\Mapping.lua
 Adapter\RXP.lua
 Adapter\Questie.lua
 Nav\Geo.lua
+Nav\Transports.lua
 Nav\Route.lua
 Nav\Navigator.lua
 Quest\QuestState.lua
