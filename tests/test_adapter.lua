@@ -918,4 +918,40 @@ return {
     T.eq(complete, false)
     S.uninstall()
   end,
+
+  ["RestedXP-Optionen über die AceConfig-Registry"] = function()
+    local tables = { ["RestedXP Guides"] = { type = "group", args = {} } }
+    local registry = { callbacks = {} }
+    function registry:GetOptionsTable(app, uiType, uiName)
+      if uiType ~= "dialog" or uiName ~= "RestedUI-1.0" then return nil end
+      return tables[app]
+    end
+    function registry.RegisterCallback(target, event, fn) registry.callbacks[event] = { target = target, fn = fn } end
+    local notified
+    function registry:NotifyChange(app) notified = app end
+    local ns = setup({ libs = { ["AceConfigRegistry-3.0"] = registry } })
+    ns.Adapter:Init()
+    local app, opts = ns.Adapter:GetRXPOptions()
+    T.eq(app, "RestedXP Guides")
+    T.eq(opts, tables["RestedXP Guides"])
+    ns.Adapter:NotifyRXPOptions()
+    T.eq(notified, "RestedXP Guides")
+    local hits = 0
+    ns.Adapter:OnRXPOptionsChanged(function() hits = hits + 1 end)
+    local cb = registry.callbacks.ConfigTableChange
+    T.truthy(cb, "Callback registriert")
+    local fn = type(cb.fn) == "function" and cb.fn or cb.target[cb.fn]
+    fn(cb.target, "ConfigTableChange", "Questie")
+    T.eq(hits, 0, "fremde Tabelle ignoriert")
+    fn(cb.target, "ConfigTableChange", "RestedXP Guides")
+    T.eq(hits, 1)
+    S.uninstall()
+  end,
+
+  ["ohne Registry oder Tabelle keine Optionen"] = function()
+    local ns = setup()
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:GetRXPOptions(), nil)
+    S.uninstall()
+  end,
 }

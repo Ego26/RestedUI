@@ -619,6 +619,41 @@ function Adapter:FindUpcomingHearth(fromIndex, n)
   return nil
 end
 
+-- Optionen (Teil 4) ---------------------------------------------------------------
+-- RestedXPs AceConfig-Tabelle (SettingsPanel.lua:3674), erst nach RestedXPs Init vorhanden.
+local RXP_APP = "RestedXP Guides"
+
+local function registry()
+  return LibStub and LibStub("AceConfigRegistry-3.0", true)
+end
+
+function Adapter:GetRXPOptions()
+  local reg = registry()
+  if not (reg and reg.GetOptionsTable) then return nil end
+  local ok, opts = pcall(reg.GetOptionsTable, reg, RXP_APP, "dialog", "RestedUI-1.0")
+  if ok and type(opts) == "table" then return RXP_APP, opts end
+  return nil
+end
+
+function Adapter:NotifyRXPOptions()
+  local reg = registry()
+  if reg and reg.NotifyChange then pcall(reg.NotifyChange, reg, RXP_APP) end
+end
+
+local optionListeners, optionHooked = {}, false
+function Adapter:OnRXPOptionsChanged(fn)
+  optionListeners[#optionListeners + 1] = fn
+  local reg = registry()
+  if optionHooked or not (reg and reg.RegisterCallback) then return end
+  optionHooked = true
+  local target = {}
+  function target:OnConfigTableChange(_, appName)
+    if appName ~= RXP_APP then return end
+    for _, f in ipairs(optionListeners) do pcall(f) end
+  end
+  reg.RegisterCallback(target, "ConfigTableChange", "OnConfigTableChange")
+end
+
 -- Quest-Check (Teil 3) -----------------------------------------------------------
 function Adapter:GetGuideKey()
   local g = rxp and rxp.currentGuide
