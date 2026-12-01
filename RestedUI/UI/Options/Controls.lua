@@ -1,0 +1,377 @@
+local ADDON, ns = ...
+
+-- Steuerelemente des Optionsfensters in RestedUI-Optik.
+-- Jedes Element ist ein Frame mit fester Breite, eigener Höhe, :Refresh() und :SetEnabled(bool).
+local C = {}
+ns.OptionControls = C
+
+local W, Theme = ns.W, ns.Theme
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local ROW_H = 32
+local CONTROL_W = 200
+
+local function base(parent, width, height)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetSize(width, height or ROW_H)
+  f.enabled = true
+  function f:Refresh() end
+  function f:SetEnabled(on)
+    self.enabled = on and true or false
+    self:SetAlpha(self.enabled and 1 or 0.45)
+    if self.input then
+      if self.input.SetEnabled then self.input:SetEnabled(self.enabled) end
+      if self.input.EnableMouse then self.input:EnableMouse(self.enabled) end
+    end
+  end
+  return f
+end
+
+local function label(f, text, desc)
+  f.label = W.Text(f, 12, "regular", "text")
+  f.label:SetPoint("LEFT", 0, 0)
+  f.label:SetPoint("RIGHT", f, "RIGHT", -(CONTROL_W + 12), 0)
+  f.label:SetWordWrap(true)
+  f.label:SetText(text or "")
+  if desc and desc ~= "" then
+    f:EnableMouse(true)
+    f:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+      GameTooltip:SetText(text or "", 1, 1, 1)
+      GameTooltip:AddLine(desc, nil, nil, nil, true)
+      GameTooltip:Show()
+    end)
+    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+end
+
+function C.Header(parent, width, text)
+  local f = base(parent, width, 30)
+  f.text = W.Text(f, 12, "semibold", "gold")
+  f.text:SetPoint("BOTTOMLEFT", 0, 8)
+  f.text:SetText(string.upper(text or ""))
+  f.line = f:CreateTexture(nil, "ARTWORK")
+  f.line:SetTexture(WHITE)
+  f.line:SetVertexColor(Theme.RGBA("sep"))
+  f.line:SetHeight(1)
+  f.line:SetPoint("BOTTOMLEFT", 0, 2)
+  f.line:SetPoint("BOTTOMRIGHT", 0, 2)
+  return f
+end
+
+function C.Text(parent, width, text, size)
+  local f = base(parent, width, 20)
+  f.text = W.Text(f, size or 12, "regular", "muted")
+  f.text:SetPoint("TOPLEFT", 0, -2)
+  f.text:SetWidth(width)
+  f.text:SetText(text or "")
+  f:SetHeight(math.max(20, math.ceil(f.text:GetStringHeight() or 14) + 8))
+  return f
+end
+
+-- Schalter (Pille mit Knopf)
+function C.Toggle(parent, width, text, desc, get, set)
+  local f = base(parent, width)
+  label(f, text, desc)
+  local sw = CreateFrame("Button", nil, f)
+  sw:SetSize(36, 20)
+  sw:SetPoint("RIGHT", 0, 0)
+  sw.track = W.Panel(sw, Theme.RADIUS.button, "surface", "border")
+  sw.track:SetAllPoints()
+  sw.knob = sw:CreateTexture(nil, "OVERLAY")
+  sw.knob:SetTexture(Theme.TEX.circle)
+  sw.knob:SetSize(14, 14)
+  f.input = sw
+  function f:Refresh()
+    local on = get() and true or false
+    self.value = on
+    sw.track:SetFill(on and "gold" or "surface")
+    sw.knob:ClearAllPoints()
+    sw.knob:SetPoint(on and "RIGHT" or "LEFT", on and -3 or 3, 0)
+    sw.knob:SetVertexColor(Theme.RGBA(on and "onGold" or "muted"))
+  end
+  sw:SetScript("OnClick", function() if f.enabled then set(not f.value) end end)
+  f:Refresh()
+  return f
+end
+
+-- Schieberegler mit Wertanzeige; setzt beim Loslassen
+function C.Range(parent, width, text, desc, min, max, step, get, set, format)
+  local f = base(parent, width)
+  label(f, text, desc)
+  f.valueText = W.Text(f, 11, "semibold", "text")
+  f.valueText:SetPoint("RIGHT", 0, 0)
+  f.valueText:SetWidth(52)
+  f.valueText:SetJustifyH("RIGHT")
+  local s = CreateFrame("Slider", nil, f)
+  s:SetOrientation("HORIZONTAL")
+  s:SetSize(CONTROL_W - 60, 16)
+  s:SetPoint("RIGHT", f.valueText, "LEFT", -8, 0)
+  s:SetMinMaxValues(min, max)
+  s:SetValueStep(step or 0.01)
+  if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+  s.track = s:CreateTexture(nil, "BACKGROUND")
+  s.track:SetTexture(WHITE)
+  s.track:SetVertexColor(Theme.RGBA("surface"))
+  s.track:SetHeight(4)
+  s.track:SetPoint("LEFT"); s.track:SetPoint("RIGHT")
+  s:SetThumbTexture(Theme.TEX.circle)
+  local thumb = s:GetThumbTexture()
+  thumb:SetSize(14, 14)
+  thumb:SetVertexColor(Theme.RGBA("gold"))
+  f.input = s
+  local fmt = format or function(v)
+    local n = math.floor(v / (step or 1) + 0.5) * (step or 1)
+    return (math.abs(n - math.floor(n)) < 1e-6) and tostring(math.floor(n)) or string.format("%.2f", n)
+  end
+  local updating = false
+  function f:Refresh()
+    local v = tonumber(get()) or min
+    updating = true
+    s:SetValue(v)
+    updating = false
+    self.valueText:SetText(fmt(v))
+  end
+  s:SetScript("OnValueChanged", function(_, v)
+    if updating then return end
+    if step and step > 0 then v = math.floor((v - min) / step + 0.5) * step + min end
+    f.valueText:SetText(fmt(v))
+    f.pending = v
+  end)
+  s:SetScript("OnMouseUp", function()
+    if f.pending and f.enabled then
+      local v = f.pending
+      f.pending = nil
+      set(v)
+    end
+  end)
+  f:Refresh()
+  return f
+end
+
+-- Auswahl: Knopf mit aktuellem Wert, Klick öffnet eine Liste
+local listPopup
+local function openList(anchor, entries, onPick)
+  if not listPopup then
+    listPopup = W.Panel(UIParent, Theme.RADIUS.card, "card", "border")
+    listPopup:SetFrameStrata("FULLSCREEN_DIALOG")
+    listPopup:SetClampedToScreen(true)
+    listPopup:EnableMouse(true)
+    listPopup:EnableMouseWheel(true)
+    listPopup.rows, listPopup.offset = {}, 0
+    _G.RestedUIOptionList = listPopup
+    tinsert(UISpecialFrames, "RestedUIOptionList")
+  end
+  local p = listPopup
+  if p:IsShown() and p.anchor == anchor then p:Hide(); return end
+  p.anchor, p.entries, p.onPick, p.offset = anchor, entries, onPick, 0
+  local maxRows = 14
+  local function render()
+    local count = math.min(#p.entries, maxRows)
+    for i = 1, math.max(count, #p.rows) do
+      local b = p.rows[i]
+      if not b then
+        b = CreateFrame("Button", nil, p)
+        b:SetHeight(22)
+        b:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 22)
+        b:SetPoint("RIGHT", -6, 0)
+        b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+        b.hl:SetAllPoints()
+        b.hl:SetTexture(WHITE)
+        b.hl:SetVertexColor(Theme.RGBA("gold", 0.10))
+        b.text = W.Text(b, 12, "regular", "text")
+        b.text:SetPoint("LEFT", 6, 0)
+        b.text:SetPoint("RIGHT", -6, 0)
+        b.text:SetWordWrap(false)
+        b:SetScript("OnClick", function(self) p:Hide(); p.onPick(self.entry.value) end)
+        p.rows[i] = b
+      end
+      local e = p.entries[i + p.offset]
+      if i <= count and e then
+        b.entry = e
+        b.text:SetText(e.text)
+        b:Show()
+      else
+        b:Hide()
+      end
+    end
+    p:SetHeight(12 + math.max(1, count) * 22)
+  end
+  p:SetScript("OnMouseWheel", function(_, delta)
+    p.offset = math.max(0, math.min(math.max(0, #p.entries - maxRows), p.offset - delta))
+    render()
+  end)
+  p:SetWidth(math.max(160, anchor:GetWidth()))
+  p:ClearAllPoints()
+  p:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
+  render()
+  p:Show()
+end
+
+-- entries() → { {value, text} } in Anzeige-Reihenfolge
+function C.Select(parent, width, text, desc, entries, get, set)
+  local f = base(parent, width)
+  label(f, text, desc)
+  local b = W.Button(f, "", "secondary", function(btn)
+    if f.enabled then openList(btn, entries(), function(v) set(v) end) end
+  end)
+  b:SetSize(CONTROL_W, 24)
+  b:SetPoint("RIGHT", 0, 0)
+  f.input = b
+  function f:Refresh()
+    local cur = get()
+    local shown = tostring(cur or "")
+    for _, e in ipairs(entries()) do if e.value == cur then shown = e.text break end end
+    b:SetLabel(shown)
+  end
+  f:Refresh()
+  return f
+end
+
+-- Mehrfachauswahl: Überschrift + ein Schalter je Wert
+function C.Multi(parent, width, text, desc, entries, get, set)
+  local list = entries()
+  local f = base(parent, width, 24 + #list * ROW_H)
+  f.title = W.Text(f, 12, "semibold", "text")
+  f.title:SetPoint("TOPLEFT", 0, -4)
+  f.title:SetText(text or "")
+  f.items = {}
+  for i, e in ipairs(list) do
+    local t = C.Toggle(f, width - 16, e.text, nil, function() return get(e.value) end,
+      function(v) set(e.value, v) end)
+    t:SetPoint("TOPLEFT", 16, -24 - (i - 1) * ROW_H)
+    f.items[i] = t
+  end
+  function f:Refresh() for _, t in ipairs(self.items) do t:Refresh() end end
+  local baseEnable = f.SetEnabled
+  function f:SetEnabled(on)
+    baseEnable(self, on)
+    for _, t in ipairs(self.items) do t:SetEnabled(on) end
+  end
+  return f
+end
+
+-- Eingabefeld; Enter übernimmt
+function C.Input(parent, width, text, desc, get, set, multiline)
+  local h = multiline and 90 or ROW_H
+  local f = base(parent, width, h)
+  label(f, text, desc)
+  if multiline then
+    f.label:ClearAllPoints()
+    f.label:SetPoint("TOPLEFT", 0, -4)
+  end
+  local bg = W.Panel(f, Theme.RADIUS.button, "surface", "border")
+  bg:SetSize(CONTROL_W, multiline and 64 or 24)
+  bg:SetPoint(multiline and "BOTTOMRIGHT" or "RIGHT", 0, multiline and 2 or 0)
+  local e = CreateFrame("EditBox", nil, bg)
+  e:SetPoint("TOPLEFT", 6, -4)
+  e:SetPoint("BOTTOMRIGHT", -6, 4)
+  e:SetAutoFocus(false)
+  e:SetMultiLine(multiline and true or false)
+  W.SetFont(e, 12, "regular")
+  e:SetTextColor(Theme.RGBA("text"))
+  e:SetScript("OnEscapePressed", function(self) self:ClearFocus(); f:Refresh() end)
+  e:SetScript("OnEnterPressed", function(self)
+    if multiline and IsShiftKeyDown() then self:Insert("\n") return end
+    self:ClearFocus()
+    if f.enabled then set(self:GetText()) end
+  end)
+  f.input = e
+  function f:Refresh() e:SetText(tostring(get() or "")) end
+  f:Refresh()
+  return f
+end
+
+function C.Button(parent, width, text, desc, onClick)
+  local f = base(parent, width)
+  local b = W.Button(f, text or "", "secondary", function() if f.enabled then onClick() end end)
+  b:SetHeight(26)
+  b:SetPoint("LEFT", 0, 0)
+  b:SetWidth(math.min(width, math.max(160, (b.label:GetStringWidth() or 100) + 32)))
+  if desc and desc ~= "" then b.tooltip = desc end
+  f.input = b
+  return f
+end
+
+-- Farbfeld → Blizzards Farbwähler
+function C.Color(parent, width, text, desc, hasAlpha, get, set)
+  local f = base(parent, width)
+  label(f, text, desc)
+  local sw = CreateFrame("Button", nil, f)
+  sw:SetSize(36, 20)
+  sw:SetPoint("RIGHT", 0, 0)
+  sw.border = W.Panel(sw, Theme.RADIUS.button, "border")
+  sw.border:SetAllPoints()
+  sw.fill = sw:CreateTexture(nil, "OVERLAY")
+  sw.fill:SetTexture(WHITE)
+  sw.fill:SetPoint("TOPLEFT", 3, -3)
+  sw.fill:SetPoint("BOTTOMRIGHT", -3, 3)
+  f.input = sw
+  function f:Refresh()
+    local r, g, b, a = get()
+    sw.fill:SetVertexColor(r or 1, g or 1, b or 1, a or 1)
+  end
+  sw:SetScript("OnClick", function()
+    if not f.enabled or not ColorPickerFrame then return end
+    local r, g, b, a = get()
+    local function apply()
+      local nr, ng, nb = ColorPickerFrame:GetColorRGB()
+      local na = hasAlpha and (ColorPickerFrame.GetColorAlpha and ColorPickerFrame:GetColorAlpha()
+        or (1 - (OpacitySliderFrame and OpacitySliderFrame:GetValue() or 0))) or nil
+      set(nr, ng, nb, na)
+    end
+    local function cancel() set(r, g, b, a) end
+    if ColorPickerFrame.SetupColorPickerAndShow then
+      ColorPickerFrame:SetupColorPickerAndShow({
+        r = r or 1, g = g or 1, b = b or 1, opacity = a or 1, hasOpacity = hasAlpha,
+        swatchFunc = apply, opacityFunc = apply, cancelFunc = cancel,
+      })
+    else
+      ColorPickerFrame.func, ColorPickerFrame.opacityFunc, ColorPickerFrame.cancelFunc = apply, apply, cancel
+      ColorPickerFrame.hasOpacity, ColorPickerFrame.opacity = hasAlpha, 1 - (a or 1)
+      ColorPickerFrame:SetColorRGB(r or 1, g or 1, b or 1)
+      ColorPickerFrame:Hide(); ColorPickerFrame:Show()
+    end
+  end)
+  f:Refresh()
+  return f
+end
+
+-- Tastenbelegung: Klick, dann Taste drücken (Esc bricht ab)
+function C.Keybind(parent, width, text, desc, get, set)
+  local f = base(parent, width)
+  label(f, text, desc)
+  local b = W.Button(f, "", "secondary", nil)
+  b:SetSize(CONTROL_W, 24)
+  b:SetPoint("RIGHT", 0, 0)
+  f.input = b
+  function f:Refresh()
+    local key = get()
+    b:SetLabel((key and key ~= "") and key or ns.L.OPT_NONE)
+  end
+  b:SetScript("OnClick", function()
+    if not f.enabled then return end
+    b:SetLabel(ns.L.OPT_PRESS_KEY)
+    b:EnableKeyboard(true)
+    b:SetScript("OnKeyDown", function(self, key)
+      self:EnableKeyboard(false)
+      self:SetScript("OnKeyDown", nil)
+      if key == "ESCAPE" then f:Refresh() return end
+      if key:find("SHIFT") or key:find("CTRL") or key:find("ALT") then f:Refresh() return end
+      local mod = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
+        .. (IsShiftKeyDown() and "SHIFT-" or "")
+      set(mod .. key)
+    end)
+  end)
+  f:Refresh()
+  return f
+end
+
+-- Sicherheitsnetz für unbekannte Elementtypen
+function C.Unsupported(parent, width, text)
+  local f = base(parent, width)
+  label(f, text)
+  local b = W.Button(f, ns.L.OPT_OPEN_RXP, "secondary", function() ns.Adapter:OpenOptions() end)
+  b:SetSize(CONTROL_W, 24)
+  b:SetPoint("RIGHT", 0, 0)
+  return f
+end
