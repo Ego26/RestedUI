@@ -281,6 +281,21 @@ return {
     T.eq(VM.FitViewport(1000, 500, 300, 100, {}, 10, 0.3), nil)
   end,
 
+  -- Spieltest: „Der vermisste Diplomat“ sechsmal hintereinander; Bewertung ohne Begründung
+  ["Vorschritt: gleiche Kettennamen zusammengefasst, Grundlage der Bewertung genannt"] = function()
+    local VM = load()
+    local n = "Der vermisste Diplomat"
+    local r = VM.PrestepLines({ missingName = n, quest = { name = n }, chainNames = { n, n, n, n, n, n, n },
+      starter = { name = "Backus" }, location = {}, worth = false, minutes = 28, travelMin = 10, questMin = 18,
+      questCount = 6, rate = 1100, xp = 7970, followCount = 0 }, "Dämmerwald")
+    T.eq(r.chain, "Vorher nötig: Der vermisste Diplomat (6 Teile)")
+    T.eq(r.basis, "Weg ~10 min + 6 Quests ~18 min · ≈ 285 XP/min, dein Tempo ≈ 1100 XP/min")
+    local m = VM.PrestepLines({ missingName = "C", quest = { name = "A" }, chainNames = { "A", "A", "B", "C" },
+      starter = { name = "N" }, location = {}, followCount = 0 }, "Z")
+    T.eq(m.chain, "Vorher nötig: A (2 Teile), B")
+    T.eq(m.basis, nil, "ohne Bewertung keine Grundlage")
+  end,
+
   -- Review Teil 6: passt nicht alles hinein, bleibt das Ziel (erster Punkt) sichtbar
   ["FitViewport: zu weit verteilt → um das Ziel zentriert und als nicht passend gemeldet"] = function()
     local VM = load()

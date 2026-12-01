@@ -112,10 +112,11 @@ function QSvc:BuildPrestep(m, guideIds)
     end
     local r = ns.QuestCheck.Evaluate({
       detourSec = math.max(0, detour), chainXP = sumXP(chainSet, self.getPre),
-      followXP = sumXP(follow, self.getPre) or 0,
+      followXP = sumXP(follow, self.getPre) or 0, questCount = #m.chain,
       xpPerMin = d.xpPerMin(), maxTimeOnlySec = d.settings().maxTimeOnlySec,
     })
     p.worth, p.minutes, p.xp, p.timeOnly = r.worth, r.minutes, r.xp, r.timeOnly
+    p.travelMin, p.questMin, p.questCount, p.rate = r.travelMin, r.questMin, r.questCount, r.rate
   end
   -- einmal automatisch gelenkt bleibt gelenkt (sonst springt der Pfeil hin und her)
   if p.worth and p.location and not p.otherContinent then self.guided[p.questId] = true end

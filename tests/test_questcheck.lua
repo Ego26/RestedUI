@@ -138,4 +138,18 @@ return {
     T.eq(r.timeOnly, true)
     T.eq(r.worth, false)
   end,
+
+  -- Spieltest: 6-teilige Kette – die Quests selbst kosten auch Zeit, nicht nur der Weg
+  ["Evaluate rechnet Zeit für die Kettenquests mit ein und nennt die Grundlage"] = function()
+    local QC = load()
+    local r = QC.Evaluate({ detourSec = 600, questCount = 6, chainXP = 7970, followXP = 0, xpPerMin = 600 })
+    T.near(r.travelMin, 10); T.near(r.questMin, 6 * QC.PER_QUEST_SEC / 60)
+    T.near(r.minutes, 10 + 6 * QC.PER_QUEST_SEC / 60)
+    T.eq(r.rate, 600)
+    T.eq(r.worth, false)
+    T.eq(QC.PER_QUEST_SEC, 180)
+    -- ohne Anzahl wie bisher nur der Weg
+    local o = QC.Evaluate({ detourSec = 120, chainXP = 2000, followXP = 0, xpPerMin = 1000 })
+    T.near(o.minutes, 2); T.near(o.questMin, 0)
+  end,
 }

@@ -470,7 +470,8 @@ function GW:LayoutPrestep(p, more, y, width)
   -- Ort, Kette (gedämpft), Bewertung (farbig), Freischaltung (gedämpft) – je eine eigene Zeile
   local rows = {
     { view.where, "muted", "regular" }, { view.chain, "muted", "regular" },
-    { view.verdict, view.verdictTone or "muted", "semibold" }, { view.follow, "muted", "regular" },
+    { view.verdict, view.verdictTone or "muted", "semibold" }, { view.basis, "muted", "regular" },
+    { view.follow, "muted", "regular" },
   }
   local n = 0
   for _, r in ipairs(rows) do

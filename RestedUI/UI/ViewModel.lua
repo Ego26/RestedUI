@@ -42,7 +42,15 @@ function VM.PrestepLines(p, zoneText)
   if #names > 1 then
     local before = {}
     for i = 1, #names - 1 do before[i] = names[i] end
-    out.chain = string.format(L.PRESTEP_CHAIN, table.concat(before, ", "))
+    -- gleichnamige Kettenteile zusammenfassen („Der vermisste Diplomat (6 Teile)“)
+    local parts = {}
+    for _, name in ipairs(before) do
+      local last = parts[#parts]
+      if last and last.name == name then last.n = last.n + 1 else parts[#parts + 1] = { name = name, n = 1 } end
+    end
+    local shown = {}
+    for i, pt in ipairs(parts) do shown[i] = pt.n > 1 and string.format(L.PRESTEP_PARTS, pt.name, pt.n) or pt.name end
+    out.chain = string.format(L.PRESTEP_CHAIN, table.concat(shown, ", "))
     out.lines[#out.lines + 1] = out.chain
   end
   -- Bewertung mit Farbton: lohnt = grün, lieber überspringen = orange, nur Zeit/anderer Kontinent = gedämpft
@@ -59,6 +67,17 @@ function VM.PrestepLines(p, zoneText)
     end
   end
   if out.verdict then out.lines[#out.lines + 1] = out.verdict end
+  -- Grundlage: woraus die Zeit besteht und wie sie gegen das eigene Tempo steht
+  if not p.timeOnly and not p.otherContinent and p.minutes and p.minutes > 0 and p.rate and p.rate > 0 and p.xp then
+    local perMin = math.floor(p.xp / p.minutes + 0.5)
+    local rate = math.floor(p.rate + 0.5)
+    if (p.questCount or 0) > 0 then
+      out.basis = string.format(L.PRESTEP_BASIS, math.ceil(p.travelMin or 0), p.questCount,
+        math.ceil(p.questMin or 0), perMin, rate)
+    else
+      out.basis = string.format(L.PRESTEP_BASIS_TRAVEL, math.ceil(p.travelMin or p.minutes), perMin, rate)
+    end
+  end
   if (p.followCount or 0) > 0 then
     out.follow = string.format(L.PRESTEP_FOLLOW, p.followCount)
     out.lines[#out.lines + 1] = out.follow

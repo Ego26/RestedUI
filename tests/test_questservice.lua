@@ -65,7 +65,9 @@ return {
     T.eq(p[1].starter.name, "Connor Rivers")
     T.eq(p[1].location.wx, 300)
     -- Umweg: 0→300 (30 s) + 300→100 (20 s) − 0→100 (10 s) = 40 s
-    T.near(p[1].minutes, 40 / 60)
+    T.near(p[1].travelMin, 40 / 60)
+    T.near(p[1].minutes, 40 / 60 + 3, nil, "Weg + 1 Kettenquest à 3 min")
+    T.eq(p[1].questCount, 1); T.eq(p[1].rate, 1000)
     T.eq(p[1].xp, 2450 + 3000, "Kette + Folgequest 1302")
     T.eq(p[1].followCount, 1)
     T.eq(p[1].worth, true)

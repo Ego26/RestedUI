@@ -7,6 +7,8 @@ local QC = {}
 ns.QuestCheck = QC
 
 QC.MAX_TIME_ONLY_SEC = 180
+-- Pauschale je Kettenquest (Ziele erledigen, abgeben) – grobe Schätzung, ohne Daten je Quest
+QC.PER_QUEST_SEC = 180
 
 local function satisfied(state, id)
   return state.completed(id) or state.inLog(id)
@@ -137,13 +139,16 @@ end
 
 -- Zeit gegen Ertrag. chainXP == nil → keine XP-Daten → nur nach Zeit.
 function QC.Evaluate(o)
-  local minutes = (o.detourSec or 0) / 60
-  local r = { minutes = minutes }
+  local travel = (o.detourSec or 0) / 60
+  local quests = (o.questCount or 0) * (o.perQuestSec or QC.PER_QUEST_SEC) / 60
+  local minutes = travel + quests
+  local r = { minutes = minutes, travelMin = travel, questMin = quests, questCount = o.questCount or 0,
+              rate = o.xpPerMin }
   -- ohne XP-Daten oder ohne XP-Rate (Höchststufe) nur nach Zeit bewerten
   if o.chainXP == nil or not (o.xpPerMin and o.xpPerMin > 0) then
     r.timeOnly = true
     r.xp = nil
-    r.worth = (o.detourSec or 0) <= (o.maxTimeOnlySec or QC.MAX_TIME_ONLY_SEC)
+    r.worth = minutes * 60 <= (o.maxTimeOnlySec or QC.MAX_TIME_ONLY_SEC)
     return r
   end
   r.xp = o.chainXP + (o.followXP or 0)
