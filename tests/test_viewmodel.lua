@@ -1,0 +1,104 @@
+local function load()
+  _G.GetLocale = function() return "deDE" end
+  local ns = {}
+  T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/UI/ViewModel.lua", ns)
+  return ns.ViewModel
+end
+
+local function task(done) return { kind = "accept", text = "t", completed = done or false, skipped = false } end
+
+local function step(index, opts)
+  opts = opts or {}
+  local tasks = {}
+  for i = 1, (opts.tasks or 1) do tasks[i] = task(opts.done) end
+  return { index = index, sticky = opts.sticky or false, tasks = tasks, npc = opts.npc, location = opts.location }
+end
+
+local guide = { displayName = "32-33 Hillsbrad/Arathi", stepCount = 48, isEmpty = false }
+
+return {
+  ["ohne Guide ist state noguide"] = function()
+    local vm = load().Build(nil, {}, nil, {})
+    T.eq(vm.state, "noguide")
+    T.eq(vm.main, nil)
+  end,
+
+  ["leerer Guide ist ebenfalls noguide"] = function()
+    local vm = load().Build({ displayName = "x", stepCount = 0, isEmpty = true }, {}, nil, {})
+    T.eq(vm.state, "noguide")
+  end,
+
+  ["Guide ohne aktive Schritte ist noguide-frei aber ohne main"] = function()
+    local vm = load().Build(guide, {}, 3, {})
+    T.eq(vm.state, "ok")
+    T.eq(vm.main, nil)
+  end,
+
+  ["main ist der aktuelle Schritt, sticky mit offener Aufgabe in side"] = function()
+    local vm = load().Build(guide, { step(2, { sticky = true }), step(3) }, 3, {})
+    T.eq(vm.main.index, 3)
+    T.eq(#vm.side, 1)
+    T.eq(vm.side[1].index, 2)
+  end,
+
+  ["komplett erledigter Sticky-Schritt fällt aus side"] = function()
+    local vm = load().Build(guide, { step(2, { sticky = true, done = true }), step(3) }, 3, {})
+    T.eq(#vm.side, 0)
+  end,
+
+  ["ohne passenden currentIndex wird der höchste aktive Schritt main"] = function()
+    local vm = load().Build(guide, { step(2, { sticky = true }), step(5) }, 9, {})
+    T.eq(vm.main.index, 5)
+    T.eq(vm.side[1].index, 2)
+  end,
+
+  ["next hat höchstens 3 Einträge"] = function()
+    local up = { step(4), step(5), step(6), step(7), step(8) }
+    local vm = load().Build(guide, { step(3) }, 3, up)
+    T.eq(#vm.next, 3)
+    T.eq(vm.next[1].index, 4)
+  end,
+
+  ["stepLabel und progress"] = function()
+    local vm = load().Build(guide, { step(3) }, 3, {})
+    T.eq(vm.stepLabel, "Schritt 3 von 48")
+    T.near(vm.progress, 3 / 48)
+    T.eq(vm.title, "32-33 Hillsbrad/Arathi")
+  end,
+
+  ["Height Standardfall = 325"] = function()
+    local VM = load()
+    local vm = VM.Build(guide, { step(3, { tasks = 2, npc = { name = "Mikhail" } }) }, 3, { step(4), step(5) })
+    local h, scroll = VM.Height(vm)
+    T.eq(h, 54 + 17 + 24 + 56 + 2 * 30 + 22 + 2 * 24 + 44)
+    T.eq(h, 325)
+    T.eq(scroll, false)
+  end,
+
+  ["Height ohne NPC und Ort lässt NPC-Zeile weg"] = function()
+    local VM = load()
+    local vm = VM.Build(guide, { step(3, { tasks = 1 }) }, 3, {})
+    T.eq(VM.Height(vm), 54 + 17 + 24 + 30 + 44)
+  end,
+
+  ["Height mit side zählt offene Aufgaben"] = function()
+    local VM = load()
+    local vm = VM.Build(guide, { step(2, { sticky = true, tasks = 2 }), step(3, { tasks = 1 }) }, 3, {})
+    T.eq(VM.Height(vm), 54 + 17 + 24 + 30 + 22 + 2 * 24 + 44)
+  end,
+
+  ["Height mit 20 Aufgaben wird gedeckelt und scrollt"] = function()
+    local VM = load()
+    local vm = VM.Build(guide, { step(3, { tasks = 20, npc = { name = "x" } }) }, 3, {})
+    local h, scroll = VM.Height(vm)
+    T.eq(h, 620); T.eq(scroll, true)
+    local h2 = VM.Height(vm, { maxHeight = 400 })
+    T.eq(h2, 400)
+  end,
+
+  ["Height noguide ist fest"] = function()
+    local VM = load()
+    T.eq(VM.Height(VM.Build(nil, {}, nil, {})), 54 + 17 + 96)
+  end,
+}

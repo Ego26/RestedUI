@@ -1,0 +1,472 @@
+local ADDON, ns = ...
+
+-- Hauptfenster: zeigt den aktuellen RestedXP-Schritt im RestedUI-Look.
+local GW = {}
+ns.GuideWindow = GW
+
+local W, Theme, VM = ns.W, ns.Theme, ns.ViewModel
+local H = VM.H
+local WIDTH = 330
+local CARD_X = 10
+local CARD_W = WIDTH - 2 * CARD_X
+local CARD_PAD = 12
+local TEXT_X = 30 -- Badge (20) + Abstand
+
+local function L(key) return ns.L[key] end
+
+local function zoneName(mapID)
+  if not (mapID and C_Map and C_Map.GetMapInfo) then return nil end
+  local ok, info = pcall(C_Map.GetMapInfo, mapID)
+  return ok and info and info.name or nil
+end
+
+local function savePoint(frame, store)
+  local p, _, rp, x, y = frame:GetPoint(1)
+  store.point = { p, "UIParent", rp, x, y }
+end
+
+local function applyPoint(frame, point)
+  frame:ClearAllPoints()
+  local p = point or ns.DEFAULTS.window.point
+  frame:SetPoint(p[1], UIParent, p[3], p[4], p[5])
+end
+
+-- Zeilen-Pools ---------------------------------------------------------------
+local function pool(create)
+  return { items = {}, used = 0, create = create }
+end
+
+local function acquire(p, parent)
+  p.used = p.used + 1
+  local item = p.items[p.used]
+  if not item then
+    item = p.create(parent)
+    p.items[p.used] = item
+  end
+  item:Show()
+  return item
+end
+
+local function releaseAll(p)
+  for i = 1, #p.items do p.items[i]:Hide() end
+  p.used = 0
+end
+
+local function createTaskRow(parent)
+  local row = CreateFrame("Button", nil, parent)
+  row.sep = row:CreateTexture(nil, "ARTWORK")
+  row.sep:SetTexture("Interface\\Buttons\\WHITE8X8")
+  row.sep:SetVertexColor(Theme.RGBA("sep"))
+  row.sep:SetHeight(1)
+  row.sep:SetPoint("TOPLEFT", 0, 0)
+  row.sep:SetPoint("TOPRIGHT", 0, 0)
+  row.badge = W.Badge(row)
+  row.badge:SetPoint("TOPLEFT", 2, -5)
+  row.text = W.Text(row, 13, "regular", "text")
+  row.text:SetPoint("TOPLEFT", TEXT_X, -7)
+  row.text:SetPoint("RIGHT", row, "RIGHT", -2, 0)
+  row:SetScript("OnClick", function(self)
+    if self.task and self.task.canToggle then
+      ns.Adapter:SetTaskSkipped(self.task, not (self.task.skipped or self.task.completed))
+    end
+  end)
+  return row
+end
+
+local function createSmallRow(parent)
+  local row = CreateFrame("Frame", nil, parent)
+  row.badge = W.Badge(row)
+  row.badge:SetScale(0.8)
+  row.badge:SetPoint("LEFT", 0, 0)
+  row.text = W.Text(row, 12, "regular", "muted")
+  row.text:SetPoint("LEFT", 22, 0)
+  row.text:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+  row.text:SetWordWrap(false)
+  return row
+end
+
+-- Aufbau -----------------------------------------------------------------------
+function GW:Create()
+  if self.frame then return self.frame end
+  local db = ns.db.window
+
+  local f = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border")
+  f:SetWidth(WIDTH)
+  f:SetFrameStrata("MEDIUM")
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:SetScale(db.scale or 1)
+  applyPoint(f, db.point)
+  self.frame = f
+
+  -- Kopf
+  local header = CreateFrame("Frame", nil, f)
+  header:SetPoint("TOPLEFT"); header:SetPoint("TOPRIGHT"); header:SetHeight(H.header)
+  header:EnableMouse(true)
+  header:RegisterForDrag("LeftButton")
+  header:SetScript("OnDragStart", function() if not ns.db.window.locked then f:StartMoving() end end)
+  header:SetScript("OnDragStop", function() f:StopMovingOrSizing(); savePoint(f, ns.db.window) end)
+
+  local logo = W.Panel(header, Theme.RADIUS.button, "gold")
+  logo:SetSize(22, 22)
+  logo:SetPoint("LEFT", 14, 2)
+  local logoText = W.Text(logo, 12, "bold", "onGold")
+  logoText:SetPoint("CENTER", 0, 0)
+  logoText:SetText("R")
+
+  local collapse = W.Button(header, "–", "icon", function() GW:SetCollapsed(not ns.db.window.collapsed) end)
+  collapse:SetPoint("RIGHT", -12, 2)
+  self.collapseButton = collapse
+
+  local gear = W.Button(header, "", "icon", function(btn) GW:OpenSettings(btn) end)
+  gear:SetPoint("RIGHT", collapse, "LEFT", -6, 0)
+  local gearIcon = gear:CreateTexture(nil, "OVERLAY")
+  gearIcon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
+  gearIcon:SetSize(14, 14)
+  gearIcon:SetPoint("CENTER")
+  gearIcon:SetVertexColor(Theme.RGBA("muted"))
+
+  local titleBtn = CreateFrame("Button", nil, header)
+  titleBtn:SetPoint("LEFT", logo, "RIGHT", 10, 0)
+  titleBtn:SetPoint("RIGHT", gear, "LEFT", -8, 0)
+  titleBtn:SetHeight(34)
+  titleBtn:RegisterForDrag("LeftButton")
+  titleBtn:SetScript("OnDragStart", function() if not ns.db.window.locked then f:StartMoving() end end)
+  titleBtn:SetScript("OnDragStop", function() f:StopMovingOrSizing(); savePoint(f, ns.db.window) end)
+  titleBtn:SetScript("OnClick", function(btn) if ns.GuideMenu then ns.GuideMenu:Open(btn) end end)
+  self.title = W.Text(titleBtn, 13, "semibold", "text")
+  self.title:SetPoint("TOPLEFT", 0, -2); self.title:SetPoint("RIGHT")
+  self.title:SetWordWrap(false)
+  self.stepLabel = W.Text(titleBtn, 11, "regular", "muted")
+  self.stepLabel:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -2)
+  self.stepLabel:SetWordWrap(false)
+
+  -- Fortschritt
+  self.progress = W.Progress(f)
+  self.progress:SetPoint("TOPLEFT", 14, -H.header)
+  self.progress:SetPoint("TOPRIGHT", -14, -H.header)
+
+  -- Inhalt (scrollbar)
+  local scroll = CreateFrame("ScrollFrame", nil, f)
+  scroll:SetPoint("TOPLEFT", 0, -(H.header + H.progress))
+  scroll:SetPoint("TOPRIGHT", 0, -(H.header + H.progress))
+  scroll:EnableMouseWheel(true)
+  scroll:SetScript("OnMouseWheel", function(sf, delta)
+    local maxScroll = math.max(0, (sf.contentHeight or 0) - sf:GetHeight())
+    local v = math.max(0, math.min(maxScroll, sf:GetVerticalScroll() - delta * 40))
+    sf:SetVerticalScroll(v)
+  end)
+  local content = CreateFrame("Frame", nil, scroll)
+  content:SetWidth(WIDTH)
+  content:SetHeight(1)
+  scroll:SetScrollChild(content)
+  self.scroll, self.content = scroll, content
+
+  -- Hauptkarte
+  local card = W.Panel(content, Theme.RADIUS.card, "card", "sep")
+  card:SetWidth(CARD_W)
+  self.card = card
+
+  local portrait = W.Panel(card, Theme.RADIUS.card, "card", "gold")
+  portrait:SetSize(46, 46)
+  portrait:SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
+  local model = CreateFrame("PlayerModel", nil, portrait)
+  model:SetPoint("TOPLEFT", 2, -2)
+  model:SetPoint("BOTTOMRIGHT", -2, 2)
+  self.portrait, self.model = portrait, model
+
+  self.npcName = W.Text(card, 15, "semibold", "text")
+  self.npcName:SetWordWrap(false)
+  self.chip = W.Chip(card)
+
+  self.taskRows = pool(createTaskRow)
+  self.sideRows = pool(createSmallRow)
+  self.nextRows = pool(createSmallRow)
+
+  self.sideTitle = W.Text(content, 10.5, "semibold", "muted")
+  self.nextTitle = W.Text(content, 10.5, "semibold", "muted")
+
+  -- Kein Guide
+  local empty = CreateFrame("Frame", nil, f)
+  empty:SetPoint("TOPLEFT", 0, -(H.header + H.progress))
+  empty:SetPoint("TOPRIGHT", 0, -(H.header + H.progress))
+  empty:SetHeight(H.noguideBody)
+  local emptyText = W.Text(empty, 13, "regular", "muted")
+  emptyText:SetPoint("TOP", 0, -14)
+  emptyText:SetJustifyH("CENTER")
+  emptyText:SetText(L("NO_GUIDE"))
+  local choose = W.Button(empty, L("CHOOSE_GUIDE"), "primary", function(btn) if ns.GuideMenu then ns.GuideMenu:Open(btn) end end)
+  choose:SetSize(160, 28)
+  choose:SetPoint("TOP", emptyText, "BOTTOM", 0, -14)
+  self.empty = empty
+
+  -- Fuß
+  local footer = CreateFrame("Frame", nil, f)
+  footer:SetPoint("BOTTOMLEFT"); footer:SetPoint("BOTTOMRIGHT"); footer:SetHeight(H.footer)
+  self.prevButton = W.Button(footer, L("PREV"), "secondary", function() ns.Adapter:PrevStep() end)
+  self.prevButton:SetPoint("LEFT", 12, 2)
+  self.prevButton:SetPoint("RIGHT", footer, "CENTER", -4, 2)
+  self.nextButton = W.Button(footer, L("NEXT"), "primary", function()
+    if GW.nextIsGuide then ns.Adapter:LoadNextGuide() else ns.Adapter:NextStep() end
+  end)
+  self.nextButton:SetPoint("LEFT", footer, "CENTER", 4, 2)
+  self.nextButton:SetPoint("RIGHT", -12, 2)
+  self.footer = footer
+
+  ns.On(ns.E.GUIDE_CHANGED, function() GW:Refresh() end)
+  ns.On(ns.E.STEP_CHANGED, function() GW:Refresh() end)
+  ns.On(ns.E.TASKS_UPDATED, function() GW:Refresh() end)
+
+  f:SetShown(db.shown ~= false)
+  self:Refresh()
+  return f
+end
+
+-- Layout ---------------------------------------------------------------------
+local function layoutTaskRow(row, task, width)
+  row.task = task
+  row.badge:SetKind(task.kind)
+  row.text:SetWidth(width - TEXT_X - 2)
+  row.text:SetText(task.text or "")
+  local h = math.max(H.task, math.ceil((row.text:GetStringHeight() or 14) + 14))
+  row:SetHeight(h)
+  local dim = task.completed or task.skipped
+  row:SetAlpha(dim and 0.45 or 1)
+  row:EnableMouse(task.canToggle and true or false)
+  return h
+end
+
+function GW:LayoutCard(main, y)
+  local card = self.card
+  card:ClearAllPoints()
+  card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
+  local inner = CARD_PAD
+  local innerW = CARD_W - 2 * CARD_PAD
+
+  local npc, loc = main.npc, main.location
+  if npc or loc then
+    local hasModel = npc and npc.id and true or false
+    self.portrait:SetShown(hasModel)
+    if hasModel then
+      local ok = pcall(self.model.SetCreature, self.model, npc.id)
+      if ok and self.model.SetPortraitZoom then self.model:SetPortraitZoom(0.85) end
+      self.portrait:SetShown(ok)
+      hasModel = ok
+    end
+    local left = hasModel and (CARD_PAD + 46 + 11) or CARD_PAD
+    self.npcName:ClearAllPoints()
+    self.npcName:SetPoint("TOPLEFT", card, "TOPLEFT", left, -(CARD_PAD + 6))
+    self.npcName:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD, 0)
+    self.npcName:SetText(npc and npc.name or "")
+    self.npcName:SetShown(npc and npc.name and true or false)
+    self.chip:ClearAllPoints()
+    if npc and npc.name then
+      self.chip:SetPoint("TOPLEFT", self.npcName, "BOTTOMLEFT", 0, -5)
+    else
+      self.chip:SetPoint("TOPLEFT", card, "TOPLEFT", left, -(CARD_PAD + 6))
+    end
+    self.chip:SetText(loc and zoneName(loc.mapID) or nil)
+    inner = inner + 46 + 10
+  else
+    self.portrait:Hide(); self.npcName:Hide(); self.chip:Hide()
+  end
+
+  releaseAll(self.taskRows)
+  for _, task in ipairs(main.tasks) do
+    local row = acquire(self.taskRows, card)
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -inner)
+    row:SetWidth(innerW)
+    inner = inner + layoutTaskRow(row, task, innerW)
+  end
+  local h = inner + CARD_PAD
+  card:SetHeight(h)
+  card:Show()
+  return h
+end
+
+local function layoutSection(self, titleFS, rowsPool, titleText, items, y, textOf, kindOf)
+  releaseAll(rowsPool)
+  if #items == 0 then titleFS:Hide(); return y end
+  titleFS:ClearAllPoints()
+  titleFS:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -(y + 6))
+  titleFS:SetText(string.upper(titleText))
+  titleFS:Show()
+  y = y + H.sectionTitle
+  for _, item in ipairs(items) do
+    local row = acquire(rowsPool, self.content)
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
+    row:SetSize(WIDTH - 28, H.nextRow)
+    row.badge:SetKind(kindOf(item))
+    row.text:SetText(textOf(item))
+    y = y + H.nextRow
+  end
+  return y
+end
+
+function GW:Refresh()
+  local f = self.frame
+  if not f then return end
+  local A = ns.Adapter
+  local guide = A:GetGuide()
+  local cur = A:GetCurrentIndex()
+  local active = A:GetActiveSteps()
+  local vm = VM.Build(guide, active, cur, A:GetUpcomingSteps(cur or 0, VM.MAX_NEXT))
+  self.vm = vm
+
+  self.title:SetText(vm.title or L("NO_GUIDE"))
+  self.stepLabel:SetText(vm.stepLabel or "")
+  self.progress:SetValue(vm.progress or 0)
+  self.collapseButton:SetLabel(ns.db.window.collapsed and "+" or "–")
+
+  local top = H.header + H.progress
+  if ns.db.window.collapsed then
+    self.scroll:Hide(); self.empty:Hide(); self.footer:Hide()
+    f:SetHeight(top)
+    return
+  end
+
+  if vm.state ~= "ok" then
+    self.scroll:Hide(); self.footer:Hide(); self.empty:Show()
+    f:SetHeight(VM.Height(vm))
+    return
+  end
+  self.empty:Hide(); self.scroll:Show(); self.footer:Show()
+
+  local y = 0
+  if vm.main then
+    y = y + self:LayoutCard(vm.main, y) + 10
+  else
+    self.card:Hide()
+    releaseAll(self.taskRows)
+  end
+
+  local sideItems = {}
+  for _, s in ipairs(vm.side) do
+    for _, t in ipairs(VM.OpenTasks(s)) do sideItems[#sideItems + 1] = t end
+  end
+  y = layoutSection(self, self.sideTitle, self.sideRows, L("ON_THE_SIDE"), sideItems, y,
+    function(t) return t.text or "" end, function(t) return t.kind end)
+
+  y = layoutSection(self, self.nextTitle, self.nextRows, L("NEXT_UP"), vm.next, y,
+    function(s) local t = s.tasks[1]; return t and t.text or (s.title or "") end,
+    function(s) local t = s.tasks[1]; return t and t.kind or "note" end)
+
+  local contentH = math.max(1, y)
+  self.content:SetHeight(contentH)
+  self.scroll.contentHeight = contentH
+
+  local total = top + contentH + H.footer
+  local height = math.min(total, H.maxHeight)
+  self.scroll:SetHeight(height - top - H.footer)
+  f:SetHeight(height)
+  if total <= H.maxHeight then self.scroll:SetVerticalScroll(0) end
+
+  -- Weiter-Knopf wird am Guide-Ende zu „Nächster Guide“
+  local atEnd = vm.main and guide and vm.main.index == guide.stepCount and guide.next
+  self.nextIsGuide = atEnd and true or false
+  self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or L("NEXT"))
+end
+
+-- Zustände ---------------------------------------------------------------------
+function GW:SetCollapsed(collapsed)
+  ns.db.window.collapsed = collapsed and true or false
+  self:Refresh()
+end
+
+function GW:Toggle()
+  if not self.frame then return end
+  local show = not self.frame:IsShown()
+  self.frame:SetShown(show)
+  ns.db.window.shown = show
+  if show then self:Refresh() end
+end
+
+function GW:ApplyScale()
+  if self.frame then self.frame:SetScale(ns.db.window.scale or 1) end
+end
+
+function GW:ResetPosition()
+  if not self.frame then return end
+  ns.db.window.point = nil
+  ns.ApplyDefaults(ns.db, ns.DEFAULTS)
+  applyPoint(self.frame, ns.db.window.point)
+end
+
+-- Einstellungs-Popup (Zahnrad) --------------------------------------------------
+local SCALES = { 0.8, 0.9, 1.0, 1.1, 1.25 }
+
+local function nextScale(current)
+  for i, s in ipairs(SCALES) do
+    if math.abs(s - (current or 1)) < 0.01 then return SCALES[i % #SCALES + 1] end
+  end
+  return 1.0
+end
+
+function GW:OpenSettings(anchor)
+  local p = self.settings
+  if not p then
+    p = W.Panel(UIParent, Theme.RADIUS.card, "card", "border")
+    p:SetFrameStrata("DIALOG")
+    p:SetWidth(220)
+    p:EnableMouse(true)
+    p:Hide()
+    self.settings = p
+    _G.RestedUISettingsPopup = p
+    tinsert(UISpecialFrames, "RestedUISettingsPopup")
+
+    local rows = {
+      { label = function() return L("FOCUS_MODE") end, get = function() return ns.db.focus.enabled end,
+        toggle = function() if ns.FocusBar then ns.FocusBar:SetEnabled(not ns.db.focus.enabled) end end },
+      { label = function() return L("LOCK") end, get = function() return ns.db.window.locked end,
+        toggle = function() ns.db.window.locked = not ns.db.window.locked end },
+      { label = function() return L("SCALE") .. ": " .. math.floor((ns.db.window.scale or 1) * 100 + 0.5) .. " %" end,
+        get = function() return nil end,
+        toggle = function() ns.db.window.scale = nextScale(ns.db.window.scale); GW:ApplyScale() end },
+      { label = function() return L("SHOW_RXP") end, get = function() return ns.db.showRXPWindow end,
+        toggle = function() ns.SetRXPWindowShown(not ns.db.showRXPWindow) end },
+    }
+    p.rows = {}
+    for i, def in ipairs(rows) do
+      local b = CreateFrame("Button", nil, p)
+      b:SetHeight(28)
+      b:SetPoint("TOPLEFT", 8, -8 - (i - 1) * 28)
+      b:SetPoint("RIGHT", -8, 0)
+      b.dot = b:CreateTexture(nil, "ARTWORK")
+      b.dot:SetTexture(Theme.TEX.circle)
+      b.dot:SetSize(10, 10)
+      b.dot:SetPoint("LEFT", 4, 0)
+      b.text = W.Text(b, 12, "regular", "text")
+      b.text:SetPoint("LEFT", 22, 0)
+      b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+      b.hl:SetAllPoints()
+      b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+      b.hl:SetVertexColor(1, 1, 1, 0.04)
+      b.def = def
+      b:SetScript("OnClick", function(self) self.def.toggle(); GW:UpdateSettings() end)
+      p.rows[i] = b
+    end
+    p:SetHeight(16 + #rows * 28)
+  end
+  if p:IsShown() then p:Hide(); return end
+  p:ClearAllPoints()
+  p:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -6)
+  self:UpdateSettings()
+  p:Show()
+end
+
+function GW:UpdateSettings()
+  local p = self.settings
+  if not p then return end
+  for _, b in ipairs(p.rows) do
+    b.text:SetText(b.def.label())
+    local on = b.def.get()
+    if on == nil then
+      b.dot:SetVertexColor(Theme.RGBA("muted", 0.5))
+    else
+      b.dot:SetVertexColor(Theme.RGBA(on and "gold" or "surface"))
+    end
+  end
+end
