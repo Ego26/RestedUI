@@ -189,17 +189,17 @@ end
 
 -- Start ----------------------------------------------------------------------
 function ns.Start()
-  RestedUIDB = RestedUIDB or {}
+  -- Einstellungen je Profil (wie RestedXP), Gelerntes für alle (ns.gdb), Charakterdaten (ns.cdb)
+  ns.Profiles.Init()
   RestedUICharDB = RestedUICharDB or {}
-  ns.db = ns.ApplyDefaults(RestedUIDB, ns.DEFAULTS)
   ns.cdb = ns.ApplyDefaults(RestedUICharDB, ns.CDEFAULTS)
 
   local ok, reason = ns.Adapter:Init()
   if not ok then
     local version = ns.Adapter:GetRXPVersion()
-    if ns.db.failNoticeForVersion ~= version then
+    if ns.gdb.failNoticeForVersion ~= version then
       print(string.format(ns.L.FAIL_NOTICE, version) .. " [" .. tostring(reason) .. "]")
-      ns.db.failNoticeForVersion = version
+      ns.gdb.failNoticeForVersion = version
     end
     return false
   end
@@ -335,7 +335,7 @@ function ns.StartNavigation()
     -- gleichnamiger, zuletzt angesehener NPC gegen Questies geprüfte Quest-NPC-Nummer)
     A:SetNpcIdLookup(function(name)
       if ns.QuestData and ns.QuestData:HasQuestie() then return nil end
-      return ns.NpcBook.IdByName(ns.db.npcs, name)
+      return ns.NpcBook.IdByName(ns.gdb.npcs, name)
     end)
   end
   local arrowOk = false

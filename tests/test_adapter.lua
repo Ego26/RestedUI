@@ -428,7 +428,7 @@ return {
     print = oldPrint
     T.eq(#printed, 1)
     T.truthy(printed[1]:find("v4.11.40", 1, true), "Hinweis nennt Version")
-    T.eq(_G.RestedUIDB.failNoticeForVersion, "v4.11.40")
+    T.eq(_G.RestedUIDB.global.failNoticeForVersion, "v4.11.40", "Hinweis gilt für alle Profile")
     T.eq(created, 0)
     T.eq(hidden, 0)
     ns.Adapter.SetRXPWindowVisible = orig
@@ -462,7 +462,7 @@ return {
     T.eq(ok, true)
     T.eq(created, 1)
     T.eq(hiddenCalls, 1)
-    T.eq(_G.RestedUIDB.showRXPWindow, false)
+    T.eq(_G.RestedUIDB.profiles.Standard.showRXPWindow, false)
     ns.Adapter.SetRXPWindowVisible = orig
     S.uninstall()
   end,

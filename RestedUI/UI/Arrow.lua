@@ -164,6 +164,14 @@ function Arrow:Fail(err)
   if ns.MapOverlay then pcall(ns.MapOverlay.Disable, ns.MapOverlay) end
 end
 
+function Arrow:ApplyPosition()
+  local f = self.frame
+  local p = ns.db.nav.arrowPoint or ns.DEFAULTS.nav.arrowPoint
+  if not (f and p) then return end
+  f:ClearAllPoints()
+  f:SetPoint(p[1], UIParent, p[3], p[4], p[5])
+end
+
 function Arrow:ApplyScale()
   if self.frame then self.frame:SetScale(ns.db.nav.arrowScale or 1) end
 end

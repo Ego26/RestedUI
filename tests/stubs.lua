@@ -245,6 +245,7 @@ function S.loadAdapter()
   local ns = {}
   T.loadAddonFile("RestedUI/Locale.lua", ns)
   T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/Profiles.lua", ns)
   T.loadAddonFile("RestedUI/Adapter/Mapping.lua", ns)
   T.loadAddonFile("RestedUI/Adapter/RXP.lua", ns)
   return ns

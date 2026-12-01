@@ -404,7 +404,7 @@ function GW:LayoutCard(main, y)
     -- Titel des NPCs (z. B. „Gastwirt“) vor der Zone: sagt, wo man suchen muss
     local sub = npc and npc.id and ns.QuestieData and ns.QuestieData:IsAvailable() and ns.QuestieData:GetNpcSubName(npc.id)
     -- ohne Questie: selbst gelernter Titel
-    if not sub and npc and npc.name and ns.NpcBook then sub = ns.NpcBook.SubByName(ns.db.npcs, npc.name) end
+    if not sub and npc and npc.name and ns.NpcBook then sub = ns.NpcBook.SubByName(ns.gdb.npcs, npc.name) end
     local zone = loc and zoneName(loc.mapID)
     self.chip:SetText((sub and zone) and (sub .. " · " .. zone) or sub or zone)
     self.npcSub = sub
@@ -448,7 +448,7 @@ function GW:LayoutCard(main, y)
     -- Routenkarte: live (Spieler + Route) nur für den aktuellen Schritt, nicht in der Vorschau
     -- „Im Gasthaus“/„Im Gebäude“: Gasthaus-Schritt oder selbst gelernt (drinnen angesprochen)
     local npcName = main.npc and main.npc.name
-    local indoor = npcName and ns.NpcBook and ns.NpcBook.IndoorByName(ns.db.npcs, npcName) == true or false
+    local indoor = npcName and ns.NpcBook and ns.NpcBook.IndoorByName(ns.gdb.npcs, npcName) == true or false
     local ok, shown = pcall(ns.MapPreview.Show, mp, { mapID = loc.mapID, x = loc.x / 100, y = loc.y / 100,
       areas = areas, width = innerW, live = not (self.vm and self.vm.isPreview),
       inn = VM.IsInn(main, self.npcSub), indoor = indoor })
@@ -855,6 +855,21 @@ function GW:ApplyAppearance()
   self.lastFontScale = W.FontScale()
   ns.Fire(ns.E.APPEARANCE_CHANGED)
   self:Refresh()
+end
+
+function GW:ApplyPosition()
+  if self.frame then applyPoint(self.frame, ns.db.window.point) end
+  if self.frame then self.frame:SetShown(ns.db.window.shown ~= false) end
+  ns.Fire(ns.E.WINDOW_MOVED)
+end
+
+-- Zahnrad-Menü verwerfen und (falls offen) mit aktuellen Werten neu öffnen (z. B. nach Profilwechsel)
+function GW:RebuildSettings()
+  if not self.settings then return end
+  local shown = self.settings:IsShown()
+  self.settings:Hide()
+  self.settings = nil
+  if shown and self.gearButton then self:OpenSettings(self.gearButton) end
 end
 
 function GW:ApplyScale()

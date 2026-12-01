@@ -112,6 +112,10 @@ function OW:BuildNav()
     entries[#entries + 1] = { key = "own:" .. s.key, text = L[s.title], section = s }
   end
   entries[#entries + 1] = { key = "skipped", text = L.OPT_SKIPPED }
+  -- Profile wie bei RestedXP (AceDBOptions): gemeinsam „Standard“ oder je Charakter
+  if ns.Profiles and ns.Profiles.OptionsTable() then
+    entries[#entries + 1] = { key = "profiles", text = L.OPT_PROFILES }
+  end
   entries[#entries + 1] = { header = L.OPT_RESTEDXP }
   local app, opts = ns.Adapter:GetRXPOptions()
   if opts then
@@ -173,6 +177,9 @@ function OW:Select(key)
       page = R:RenderQuick(self.scroll, CONTENT_W)
     elseif key == "skipped" then
       page = R:RenderSkipped(self.scroll, CONTENT_W)
+    elseif key == "profiles" then
+      local opts = { type = "group", args = { profiles = ns.Profiles.OptionsTable() } }
+      page = R:RenderRXPGroup(self.scroll, CONTENT_W, "RestedUI", opts, { "profiles" })
     elseif key:find("^own:") then
       page = R:RenderOwnSection(self.scroll, CONTENT_W, entry.section)
     elseif key:find("^rxp:") then

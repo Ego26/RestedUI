@@ -1,0 +1,80 @@
+-- Profile wie bei RestedXP (AceDB): Einstellungen je Profil („Standard“ gemeinsam oder je Charakter),
+-- Gelerntes (NPCs) für alle. Bisherige Einstellungen wandern beim ersten Start ins Profil „Standard“.
+local function load(libs)
+  local ns = {}
+  _G.LibStub = function(name) return libs and libs[name] end
+  _G.GetLocale = function() return "deDE" end
+  T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/Profiles.lua", ns)
+  return ns
+end
+
+local function teardown() _G.LibStub, _G.RestedUIDB = nil, nil end
+
+return {
+  ["Migrate: alte Einstellungen → Profil Standard, Gelerntes → global"] = function()
+    local ns = load()
+    local sv = { window = { scale = 1.2 }, nav = { arrow = false }, showRXPWindow = true,
+                 npcs = { ["Gastwirt Anderson"] = { id = 2352 } }, failNoticeForVersion = "v1" }
+    T.eq(ns.Profiles.Migrate(sv), true)
+    T.eq(sv.profiles.Standard.window.scale, 1.2)
+    T.eq(sv.profiles.Standard.nav.arrow, false)
+    T.eq(sv.profiles.Standard.showRXPWindow, true)
+    T.eq(sv.global.npcs["Gastwirt Anderson"].id, 2352)
+    T.eq(sv.global.failNoticeForVersion, "v1")
+    T.eq(sv.window, nil); T.eq(sv.npcs, nil)
+    T.eq(ns.Profiles.Migrate(sv), false, "zweites Mal nichts")
+    T.eq(ns.Profiles.Migrate({}), false, "neu: nichts zu übernehmen")
+    teardown()
+  end,
+
+  ["Init ohne AceDB: Profil Standard mit Standardwerten, global mit NPCs"] = function()
+    local ns = load()
+    _G.RestedUIDB = { window = { scale = 1.3 } }
+    ns.Profiles.Init()
+    T.eq(ns.db.window.scale, 1.3, "übernommen")
+    T.eq(ns.db.window.fontSize, "normal", "Standardwert ergänzt")
+    T.eq(ns.db, _G.RestedUIDB.profiles.Standard)
+    T.eq(type(ns.gdb.npcs), "table")
+    teardown()
+  end,
+
+  ["Init mit AceDB: Standardprofil „Standard“, Profilwechsel setzt ns.db um"] = function()
+    local created, callbacks = nil, {}
+    local db = { profile = { window = {} }, global = { npcs = {} } }
+    function db:RegisterCallback(target, event, method)
+      callbacks[event] = function() target[method](target) end
+    end
+    local AceDB = { New = function(_, name, defaults, defaultProfile)
+      created = { name = name, defaults = defaults, defaultProfile = defaultProfile }
+      return db
+    end }
+    local ns = load({ ["AceDB-3.0"] = AceDB })
+    _G.RestedUIDB = {}
+    -- Spieltest: nach dem Wechsel stimmten Deckkraft usw. nicht → alles sofort neu anwenden
+    local applied = {}
+    local function rec(name) return function() applied[#applied + 1] = name end end
+    ns.GuideWindow = { frame = {}, ApplyPosition = rec("gwPos"), ApplyScale = rec("gwScale"),
+                       ApplyAppearance = rec("gwLook"), RebuildSettings = rec("popover") }
+    ns.FocusBar = { SetEnabled = rec("focus") }
+    ns.Arrow = { ApplyScale = rec("arrowScale"), ApplyPosition = rec("arrowPos") }
+    ns.MinimapButton = { Place = rec("minimap") }
+    ns.SetRXPWindowShown = rec("rxpWindow")
+    ns.Profiles.Init()
+    T.eq(created.name, "RestedUIDB"); T.eq(created.defaultProfile, "Standard")
+    T.eq(created.defaults.profile, ns.DEFAULTS)
+    T.eq(ns.db, db.profile); T.eq(ns.gdb, db.global)
+    local other = { window = { scale = 2 } }
+    db.profile = other
+    callbacks.OnProfileChanged()
+    T.eq(ns.db, other, "Profil gewechselt")
+    local got = table.concat(applied, ",")
+    for _, want in ipairs({ "gwPos", "gwScale", "gwLook", "popover", "focus", "arrowScale", "arrowPos", "minimap",
+                            "rxpWindow" }) do
+      T.truthy(got:find(want, 1, true), want .. " neu angewendet")
+    end
+    T.truthy(callbacks.OnProfileCopied and callbacks.OnProfileReset, "Kopieren/Zurücksetzen ebenso")
+    teardown()
+  end,
+}

@@ -91,15 +91,15 @@ function B.LearnIndoorNow()
   if gn and gn.name and (not gn.id or gn.id == id) then names[2] = gn.name end
   local inside = IsIndoors and ns.Geo.Readable(IsIndoors()) and true or false
   local key = names[2] or names[1]
-  local before = B.IndoorByName(ns.db.npcs, key)
-  B.LearnIndoor(ns.db.npcs, names, inside)
+  local before = B.IndoorByName(ns.gdb.npcs, key)
+  B.LearnIndoor(ns.gdb.npcs, names, inside)
   return before ~= inside
 end
 
 -- Im Spiel beobachten: Ziel, Maus (mit Titel aus dem Tooltip) und Gespräche mit NPCs
 function B.Start()
-  if not (CreateFrame and ns.db) then return end
-  ns.db.npcs = ns.db.npcs or {}
+  if not (CreateFrame and ns.gdb) then return end
+  ns.gdb.npcs = ns.gdb.npcs or {}
   local function refresh()
     if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:Refresh() end
   end
@@ -122,8 +122,8 @@ function B.Start()
         sub = B.Subtitle(line and line:GetText(), _G.TOOLTIP_UNIT_LEVEL or _G.UNIT_LEVEL_TEMPLATE)
       end
     end
-    local known = B.IdByName(ns.db.npcs, name) == id and (not sub or B.SubByName(ns.db.npcs, name) == sub)
-    B.Learn(ns.db.npcs, name, id, sub)
+    local known = B.IdByName(ns.gdb.npcs, name) == id and (not sub or B.SubByName(ns.gdb.npcs, name) == sub)
+    B.Learn(ns.gdb.npcs, name, id, sub)
     if not known and stepNpcName() == name then refresh() end
   end
   local f = CreateFrame("Frame")
@@ -137,7 +137,7 @@ function B.Start()
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
       pcall(learn, "mouseover")
     else
-      local ok, new = pcall(B.LearnInteraction, ns.db.npcs, UnitGUID and UnitGUID("npc"),
+      local ok, new = pcall(B.LearnInteraction, ns.gdb.npcs, UnitGUID and UnitGUID("npc"),
         UnitName and UnitName("npc"), stepNpcName())
       if ok and new then refresh() end
       local okI, changed = pcall(B.LearnIndoorNow)

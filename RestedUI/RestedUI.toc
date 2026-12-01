@@ -20,6 +20,7 @@ Umlaut.lua
 Data\PlaceNames.lua
 PlaceNames.lua
 Core.lua
+Profiles.lua
 Theme.lua
 Data\Reveal.lua
 Adapter\Mapping.lua

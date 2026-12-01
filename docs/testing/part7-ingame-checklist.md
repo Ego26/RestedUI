@@ -95,3 +95,8 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **36. Ortsnamen wie im Spiel.** Deutscher Guide: „Bindet euren Ruhestein in Southshore“ (nicht „Süderstade“),
   „Fliegt nach Ironforge“ (nicht „Eisenschmiede“); „Sturmwind“ bleibt (heißt im Client so). Gilt in Fenster, Pfeil,
   Tooltips und Karte. Kein Wort wird mitten im Wort ersetzt.
+- [ ] **37. Profile.** Optionsfenster → „Profile“ (wie bei RestedXP): aktuelles Profil „Standard“ (deine bisherigen
+  Einstellungen sind übernommen). Neues Profil anlegen bzw. „Name – Realm“ wählen, Deckkraft/Schrift/Position ändern,
+  zurück zu „Standard“ → Fenster, Deckkraft, Schrift, Position, Pfeil, Fokus-Leiste und Zahnrad-Menü zeigen sofort die
+  Werte des gewählten Profils (ohne /reload). Kopieren und Zurücksetzen ebenso. Gelernte NPCs („Im Gebäude“, Titel)
+  bleiben in allen Profilen erhalten.
