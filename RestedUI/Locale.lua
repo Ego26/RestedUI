@@ -17,6 +17,7 @@ ns.LOCALES = {
     SHOW_RXP = "Show RestedXP window",
     FAIL_NOTICE = "RestedUI: This RestedXP version (%s) is not supported yet – RestedXP keeps working as usual.",
     BINDING_FOCUS = "Toggle focus mode",
+    MORE_GUIDES = "More guides",
   },
   deDE = {
     NO_GUIDE = "Kein Guide geladen",
@@ -34,6 +35,7 @@ ns.LOCALES = {
     SHOW_RXP = "RestedXP-Fenster zeigen",
     FAIL_NOTICE = "RestedUI: Diese RestedXP-Version (%s) wird noch nicht unterstützt – RestedXP läuft normal weiter.",
     BINDING_FOCUS = "Fokus-Modus umschalten",
+    MORE_GUIDES = "Weitere Guides",
   },
 }
 
