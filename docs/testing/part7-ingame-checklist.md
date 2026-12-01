@@ -22,3 +22,6 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   abgerundeten Fortschrittsbalken; Klick auf den Balken öffnet die Schrittliste; Rand leuchtet beim Darüberfahren.
 - [ ] **10. Segmente/Kacheln.** Im Popover steht „Normal“ im aktiven (goldenen) Segment lesbar; RestedXP-Kacheln
   im Optionsfenster zeigen Name und Beschreibung.
+- [ ] **11. Aktive Ziele/Gegenstände im Popover.** Gruppe „Fenster“: Schalter „Aktive Ziele“ und „Aktive Gegenstände“
+  blenden RestedXPs Fenster ein/aus (wie in RestedXPs Einstellungen „Aktivieren Aktiv Zielfenster“ bzw.
+  „Fenster fuer aktive Items ausblenden“ – dort umgekehrt).
