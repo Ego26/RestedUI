@@ -61,6 +61,23 @@ return {
     T.eq(G.Relative({ wx = 1, wy = 1, instance = 0 }, nil), "none")
   end,
 
+  -- Teil 6: durchgehende Linie auf der Minimap – Strecke auf den sichtbaren Kreis kürzen
+  ["ClipSegment: Strecke auf Kreis gekürzt, außerhalb nil"] = function()
+    local G = load()
+    -- ganz innen: unverändert
+    local x1, y1, x2, y2 = G.ClipSegment(0, 0, 10, 0, 0, 0, 100)
+    T.near(x1, 0); T.near(x2, 10)
+    -- von innen nach weit draußen: Ende auf dem Kreis
+    x1, y1, x2, y2 = G.ClipSegment(0, 0, 500, 0, 0, 0, 100)
+    T.near(x1, 0); T.near(x2, 100); T.near(y2, 0)
+    -- quer durch: beide Enden auf dem Kreis
+    x1, y1, x2, y2 = G.ClipSegment(-500, 0, 500, 0, 0, 0, 100)
+    T.near(x1, -100); T.near(x2, 100)
+    -- vorbei: nil
+    T.eq(G.ClipSegment(-500, 200, 500, 200, 0, 0, 100), nil)
+    T.eq(G.ClipSegment(200, 0, 500, 0, 0, 0, 100), nil)
+  end,
+
   -- Fehler im Spiel: „HBD and HBD:Get…()“ kürzte auf einen Rückgabewert → wy/instance fehlten
   ["Spieler- und Zonenpunkt aus HBD sind vollständig"] = function()
     local G = load()

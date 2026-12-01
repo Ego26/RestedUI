@@ -32,10 +32,70 @@ local function acquire(kind, texPath, size, r, g, b, a)
   return f
 end
 
+-- Linien (Teil 6): dünne durchgehende Linien zwischen unsichtbaren Ankerpunkten. Die Anker
+-- sind normale Pins – HereBeDragons schiebt sie bei Zoom, Verschieben und Minimap-Drehung mit,
+-- die Linien folgen ihnen von selbst.
+local lineHosts = {}
+local linePools = { world = { items = {}, used = 0 }, mini = { items = {}, used = 0 } }
+
+local function lineHost(kind)
+  if lineHosts[kind] ~= nil then return lineHosts[kind] or nil end
+  local parent
+  if kind == "world" then
+    local wm = _G.WorldMapFrame
+    parent = wm and ((wm.ScrollContainer and wm.ScrollContainer.Child) or (wm.GetCanvas and wm:GetCanvas()))
+  else
+    parent = _G.Minimap
+  end
+  if not (parent and CreateFrame) then return nil end
+  local h = CreateFrame("Frame", nil, parent)
+  if not h.CreateLine then lineHosts[kind] = false; return nil end
+  h:SetAllPoints(parent)
+  h:SetFrameLevel(parent:GetFrameLevel() + 2)
+  lineHosts[kind] = h
+  return h
+end
+
+-- Weltkarte: Linien direkt unter den Pins (AREA_POI), über Karte und Erkundungsgrafik
+local function placeWorldLines()
+  local h = lineHosts.world
+  local wm = _G.WorldMapFrame
+  if not (h and wm and wm.GetPinFrameLevelsManager) then return end
+  local ok, lvl = pcall(function()
+    return wm:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_AREA_POI")
+  end)
+  if ok and lvl then h:SetFrameLevel(math.max(h:GetParent():GetFrameLevel() + 1, lvl - 1)) end
+end
+
+local function releaseLines(kind)
+  local p = linePools[kind]
+  for i = 1, p.used do p.items[i]:Hide() end
+  p.used = 0
+end
+
+local function drawLine(kind, a, b, r, g, bl, alpha, thick)
+  local host = lineHost(kind)
+  if not host then return end
+  local p = linePools[kind]
+  p.used = p.used + 1
+  local l = p.items[p.used]
+  if not l then
+    l = host:CreateLine(nil, "ARTWORK")
+    p.items[p.used] = l
+  end
+  l:SetColorTexture(r, g, bl, alpha)
+  l:SetThickness(thick)
+  l:ClearAllPoints()
+  l:SetStartPoint("CENTER", a, 0, 0)
+  l:SetEndPoint("CENTER", b, 0, 0)
+  l:Show()
+end
+
 local function release(kind)
   local p = pools[kind]
   for i = 1, p.used do p.items[i]:Hide() end
   p.used = 0
+  releaseLines(kind)
   if kind == "world" then Pins:RemoveAllWorldMapIcons(MO.world) else Pins:RemoveAllMinimapIcons(MO.mini) end
 end
 
@@ -54,6 +114,41 @@ end
 local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdge)
   local f = acquire("mini", texPath, size, color(token, alpha))
   Pins:AddMinimapIconWorld(MO.mini, f, instance, wx, wy, floatOnEdge and true or false)
+end
+
+-- Linienstück A→B in der Farbe der Reiseart: dezente dunkle Kante + dünne Farblinie
+local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick)
+  if not lineHost(kind) then return false end
+  local function addPin(x, y)
+    local f = acquire(kind, Theme.TEX.dot, 1, 0, 0, 0, 0)
+    if kind == "world" then
+      Pins:AddWorldMapIconWorld(MO.world, f, inst, x, y, SHOW())
+    else
+      Pins:AddMinimapIconWorld(MO.mini, f, inst, x, y, false)
+    end
+    return f
+  end
+  local a, b = addPin(ax, ay), addPin(bx, by)
+  local r, g, bl = Theme.RGBA(token)
+  drawLine(kind, a, b, 0, 0, 0, 0.22 * alpha, thick + 2)
+  drawLine(kind, a, b, r, g, bl, alpha, thick)
+  return true
+end
+
+-- sichtbarer Radius der Minimap in Yards (Werte wie HereBeDragons-Pins)
+local MINI_SIZE = {
+  indoor = { [0] = 300, 240, 180, 120, 80, 50 },
+  outdoor = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 6, 200, 133 + 1 / 3 },
+}
+local function miniRadius()
+  if C_Minimap and C_Minimap.GetViewRadius then
+    local ok, r = pcall(C_Minimap.GetViewRadius)
+    if ok and r then return r end
+  end
+  local mm = _G.Minimap
+  local zoom = mm and mm:GetZoom() or 0
+  local indoors = (GetCVar and tonumber(GetCVar("minimapZoom")) == zoom) and "outdoor" or "indoor"
+  return (MINI_SIZE[indoors][zoom] or 400) / 2
 end
 
 local function player()
@@ -165,7 +260,8 @@ function MO:RefreshWorld()
         local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, line.zone)
         if wx then
           local cur = { wx = wx, wy = wy, instance = inst }
-          if prev and prev.instance == inst then
+          if prev and prev.instance == inst
+             and not routeLine("world", inst, prev.wx, prev.wy, cur.wx, cur.wy, "gold", 0.55, 2) then
             for _, d in ipairs(dotsBetween(prev, cur, 20, 80)) do
               worldPin(Theme.TEX.dot, 8, "gold", 0.45, inst, d.x, d.y)
             end
@@ -179,27 +275,30 @@ function MO:RefreshWorld()
       local token = Theme.TravelColor(leg.kind)
       local fromInst = leg.from.instance or pl.instance
       if fromInst == (leg.to.instance or fromInst) then
-        -- durchgehende Punktlinie wie bei Zygor, gefärbt nach Reiseart
-        for _, d in ipairs(dotsBetween(leg.from, leg.to, 25, WORLD_MAX_DOTS)) do
-          worldPin(Theme.TEX.dot, 9, token, 0.85, fromInst, d.x, d.y)
+        -- dünne durchgehende Linie, gefärbt nach Reiseart (Rückfall ohne Linien-API: Punkte)
+        if not routeLine("world", fromInst, leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, token, 0.95, 2.5) then
+          for _, d in ipairs(dotsBetween(leg.from, leg.to, 25, WORLD_MAX_DOTS)) do
+            worldPin(Theme.TEX.dot, 9, token, 0.85, fromInst, d.x, d.y)
+          end
         end
       end
       if leg.kind ~= "walk" then
-        -- Flugmeister und Anlegestellen als Ringe in der Farbe der Reiseart
-        worldPin(Theme.TEX.ring, 16, token, 1, fromInst, leg.from.wx, leg.from.wy)
-        worldPin(Theme.TEX.ring, 16, token, 1, leg.to.instance or fromInst, leg.to.wx, leg.to.wy)
+        -- Flugmeister und Anlegestellen als kleine Ringe in der Farbe der Reiseart
+        worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy)
+        worldPin(Theme.TEX.ring, 12, token, 1, leg.to.instance or fromInst, leg.to.wx, leg.to.wy)
       end
     end
   end
 
+  placeWorldLines()
   if state and state.point and state.point.wx then
-    worldPin(Theme.TEX.ring, 22, "gold", 1, state.point.instance, state.point.wx, state.point.wy)
+    worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy)
   end
   -- bei mehrteiliger Route zeigt der Pfeil auf einen Zwischenpunkt: Endziel zusätzlich markieren
   local legs = state and state.route and state.route.legs
   local final = legs and legs[#legs] and legs[#legs].to
   if legs and #legs > 1 and final and final.wx then
-    worldPin(Theme.TEX.ring, 22, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy)
+    worldPin(Theme.TEX.ring, 17, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy)
   end
 end
 
@@ -231,10 +330,21 @@ function MO:RefreshMini()
       if inst ~= pl.instance or inst ~= (leg.to.instance or inst) then break end
       local token = Theme.TravelColor(leg.kind)
       local any = false
-      for _, d in ipairs(dotsBetween(leg.from, leg.to, MINI_SPACING, 200)) do
-        if ns.Geo.Distance(pl.wx, pl.wy, d.x, d.y) <= MINI_RADIUS then
-          miniPin(Theme.TEX.dot, 6, token, 0.9, inst, d.x, d.y)
+      if lineHost("mini") then
+        -- Rand mit Abstand, damit die Enden beim Laufen (Neuberechnung alle 10 yd) im Kreis bleiben
+        local r = miniRadius()
+        r = math.max(10, math.min(r * 0.92, r - MOVE_REFRESH - 2))
+        local x1, y1, x2, y2 = ns.Geo.ClipSegment(leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, pl.wx, pl.wy, r)
+        if x1 then
+          routeLine("mini", inst, x1, y1, x2, y2, token, 0.95, 2)
           any = true
+        end
+      else
+        for _, d in ipairs(dotsBetween(leg.from, leg.to, MINI_SPACING, 200)) do
+          if ns.Geo.Distance(pl.wx, pl.wy, d.x, d.y) <= MINI_RADIUS then
+            miniPin(Theme.TEX.dot, 6, token, 0.9, inst, d.x, d.y)
+            any = true
+          end
         end
       end
       if not any then break end
@@ -242,7 +352,7 @@ function MO:RefreshMini()
   end
 
   if state and state.point and state.point.wx then
-    miniPin(Theme.TEX.ring, 16, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true)
+    miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true)
   end
 end
 
@@ -279,8 +389,10 @@ function MO:Start()
     if MO.disabled then return end
     local pl = player()
     local last = MO.lastMini
-    if pl and (not last or last.instance ~= pl.instance
+    local zoom = _G.Minimap and _G.Minimap:GetZoom()
+    if pl and (not last or last.instance ~= pl.instance or zoom ~= MO.lastZoom
       or ns.Geo.Distance(pl.wx, pl.wy, last.wx, last.wy) > MOVE_REFRESH) then
+      MO.lastZoom = zoom
       local ok, err = pcall(MO.RefreshMini, MO)
       if not ok and ns.ReportError then ns.ReportError(err) end
     end

@@ -54,6 +54,26 @@ function Geo.PointSegmentDistance(px, py, ax, ay, bx, by)
   return Geo.Distance(px, py, ax + t * dx, ay + t * dy)
 end
 
+-- Strecke A–B auf den Kreis (Mitte c, Radius r) kürzen; nil, wenn sie ihn nicht berührt
+function Geo.ClipSegment(ax, ay, bx, by, cx, cy, r)
+  local dx, dy = bx - ax, by - ay
+  local fx, fy = ax - cx, ay - cy
+  local a = dx * dx + dy * dy
+  local c = fx * fx + fy * fy - r * r
+  if a == 0 then
+    if c <= 0 then return ax, ay, bx, by end
+    return nil
+  end
+  local b = 2 * (fx * dx + fy * dy)
+  local disc = b * b - 4 * a * c
+  if disc < 0 then return nil end
+  local s = math.sqrt(disc)
+  local t1, t2 = (-b - s) / (2 * a), (-b + s) / (2 * a)
+  local lo, hi = math.max(0, t1), math.min(1, t2)
+  if lo > hi then return nil end
+  return ax + dx * lo, ay + dy * lo, ax + dx * hi, ay + dy * hi
+end
+
 -- Gleichmäßige Punkte von A nach B (ohne A, mit B)
 function Geo.Dots(ax, ay, bx, by, spacing)
   local len = Geo.Distance(ax, ay, bx, by)

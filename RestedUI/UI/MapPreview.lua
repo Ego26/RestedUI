@@ -299,23 +299,46 @@ function MP.Show(f, o)
     if q then place(area(Theme.TEX.dot, 18, Theme.RGBA("warn", 0.35)), q) end
   end
 
-  -- Route: Punkte je Abschnitt in der Farbe der Reiseart, Ringe an Flugmeistern/Anlegestellen
+  -- Route: dünne durchgehende Linie je Abschnitt in der Farbe der Reiseart (mit dezenter
+  -- dunkler Kante), kleine Ringe an Flugmeistern/Anlegestellen
   releasePool(f, "routeTex")
   local dot = texPool(f, "routeTex", "OVERLAY", 1)
+  f.lines = f.lines or { used = 0 }
+  for i = 1, #f.lines do f.lines[i]:Hide() end
+  f.lines.used = 0
+  local function line(a, b, r, g, bl, alpha, thick)
+    if not f.overlay.CreateLine then return false end
+    f.lines.used = f.lines.used + 1
+    local ln = f.lines[f.lines.used]
+    if not ln then
+      ln = f.overlay:CreateLine(nil, "OVERLAY")
+      f.lines[f.lines.used] = ln
+    end
+    ln:SetColorTexture(r, g, bl, alpha)
+    ln:SetThickness(thick)
+    ln:ClearAllPoints()
+    ln:SetStartPoint("TOPLEFT", f.holder, a.x * mapW, -a.y * mapH)
+    ln:SetEndPoint("TOPLEFT", f.holder, b.x * mapW, -b.y * mapH)
+    ln:Show()
+    return true
+  end
   for _, l in ipairs(legs) do
     local r, g, b = Theme.RGBA(Theme.TravelColor(l.kind))
-    local dx, dy = (l.b.x - l.a.x) * mapW, (l.b.y - l.a.y) * mapH
-    local n = math.min(120, math.floor(math.sqrt(dx * dx + dy * dy) / 7))
-    for i = 1, n - 1 do
-      local t = i / n
-      place(dot(Theme.TEX.dot, 6, r, g, b, 0.95), { x = l.a.x + (l.b.x - l.a.x) * t, y = l.a.y + (l.b.y - l.a.y) * t })
+    line(l.a, l.b, 0, 0, 0, 0.25, 4)
+    if not line(l.a, l.b, r, g, b, 0.95, 2) then
+      local dx, dy = (l.b.x - l.a.x) * mapW, (l.b.y - l.a.y) * mapH
+      local n = math.min(120, math.floor(math.sqrt(dx * dx + dy * dy) / 7))
+      for i = 1, n - 1 do
+        local t = i / n
+        place(dot(Theme.TEX.dot, 6, r, g, b, 0.95), { x = l.a.x + (l.b.x - l.a.x) * t, y = l.a.y + (l.b.y - l.a.y) * t })
+      end
     end
     if l.kind ~= "walk" then
-      place(dot(Theme.TEX.ring, 13, r, g, b, 1), l.a)
-      place(dot(Theme.TEX.ring, 13, r, g, b, 1), l.b)
+      place(dot(Theme.TEX.ring, 10, r, g, b, 1), l.a)
+      place(dot(Theme.TEX.ring, 10, r, g, b, 1), l.b)
     end
   end
-  place(dot(Theme.TEX.ring, 20, Theme.RGBA("gold")), target)
+  place(dot(Theme.TEX.ring, 16, Theme.RGBA("gold")), target)
 
   -- Kopfzeile
   f.zoneText:SetText(zoneName(o.mapID) or "")
