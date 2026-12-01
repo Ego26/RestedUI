@@ -49,3 +49,16 @@ Bei jedem Punkt: Kästchen abhaken, wenn das Erwartete passiert. Wenn nicht, not
   → RestedUI lädt nicht, weil es RestedXP braucht. Es kommen keine Fehler. Danach RestedXP wieder aktivieren.
 
 Weitere Befehle: `/rui` (Fenster zeigen/verstecken), `/rui focus`, `/rui reset` (Positionen zurücksetzen), `/rui help`.
+
+## Teil 1b – Leiste, Fenstergröße, Anpassung
+
+Wichtig: Nach diesem Update WoW **komplett neu starten** (neue Datei im Addon).
+
+- [ ] **13. Leiste „Aktive Ziele“/„Aktive Gegenstände“.** Einen Schritt mit NPC/Gegner bzw. Quest-Gegenstand aufrufen.
+  → Die Rahmen erscheinen in RestedUI-Optik direkt unter dem Fenster, nebeneinander. Klick visiert den NPC an bzw. benutzt den Gegenstand. Ohne Gegenstände rückt „Aktive Ziele“ ganz nach links. Die Rahmen lassen sich nicht mehr einzeln wegziehen.
+- [ ] **14. Leiste am Rand und im Kampf.** Fenster ganz an den unteren Bildschirmrand schieben; danach im Kampf das Fenster verschieben.
+  → Unten ohne Platz sitzt die Leiste über dem Fenster. Im Kampf bleibt sie stehen und dockt nach dem Kampf wieder an. Keine Meldung „Aktion blockiert“.
+- [ ] **15. Fenstergröße.** Am Griff rechts unten ziehen (breiter/schmaler, höher/kürzer), dann `/reload`.
+  → Grenzen ca. 280 × 220 bis 600 breit. Texte brechen um, langer Inhalt scrollt. Größe bleibt nach `/reload`. „Fenster sperren“ blendet den Griff aus. Zahnrad → „Größe zurücksetzen“ macht die Höhe wieder automatisch.
+- [ ] **16. Zahnrad-Menü.** Schrift (Klein/Normal/Groß), Deckkraft, „Danach: 0–5“, „Nebenbei zeigen“, „Skalierung“ durchklicken.
+  → Jede Einstellung wirkt sofort und bleibt nach `/reload`. Die Leiste folgt der Deckkraft.
