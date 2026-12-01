@@ -296,6 +296,47 @@ function W.Progress(parent)
   return f
 end
 
+-- Fortschritt als Pille mit mittiger Beschriftung (Teil 7: „Schritt x von y“ im Balken) ---
+function W.ProgressPill(parent, height)
+  height = height or 16
+  local f = CreateFrame("Button", nil, parent)
+  f:SetHeight(height)
+  f.track = W.Panel(f, Theme.RADIUS.button, "surface", "border")
+  f.track:SetAllPoints()
+  f.fill = W.Panel(f.track, Theme.RADIUS.button, "gold", nil, 0.45)
+  f.fill:SetPoint("TOPLEFT"); f.fill:SetPoint("BOTTOMLEFT")
+  -- Beschriftung über der Füllung (eigene Ebene, sonst läge die Füllung darüber)
+  local top = CreateFrame("Frame", nil, f)
+  top:SetAllPoints()
+  top:SetFrameLevel(f.fill:GetFrameLevel() + 1)
+  f.label = W.Text(top, 10.5, "semibold", "text")
+  f.label:SetPoint("CENTER", 0, 0)
+  f.label:SetJustifyH("CENTER")
+  f.label:SetWordWrap(false)
+  if f.label.SetShadowOffset then
+    f.label:SetShadowOffset(0, -1)
+    f.label:SetShadowColor(0, 0, 0, 0.8)
+  end
+  f.value = 0
+  local function layout(self)
+    local w = self:GetWidth() or 0
+    local v = math.max(0, math.min(1, self.value or 0))
+    if v <= 0 or w <= 0 then
+      self.fill:Hide()
+    else
+      self.fill:Show()
+      -- mindestens so breit wie hoch, damit die runden Enden nicht verzerren
+      self.fill:SetWidth(math.max(height, w * v))
+    end
+  end
+  f:SetScript("OnSizeChanged", layout)
+  function f:SetValue(v) self.value = v; layout(self) end
+  function f:SetText(t) self.label:SetText(t or "") end
+  f:SetScript("OnEnter", function(self) self.track:SetBorder("gold", 0.6) end)
+  f:SetScript("OnLeave", function(self) self.track:SetBorder("border") end)
+  return f
+end
+
 -- Chip (Ort) ----------------------------------------------------------------
 function W.Chip(parent)
   local f = CreateFrame("Frame", nil, parent)

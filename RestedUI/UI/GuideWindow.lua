@@ -165,26 +165,18 @@ function GW:Create()
   titleBtn:SetScript("OnDragStart", function() if not ns.db.window.locked then f:StartMoving() end end)
   titleBtn:SetScript("OnDragStop", function() GW:StopMoving() end)
   titleBtn:SetScript("OnClick", function(btn) if ns.GuideMenu then ns.GuideMenu:Open(btn) end end)
-  self.title = W.Text(titleBtn, 13, "semibold", "text")
-  self.title:SetPoint("TOPLEFT", 0, -2); self.title:SetPoint("RIGHT")
+  -- Kopf zeigt nur den Guide-Titel (Teil 7); „Schritt x von y“ steht mittig im Fortschrittsbalken
+  self.title = W.Text(titleBtn, 14, "semibold", "text")
+  self.title:SetPoint("LEFT", 0, 0); self.title:SetPoint("RIGHT")
   self.title:SetWordWrap(false)
   self.titleButton = titleBtn
-  -- „Schritt x von y“ öffnet die Schrittliste
-  local stepBtn = CreateFrame("Button", nil, header)
-  stepBtn:SetFrameLevel(titleBtn:GetFrameLevel() + 2)
-  self.stepLabel = W.Text(stepBtn, 11, "regular", "muted")
-  self.stepLabel:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -2)
-  self.stepLabel:SetWordWrap(false)
-  stepBtn:SetPoint("TOPLEFT", self.stepLabel, "TOPLEFT", -2, 2)
-  stepBtn:SetPoint("BOTTOMRIGHT", self.stepLabel, "BOTTOMRIGHT", 2, -2)
-  stepBtn:SetScript("OnClick", function(btn) if ns.StepList then ns.StepList:Toggle(btn) end end)
-  stepBtn:SetScript("OnEnter", function() GW.stepLabel:SetTextColor(Theme.RGBA("gold")) end)
-  stepBtn:SetScript("OnLeave", function() GW.stepLabel:SetTextColor(Theme.RGBA("muted")) end)
 
-  -- Fortschritt
-  self.progress = W.Progress(f)
-  self.progress:SetPoint("TOPLEFT", 14, -H.header)
-  self.progress:SetPoint("TOPRIGHT", -14, -H.header)
+  -- Fortschritt mit „Schritt x von y“; Klick öffnet die Schrittliste
+  self.progress = W.ProgressPill(f, 16)
+  self.progress:SetPoint("TOPLEFT", 14, -(H.header + 2))
+  self.progress:SetPoint("TOPRIGHT", -14, -(H.header + 2))
+  self.progress:SetScript("OnClick", function(btn) if ns.StepList then ns.StepList:Toggle(btn) end end)
+  self.stepLabel = self.progress.label
 
   -- Inhalt (scrollbar)
   local scroll = CreateFrame("ScrollFrame", nil, f)
