@@ -76,6 +76,35 @@ function W.Panel(parent, radius, fillToken, borderToken, fillAlpha)
   return decoratePanel(frame, radius or 10, fillToken or "card", borderToken, fillAlpha)
 end
 
+-- Schatten (Teil 6): weicher Rand um schwebende Flächen. Texturen auf dem Rahmen selbst,
+-- unterste Ebene → unter Rand und Füllung, kein eigener Frame, fängt keine Maus.
+local SHADOW_EDGE = 24 / TEX_SIZE
+function W.Shadow(frame, spread, alpha)
+  spread = spread or 12
+  local c = spread * 2
+  local f = SHADOW_EDGE
+  local s = {}
+  local function tex(l, r, t, b)
+    local x = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    x:SetTexture(Theme.TEX.shadow)
+    x:SetTexCoord(l, r, t, b)
+    x:SetVertexColor(0, 0, 0, alpha or 0.45)
+    return x
+  end
+  s.TL = tex(0, f, 0, f); s.TL:SetSize(c, c); s.TL:SetPoint("TOPLEFT", frame, "TOPLEFT", -spread, spread)
+  s.TR = tex(1 - f, 1, 0, f); s.TR:SetSize(c, c); s.TR:SetPoint("TOPRIGHT", frame, "TOPRIGHT", spread, spread)
+  s.BL = tex(0, f, 1 - f, 1); s.BL:SetSize(c, c); s.BL:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -spread, -spread)
+  s.BR = tex(1 - f, 1, 1 - f, 1); s.BR:SetSize(c, c); s.BR:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", spread, -spread)
+  s.T = tex(f, 1 - f, 0, f); s.T:SetPoint("TOPLEFT", s.TL, "TOPRIGHT"); s.T:SetPoint("BOTTOMRIGHT", s.TR, "BOTTOMLEFT")
+  s.B = tex(f, 1 - f, 1 - f, 1); s.B:SetPoint("TOPLEFT", s.BL, "TOPRIGHT"); s.B:SetPoint("BOTTOMRIGHT", s.BR, "BOTTOMLEFT")
+  s.L = tex(0, f, f, 1 - f); s.L:SetPoint("TOPLEFT", s.TL, "BOTTOMLEFT"); s.L:SetPoint("BOTTOMRIGHT", s.BL, "TOPRIGHT")
+  s.R = tex(1 - f, 1, f, 1 - f); s.R:SetPoint("TOPLEFT", s.TR, "BOTTOMLEFT"); s.R:SetPoint("BOTTOMRIGHT", s.BR, "TOPRIGHT")
+  s.C = tex(f, 1 - f, f, 1 - f); s.C:SetPoint("TOPLEFT", s.TL, "BOTTOMRIGHT"); s.C:SetPoint("BOTTOMRIGHT", s.BR, "TOPLEFT")
+  function s:SetAlpha(a) for k, t in pairs(self) do if type(t) == "table" and t.SetVertexColor then t:SetVertexColor(0, 0, 0, a) end end end
+  frame._shadow = s
+  return s
+end
+
 -- Text ----------------------------------------------------------------------
 local WEIGHTS = { regular = "regular", semibold = "semibold", bold = "bold" }
 

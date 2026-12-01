@@ -37,4 +37,29 @@ return {
     T.eq(a.size, 11)
     T.eq(b.size, 9)
   end,
+
+  -- Teil 6: Tiefe ohne Mausfänger – Schatten sind Texturen ganz unten im Rahmen
+  ["Shadow: 9 Texturen unter Rahmen und Füllung, über den Rand hinaus"] = function()
+    local ns = load("normal")
+    local texs = {}
+    local frame = {}
+    function frame:CreateTexture(_, layer, _, sub)
+      local t = { layer = layer, sub = sub, points = {} }
+      function t:SetTexture(p) self.path = p end
+      function t:SetTexCoord() end
+      function t:SetVertexColor(r, g, b, a) self.color = { r, g, b, a } end
+      function t:SetSize(w, h) self.w, self.h = w, h end
+      function t:SetPoint(...) self.points[#self.points + 1] = { ... } end
+      texs[#texs + 1] = t
+      return t
+    end
+    local sh = ns.W.Shadow(frame, 12)
+    T.eq(#texs, 9)
+    for _, t in ipairs(texs) do
+      T.eq(t.layer, "BACKGROUND"); T.eq(t.sub, -8)
+      T.truthy(t.path:find("shadow", 1, true), "Schattentextur")
+      T.eq(t.color[1], 0); T.truthy(t.color[4] > 0 and t.color[4] <= 0.6, "dezent")
+    end
+    T.eq(sh.TL.points[1][4], -12, "ragt links hinaus"); T.eq(sh.TL.points[1][5], 12, "ragt oben hinaus")
+  end,
 }

@@ -44,6 +44,7 @@ local function getPopup()
   if popup then return popup end
   local W, Theme = ns.W, ns.Theme
   popup = W.Panel(UIParent, Theme.RADIUS.card, "card", "border")
+  W.Shadow(popup, 10)
   popup:SetFrameStrata("FULLSCREEN_DIALOG")
   popup:SetClampedToScreen(true)
   popup:SetWidth(WIDTH)

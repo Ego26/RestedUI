@@ -32,6 +32,7 @@ local shownFor = {}
 local function makePopup()
   local W, Theme = ns.W, ns.Theme
   local p = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border")
+  W.Shadow(p, 18)
   p:SetFrameStrata("DIALOG")
   p:SetWidth(WIDTH)
   p:SetPoint("CENTER", 0, 120)

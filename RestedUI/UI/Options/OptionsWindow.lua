@@ -12,6 +12,7 @@ local CONTENT_W = WIDTH - NAV_W - 56
 function OW:Create()
   if self.frame then return self.frame end
   local f = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border")
+  W.Shadow(f, 18)
   f:SetSize(WIDTH, HEIGHT)
   f:SetPoint("CENTER")
   f:SetFrameStrata("DIALOG")
@@ -130,7 +131,7 @@ function OW:BuildNav()
       b:SetPoint("TOPLEFT", 0, -y)
       b:SetPoint("RIGHT", self.nav, "RIGHT", 0, 0)
       if e.header then
-        b.text:SetText(string.upper(e.header))
+        b.text:SetText(e.header)
         b.text:SetTextColor(Theme.RGBA("muted"))
         b:EnableMouse(false)
         y = y + 30

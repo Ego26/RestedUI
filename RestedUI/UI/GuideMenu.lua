@@ -91,6 +91,7 @@ local function getLevel(depth)
   local p = levels[depth]
   if p then return p end
   p = W.Panel(UIParent, Theme.RADIUS.card, "card", "border")
+  W.Shadow(p, 10)
   p:SetFrameStrata("DIALOG")
   p:SetFrameLevel(10 + depth * 5)
   p:SetClampedToScreen(true)

@@ -46,9 +46,9 @@ end
 
 function C.Header(parent, width, text)
   local f = base(parent, width, 30)
-  f.text = W.Text(f, 12, "semibold", "gold")
+  f.text = W.Text(f, 13, "semibold", "text")
   f.text:SetPoint("BOTTOMLEFT", 0, 8)
-  f.text:SetText(string.upper(text or ""))
+  f.text:SetText(text or "")
   f.line = f:CreateTexture(nil, "ARTWORK")
   f.line:SetTexture(WHITE)
   f.line:SetVertexColor(Theme.RGBA("sep"))
@@ -154,6 +154,7 @@ local listPopup
 local function openList(anchor, entries, onPick)
   if not listPopup then
     listPopup = W.Panel(UIParent, Theme.RADIUS.card, "card", "border")
+    W.Shadow(listPopup, 10)
     listPopup:SetFrameStrata("FULLSCREEN_DIALOG")
     listPopup:SetClampedToScreen(true)
     listPopup:EnableMouse(true)

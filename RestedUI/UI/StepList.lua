@@ -12,6 +12,7 @@ local function getPopup()
   if popup then return popup end
   local W, Theme = ns.W, ns.Theme
   popup = W.Panel(UIParent, Theme.RADIUS.card, "card", "border")
+  W.Shadow(popup, 10)
   popup:SetFrameStrata("DIALOG")
   popup:SetClampedToScreen(true)
   popup:SetWidth(WIDTH)
@@ -91,7 +92,7 @@ end
 function SL:Toggle(anchor)
   local p = getPopup()
   if p:IsShown() then p:Hide(); return end
-  p.title:SetText(string.upper(ns.L.STEP_LIST))
+  p.title:SetText(ns.L.STEP_LIST)
   p.steps = ns.Adapter:GetAllSteps()
   -- aktuellen Schritt in die Mitte scrollen
   local cur = ns.Adapter:GetCurrentIndex() or 0

@@ -117,6 +117,7 @@ function GW:Create()
   local db = ns.db.window
 
   local f = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border")
+  W.Shadow(f, 18)
   f:SetWidth(self:GetWidth())
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)
@@ -466,7 +467,7 @@ local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
   if #items == 0 then titleFS:Hide(); return y end
   titleFS:ClearAllPoints()
   titleFS:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -(y + 6))
-  titleFS:SetText(string.upper(titleText))
+  titleFS:SetText(titleText)
   titleFS:Show()
   y = y + H.sectionTitle
   for _, item in ipairs(items) do
@@ -716,6 +717,7 @@ function GW:ApplyAppearance()
   local a = ns.db.window.bgAlpha or 1
   self.frame:SetFill("bg", a)
   self.frame:SetBorder("border", a)
+  if self.frame._shadow then self.frame._shadow:SetAlpha(0.45 * a) end
   self.card:SetFill("card", a)
   ns.Fire(ns.E.APPEARANCE_CHANGED)
   self:Refresh()

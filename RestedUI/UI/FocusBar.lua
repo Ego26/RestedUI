@@ -19,6 +19,7 @@ end
 function FB:Create()
   if self.frame then return self.frame end
   local f = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border", 0.88)
+  W.Shadow(f, 14)
   f:SetHeight(HEIGHT)
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)
