@@ -68,6 +68,11 @@ function Adapter:SetNpcNameLookup(fn)
   mapDeps.npcName = fn
 end
 
+-- Teil 5: NPC-ID über die Quest der Aufgabe (für 3D-Porträts)
+function Adapter:SetNpcResolver(fn)
+  mapDeps.npcResolver = fn
+end
+
 -- Init / Selbsttest ---------------------------------------------------------
 function Adapter:Init()
   local aceAddon = LibStub and LibStub("AceAddon-3.0", true)

@@ -143,6 +143,33 @@ function Q:GetQuest(id)
   }
 end
 
+-- NPC zu einer Aufgabe: Annahme → Questgeber, Abgabe → Abnehmer, Erledigen/Töten → erster Ziel-Gegner
+local npcCache = {}
+function Q:GetTaskNpc(task)
+  if not (self:IsAvailable() and task and task.questId) then return nil end
+  local key = tostring(task.kind) .. ":" .. task.questId
+  local cached = npcCache[key]
+  if cached ~= nil then
+    if cached then return cached[1], cached[2] end
+    return nil
+  end
+  local id
+  if task.kind == "accept" then
+    local s = get("Quest", task.questId, "startedBy")
+    id = s and s[1] and s[1][1]
+  elseif task.kind == "turnin" or task.kind == "talk" then
+    local f = get("Quest", task.questId, "finishedBy")
+    id = f and f[1] and f[1][1]
+  elseif task.kind == "complete" or task.kind == "kill" then
+    local o = get("Quest", task.questId, "objectives")
+    id = o and o[1] and o[1][1] and o[1][1][1]
+  end
+  if not id then npcCache[key] = false return nil end
+  local name = self:GetNpcName(id)
+  npcCache[key] = { id, name }
+  return id, name
+end
+
 function Q:GetNpcName(id)
   local name = get("Npc", id, "name")
   return type(name) == "string" and name or nil

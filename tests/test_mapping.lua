@@ -156,4 +156,28 @@ return {
     T.eq(M.MapElement({ tag = "turnin", questId = 1301, text = "x", skipIfMissing = true }, deps()).optional, true)
     T.eq(M.MapElement({ tag = "turnin", questId = 1301, text = "x" }, deps()).optional, false)
   end,
+
+  ["Porträt über Questie, wenn der Name passt"] = function()
+    local seen
+    local s = load().MapStep(mikhailStep(), deps({ npcResolver = function(task)
+      seen = task.kind
+      return 466, "Mikhail"
+    end }))
+    T.eq(s.npc.id, 466)
+    T.eq(s.npc.name, "Mikhail")
+    T.eq(seen, "turnin", "Abgabe vor Annahme gefragt")
+  end,
+
+  ["falscher Questie-Name: kein Modell, RestedXP-Name bleibt"] = function()
+    local s = load().MapStep(mikhailStep(), deps({ npcResolver = function() return 9, "Jemand anderes" end }))
+    T.eq(s.npc.id, nil)
+    T.eq(s.npc.name, "Mikhail")
+  end,
+
+  ["ohne RestedXP-Namen übernimmt der Schritt Questies NPC"] = function()
+    local step = { index = 1, elements = { { tag = "accept", questId = 1301, text = "James Hyal annehmen" } } }
+    local s = load().MapStep(step, deps({ npcResolver = function() return 1001, "Connor Rivers" end }))
+    T.eq(s.npc.id, 1001)
+    T.eq(s.npc.name, "Connor Rivers")
+  end,
 }

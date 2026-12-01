@@ -335,6 +335,7 @@ function ns.StartNavigation()
   local A = ns.Adapter
   if ns.QuestieData and ns.QuestieData:IsAvailable() then
     A:SetNpcNameLookup(function(id) return ns.QuestieData:GetNpcName(id) end)
+    A:SetNpcResolver(function(task) return ns.QuestieData:GetTaskNpc(task) end)
   end
   local arrowOk = false
   if ns.Arrow then

@@ -8,6 +8,7 @@ local W, Theme, VM = ns.W, ns.Theme, ns.ViewModel
 local H = VM.H
 local CARD_X = 10
 local CARD_PAD = 12
+local PORTRAIT = 56 -- NPC-3D-Porträt (Teil 5)
 local TEXT_X = 30 -- Badge (20) + Abstand
 
 local function L(key) return ns.L[key] end
@@ -222,7 +223,7 @@ function GW:Create()
   self.previewBar = pv
 
   local portrait = W.Panel(card, Theme.RADIUS.card, "card", "gold")
-  portrait:SetSize(46, 46)
+  portrait:SetSize(PORTRAIT, PORTRAIT)
   portrait:SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
   local model = CreateFrame("PlayerModel", nil, portrait)
   model:SetPoint("TOPLEFT", 2, -2)
@@ -367,7 +368,7 @@ function GW:LayoutCard(main, y)
       self.portrait:SetShown(ok)
       hasModel = ok
     end
-    local left = hasModel and (CARD_PAD + 46 + 11) or CARD_PAD
+    local left = hasModel and (CARD_PAD + PORTRAIT + 11) or CARD_PAD
     self.npcName:ClearAllPoints()
     self.npcName:SetPoint("TOPLEFT", card, "TOPLEFT", left, -(CARD_PAD + 6))
     self.npcName:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD, 0)
@@ -380,7 +381,7 @@ function GW:LayoutCard(main, y)
       self.chip:SetPoint("TOPLEFT", card, "TOPLEFT", left, -(CARD_PAD + 6))
     end
     self.chip:SetText(loc and zoneName(loc.mapID) or nil)
-    inner = inner + 46 + 10
+    inner = inner + PORTRAIT + 10
   else
     self.portrait:Hide(); self.npcName:Hide(); self.chip:Hide()
   end

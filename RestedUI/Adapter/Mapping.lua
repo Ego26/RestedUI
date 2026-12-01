@@ -116,5 +116,37 @@ function Mapping.MapStep(step, deps)
       end
     end
   end
+  if deps.npcResolver and not (out.npc and out.npc.id) then
+    Mapping.ResolveNpc(out, deps.npcResolver)
+  end
   return out
+end
+
+local function plain(s)
+  s = tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):lower()
+  return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- NPC-ID über die Quest (Teil 5): Questgeber/Abnehmer/Ziel-Gegner. Hat RestedXP einen Namen,
+-- muss er passen (sonst lieber kein Modell als ein falsches).
+local NPC_KINDS = { "talk", "turnin", "accept", "complete", "kill" }
+function Mapping.ResolveNpc(out, resolver)
+  for _, kind in ipairs(NPC_KINDS) do
+    for _, t in ipairs(out.tasks) do
+      if t.kind == kind and t.questId then
+        local id, name = resolver(t)
+        if id then
+          if out.npc and out.npc.name then
+            if plain(name) == plain(out.npc.name) then
+              out.npc.id = id
+              return
+            end
+          else
+            out.npc = { id = id, name = name }
+            return
+          end
+        end
+      end
+    end
+  end
 end

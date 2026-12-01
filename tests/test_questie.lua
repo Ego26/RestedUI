@@ -155,4 +155,22 @@ return {
     T.eq(Q:GetPrereqs(999), nil)
     teardown()
   end,
+
+  ["NPC zur Aufgabe: Questgeber, Abnehmer, Ziel-Gegner"] = function()
+    local db = fakeDB()
+    db.Quest.Get = function(id, key)
+      local q = ({ [7] = { name = "Q", startedBy = { [1] = { 10 } }, finishedBy = { [1] = { 20 } },
+                          objectives = { [1] = { { 10 } } } } })[id]
+      return q and q[key]
+    end
+    local Q = load(db)
+    local id, name = Q:GetTaskNpc({ kind = "accept", questId = 7 })
+    T.eq(id, 10); T.eq(name, "Tapoke Jahn")
+    id, name = Q:GetTaskNpc({ kind = "turnin", questId = 7 })
+    T.eq(id, 20); T.eq(name, "Murloc")
+    T.eq((Q:GetTaskNpc({ kind = "complete", questId = 7 })), 10)
+    T.eq(Q:GetTaskNpc({ kind = "note", questId = 7 }), nil)
+    T.eq(Q:GetTaskNpc({ kind = "accept" }), nil)
+    teardown()
+  end,
 }
