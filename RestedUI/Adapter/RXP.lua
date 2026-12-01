@@ -578,6 +578,33 @@ function Adapter:GetPathLines()
   return out
 end
 
+-- Flugziel „.fly Ort“ eines aktiven Schritts (RestedXP speichert den Ort in Großbuchstaben,
+-- functions.lua fly-Parser) – für die Markierung auf der Flugkarte
+function Adapter:GetFlyLocation()
+  local list = rxp and rxp.RXPFrame and rxp.RXPFrame.activeSteps
+  if type(list) ~= "table" then return nil end
+  for _, step in ipairs(list) do
+    for _, el in ipairs(step.elements or {}) do
+      if el.tag == "fly" and type(el.location) == "string" and not (el.completed or el.skip) then
+        return el.location
+      end
+    end
+  end
+  return nil
+end
+
+-- RestedXPs Flugpunkt-Namen je Knotennummer (Fraktion des Spielers)
+function Adapter:GetFlightNames()
+  local out = {}
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  local fpdb = rxp and rxp.FPDB and rxp.FPDB[faction]
+  if type(fpdb) ~= "table" then return out end
+  for id, row in pairs(fpdb) do
+    if type(row) == "table" and type(row.name) == "string" then out[id] = row.name end
+  end
+  return out
+end
+
 local FACTION_FLAG = { Alliance = 1, Horde = 2 }
 
 -- Flugmeister aus RestedXPs Daten (zur Laufzeit gelesen, nicht kopiert).

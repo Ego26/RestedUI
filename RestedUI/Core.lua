@@ -354,6 +354,11 @@ function ns.StartNavigation()
   if arrowOk then
     pcall(A.SetRXPNavigationVisible, A, not ns.db.nav.arrow)
   end
+  -- Flugziel auf der Flugkarte markieren
+  if ns.TaxiHint then
+    local ok, err = pcall(ns.TaxiHint.Start, ns.TaxiHint)
+    if not ok then report(err) end
+  end
   ns.navigationReady = arrowOk
 end
 

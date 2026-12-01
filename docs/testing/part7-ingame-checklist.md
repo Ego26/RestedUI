@@ -51,3 +51,8 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **19. Hinweis-Quest mit schon angenommener Folgequest.** Hast du „James Hyal“ (1302) schon (oder erledigt) und
   stehst bei Vincent Hyal → keine „Optionale Hinweis-Quest“-Karte; „Turn in James Hyal“ wird still übersprungen,
   RestedXP geht weiter, sobald der Rest des Schritts erledigt ist.
+- [ ] **20. Ziel am Pfeil.** Unter dem Pfeil steht, was am Ziel zu tun ist (z. B. „Talk to Vincent Hyal“; beim
+  Hinführen zu einer fehlenden Quest „Annehmen: …“), darunter klein Entfernung · Zeit; Reise-Hinweis bleibt oben.
+- [ ] **21. Flugziel auf der Flugkarte.** Beim Flugmeister in einem „.fly“-Schritt (z. B. Shellei Brondir → Ironforge)
+  die Flugkarte öffnen → Zielknoten pulsiert mit Goldring, darüber Schild „Flieg nach Eisenschmiede/Ironforge“. Auch
+  wenn RestedUIs Route einen Flug vorschlägt (Hinweis „Flieg nach …“ am Pfeil). Karte schließen → Markierung weg.

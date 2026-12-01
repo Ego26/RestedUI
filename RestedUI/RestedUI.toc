@@ -48,6 +48,7 @@ UI\Dock.lua
 UI\Arrow.lua
 UI\MapTip.lua
 UI\MapOverlay.lua
+UI\TaxiHint.lua
 UI\Options\Controls.lua
 UI\Options\Renderer.lua
 UI\Options\OptionsWindow.lua

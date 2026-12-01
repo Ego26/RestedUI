@@ -730,6 +730,26 @@ return {
     S.uninstall()
   end,
 
+  -- Flugkarte (Spieltest „zeig mir wo ich hinfliegen muss“): „.fly Ort“ des aktiven Schritts und
+  -- RestedXPs Flugpunkt-Namen je Knoten
+  ["Flugziel des Schritts und Flugpunkt-Namen"] = function()
+    local rxp = S.newRXPWithNav()
+    rxp.RXPFrame = rxp.RXPFrame or {}
+    rxp.RXPFrame.activeSteps = { { elements = {
+      { tag = "fly", location = "STORMWIND", completed = true },
+      { tag = "goto" },
+      { tag = "fly", location = "IRONFORGE" },
+    } } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:GetFlyLocation(), "IRONFORGE", "erledigte zählen nicht")
+    local names = ns.Adapter:GetFlightNames()
+    T.eq(names[2], "Stormwind, Elwynn"); T.eq(names[7], "Menethil Harbor, Wetlands")
+    rxp.RXPFrame.activeSteps = {}
+    T.eq(ns.Adapter:GetFlyLocation(), nil)
+    S.uninstall()
+  end,
+
   ["Flugknoten tauschen wx/wy, filtern Fraktion, kennen bekannte"] = function()
     local ns = setup({ rxp = S.newRXPWithNav() })
     ns.Adapter:Init()

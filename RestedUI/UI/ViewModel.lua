@@ -299,6 +299,29 @@ function VM.ArrowGoal(title, tasks)
   return s ~= "" and s or nil
 end
 
+-- Flugziel auf der Flugkarte. nodes = { slot, id, name (Spielname), reachable }; want = { nodeId
+-- (eigene Route), location (Großbuchstaben aus „.fly Ort“) }; fpdbNames = id → RestedXP-Name.
+-- Liefert Platz auf der Karte und „Flieg nach <Ort>“ oder nil.
+function VM.TaxiDestination(nodes, want, fpdbNames)
+  want, fpdbNames = want or {}, fpdbNames or {}
+  local function hit(n)
+    if want.nodeId then return n.id == want.nodeId end
+    local loc = want.location
+    if not loc then return false end
+    local function has(name) return type(name) == "string" and name:upper():find(loc, 1, true) ~= nil end
+    return has(fpdbNames[n.id]) or has(n.name)
+  end
+  for _, pass in ipairs({ "route", "guide" }) do
+    if pass == "guide" then want = { location = want.location } end
+    for _, n in ipairs(nodes or {}) do
+      if n.reachable and hit(n) then
+        return n.slot, string.format(ns.L.NAV_FLY_TO, shortPlace(n))
+      end
+    end
+  end
+  return nil
+end
+
 -- Popover am Zahnrad: rechtsbündig darunter, wenn es links genug Platz hat, sonst linksbündig
 function VM.PopoverSide(anchorLeft, anchorRight, width, screenW)
   if anchorRight - width >= 0 then return "right" end

@@ -380,6 +380,27 @@ return {
     T.eq(VM.ArrowGoal(nil, nil), nil)
   end,
 
+  -- Spieltest: „wenn ich fliegen muss, zeig mir wo ich hinfliegen muss“ (wie Zygor): Ziel auf der
+  -- Flugkarte – Knoten aus der eigenen Route, sonst „.fly Ort“ des Guides (Name aus RestedXPs
+  -- Flugdaten oder der Spielname der Flugkarte); nur erreichbare Knoten
+  ["TaxiDestination: Flugziel auf der Flugkarte"] = function()
+    local VM = load()
+    local nodes = {
+      { slot = 1, id = 6, name = "Eisenschmiede, Dun Morogh", reachable = true },
+      { slot = 2, id = 7, name = "Menethil, Sumpfland", reachable = false },
+      { slot = 3, id = 8, name = "Süderstade, Vorgebirge des Hügellands", reachable = true },
+    }
+    local fpdb = { [6] = "Ironforge, Dun Morogh", [8] = "Southshore, Hillsbrad" }
+    local s, label = VM.TaxiDestination(nodes, { nodeId = 8 }, fpdb)
+    T.eq(s, 3); T.eq(label, "Flieg nach Süderstade")
+    T.eq((VM.TaxiDestination(nodes, { location = "IRONFORGE" }, fpdb)), 1, "Guide-Ort über RestedXPs Namen")
+    T.eq((VM.TaxiDestination(nodes, { location = "EISENSCHMIEDE" }, {})), 1, "Guide-Ort über Spielnamen")
+    T.eq((VM.TaxiDestination(nodes, { nodeId = 8, location = "IRONFORGE" }, fpdb)), 3, "Route vor Guide-Ort")
+    T.eq(VM.TaxiDestination(nodes, { nodeId = 7 }, fpdb), nil, "nicht erreichbar")
+    T.eq(VM.TaxiDestination(nodes, { location = "STORMWIND" }, fpdb), nil)
+    T.eq(VM.TaxiDestination(nodes, {}, fpdb), nil)
+  end,
+
   -- Spieltest: Karte ohne Erkundungsgrafik = leeres Pergament. Kacheln wie die Weltkarte:
   -- 256er-Raster, Randkacheln aus Dateien mit Zweierpotenz-Größe (Texturkoordinaten kürzen)
   ["OverlayTiles: Kacheln und Texturkoordinaten einer Erkundungsgrafik"] = function()
