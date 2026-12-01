@@ -601,4 +601,80 @@ return {
     T.truthy(tostring(ns.errors[#ns.errors]):find("leiste kaputt", 1, true), "Fehler gemerkt")
     S.uninstall()
   end,
+
+  ["GetStepAt liefert nil für leeren Sprungmarken-Schritt"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide.steps[4].elements = {}
+    rxp.currentGuide.steps[5].elements = { { tag = "goto", zone = 1437, x = 1, y = 2 } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:GetStepAt(4), nil)
+    T.eq(ns.Adapter:GetStepAt(5), nil)
+    T.eq(ns.Adapter:GetStepAt(3).index, 3)
+    T.eq(ns.Adapter:GetStepAt(99), nil)
+    S.uninstall()
+  end,
+
+  ["GetAllSteps lässt leere und versteckte weg und behält index"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide.steps[2].elements = {}
+    rxp.currentGuide.steps[4].hidewindow = true
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(indices(ns.Adapter:GetAllSteps()), "1,3,5")
+    S.uninstall()
+  end,
+
+  ["GoToStep ruft SetStep(n)"] = function()
+    local rxp = S.newRXP()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.Adapter:GoToStep(2)
+    T.eq(rxp.calls.SetStep[#rxp.calls.SetStep], 2)
+    S.uninstall()
+  end,
+
+  ["ReloadGuide ruft ReloadGuide(true)"] = function()
+    local rxp = S.newRXP()
+    local got
+    function rxp:ReloadGuide(keep) got = keep end
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:Can("reload"), true)
+    ns.Adapter:ReloadGuide()
+    T.eq(got, true)
+    S.uninstall()
+  end,
+
+  ["Can(feedback) false ohne comms.OpenBugReport, Optionen und Feedback rufen RestedXP"] = function()
+    local rxp = S.newRXP()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:Can("feedback"), false)
+    T.eq(ns.Adapter:Can("options"), false)
+    local opened, fb
+    rxp.settings.OpenSettings = function() opened = true end
+    rxp.comms = { OpenBugReport = function(n) fb = n end }
+    T.eq(ns.Adapter:Can("feedback"), true)
+    ns.Adapter:OpenOptions()
+    ns.Adapter:OpenFeedback(7)
+    T.eq(opened, true)
+    T.eq(fb, 7)
+    S.uninstall()
+  end,
+
+  ["Überspringen ruft OnComplete einmal"] = function()
+    local rxp = S.newRXP()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local n = 0
+    local el = { tag = "accept", text = "x", OnComplete = function() n = n + 1 end }
+    ns.Adapter:SetTaskSkipped({ ref = el }, true)
+    ns.Adapter:SetTaskSkipped({ ref = el }, true)
+    T.eq(n, 1)
+    T.eq(el.skip, true)
+    ns.Adapter:SetTaskSkipped({ ref = el }, false)
+    T.eq(el.skip, false)
+    S.uninstall()
+  end,
 }

@@ -214,9 +214,59 @@ function Adapter:PrevStep()
   rxp.SetStep(math.max(1, cur - 1))
 end
 
+-- Einzelner Schritt, nil bei versteckten oder leeren Schritten (z. B. „#label …“)
+function Adapter:GetStepAt(i)
+  local g = rxp and rxp.currentGuide
+  local step = g and g.steps and g.steps[i]
+  if not step or isHiddenStep(step) then return nil end
+  local mapped = ns.Mapping.MapStep(step, mapDeps)
+  if #mapped.tasks == 0 then return nil end
+  mapped.index = mapped.index or i
+  return mapped
+end
+
+function Adapter:GetAllSteps()
+  local out = {}
+  local g = rxp and rxp.currentGuide
+  for i = 1, (g and g.steps and #g.steps or 0) do
+    local s = self:GetStepAt(i)
+    if s then out[#out + 1] = s end
+  end
+  return out
+end
+
+function Adapter:GoToStep(n)
+  if rxp then rxp.SetStep(n) end
+end
+
+-- Menü-Aktionen, die es nur gibt, wenn RestedXP sie anbietet
+local CAN = {
+  reload = function() return type(rxp.ReloadGuide) == "function" end,
+  options = function() return rxp.settings and type(rxp.settings.OpenSettings) == "function" end,
+  feedback = function() return type(rxp.comms) == "table" and type(rxp.comms.OpenBugReport) == "function" end,
+}
+
+function Adapter:Can(action)
+  return rxp ~= nil and CAN[action] ~= nil and CAN[action]() and true or false
+end
+
+function Adapter:ReloadGuide()
+  if self:Can("reload") then rxp:ReloadGuide(true) end
+end
+
+function Adapter:OpenOptions()
+  if self:Can("options") then rxp.settings.OpenSettings() end
+end
+
+function Adapter:OpenFeedback(n)
+  if self:Can("feedback") then rxp.comms.OpenBugReport(n) end
+end
+
 function Adapter:SetTaskSkipped(task, value)
   if not (rxp and task and task.ref) then return end
-  -- wie RestedXPs Checkbox (GuideWindow.lua:232-244)
+  -- wie RestedXPs Checkbox (GuideWindow.lua:231-244)
+  local el = task.ref
+  if value and not el.skip and type(el.OnComplete) == "function" then el.OnComplete(el) end
   task.ref.skip = value and true or false
   rxp.updateSteps = true
   rxp.UpdateMap()
