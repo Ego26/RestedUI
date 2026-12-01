@@ -824,4 +824,49 @@ return {
     ns.Adapter.SetRXPNavigationVisible = orig
     S.uninstall()
   end,
+
+  ["Pfeilziel nur, solange RestedXPs Element noch aktiv ist"] = function()
+    local rxp = S.newRXPWithNav()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local el = rxp.arrowFrame.element
+    table.remove(rxp.activeWaypoints, 1) -- RestedXP hat es nicht mehr in activeWaypoints
+    T.eq(ns.Adapter:GetArrowTarget(), nil, "nicht mehr in activeWaypoints")
+    table.insert(rxp.activeWaypoints, 1, el)
+    el.skip = true
+    T.eq(ns.Adapter:GetArrowTarget(), nil, "übersprungen")
+    el.skip = nil
+    el.step.active = false
+    T.eq(ns.Adapter:GetArrowTarget(), nil, "Schritt nicht mehr aktiv")
+    el.step.active = true
+    T.truthy(ns.Adapter:GetArrowTarget(), "wieder gültig")
+    S.uninstall()
+  end,
+
+  ["Flugzeit fällt auf Gegenrichtung zurück"] = function()
+    local rxp = S.newRXPWithNav()
+    rxp.FPDB.Alliance[7][2] = nil
+    rxp.FPDB.Alliance[2][7] = 120
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:GetFlightTime(7, 2), 120)
+    S.uninstall()
+  end,
+
+  ["RestedXPs Weltkarten-Linien bleiben auch nach Kartenwechsel unsichtbar"] = function()
+    local rxp = S.newRXPWithNav()
+    local line = S.newFrame("rxpLine")
+    line.lineData = {}
+    local canvas = S.newFrame("canvas")
+    canvas._children = { line }
+    _G.WorldMapFrame = { GetCanvas = function() return canvas end }
+    local ns = setup({ rxp = rxp, libs = { ["HereBeDragons-Pins-2.0"] = S.newPins() } })
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPNavigationVisible(false)
+    line:Show() -- RestedXPs DisplayLines → SetShown(true)
+    T.eq(line:GetAlpha(), 0)
+    T.eq(line:IsMouseEnabled(), false)
+    _G.WorldMapFrame = nil
+    S.uninstall()
+  end,
 }

@@ -208,11 +208,11 @@ function S.newRXPWithNav()
     { wx = 150, wy = 250, instance = 0, zone = 1437, x = 55, y = 65, step = { index = 4 } },
     { wx = 1, wy = 1, instance = 0, zone = 1437, x = 1, y = 1, hidden = true, step = { index = 3, active = true } },
   }
-  -- UnitPosition-Reihenfolge wie DB/forever/db.lua: wx = HBD-y
+  -- Form wie DB/forever/db.lua:1663ff (benannte Felder, UnitPosition-Reihenfolge: wx = HBD-y)
   rxp.taxiPos = { [0] = {
-    [2] = { 489.7, -8840.56, 1 },   -- Allianz
-    [5] = { 100, 200, 2 },          -- Horde
-    [7] = { 300, 400, 3 },          -- beide
+    [2] = { wx = 489.7, wy = -8840.56, flag = 1 },   -- Allianz
+    [5] = { wx = 100, wy = 200, flag = 2 },          -- Horde
+    [7] = { wx = 300, wy = 400, flag = 3 },          -- beide
   } }
   rxp.FPDB = { Alliance = {
     [2] = { name = "Stormwind, Elwynn", [7] = 120 },

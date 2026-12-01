@@ -117,18 +117,48 @@ function MO:GetAreaTarget()
   end
 end
 
+-- Signatur dessen, was die Weltkarte zeigt: nur bei Änderung neu aufbauen
+-- (TASKS_UPDATED kommt von RestedXP etwa alle 2 s, Anti-Ziel Ruckler).
+local function worldSignature(state)
+  local parts = { tostring(ns.db.nav.arrow), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
+    state and state.status or "", tostring(HBD:GetPlayerZone()) }
+  local p = state and state.point
+  if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
+  local r = state and state.route
+  if r then parts[#parts + 1] = r.mode .. #(r.legs or {}) end
+  for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
+    parts[#parts + 1] = tostring(step.index)
+    for _, t in ipairs(step.tasks) do parts[#parts + 1] = (t.completed or t.skipped) and "1" or "0" end
+  end
+  for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do
+    parts[#parts + 1] = string.format("%.0f:%.0f", w.wx, w.wy)
+  end
+  return table.concat(parts, "|")
+end
+
 function MO:RefreshWorld()
-  release("world")
   local db = ns.db.nav
-  if not db.arrow then return end
   local state = ns.Navigator:GetState()
+  local wm = _G.WorldMapFrame
+  if wm and wm.IsShown and not wm:IsShown() then
+    self.worldDirty = true -- beim Öffnen der Karte nachholen
+    -- Gebiete trotzdem aktuell halten (Minimap und Pfeil-Rückfall brauchen sie)
+    local sig = worldSignature(state)
+    if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
+    return
+  end
+  local sig = worldSignature(state)
+  if sig == self.worldSig and not self.worldDirty then return end
+  self.worldSig, self.worldDirty = sig, false
+  release("world")
+  if not db.arrow then return end
+  if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
 
   for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do
     if w.active and not w.isTarget then worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy) end
   end
 
-  self.areas = self:CollectAreas()
-  for _, a in ipairs(self.areas) do worldPin(Theme.TEX.dot, 36, "warn", 0.28, a.instance, a.wx, a.wy) end
+  for _, a in ipairs(self.areas or {}) do worldPin(Theme.TEX.dot, 36, "warn", 0.28, a.instance, a.wx, a.wy) end
 
   if db.mapLine then
     for _, line in ipairs(ns.Adapter:GetPathLines()) do
@@ -158,6 +188,18 @@ function MO:RefreshWorld()
   if state and state.point and state.point.wx then
     worldPin(Theme.TEX.ring, 22, "gold", 1, state.point.instance, state.point.wx, state.point.wy)
   end
+  -- bei Flugroute zeigt der Pfeil auf den Flugmeister: eigentliches Ziel zusätzlich markieren
+  local legs = state and state.route and state.route.legs
+  local final = legs and legs[#legs] and legs[#legs].to
+  if state and state.route and state.route.mode == "fly" and final and final.wx then
+    worldPin(Theme.TEX.ring, 22, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy)
+  end
+end
+
+-- Bei Dauerfehler des Pfeils: eigene Karteneinträge entfernen und still bleiben
+function MO:Disable()
+  self.disabled = true
+  if Pins then release("world"); release("mini") end
 end
 
 function MO:RefreshMini()
@@ -192,7 +234,7 @@ function MO:RefreshMini()
 end
 
 function MO:Refresh()
-  if not (HBD and Pins) then return end
+  if not (HBD and Pins) or self.disabled then return end
   self:RefreshWorld()
   self:RefreshMini()
 end
@@ -216,8 +258,12 @@ function MO:Start()
   for _, e in ipairs({ "NAV_CHANGED", "STEP_CHANGED", "GUIDE_CHANGED", "TASKS_UPDATED" }) do
     ns.On(ns.E[e], schedule)
   end
+  -- Karte geöffnet: aufgeschobenen Neuaufbau nachholen
+  local wm = _G.WorldMapFrame
+  if wm and wm.HookScript then wm:HookScript("OnShow", schedule) end
   -- Minimap-Punkte folgen dem Spieler
   C_Timer.NewTicker(1, function()
+    if MO.disabled then return end
     local pl = player()
     local last = MO.lastMini
     if pl and (not last or last.instance ~= pl.instance

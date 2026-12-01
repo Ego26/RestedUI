@@ -108,4 +108,33 @@ return {
     ns.Navigator:Compute(0.2)
     T.eq(n, 2)
   end,
+
+  ["Lernhinweis behält den Flugmeister"] = function()
+    local ns = load()
+    local U = { id = 3, wx = 50, wy = 20, instance = 0, known = false, name = "Refuge Pointe, Arathi" }
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B, U }, flightTime = fly })
+    ns.Navigator:SetDeps(w.deps)
+    T.eq(ns.Navigator:Compute(0).hint, "Zum Flugmeister: Menethil Harbor · Unterwegs Flugpunkt lernen: Refuge Pointe")
+  end,
+
+  ["vom Flugmeister weggegangen: wieder neu planen"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B }, flightTime = fly })
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    w.player = { wx = 95, wy = 0, instance = 0 }
+    T.eq(ns.Navigator:Compute(1).hint, "Flieg nach Southshore")
+    w.player = { wx = 200, wy = 0, instance = 0 }
+    T.eq(ns.Navigator:Compute(2).hint, "Zum Flugmeister: Menethil Harbor")
+  end,
+
+  ["Restzeit ohne Geschwindigkeit bleibt endlich"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B }, flightTime = fly })
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    w.deps.speed = function() return 0 end
+    local s = ns.Navigator:Compute(1)
+    T.truthy(s.eta == nil or s.eta < math.huge, "keine unendliche Zeit")
+  end,
 }

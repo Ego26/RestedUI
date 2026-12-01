@@ -48,14 +48,7 @@ function Arrow:Create()
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
-  f:EnableMouse(true)
-  f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", function(self) if not ns.db.window.locked then self:StartMoving() end end)
-  f:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    local p, _, rp, x, y = self:GetPoint(1)
-    ns.db.nav.arrowPoint = { p, "UIParent", rp, x, y }
-  end)
+  f:EnableMouse(false) -- nur der Pfeil selbst ist greifbar (sonst blockiert die Fläche Mausklicks)
   local p = db.arrowPoint
   f:SetPoint(p[1], UIParent, p[3], p[4], p[5])
   f:SetScale(db.arrowScale or 1)
@@ -70,6 +63,17 @@ function Arrow:Create()
   f.tex:SetSize(48, 48)
   f.tex:SetPoint("TOP", 0, -16)
   f.tex:SetVertexColor(Theme.RGBA("gold"))
+
+  local grab = CreateFrame("Frame", nil, f)
+  grab:SetAllPoints(f.tex)
+  grab:EnableMouse(true)
+  grab:RegisterForDrag("LeftButton")
+  grab:SetScript("OnDragStart", function() if not ns.db.window.locked then f:StartMoving() end end)
+  grab:SetScript("OnDragStop", function()
+    f:StopMovingOrSizing()
+    local p, _, rp, x, y = f:GetPoint(1)
+    ns.db.nav.arrowPoint = { p, "UIParent", rp, x, y }
+  end)
 
   f.info = W.Text(f, 12, "semibold", "text")
   f.info:SetPoint("TOP", f.tex, "BOTTOM", 0, -4)
@@ -87,7 +91,7 @@ function Arrow:Create()
     if acc < TICK then return end
     acc = 0
     local ok, err = pcall(Arrow.Update, Arrow)
-    if not ok and ns.ReportError then ns.ReportError(err) end
+    if not ok then Arrow:Fail(err) end
   end)
   self.driver = driver
   return f
@@ -123,6 +127,17 @@ function Arrow:Update()
     local facing = GetPlayerFacing and GetPlayerFacing()
     if angle and facing then f.tex:SetRotation(angle - facing) end
   end
+end
+
+-- Dauerfehler: einmal melden, eigenen Pfeil stoppen, RestedXPs Pfeil zurückgeben
+-- (sonst 20 Fehlermeldungen pro Sekunde und kein Pfeil).
+function Arrow:Fail(err)
+  if self.driver then self.driver:SetScript("OnUpdate", nil) end
+  if self.frame then self.frame:Hide() end
+  ns.navigationReady = false
+  if ns.ReportError then ns.ReportError(err) end
+  pcall(ns.Adapter.SetRXPNavigationVisible, ns.Adapter, true)
+  if ns.MapOverlay then pcall(ns.MapOverlay.Disable, ns.MapOverlay) end
 end
 
 function Arrow:ApplyScale()

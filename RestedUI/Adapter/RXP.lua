@@ -503,10 +503,24 @@ local function stepIndexOf(el)
   return type(el.step) == "table" and el.step.index or nil
 end
 
+-- RestedXP löscht arrowFrame.element nie (map.lua:1053, 1143, 1226): nur ein noch
+-- lebendiges Element zählt, sonst zeigte der Pfeil auf längst erledigte Ziele.
+local function isLive(el)
+  if el.skip or el.hidden then return false end
+  if type(el.step) == "table" and not el.step.active then return false end
+  local parent = el.parent
+  if type(parent) == "table" and (parent.completed or parent.skip) then return false end
+  for _, w in ipairs(rxp.activeWaypoints or {}) do
+    if w == el then return true end
+  end
+  -- Geist: Leichen-/Geistheiler-Ziel steht nicht in activeWaypoints
+  return UnitIsGhost and UnitIsGhost("player") and true or false
+end
+
 function Adapter:GetArrowTarget()
   local af = rxp and rxp.arrowFrame
   local el = af and af.element
-  if type(el) ~= "table" or not (el.wx and el.wy) then return nil end
+  if type(el) ~= "table" or not (el.wx and el.wy) or not isLive(el) then return nil end
   return {
     wx = el.wx, wy = el.wy, instance = el.instance, zone = el.zone,
     x = el.x and el.x / 100, y = el.y and el.y / 100,
@@ -556,7 +570,8 @@ end
 local FACTION_FLAG = { Alliance = 1, Horde = 2 }
 
 -- Flugmeister aus RestedXPs Daten (zur Laufzeit gelesen, nicht kopiert).
--- taxiPos hat UnitPosition-Reihenfolge: [1] = HBD-y, [2] = HBD-x (functions.lua:2767-2772).
+-- taxiPos: { wx, wy, flag } in UnitPosition-Reihenfolge: wx = HBD-y, wy = HBD-x
+-- (DB/forever/db.lua:1663ff, functions.lua:2767-2772).
 function Adapter:GetFlightNodes()
   local out = {}
   local faction = UnitFactionGroup and UnitFactionGroup("player")
@@ -566,10 +581,10 @@ function Adapter:GetFlightNodes()
   if not (flag and type(rxp.taxiPos) == "table") then return out end
   for instance, nodes in pairs(rxp.taxiPos) do
     for id, pos in pairs(nodes) do
-      local f = pos[3]
-      if f == flag or f == 3 then
+      local f = pos.flag
+      if (f == flag or f == 3) and pos.wx and pos.wy then
         out[#out + 1] = {
-          id = id, wx = pos[2], wy = pos[1], instance = instance,
+          id = id, wx = pos.wy, wy = pos.wx, instance = instance,
           name = fpdb and fpdb[id] and fpdb[id].name or nil,
           known = known[id] ~= nil,
         }
@@ -585,6 +600,11 @@ function Adapter:GetFlightTime(fromId, toId)
   local fpdb = rxp and rxp.FPDB and rxp.FPDB[faction]
   local row = fpdb and fpdb[fromId]
   local t = row and row[toId]
+  if type(t) ~= "number" then
+    -- wie RestedXP (Timers.lua:222): Gegenrichtung als Schätzung
+    local back = fpdb and fpdb[toId]
+    t = back and back[fromId]
+  end
   return type(t) == "number" and t or nil
 end
 
@@ -614,8 +634,14 @@ local function removeRXPPins()
   local canvas = wm and wm.GetCanvas and wm:GetCanvas()
   if canvas and canvas.GetChildren then
     local children = { canvas:GetChildren() }
+    -- Alpha statt Hide: RestedXPs DisplayLines ruft bei jedem Kartenwechsel SetShown
+    -- (map.lua:1189-1203), das ändert die Alpha nicht.
     for i = 1, #children do
-      if children[i].lineData then children[i]:Hide() end
+      local c = children[i]
+      if c.lineData then
+        c:SetAlpha(0)
+        if c.EnableMouse then pcall(c.EnableMouse, c, false) end
+      end
     end
   end
 end
@@ -640,6 +666,18 @@ function Adapter:SetRXPNavigationVisible(visible)
     if af.EnableMouse then pcall(af.EnableMouse, af, visible and true or false) end
   end
   if visible then
+    local wm = _G.WorldMapFrame
+    local canvas = wm and wm.GetCanvas and wm:GetCanvas()
+    if canvas and canvas.GetChildren then
+      local children = { canvas:GetChildren() }
+      for i = 1, #children do
+        local c = children[i]
+        if c.lineData then
+          c:SetAlpha(1)
+          if c.EnableMouse then pcall(c.EnableMouse, c, true) end
+        end
+      end
+    end
     if type(rxp.UpdateMap) == "function" then rxp.UpdateMap(true) end
   else
     removeRXPPins()

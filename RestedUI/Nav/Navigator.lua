@@ -6,6 +6,7 @@ local Nav = { state = { status = "none" } }
 ns.Navigator = Nav
 
 Nav.FM_REACHED = 15     -- yd: am Flugmeister angekommen
+Nav.FM_LEFT = 50        -- yd: vom Flugmeister wieder weggegangen
 Nav.REPLAN_SEC = 15     -- im ersten Abschnitt regelmäßig neu planen
 Nav.DEFAULT_RADIUS = 5
 
@@ -73,14 +74,21 @@ function Nav:Describe(player, target)
 
   if r.mode == "fly" then
     local origin, fly, dest = r.legs[1].node, r.legs[2], r.legs[2].to
-    if self.leg == 1 and ns.Geo.Distance(player.wx, player.wy, origin.wx, origin.wy) <= Nav.FM_REACHED then
+    local toOrigin = ns.Geo.Distance(player.wx, player.wy, origin.wx, origin.wy)
+    if self.leg == 1 and toOrigin <= Nav.FM_REACHED then
       self.leg = 2
+    elseif self.leg == 2 and toOrigin > Nav.FM_LEFT then
+      -- nicht geflogen, sondern weggegangen: neu planen
+      self:Plan(player, target, self.planned or 0)
+      return self:Describe(player, target)
     end
-    local rest = ns.Geo.Distance(dest.wx, dest.wy, target.wx, target.wy) / speed
+    local rest = speed > 0 and ns.Geo.Distance(dest.wx, dest.wy, target.wx, target.wy) / speed or 0
     if self.leg == 1 then
       state.point = origin
       state.hint = string.format(L.NAV_TO_FLIGHTMASTER, shortName(origin))
-      if r.learn then state.hint = string.format(L.NAV_LEARN_FP, shortName(r.learn)) end
+      if r.learn then
+        state.hint = state.hint .. " · " .. string.format(L.NAV_LEARN_FP, shortName(r.learn))
+      end
     else
       state.point = origin
       state.hint = string.format(L.NAV_FLY_TO, shortName(dest))

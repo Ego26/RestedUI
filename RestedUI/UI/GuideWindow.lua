@@ -475,7 +475,7 @@ function GW:Refresh()
   end
 
   -- Ruhestein-Hinweis (nur für den aktuellen Schritt, nicht in der Vorschau)
-  local hint = not vm.isPreview and VM.HearthHint(hearthCooldown(), A:FindUpcomingHearth(cur or 0, 8))
+  local hint = not vm.isPreview and VM.HearthHint(hearthCooldown(), A:FindUpcomingHearth((cur or 1) - 1, 9))
   self.hearthShown = hint and true or false
   if hint then
     self.hearthText:ClearAllPoints()

@@ -231,7 +231,8 @@ function ns.StartNavigation()
     end)
     if ok then arrowOk = true else report(err) end
   end
-  if ns.MapOverlay then
+  -- Karte nur mit laufendem Pfeil (sonst doppelte Pins neben RestedXPs eigenen)
+  if arrowOk and ns.MapOverlay then
     local ok, err = pcall(ns.MapOverlay.Start, ns.MapOverlay)
     if not ok then report(err) end
   end
