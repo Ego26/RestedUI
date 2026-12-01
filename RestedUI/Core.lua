@@ -120,6 +120,16 @@ function ns.ParseSlash(msg)
   return "help"
 end
 
+-- Bewusster Sprung zu einem Schritt: dessen übersprungene Quests vorher freigeben (sonst
+-- springt RestedXP sofort weiter), dann RestedXP auf den Schritt setzen
+function ns.JumpToStep(index)
+  if ns.QuestService and ns.QuestService.deps then
+    local ok, err = pcall(ns.QuestService.ReleaseForStep, ns.QuestService, index)
+    if not ok and ns.ReportError then ns.ReportError(err) end
+  end
+  ns.Adapter:GoToStep(index)
+end
+
 function ns.SetRXPWindowShown(show)
   ns.db.showRXPWindow = show and true or false
   if ns.Adapter and ns.Adapter:IsReady() then

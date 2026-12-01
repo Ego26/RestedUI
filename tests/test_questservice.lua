@@ -200,6 +200,24 @@ return {
     T.eq(w.reloads, 0)
   end,
 
+  -- Spieltest: „Hierhin springen“ auf einen Schritt mit übersprungener Quest sprang sofort weiter
+  ["ReleaseForStep: Sprung zu einem Schritt gibt dessen übersprungene Quests frei"] = function()
+    local ns = load()
+    local w = world({ skipped = { [1301] = true, [500] = true } })
+    w.cleared = {}
+    w.deps.adapter.ClearQuestSkips = function(_, set) for id in pairs(set) do w.cleared[id] = true end end
+    w.deps.adapter.GetStepAt = function(_, i)
+      if i == 1 then return { index = 1, tasks = { { kind = "accept", questId = 1302 } } } end
+    end
+    ns.QuestService:SetDeps(w.deps)
+    T.eq(ns.QuestService:ReleaseForStep(1), true)
+    -- 1302 war nur wegen 1301 übersprungen → 1301 freigeben; fremde Quest 500 bleibt übersprungen
+    T.eq(w.cdb.skippedQuests[1301], nil)
+    T.eq(w.cdb.skippedQuests[500], true)
+    T.eq(w.cleared[1302], true)
+    T.eq(ns.QuestService:ReleaseForStep(2), false, "Schritt ohne übersprungene Quests")
+  end,
+
   ["Skips werden bei jedem Refresh erneut angewandt (RestedXP löscht sie beim Schrittwechsel)"] = function()
     local ns = load()
     local w = world({ skipped = { [1301] = true } })

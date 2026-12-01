@@ -706,7 +706,7 @@ end
 function GW:JumpToPreview()
   local index = self.previewIndex
   self.previewIndex, self.previewCursor = nil, nil
-  if index then ns.Adapter:GoToStep(index) end
+  if index then ns.JumpToStep(index) end
   self:Refresh()
 end
 

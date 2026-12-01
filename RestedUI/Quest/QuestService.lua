@@ -255,6 +255,35 @@ function QSvc:UnskipOne(id)
   self:Refresh()
 end
 
+-- Bewusster Sprung zu einem Schritt ist stärker als ein früheres „Überspringen“: alle selbst
+-- übersprungenen Quests freigeben, die Quests dieses Schritts (direkt oder als Folge) blockieren.
+-- Sonst setzt RestedXP den Schritt als erledigt und springt sofort weiter (Spieltest).
+function QSvc:ReleaseForStep(index)
+  local d = self.deps
+  if not (d and d.adapter.GetStepAt) then return false end
+  local step = d.adapter:GetStepAt(index)
+  if not step then return false end
+  self:BeginPass()
+  local set = self:SkipSet()
+  local stepQuests = {}
+  for _, t in ipairs(step.tasks or {}) do
+    if t.questId and set[t.questId] then stepQuests[t.questId] = true end
+  end
+  if not next(stepQuests) then return false end
+  local guideIds = d.adapter:GetGuideQuestIds()
+  local roots = {}
+  for id in pairs(skippedSet(d)) do
+    local blocks = stepQuests[id]
+    if not blocks then
+      local dep = ns.QuestCheck.Dependents({ [id] = true }, guideIds, self.getPre, d.state)
+      for q in pairs(stepQuests) do if dep[q] then blocks = true break end end
+    end
+    if blocks then roots[#roots + 1] = id end
+  end
+  for _, id in ipairs(roots) do self:UnskipOne(id) end
+  return #roots > 0
+end
+
 -- Alle Freigaben zurücknehmen
 function QSvc:Unskip()
   local d = self.deps

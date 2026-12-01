@@ -26,7 +26,7 @@ function CM.Items(ctx)
 end
 
 local ACTIONS = {
-  ["goto"] = function(ctx) ns.Adapter:GoToStep(ctx.stepIndex); if ns.GuideWindow then ns.GuideWindow:ExitPreview() end end,
+  ["goto"] = function(ctx) ns.JumpToStep(ctx.stepIndex); if ns.GuideWindow then ns.GuideWindow:ExitPreview() end end,
   skipStep = function() ns.Adapter:NextStep() end,
   skipTask = function(ctx) ns.Adapter:SetTaskSkipped(ctx.task, true) end,
   unskipTask = function(ctx) ns.Adapter:SetTaskSkipped(ctx.task, false) end,
