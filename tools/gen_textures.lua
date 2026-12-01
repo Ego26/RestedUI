@@ -199,8 +199,11 @@ local function svgPolys(d)
 end
 
 -- rule: "evenodd" (Discord: Augen sind Löcher) oder "nonzero" (SVG-Standard, Phosphor)
-local function svgShape(d, viewSize, pad, rule)
+-- outerOnly: nur der erste Umriss (gefüllte Silhouette ohne innere Linien – z. B. Schwert, das bei
+-- 12–14 px sonst mit seiner Rille verschwimmt)
+local function svgShape(d, viewSize, pad, rule, outerOnly)
   local polys = svgPolys(d)
+  if outerOnly then polys = { polys[1] } end
   local scale = (SIZE - 2 * pad) / viewSize
   for _, p in ipairs(polys) do
     for _, v in ipairs(p) do v[1], v[2] = pad + v[1] * scale, pad + v[2] * scale end
@@ -224,18 +227,19 @@ local function svgShape(d, viewSize, pad, rule)
 end
 
 local ICONS = {
-  talk = "chat-circle-dots", kill = "sword", collect = "backpack", fly = "bird", hearth = "house",
+  talk = "chat-circle-dots", kill = "sword:outer", collect = "backpack", fly = "bird", hearth = "house",
   ["goto"] = "map-pin", vendor = "coins", train = "book-open", xp = "star", interact = "hand-pointing",
   done = "check-fat",
   -- Aktionskacheln im Optionsfenster
   community = "users-three", import = "download-simple", feedback = "pencil-simple",
   sliders = "sliders-horizontal", gear = "gear-six",
 }
-for name, file in pairs(ICONS) do
+for name, spec in pairs(ICONS) do
+  local file, mode = spec:match("^([^:]+):?(.*)$")
   local f = assert(io.open("tools/icons/phosphor/" .. file .. "-fill.svg", "rb"))
   local svg = f:read("*a"); f:close()
   local d = assert(svg:match('<path d="([^"]+)"'), file)
-  writeTGA(dir .. "icon_" .. name .. ".tga", svgShape(d, 256, 3, "nonzero"))
+  writeTGA(dir .. "icon_" .. name .. ".tga", svgShape(d, 256, 3, "nonzero", mode == "outer"))
 end
 
 -- Offizielles Discord-Symbol (Discord-Markenrichtlinien: unverändert, nur in Blurple/Schwarz/Weiß;

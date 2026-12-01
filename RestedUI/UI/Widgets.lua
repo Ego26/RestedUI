@@ -252,7 +252,7 @@ function W.Badge(parent)
   f.glyph:SetPoint("CENTER", 0, 0)
   f.glyph:SetJustifyH("CENTER")
   f.icon = f:CreateTexture(nil, "ARTWORK")
-  f.icon:SetSize(12, 12)
+  f.icon:SetSize(14, 14) -- Spieltest: 12 px waren zu klein zum Erkennen
   f.icon:SetPoint("CENTER")
   noSnap(f.icon)
   function f:SetKind(kind)
