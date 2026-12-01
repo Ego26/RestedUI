@@ -18,7 +18,14 @@ local HEX = {
   warn = "fb923c",
   warnBg = "1f1410",
   surface = "1a1a22",
+  -- Reisearten auf der Karte (Teil 5)
+  ship = "60a5fa",
+  zeppelin = "a78bfa",
+  tram = "9ca3af",
 }
+
+local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppelin", tram = "tram" }
+function Theme.TravelColor(kind) return TRAVEL[kind] or "gold" end
 
 Theme.C = {}
 for token, hex in pairs(HEX) do

@@ -62,21 +62,19 @@ local function player()
 end
 
 -- Abschnitte der aktuellen Route als Liste {from, to, kind}
+-- Noch offene Abschnitte der Route ab dem aktuellen; der erste beginnt beim Spieler
 local function routeLegs(state, from)
   local legs = {}
   local r = state and state.route
   if not (r and from) then return legs end
   local cur = from
-  for _, leg in ipairs(r.legs or {}) do
-    if leg.kind == "fly" then
-      legs[#legs + 1] = { from = leg.from, to = leg.to, kind = "fly" }
-      cur = leg.to
-    else
-      local to = leg.to
-      if to and to.wx then
-        legs[#legs + 1] = { from = cur, to = to, kind = "walk" }
-        cur = to
-      end
+  for i = (ns.Navigator.leg or 1), #(r.legs or {}) do
+    local leg = r.legs[i]
+    local to = leg.to
+    if to and to.wx then
+      local start = (leg.kind == "walk") and cur or (leg.from or cur)
+      legs[#legs + 1] = { from = start, to = to, kind = leg.kind }
+      cur = to
     end
   end
   return legs
@@ -125,7 +123,7 @@ local function worldSignature(state)
   local p = state and state.point
   if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
   local r = state and state.route
-  if r then parts[#parts + 1] = r.mode .. #(r.legs or {}) end
+  if r then parts[#parts + 1] = r.mode .. #(r.legs or {}) .. ":" .. tostring(ns.Navigator.leg or 1) end
   for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
     parts[#parts + 1] = tostring(step.index)
     for _, t in ipairs(step.tasks) do parts[#parts + 1] = (t.completed or t.skipped) and "1" or "0" end
@@ -178,9 +176,18 @@ function MO:RefreshWorld()
     end
     local pl = player()
     for _, leg in ipairs(routeLegs(state, pl)) do
-      local token = leg.kind == "fly" and "turnin" or "gold"
-      for _, d in ipairs(dotsBetween(leg.from, leg.to, 25, WORLD_MAX_DOTS)) do
-        worldPin(Theme.TEX.dot, 9, token, 0.85, leg.from.instance or pl.instance, d.x, d.y)
+      local token = Theme.TravelColor(leg.kind)
+      local fromInst = leg.from.instance or pl.instance
+      if fromInst == (leg.to.instance or fromInst) then
+        -- durchgehende Punktlinie wie bei Zygor, gefärbt nach Reiseart
+        for _, d in ipairs(dotsBetween(leg.from, leg.to, 25, WORLD_MAX_DOTS)) do
+          worldPin(Theme.TEX.dot, 9, token, 0.85, fromInst, d.x, d.y)
+        end
+      end
+      if leg.kind ~= "walk" then
+        -- Flugmeister und Anlegestellen als Ringe in der Farbe der Reiseart
+        worldPin(Theme.TEX.ring, 16, token, 1, fromInst, leg.from.wx, leg.from.wy)
+        worldPin(Theme.TEX.ring, 16, token, 1, leg.to.instance or fromInst, leg.to.wx, leg.to.wy)
       end
     end
   end
@@ -188,10 +195,10 @@ function MO:RefreshWorld()
   if state and state.point and state.point.wx then
     worldPin(Theme.TEX.ring, 22, "gold", 1, state.point.instance, state.point.wx, state.point.wy)
   end
-  -- bei Flugroute zeigt der Pfeil auf den Flugmeister: eigentliches Ziel zusätzlich markieren
+  -- bei mehrteiliger Route zeigt der Pfeil auf einen Zwischenpunkt: Endziel zusätzlich markieren
   local legs = state and state.route and state.route.legs
   local final = legs and legs[#legs] and legs[#legs].to
-  if state and state.route and state.route.mode == "fly" and final and final.wx then
+  if legs and #legs > 1 and final and final.wx then
     worldPin(Theme.TEX.ring, 22, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy)
   end
 end
@@ -218,13 +225,19 @@ function MO:RefreshMini()
   end
 
   if db.mapLine then
-    local legs = routeLegs(state, pl)
-    local first = legs[1]
-    if first and first.kind == "walk" then
-      for _, d in ipairs(dotsBetween(first.from, first.to, MINI_SPACING)) do
-        if ns.Geo.Distance(pl.wx, pl.wy, d.x, d.y) > MINI_RADIUS then break end
-        miniPin(Theme.TEX.dot, 6, "gold", 0.9, pl.instance, d.x, d.y)
+    -- aktuelle und folgende Abschnitte, soweit im Umkreis sichtbar (Farbe je Reiseart)
+    for _, leg in ipairs(routeLegs(state, pl)) do
+      local inst = leg.from.instance or pl.instance
+      if inst ~= pl.instance or inst ~= (leg.to.instance or inst) then break end
+      local token = Theme.TravelColor(leg.kind)
+      local any = false
+      for _, d in ipairs(dotsBetween(leg.from, leg.to, MINI_SPACING, 200)) do
+        if ns.Geo.Distance(pl.wx, pl.wy, d.x, d.y) <= MINI_RADIUS then
+          miniPin(Theme.TEX.dot, 6, token, 0.9, inst, d.x, d.y)
+          any = true
+        end
       end
+      if not any then break end
     end
   end
 

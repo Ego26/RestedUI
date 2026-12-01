@@ -63,4 +63,14 @@ return {
     T.eq(Th.TEX.r14, "Interface\\AddOns\\RestedUI\\Media\\Textures\\r14")
     T.eq(Th.FONT.semibold, "Interface\\AddOns\\RestedUI\\Media\\Fonts\\Inter-SemiBold.ttf")
   end,
+
+  ["Farben für Schiff, Zeppelin und Tram"] = function()
+    local Th = load()
+    T.eq(Th.Hex("ship"), "ff60a5fa")
+    T.eq(Th.Hex("zeppelin"), "ffa78bfa")
+    T.eq(Th.Hex("tram"), "ff9ca3af")
+    T.eq(Th.TravelColor("walk"), "gold")
+    T.eq(Th.TravelColor("fly"), "turnin")
+    T.eq(Th.TravelColor("ship"), "ship")
+  end,
 }
