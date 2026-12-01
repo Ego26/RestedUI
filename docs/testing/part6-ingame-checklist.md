@@ -1,0 +1,33 @@
+# RestedUI Teil 6 – Feinschliff – Prüfung im Spiel
+
+Vorbereitung: WoW **komplett neu starten** (neue Bilddateien). Bei Problemen `/rui debug` + Screenshot.
+
+- [ ] **1. Zahnrad-Popover.** Zahnrad oben im Fenster.
+  → Gruppen „Darstellung“, „Navigation“, „Fenster“ mit Trennlinien; Schrift als drei Segmente (Klein/Normal/Groß),
+  Skalierung/Deckkraft/Danach-Schritte mit −/+ (am Ende ausgegraut), Schalter rechts. Unten „Größe zurücksetzen“
+  und „Alle Einstellungen …“. Weicher Schatten. Esc oder erneuter Klick aufs Zahnrad schließt.
+- [ ] **2. Gleicher Stand überall.** Im Popover etwas ändern, dann „Alle Einstellungen …“ → gleicher Wert; im
+  Optionsfenster ändern (Popover offen) → Popover zeigt es sofort.
+- [ ] **3. Symbole.** Schritte mit Sprechen, Annehmen (!), Abgeben (?), Töten, Sammeln, Fliegen, Ruhestein.
+  → Je ein eigenes, einfarbiges Symbol im Kästchen, keine Doppel-Symbole mehr (früher: grauer Punkt + Sprechblase
+  bei „Talk to …“). Erledigte Aufgaben zeigen einen grünen Haken.
+- [ ] **4. Scrollen.** Fenster kleiner ziehen, bis es scrollt.
+  → Oben/unten weiche Ausblendkante (nur wo noch Inhalt ist), rechts schmaler Scrollbalken. Passt alles hinein:
+  weder Kante noch Balken. Optionsfenster: langer RestedXP-Reiter (z. B. Look and Feel) zeigt ebenfalls Balken.
+- [ ] **5. „Quest fehlt“-Karte.** James-Hyal-Fall (Teil 3, Punkt 1).
+  → Dunkle Karte mit orangem Strich links und „!“-Symbol, Titel weiß; Ort grau; Bewertung farbig (grün = lohnt,
+  orange = lieber überspringen); Knöpfe gleich breit.
+- [ ] **6. Nebenbei/Danach.** Lange Zeile (z. B. „The Shadowy Assassin attack …“).
+  → Bis zu zwei Zeilen, dann „…“; Symbol oben bündig.
+- [ ] **7. Routenkarte, gleiche Zone.** Schritt mit Ziel in deiner Zone.
+  → Karte zeigt dich (weißer Pfeil, dreht mit), goldene Punkte zum Ziel, goldener Ring am Ziel, oben Zonenname
+  und Restzeit. Runde Ecken. Klick öffnet die Weltkarte.
+- [ ] **8. Routenkarte, andere Zone.** Ziel in einer Nachbarzone/weit weg (z. B. Menethil → Southshore).
+  → Weiter herausgezoomt (Kontinentkarte), Route mit Flug grün und Ringen am Flugmeister. Beim Laufen bleibt der
+  Pfeil im Bild (Ausschnitt folgt).
+- [ ] **9. Vorschau früherer Schritte** („Zurück“) → Karte nur mit Ziel, ohne Route/Spieler.
+- [ ] **10. NPC-Modell blinkt nicht mehr.** Eine Minute auf einem Schritt mit Porträt stehen bleiben.
+  → Modell bleibt ruhig. Unbekannter NPC: Modell erscheint nach kurzer Zeit (wird nachgeladen).
+- [ ] **11. Schatten.** Fenster, Popover, Menüs, Schrittliste, Fokusleiste, Optionsfenster haben einen weichen
+  Schatten; Klicks direkt neben dem Fenster gehen weiterhin in die Spielwelt.
+- [ ] **12. Deckkraft.** Deckkraft auf 60 % → Fenster, Schatten, Ausblendkanten und Kartenecken passen zusammen.
