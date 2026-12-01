@@ -8,6 +8,7 @@ Bei jedem Punkt: Kästchen abhaken, wenn das Erwartete passiert. Wenn nicht, not
   → Das RestedUI-Fenster erscheint rechts. Das alte RestedXP-Fenster ist unsichtbar. Es kommt keine Fehlermeldung.
   Nach einem kompletten WoW-Neustart (nicht nur `/reload`) sind alle Texte da: NPC-Name, Ort, „Zurück“, „–“.
   Mit RestedXP-Beta-Features + V2-Oberfläche: Auch das V2-Fenster (Schrittliste links) bleibt unsichtbar, auch nach Ortswechsel und Schrittwechsel.
+  *Stand 2026-12-01:* Fenster erscheint, kein Startfehler (`/rui debug`), klassisches und V2-Fenster unsichtbar. Offen: Texte direkt nach komplettem Neustart bestätigen.
 
 - [ ] **2. RestedXP arbeitet weiter.** Eine Quest annehmen oder abgeben, die der aktuelle Schritt verlangt.
   → Die Aufgabe wird abgehakt (ausgegraut), und der Schritt wechselt automatisch weiter. Auch das automatische Annehmen und Abgeben von RestedXP funktioniert wie vorher.
@@ -22,6 +23,7 @@ Bei jedem Punkt: Kästchen abhaken, wenn das Erwartete passiert. Wenn nicht, not
 - [ ] **5. Guide-Auswahl.** Oben auf den Guide-Namen klicken.
   → Ein Menü mit denselben Gruppen wie im RestedXP-Menü erscheint. Untermenüs bleiben auf dem Bildschirm (am rechten Rand öffnen sie nach links). Einen anderen Guide wählen, dann zeigt das Fenster diesen Guide. (Danach wieder zum eigenen Guide zurück.)
   → Anweisungszeilen wie „Sprich mit …“ sind normal hell, nicht ausgegraut. Es gibt keine Zeilen, die dauerhaft „Lädt …“ zeigen.
+  *Stand 2026-12-01:* Menü mit Gruppen und Untermenüs erscheint, Anweisungszeilen hell, kein „Lädt …“. Offen: Untermenü am rechten Rand, anderen Guide laden.
 
 - [ ] **6. Manuelle Ziele.** Gibt es im Schritt eine Zeile, die man in RestedXP selbst abhaken konnte, diese anklicken.
   → Sie wird abgehakt (ausgegraut). Nochmal klicken hebt das wieder auf.
@@ -39,8 +41,9 @@ Bei jedem Punkt: Kästchen abhaken, wenn das Erwartete passiert. Wenn nicht, not
 - [ ] **10. Position merken.** Das Fenster am Kopf verschieben und über das Zahnrad die Größe ändern, dann `/reload`.
   → Position und Größe bleiben erhalten.
 
-- [ ] **11. Umlaute und Schrift.** Texte mit ä/ö/ü/ß ansehen.
+- [x] **11. Umlaute und Schrift.** Texte mit ä/ö/ü/ß ansehen.
   → Alles wird korrekt und in der neuen Schrift dargestellt.
+  *Geprüft 2026-12-01:* „Zurück“, „Größe: 100 %“, „Sumpfland“ korrekt in Inter.
 
 - [ ] **12. Ohne RestedXP.** RestedXP in der Addon-Liste deaktivieren und einloggen.
   → RestedUI lädt nicht, weil es RestedXP braucht. Es kommen keine Fehler. Danach RestedXP wieder aktivieren.
