@@ -1,0 +1,70 @@
+local ADDON, ns = ...
+
+-- Heimat setzen wie Zygor (Spieltest): Gastwirt im „Heimat“-Schritt ansprechen → RestedUI wählt die
+-- Gesprächsoption, das Spiel zeigt den Bestätigungsdialog; bestätigen tut der Spieler selbst.
+-- Umschalttaste gedrückt: nichts automatisch. RestedXPs Schalter „Ruhestein automatisch binden“ gilt.
+local G = {}
+ns.Gossip = G
+
+-- Gesprächssymbole des Gastwirts (Interface/GossipFrame/BinderGossipIcon, auch die neuere Fassung)
+local BINDER_ICONS = { [132052] = true, [136458] = true }
+
+-- options: { icon, name, type?, gossipOptionID? } → Platz und Option der Heimat-Wahl
+function G.BinderIndex(options)
+  for i, o in ipairs(options or {}) do
+    if o.type == "binder" or BINDER_ICONS[o.icon] then return i, o end
+  end
+  return nil
+end
+
+-- offene „.home“-Aufgabe in einem aktiven Schritt
+function G.WantsHome(steps)
+  for _, step in ipairs(steps or {}) do
+    for _, t in ipairs(step.tasks or {}) do
+      if t.kind == "home" and not (t.completed or t.skipped) then return true end
+    end
+  end
+  return false
+end
+
+-- Gesprächsoptionen beider Schnittstellen in einer Form
+local function gossipOptions()
+  if C_GossipInfo and C_GossipInfo.GetOptions then
+    local ok, list = pcall(C_GossipInfo.GetOptions)
+    return ok and list or {}
+  end
+  local out, raw = {}, { GetGossipOptions and GetGossipOptions() }
+  for i = 1, #raw, 2 do out[#out + 1] = { name = raw[i], type = raw[i + 1] } end
+  return out
+end
+
+local function choose(i, o)
+  if o.gossipOptionID and C_GossipInfo and C_GossipInfo.SelectOption then
+    C_GossipInfo.SelectOption(o.gossipOptionID)
+  elseif SelectGossipOption then
+    SelectGossipOption(i)
+  end
+end
+
+function G.OnGossipShow()
+  if IsShiftKeyDown and IsShiftKeyDown() then return end
+  if not ns.Adapter:IsBindAutomationEnabled() then return end
+  if not G.WantsHome(ns.Adapter:GetActiveSteps()) then return end
+  -- einen Takt später: falls RestedXP schon gewählt hat, ist das Gespräch zu
+  C_Timer.After(0, function()
+    local frame = _G.GossipFrame
+    if frame and not frame:IsShown() then return end
+    if StaticPopup_Visible and StaticPopup_Visible("CONFIRM_BINDER") then return end
+    local i, o = G.BinderIndex(gossipOptions())
+    if i then choose(i, o) end
+  end)
+end
+
+function G.Start()
+  local f = CreateFrame("Frame")
+  f:RegisterEvent("GOSSIP_SHOW")
+  f:SetScript("OnEvent", function()
+    local ok, err = pcall(G.OnGossipShow)
+    if not ok and ns.ReportError then ns.ReportError(err) end
+  end)
+end

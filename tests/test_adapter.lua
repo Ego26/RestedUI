@@ -730,6 +730,20 @@ return {
     S.uninstall()
   end,
 
+  -- Heimat setzen: RestedXPs Schalter „Ruhestein automatisch binden“ (Standard an) gilt auch für uns
+  ["Ruhestein-Automatik folgt RestedXPs Einstellung"] = function()
+    local rxp = S.newRXPWithNav()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    rxp.settings = { profile = {} }
+    T.eq(ns.Adapter:IsBindAutomationEnabled(), true, "nicht gesetzt = an (RestedXP-Standard)")
+    rxp.settings.profile.enableBindAutomation = false
+    T.eq(ns.Adapter:IsBindAutomationEnabled(), false)
+    rxp.settings = nil
+    T.eq(ns.Adapter:IsBindAutomationEnabled(), true)
+    S.uninstall()
+  end,
+
   -- Flugkarte (Spieltest „zeig mir wo ich hinfliegen muss“): „.fly Ort“ des aktiven Schritts und
   -- RestedXPs Flugpunkt-Namen je Knoten
   ["Flugziel des Schritts und Flugpunkt-Namen"] = function()

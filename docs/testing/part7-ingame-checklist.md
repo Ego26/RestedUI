@@ -56,3 +56,6 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **21. Flugziel auf der Flugkarte.** Beim Flugmeister in einem „.fly“-Schritt (z. B. Shellei Brondir → Ironforge)
   die Flugkarte öffnen → Zielknoten pulsiert mit Goldring, darüber Schild „Flieg nach Eisenschmiede/Ironforge“. Auch
   wenn RestedUIs Route einen Flug vorschlägt (Hinweis „Flieg nach …“ am Pfeil). Karte schließen → Markierung weg.
+- [ ] **22. Heimat setzen wie Zygor.** Im Schritt „Set your Hearthstone to Southshore“ den Gastwirt ansprechen →
+  RestedUI wählt „Macht dieses Gasthaus zu Eurem Heimatort“, der Bestätigungsdialog erscheint sofort, du bestätigst
+  selbst. Mit gedrückter Umschalttaste: normales Gespräch. In anderen Schritten: normales Gespräch.

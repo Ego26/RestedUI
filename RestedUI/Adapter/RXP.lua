@@ -578,6 +578,12 @@ function Adapter:GetPathLines()
   return out
 end
 
+-- RestedXPs Schalter „Ruhestein automatisch binden“ (Standard an, SettingsPanel.lua)
+function Adapter:IsBindAutomationEnabled()
+  local profile = rxp and rxp.settings and rxp.settings.profile
+  return not (profile and profile.enableBindAutomation == false)
+end
+
 -- Flugziel „.fly Ort“ eines aktiven Schritts (RestedXP speichert den Ort in Großbuchstaben,
 -- functions.lua fly-Parser) – für die Markierung auf der Flugkarte
 function Adapter:GetFlyLocation()
