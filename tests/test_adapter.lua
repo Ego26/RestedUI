@@ -907,6 +907,24 @@ return {
     S.uninstall()
   end,
 
+  -- Folgequests in den nächsten Guides (#next, auch „a;b“ und „Gruppe\Name“)
+  ["GetUpcomingGuideQuestIds: Quests der nächsten Guides entlang #next"] = function()
+    local rxp = S.newRXP()
+    local grp = rxp.currentGuide.group
+    rxp.currentGuide.next = "Gibtsnicht;33-35 Arathi"
+    rxp.guideTables = rxp.guideTables or {}
+    rxp.guideTables[grp .. "||33-35 Arathi"] = { name = "33-35 Arathi", group = grp, next = "Andere\\35-37 STV",
+      steps = { { elements = { { tag = "accept", questId = 1303 } } } } }
+    rxp.guideTables["Andere||35-37 STV"] = { name = "35-37 STV", group = "Andere",
+      steps = { { elements = { { tag = "turnin", questId = 1304 } } } } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local ids = ns.Adapter:GetUpcomingGuideQuestIds(3)
+    T.eq(ids[1303], true); T.eq(ids[1304], true)
+    T.eq(ids[1301], nil, "nicht der aktuelle Guide")
+    S.uninstall()
+  end,
+
   ["RestedXP-Optionen über die AceConfig-Registry"] = function()
     local tables = { ["RestedXP Guides"] = { type = "group", args = {} } }
     local registry = { callbacks = {} }

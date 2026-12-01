@@ -86,10 +86,14 @@ function VM.PrestepLines(p, zoneText)
       out.basis = string.format(L.PRESTEP_BASIS_TRAVEL, math.ceil(p.travelMin or p.minutes), perMin, rate)
     end
   end
-  if (p.followCount or 0) > 0 then
-    out.follow = string.format(L.PRESTEP_FOLLOW, p.followCount)
-    out.lines[#out.lines + 1] = out.follow
+  local here, later = p.followCount or 0, p.followLater or 0
+  if here > 0 then
+    out.follow = string.format(L.PRESTEP_FOLLOW, here)
+    if later > 0 then out.follow = out.follow .. " " .. string.format(L.PRESTEP_FOLLOW_LATER, later) end
+  elseif later > 0 then
+    out.follow = string.format(L.PRESTEP_FOLLOW_NEXT, later)
   end
+  if out.follow then out.lines[#out.lines + 1] = out.follow end
   return out
 end
 

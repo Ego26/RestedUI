@@ -681,6 +681,39 @@ function Adapter:GetGuideQuestIds()
   return out
 end
 
+-- Nachfolger eines Guides wie RestedXP (functions.lua:3911ff): #next „A;B“, je Name „Gruppe\Name“
+-- oder Name in derselben Gruppe; der erste vorhandene zählt
+local function nextGuideOf(g)
+  if not (g and type(g.next) == "string" and type(rxp.GetGuideTable) == "function") then return nil end
+  for entry in g.next:gmatch("%s*([^;]+)%s*") do
+    local group, name = g.group or "", entry
+    local grp, rest = entry:match("^%s*(.-)\\%s*(.+)$")
+    if grp then group, name = grp, rest end
+    name = name:gsub("%s+$", "")
+    if type(rxp.affix) == "function" then name = name:gsub("^(%d)-(%d%d?)", rxp.affix) end
+    local ok, t = pcall(rxp.GetGuideTable, group, name)
+    if ok and type(t) == "table" then return t end
+  end
+  return nil
+end
+
+-- Quests der nächsten n Guides (für Folgequests in späteren Guides); nur geparste Guides tragen bei
+function Adapter:GetUpcomingGuideQuestIds(n)
+  local out, seen = {}, {}
+  local g = rxp and rxp.currentGuide
+  for _ = 1, n or 3 do
+    g = nextGuideOf(g)
+    if not g or seen[g] then break end
+    seen[g] = true
+    for _, step in ipairs(type(g.steps) == "table" and g.steps or {}) do
+      for _, el in ipairs(step.elements or {}) do
+        if el.questId then out[el.questId] = true end
+      end
+    end
+  end
+  return out
+end
+
 -- Dauerhaft übersprungene Quests auf den geladenen Guide anwenden (wie RestedXPs Kästchen)
 function Adapter:ApplyQuestSkips(set)
   local n = 0

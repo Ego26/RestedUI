@@ -15,6 +15,7 @@ local QUESTS = {
   [1301] = { id = 1301, name = "James Hyal", xp = 2450, preSingle = {}, preGroup = {},
              starters = { { kind = "npc", name = "Connor Rivers", uiMap = 1453, x = 0.3, y = 0 } } },
   [1302] = { id = 1302, name = "James Hyal 2", xp = 3000, preSingle = { 1301 }, preGroup = {}, starters = {} },
+  [1303] = { id = 1303, name = "James Hyal 3", xp = 4000, preSingle = { 1302 }, preGroup = {}, starters = {} },
   [500] = { id = 500, name = "Ohne Ort", xp = 100, preSingle = {}, preGroup = {},
             starters = { { kind = "item", name = "Brief" } } },
 }
@@ -145,6 +146,19 @@ return {
     local p = ns.QuestService.presteps[1]
     T.near(p.questMin, 0.5)
     T.near(p.minutes, 40 / 60 + 0.5)
+  end,
+
+  -- Spieltest: zählen Folgequests in späteren Guides mit? → ja, getrennt ausgewiesen
+  ["Folgequests in den nächsten Guides: XP mitgezählt, eigene Anzahl"] = function()
+    local ns = load()
+    local w = world()
+    w.deps.adapter.GetUpcomingGuideQuestIds = function() return { [1303] = true } end
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.followCount, 1, "1302 in diesem Guide")
+    T.eq(p.followLater, 1, "1303 im nächsten Guide")
+    T.eq(p.xp, 2450 + 3000 + 4000)
   end,
 
   ["Navigationsziel des gelenkten Vorschritts"] = function()

@@ -210,6 +210,13 @@ return {
     T.eq(r.verdict, "Umweg ~14 min für ~690 XP – lieber überspringen")
     T.eq(r.verdictTone, "warn")
     T.eq(r.follow, "Schaltet 2 weitere Quests in diesem Guide frei")
+    -- Folgequests in den nächsten Guides getrennt genannt
+    local base = { missingName = "C", quest = { name = "A" }, chainNames = { "C" }, starter = { name = "N" },
+      location = {} }
+    base.followCount, base.followLater = 2, 3
+    T.eq(VM.PrestepLines(base, "Z").follow, "Schaltet 2 weitere Quests in diesem Guide frei (+3 in den nächsten Guides)")
+    base.followCount, base.followLater = 0, 4
+    T.eq(VM.PrestepLines(base, "Z").follow, "Schaltet 4 Quests in den nächsten Guides frei")
     local w = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
       starter = { name = "N" }, location = {}, worth = true, minutes = 1, xp = 50, followCount = 0 }, "Z")
     T.eq(w.verdictTone, "turnin"); T.eq(w.chain, nil); T.eq(w.follow, nil)

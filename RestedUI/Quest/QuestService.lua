@@ -14,6 +14,7 @@ end
 -- Questdaten mit Zwischenspeicher je Durchlauf (QuestieDB liefert bei jedem Abruf Kopien)
 function QSvc:BeginPass()
   local d = self.deps
+  self.upcoming = nil -- Quests der nächsten Guides, einmal je Durchgang
   local full, pre = {}, {}
   self.getQuest = function(id)
     if full[id] == nil then full[id] = d.questie:GetQuest(id) or false end
@@ -110,6 +111,26 @@ function QSvc:BuildPrestep(m, guideIds)
   for _ in pairs(follow) do followCount = followCount + 1 end
   p.followCount = followCount
 
+  -- Folgequests in den nächsten Guides (#next): XP zählen mit, eigene Anzahl (Spieltest)
+  if self.upcoming == nil then
+    local ok, ids = pcall(function()
+      return d.adapter.GetUpcomingGuideQuestIds and d.adapter:GetUpcomingGuideQuestIds(3) or {}
+    end)
+    self.upcoming = ok and ids or {}
+  end
+  local later = {}
+  if next(self.upcoming) then
+    local all = {}
+    for id in pairs(guideIds) do all[id] = true end
+    for id in pairs(self.upcoming) do all[id] = true end
+    for id in pairs(ns.QuestCheck.Dependents(chainSet, all, self.getPre, d.state)) do
+      if not follow[id] then later[id] = true end
+    end
+  end
+  local laterCount = 0
+  for _ in pairs(later) do laterCount = laterCount + 1 end
+  p.followLater = laterCount
+
   local player = d.playerPos()
   if p.location and player and player.instance ~= p.location.instance then
     -- Weltkoordinaten verschiedener Kontinente sind nicht vergleichbar → nicht bewerten
@@ -127,7 +148,8 @@ function QSvc:BuildPrestep(m, guideIds)
     for _, id in ipairs(m.chain) do questSec = questSec + ns.QuestCheck.QuestSeconds(getQuest(id)) end
     local r = ns.QuestCheck.Evaluate({
       detourSec = math.max(0, detour), chainXP = sumXP(chainSet, self.getPre),
-      followXP = sumXP(follow, self.getPre) or 0, questCount = #m.chain, questSec = questSec,
+      followXP = (sumXP(follow, self.getPre) or 0) + (sumXP(later, self.getPre) or 0),
+      questCount = #m.chain, questSec = questSec,
       xpPerMin = d.xpPerMin(), maxTimeOnlySec = d.settings().maxTimeOnlySec,
     })
     p.worth, p.minutes, p.xp, p.timeOnly = r.worth, r.minutes, r.xp, r.timeOnly
