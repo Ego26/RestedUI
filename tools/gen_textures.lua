@@ -63,3 +63,20 @@ for _, r in ipairs({ 14, 10, 9 }) do
   writeTGA(dir .. "r" .. r .. ".tga", function(px, py) return roundedRectInside(px, py, r) end)
 end
 writeTGA(dir .. "circle.tga", circleInside)
+
+-- Navigationspfeil: Spitze oben, Kerbe unten (Bildkoordinaten, y nach unten)
+local ARROW = { { 32, 4 }, { 56, 58 }, { 32, 44 }, { 8, 58 } }
+local function polygonInside(poly)
+  return function(px, py)
+    local inside, j = false, #poly
+    for i = 1, #poly do
+      local xi, yi, xj, yj = poly[i][1], poly[i][2], poly[j][1], poly[j][2]
+      if ((yi > py) ~= (yj > py)) and (px < (xj - xi) * (py - yi) / (yj - yi) + xi) then
+        inside = not inside
+      end
+      j = i
+    end
+    return inside
+  end
+end
+writeTGA(dir .. "arrow.tga", polygonInside(ARROW))

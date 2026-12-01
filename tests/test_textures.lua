@@ -48,4 +48,17 @@ return {
     local _, _, _, e = t.px(2, 32)
     T.truthy(e > 0, "linker Rand mittig sichtbar")
   end,
+
+  ["arrow.tga: Spitze oben deckend, Kerbe unten und Ecke transparent"] = function()
+    local t = checkBase("RestedUI/Media/Textures/arrow.tga")
+    -- Bildkoordinate (x, yOben) → px(x, 63 - yOben), Ursprung der TGA ist unten links
+    local _, _, _, tip = t.px(32, 63 - 10)
+    T.eq(tip, 255, "kurz unter der Spitze")
+    local _, _, _, notch = t.px(32, 63 - 52)
+    T.eq(notch, 0, "Kerbe")
+    local _, _, _, corner = t.px(0, 0)
+    T.eq(corner, 0, "Ecke")
+    local _, _, _, wing = t.px(12, 63 - 55)
+    T.truthy(wing > 0, "linker Flügel sichtbar")
+  end,
 }

@@ -22,6 +22,7 @@ Adapter\Mapping.lua
 Adapter\RXP.lua
 Nav\Geo.lua
 Nav\Route.lua
+Nav\Navigator.lua
 UI\Widgets.lua
 UI\ViewModel.lua
 UI\History.lua
@@ -31,3 +32,4 @@ UI\StepList.lua
 UI\GuideWindow.lua
 UI\FocusBar.lua
 UI\Dock.lua
+UI\Arrow.lua

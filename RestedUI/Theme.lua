@@ -69,6 +69,9 @@ Theme.TEX = {
   r10 = MEDIA .. "Textures\\r10",
   r9 = MEDIA .. "Textures\\r9",
   circle = MEDIA .. "Textures\\circle",
+  arrow = MEDIA .. "Textures\\arrow",
+  dot = MEDIA .. "Textures\\dot",
+  ring = MEDIA .. "Textures\\ring",
 }
 
 Theme.RADIUS = { window = 14, card = 10, button = 9 }

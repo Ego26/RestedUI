@@ -2,7 +2,7 @@ local ADDON, ns = ...
 
 -- Event-Namen des RestedUI-Busses ----------------------------------------
 ns.E = {}
-for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED", "APPEARANCE_CHANGED" }) do
+for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED", "APPEARANCE_CHANGED", "NAV_CHANGED" }) do
   ns.E[name] = name
 end
 
@@ -83,6 +83,12 @@ ns.DEFAULTS = {
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
   failNoticeForVersion = nil,
+  -- Navigation (Teil 2); Schwellwerte gehen direkt an ns.Route.Plan
+  nav = {
+    arrow = true, mapLine = true, areas = true, arrowScale = 1,
+    arrowPoint = { "TOP", "UIParent", "TOP", 0, -120 },
+    minSaveSec = 60, minSaveFactor = 0.25, learnRadius = 150, learnMaxDetourSec = 60,
+  },
 }
 ns.CDEFAULTS = {}
 

@@ -1,0 +1,111 @@
+local function load()
+  _G.GetLocale = function() return "deDE" end
+  local ns = {}
+  T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+  T.loadAddonFile("RestedUI/Nav/Route.lua", ns)
+  T.loadAddonFile("RestedUI/Nav/Navigator.lua", ns)
+  return ns
+end
+
+-- Welt in Yards, Geschwindigkeit 7
+local function world(opts)
+  local w = {
+    player = { wx = 0, wy = 0, instance = 0 },
+    target = opts.target,
+    onTaxi = false,
+    nodes = opts.nodes or {},
+  }
+  w.deps = {
+    playerPos = function() return w.player end,
+    target = function() return w.target end,
+    onTaxi = function() return w.onTaxi end,
+    nodes = function() return w.nodes end,
+    flightTime = opts.flightTime or function() return nil end,
+    speed = function() return 7 end,
+  }
+  return w
+end
+
+local A = { id = 1, wx = 100, wy = 0, instance = 0, known = true, name = "Menethil Harbor, Wetlands" }
+local B = { id = 2, wx = 9900, wy = 0, instance = 0, known = true, name = "Southshore, Hillsbrad" }
+local function fly(a, b) if a == 1 and b == 2 then return 60 end end
+
+return {
+  ["ohne Ziel status none"] = function()
+    local ns = load()
+    local w = world({})
+    ns.Navigator:SetDeps(w.deps)
+    T.eq(ns.Navigator:Compute(0).status, "none")
+  end,
+
+  ["Ziel nah: Entfernung, ETA, kein Hinweis"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 70, wy = 0, instance = 0, radius = 5 } })
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.status, "ok")
+    T.near(s.dist, 70)
+    T.near(s.eta, 10)
+    T.eq(s.hint, nil)
+    T.eq(s.point.wx, 70)
+  end,
+
+  ["Ziel erreicht"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 3, wy = 0, instance = 0, radius = 5 } })
+    ns.Navigator:SetDeps(w.deps)
+    T.eq(ns.Navigator:Compute(0).arrived, true)
+  end,
+
+  ["Flugroute: erst Flugmeister, dann Flieg nach, nach Landung zum Ziel"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B }, flightTime = fly })
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.point.wx, 100)
+    T.eq(s.hint, "Zum Flugmeister: Menethil Harbor")
+    w.player = { wx = 95, wy = 0, instance = 0 }
+    s = ns.Navigator:Compute(1)
+    T.eq(s.hint, "Flieg nach Southshore")
+    w.onTaxi = true
+    T.eq(ns.Navigator:Compute(2).status, "taxi")
+    w.onTaxi = false
+    w.player = { wx = 9900, wy = 0, instance = 0 }
+    s = ns.Navigator:Compute(3)
+    T.eq(s.point.wx, 10000)
+    T.eq(s.hint, nil)
+  end,
+
+  ["anderer Kontinent"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 1, wy = 1, instance = 1 } })
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.status, "otherContinent")
+    T.eq(s.hint, "Ziel auf anderem Kontinent")
+  end,
+
+  ["Lernvorschlag als Hinweis"] = function()
+    local ns = load()
+    local U = { id = 3, wx = 150, wy = 50, instance = 0, known = false, name = "Refuge Pointe, Arathi" }
+    local w = world({ target = { wx = 300, wy = 0, instance = 0 }, nodes = { U } })
+    ns.Navigator:SetDeps(w.deps)
+    T.eq(ns.Navigator:Compute(0).hint, "Unterwegs Flugpunkt lernen: Refuge Pointe")
+  end,
+
+  ["NAV_CHANGED nur bei Wechsel"] = function()
+    local ns = load()
+    local n = 0
+    ns.On(ns.E.NAV_CHANGED, function() n = n + 1 end)
+    local w = world({ target = { wx = 70, wy = 0, instance = 0 } })
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    ns.Navigator:Compute(0.1)
+    T.eq(n, 1)
+    w.target = { wx = 500, wy = 0, instance = 0 }
+    ns.Navigator:Compute(0.2)
+    T.eq(n, 2)
+  end,
+}

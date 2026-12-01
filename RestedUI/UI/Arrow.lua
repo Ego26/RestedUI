@@ -1,0 +1,130 @@
+local ADDON, ns = ...
+
+-- RestedUI-Pfeil: Richtung, Entfernung, Ankunftszeit, Routenhinweis.
+local Arrow = {}
+ns.Arrow = Arrow
+
+local W, Theme = ns.W, ns.Theme
+local TICK = 0.05 -- höchstens 20 Aktualisierungen pro Sekunde
+local HBD
+
+local function unit()
+  return (GetLocale and GetLocale() == "deDE") and "m" or "yd"
+end
+
+-- Navigator mit den echten WoW-Funktionen verbinden
+function Arrow:ConnectNavigator()
+  HBD = LibStub("HereBeDragons-2.0", true)
+  local nodes, nodesAt = {}, -100
+  ns.Navigator:SetDeps({
+    playerPos = function()
+      if not HBD then return nil end
+      local x, y, inst = HBD:GetPlayerWorldPosition()
+      if x then return { wx = x, wy = y, instance = inst } end
+    end,
+    target = function()
+      return ns.Adapter:GetArrowTarget() or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
+    end,
+    onTaxi = function() return UnitOnTaxi and UnitOnTaxi("player") end,
+    nodes = function()
+      local now = GetTime()
+      if now - nodesAt > 30 then nodes, nodesAt = ns.Adapter:GetFlightNodes(), now end
+      return nodes
+    end,
+    flightTime = function(a, b) return ns.Adapter:GetFlightTime(a, b) end,
+    speed = function()
+      local _, run = GetUnitSpeed("player")
+      return run
+    end,
+    opts = function() return ns.db.nav end,
+  })
+end
+
+function Arrow:Create()
+  if self.frame then return self.frame end
+  local db = ns.db.nav
+  local f = CreateFrame("Frame", "RestedUIArrow", UIParent)
+  f:SetSize(160, 96)
+  f:SetFrameStrata("MEDIUM")
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", function(self) if not ns.db.window.locked then self:StartMoving() end end)
+  f:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local p, _, rp, x, y = self:GetPoint(1)
+    ns.db.nav.arrowPoint = { p, "UIParent", rp, x, y }
+  end)
+  local p = db.arrowPoint
+  f:SetPoint(p[1], UIParent, p[3], p[4], p[5])
+  f:SetScale(db.arrowScale or 1)
+
+  f.hint = W.Text(f, 11, "semibold", "gold")
+  f.hint:SetPoint("TOP", 0, 0)
+  f.hint:SetJustifyH("CENTER")
+  f.hint:SetWordWrap(false)
+
+  f.tex = f:CreateTexture(nil, "ARTWORK")
+  f.tex:SetTexture(Theme.TEX.arrow)
+  f.tex:SetSize(48, 48)
+  f.tex:SetPoint("TOP", 0, -16)
+  f.tex:SetVertexColor(Theme.RGBA("gold"))
+
+  f.info = W.Text(f, 12, "semibold", "text")
+  f.info:SetPoint("TOP", f.tex, "BOTTOM", 0, -4)
+  f.info:SetJustifyH("CENTER")
+  f.info:SetShadowOffset(1, -1)
+  f.hint:SetShadowOffset(1, -1)
+  f:Hide()
+  self.frame = f
+
+  -- eigener Taktgeber: läuft auch, wenn der Pfeil gerade versteckt ist
+  local driver = CreateFrame("Frame")
+  local acc = 0
+  driver:SetScript("OnUpdate", function(_, elapsed)
+    acc = acc + elapsed
+    if acc < TICK then return end
+    acc = 0
+    local ok, err = pcall(Arrow.Update, Arrow)
+    if not ok and ns.ReportError then ns.ReportError(err) end
+  end)
+  self.driver = driver
+  return f
+end
+
+function Arrow:Update()
+  local f = self.frame
+  if not ns.db.nav.arrow or not ns.Navigator.deps then f:Hide(); return end
+  local s = ns.Navigator:Compute(GetTime())
+  if s.status == "none" then f:Hide(); return end
+  f:Show()
+  f.hint:SetText(s.hint or "")
+
+  if s.status ~= "ok" then
+    f.tex:Hide()
+    f.info:SetText("")
+    return
+  end
+  f.tex:Show()
+  local text = ns.Geo.FormatDistance(s.dist or 0, unit())
+  local eta = ns.Geo.FormatTime(s.eta)
+  if eta then text = text .. "  ·  " .. eta end
+  f.info:SetText(text)
+
+  if s.arrived then
+    f.tex:SetVertexColor(Theme.RGBA("turnin"))
+  else
+    f.tex:SetVertexColor(Theme.RGBA("gold"))
+  end
+  if HBD and s.point then
+    local px, py, inst = HBD:GetPlayerWorldPosition()
+    local angle = px and HBD:GetWorldVector(inst, px, py, s.point.wx, s.point.wy)
+    local facing = GetPlayerFacing and GetPlayerFacing()
+    if angle and facing then f.tex:SetRotation(angle - facing) end
+  end
+end
+
+function Arrow:ApplyScale()
+  if self.frame then self.frame:SetScale(ns.db.nav.arrowScale or 1) end
+end
