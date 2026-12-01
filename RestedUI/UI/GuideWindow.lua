@@ -76,16 +76,28 @@ local function createTaskRow(parent)
   row.text = W.Text(row, 13, "regular", "text")
   row.text:SetPoint("TOPLEFT", TEXT_X, -7)
   row.text:SetPoint("RIGHT", row, "RIGHT", -2, 0)
-  row:SetScript("OnClick", function(self)
-    if self.task and self.task.canToggle then
-      ns.Adapter:SetTaskSkipped(self.task, not (self.task.skipped or self.task.completed))
+  -- Linksklick ist für „Pfeil auf dieses Ziel“ (Teil 2) reserviert; Rechtsklick = Menü
+  row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row:SetScript("OnClick", function(self, button)
+    if button == "RightButton" and self.task and ns.ContextMenu then
+      ns.ContextMenu:Open({ stepIndex = self.stepIndex, task = self.task })
     end
   end)
   return row
 end
 
+-- Zeile in „Nebenbei“/„Danach“: Rechtsklick = Menü, Linksklick in „Danach“ = Vorschau
 local function createSmallRow(parent)
-  local row = CreateFrame("Frame", nil, parent)
+  local row = CreateFrame("Button", nil, parent)
+  row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row:SetScript("OnClick", function(self, button)
+    if not self.ctx then return end
+    if button == "RightButton" then
+      if ns.ContextMenu then ns.ContextMenu:Open({ stepIndex = self.ctx.stepIndex, task = self.ctx.task }) end
+    elseif self.ctx.preview then
+      GW:ShowPreview(self.ctx.stepIndex)
+    end
+  end)
   row.badge = W.Badge(row)
   row.badge:SetScale(0.8)
   row.badge:SetPoint("LEFT", 0, 0)
@@ -149,9 +161,18 @@ function GW:Create()
   self.title = W.Text(titleBtn, 13, "semibold", "text")
   self.title:SetPoint("TOPLEFT", 0, -2); self.title:SetPoint("RIGHT")
   self.title:SetWordWrap(false)
-  self.stepLabel = W.Text(titleBtn, 11, "regular", "muted")
+  self.titleButton = titleBtn
+  -- „Schritt x von y“ öffnet die Schrittliste
+  local stepBtn = CreateFrame("Button", nil, header)
+  stepBtn:SetFrameLevel(titleBtn:GetFrameLevel() + 2)
+  self.stepLabel = W.Text(stepBtn, 11, "regular", "muted")
   self.stepLabel:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -2)
   self.stepLabel:SetWordWrap(false)
+  stepBtn:SetPoint("TOPLEFT", self.stepLabel, "TOPLEFT", -2, 2)
+  stepBtn:SetPoint("BOTTOMRIGHT", self.stepLabel, "BOTTOMRIGHT", 2, -2)
+  stepBtn:SetScript("OnClick", function(btn) if ns.StepList then ns.StepList:Toggle(btn) end end)
+  stepBtn:SetScript("OnEnter", function() GW.stepLabel:SetTextColor(Theme.RGBA("gold")) end)
+  stepBtn:SetScript("OnLeave", function() GW.stepLabel:SetTextColor(Theme.RGBA("muted")) end)
 
   -- Fortschritt
   self.progress = W.Progress(f)
@@ -176,7 +197,27 @@ function GW:Create()
 
   -- Hauptkarte
   local card = W.Panel(content, Theme.RADIUS.card, "card", "sep")
+  card:EnableMouse(true)
+  card:SetScript("OnMouseUp", function(_, button)
+    if button == "RightButton" and GW.vm and GW.vm.main and ns.ContextMenu then
+      ns.ContextMenu:Open({ stepIndex = GW.vm.main.index })
+    end
+  end)
   self.card = card
+
+  -- Vorschau-Kopf (Zygor-artiges „Zurück“: früheren Schritt ansehen, ohne RestedXP zu ändern)
+  local pv = CreateFrame("Frame", nil, content)
+  pv:SetHeight(H.previewBar)
+  pv.text = W.Text(pv, 11, "semibold", "gold")
+  pv.text:SetPoint("TOPLEFT", 14, -4)
+  pv.jump = W.Button(pv, L("JUMP_HERE"), "primary", function() GW:JumpToPreview() end)
+  pv.jump:SetPoint("TOPLEFT", 10, -22)
+  pv.jump:SetPoint("RIGHT", pv, "CENTER", -4, 0)
+  pv.back = W.Button(pv, L("BACK_TO_CURRENT"), "secondary", function() GW:ExitPreview() end)
+  pv.back:SetPoint("TOPLEFT", pv, "TOP", 4, -22)
+  pv.back:SetPoint("RIGHT", -10, 0)
+  pv:Hide()
+  self.previewBar = pv
 
   local portrait = W.Panel(card, Theme.RADIUS.card, "card", "gold")
   portrait:SetSize(46, 46)
@@ -214,11 +255,13 @@ function GW:Create()
   -- Fuß
   local footer = CreateFrame("Frame", nil, f)
   footer:SetPoint("BOTTOMLEFT"); footer:SetPoint("BOTTOMRIGHT"); footer:SetHeight(H.footer)
-  self.prevButton = W.Button(footer, L("PREV"), "secondary", function() ns.Adapter:PrevStep() end)
+  self.prevButton = W.Button(footer, L("PREV"), "secondary", function() GW:Back() end)
   self.prevButton:SetPoint("LEFT", 12, 2)
   self.prevButton:SetPoint("RIGHT", footer, "CENTER", -4, 2)
   self.nextButton = W.Button(footer, L("NEXT"), "primary", function()
-    if GW.nextIsGuide then ns.Adapter:LoadNextGuide() else ns.Adapter:NextStep() end
+    if GW.previewIndex then GW:Forward()
+    elseif GW.nextIsGuide then ns.Adapter:LoadNextGuide()
+    else ns.Adapter:NextStep() end
   end)
   self.nextButton:SetPoint("LEFT", footer, "CENTER", 4, 2)
   self.nextButton:SetPoint("RIGHT", -12, 2)
@@ -267,7 +310,6 @@ local function layoutTaskRow(row, task, width)
   row:SetHeight(h)
   local dim = task.completed or task.skipped
   row:SetAlpha(dim and 0.45 or 1)
-  row:EnableMouse(task.canToggle and true or false)
   return h
 end
 
@@ -314,6 +356,7 @@ function GW:LayoutCard(main, y)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -inner)
     row:SetWidth(innerW)
+    row.stepIndex = main.index
     inner = inner + layoutTaskRow(row, task, innerW)
   end
   local h = inner + CARD_PAD
@@ -322,7 +365,8 @@ function GW:LayoutCard(main, y)
   return h
 end
 
-local function layoutSection(self, titleFS, rowsPool, titleText, items, y, textOf, kindOf)
+-- items: Liste von { text, kind, ctx = { stepIndex, task?, preview? } }
+local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
   releaseAll(rowsPool)
   if #items == 0 then titleFS:Hide(); return y end
   titleFS:ClearAllPoints()
@@ -335,8 +379,9 @@ local function layoutSection(self, titleFS, rowsPool, titleText, items, y, textO
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
     row:SetSize(self:GetWidth() - 28, H.nextRow)
-    row.badge:SetKind(kindOf(item))
-    row.text:SetText(textOf(item))
+    row.badge:SetKind(item.kind)
+    row.text:SetText(item.text)
+    row.ctx = item.ctx
     y = y + H.nextRow
   end
   return y
@@ -351,8 +396,12 @@ function GW:Refresh()
   local active = A:GetActiveSteps()
   local db = ns.db.window
   local nextCount = db.nextCount or VM.MAX_NEXT
-  local vm = VM.Build(guide, active, cur, A:GetUpcomingSteps(cur or 0, nextCount),
-    { nextCount = nextCount, showSide = db.showSide ~= false })
+  -- Vorschau eines früheren Schritts (nil, wenn der Schritt nicht mehr existiert)
+  local preview = self.previewIndex and A:GetStepAt(self.previewIndex)
+  if self.previewIndex and not preview then self.previewIndex, self.previewCursor = nil, nil end
+  local fromIndex = preview and preview.index or cur or 0
+  local vm = VM.Build(guide, active, cur, A:GetUpcomingSteps(fromIndex, nextCount),
+    { nextCount = nextCount, showSide = db.showSide ~= false, preview = preview or nil })
   self.vm = vm
 
   self.title:SetText(vm.title or L("NO_GUIDE"))
@@ -380,6 +429,18 @@ function GW:Refresh()
   self.empty:Hide(); self.scroll:Show(); self.footer:Show()
 
   local y = 0
+  local pv = self.previewBar
+  if vm.isPreview then
+    pv:ClearAllPoints()
+    pv:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, 0)
+    pv:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+    pv.text:SetText(string.format(L("PREVIEW"), vm.main.index))
+    pv:Show()
+    y = H.previewBar
+  else
+    pv:Hide()
+  end
+
   if vm.main then
     y = y + self:LayoutCard(vm.main, y) + 10
   else
@@ -389,14 +450,26 @@ function GW:Refresh()
 
   local sideItems = {}
   for _, s in ipairs(vm.side) do
-    for _, t in ipairs(VM.OpenTasks(s)) do sideItems[#sideItems + 1] = t end
+    for _, t in ipairs(VM.OpenTasks(s)) do
+      sideItems[#sideItems + 1] = { text = t.text or "", kind = t.kind, ctx = { stepIndex = s.index, task = t } }
+    end
   end
-  y = layoutSection(self, self.sideTitle, self.sideRows, L("ON_THE_SIDE"), sideItems, y,
-    function(t) return t.text or "" end, function(t) return t.kind end)
+  y = layoutSection(self, self.sideTitle, self.sideRows, L("ON_THE_SIDE"), sideItems, y)
 
-  y = layoutSection(self, self.nextTitle, self.nextRows, L("NEXT_UP"), vm.next, y,
-    function(s) local t = s.tasks[1]; return t and t.text or (s.title or "") end,
-    function(s) local t = s.tasks[1]; return t and t.kind or "note" end)
+  local nextItems = {}
+  for _, s in ipairs(vm.next) do
+    local t = s.tasks[1]
+    nextItems[#nextItems + 1] = {
+      text = t and t.text or (s.title or ""), kind = t and t.kind or "note",
+      ctx = { stepIndex = s.index, preview = true },
+    }
+  end
+  y = layoutSection(self, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, y)
+
+  -- Zurück nur, wenn es einen früheren besuchten Schritt gibt
+  local canBack = ns.History and ns.History.Back(self:HistoryList(), self.previewCursor, cur) ~= nil
+  self.prevButton:SetEnabled(canBack and true or false)
+  self.prevButton:SetAlpha(canBack and 1 or 0.4)
 
   local contentH = math.max(1, y)
   self.content:SetHeight(contentH)
@@ -411,9 +484,48 @@ function GW:Refresh()
   if contentH <= scrollH then self.scroll:SetVerticalScroll(0) end
 
   -- Weiter-Knopf wird am Guide-Ende zu „Nächster Guide“
-  local atEnd = vm.main and guide and vm.main.index == guide.stepCount and guide.next
+  local atEnd = not vm.isPreview and vm.main and guide and vm.main.index == guide.stepCount and guide.next
   self.nextIsGuide = atEnd and true or false
   self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or L("NEXT"))
+end
+
+-- Vorschau / Verlauf ------------------------------------------------------------
+function GW:HistoryList()
+  local h = ns.cdb and ns.cdb.history
+  local guide = ns.Adapter:GetGuide()
+  if type(h) == "table" and guide and h.key == guide.key then return h.list end
+  return {}
+end
+
+function GW:ShowPreview(index, cursor)
+  if index == ns.Adapter:GetCurrentIndex() then return self:ExitPreview() end
+  self.previewIndex, self.previewCursor = index, cursor
+  self.scroll:SetVerticalScroll(0)
+  self:Refresh()
+end
+
+function GW:ExitPreview()
+  self.previewIndex, self.previewCursor = nil, nil
+  self:Refresh()
+end
+
+function GW:Back()
+  local list = self:HistoryList()
+  local c = ns.History.Back(list, self.previewCursor, ns.Adapter:GetCurrentIndex())
+  if c then self:ShowPreview(list[c], c) end
+end
+
+function GW:Forward()
+  local list = self:HistoryList()
+  local c = ns.History.Forward(list, self.previewCursor, ns.Adapter:GetCurrentIndex())
+  if c then self:ShowPreview(list[c], c) else self:ExitPreview() end
+end
+
+function GW:JumpToPreview()
+  local index = self.previewIndex
+  self.previewIndex, self.previewCursor = nil, nil
+  if index then ns.Adapter:GoToStep(index) end
+  self:Refresh()
 end
 
 -- Höhe setzen; jede echte Änderung meldet WINDOW_MOVED (Andock-Leiste folgt)

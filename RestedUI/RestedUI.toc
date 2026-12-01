@@ -19,6 +19,8 @@ UI\Widgets.lua
 UI\ViewModel.lua
 UI\History.lua
 UI\GuideMenu.lua
+UI\ContextMenu.lua
+UI\StepList.lua
 UI\GuideWindow.lua
 UI\FocusBar.lua
 UI\Dock.lua

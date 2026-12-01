@@ -677,4 +677,22 @@ return {
     T.eq(el.skip, false)
     S.uninstall()
   end,
+
+  ["Verlauf zeichnet nur sichtbare Schritte auf, neuer Guide beginnt neu"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide.steps[4].elements = {}
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/UI/History.lua", ns)
+    ns.Adapter:Init()
+    ns.cdb = {}
+    rxp.currentIndex = 3; ns.RecordHistory()
+    rxp.currentIndex = 4; ns.RecordHistory()
+    rxp.currentIndex = 5; ns.RecordHistory()
+    T.eq(table.concat(ns.cdb.history.list, ","), "3,5")
+    rxp.currentGuide = { key = "other", steps = rxp.currentGuide.steps }
+    ns.RecordHistory()
+    T.eq(table.concat(ns.cdb.history.list, ","), "5")
+    T.eq(ns.cdb.history.key, "other")
+    S.uninstall()
+  end,
 }

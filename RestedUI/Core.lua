@@ -146,6 +146,21 @@ function RestedUI_ToggleFocus()
   if ns.FocusBar and ns.db then ns.FocusBar:SetEnabled(not ns.db.focus.enabled) end
 end
 
+-- Verlauf besuchter Schritte (pro Charakter, pro Guide) für „Zurück“ -----------
+function ns.RecordHistory()
+  local A = ns.Adapter
+  if not (A and A:IsReady() and ns.cdb and ns.History) then return end
+  local guide, cur = A:GetGuide(), A:GetCurrentIndex()
+  if not (guide and cur) then return end
+  local h = ns.cdb.history
+  if type(h) ~= "table" or h.key ~= guide.key then
+    h = { key = guide.key, list = {} }
+    ns.cdb.history = h
+  end
+  -- leere Sprungmarken/versteckte Schritte nie aufnehmen
+  if A:GetStepAt(cur) then ns.History.Record(h.list, cur) end
+end
+
 -- Start ----------------------------------------------------------------------
 function ns.Start()
   RestedUIDB = RestedUIDB or {}
@@ -182,6 +197,9 @@ function ns.Start()
     report(err)
     return false
   end
+  ns.On(ns.E.STEP_CHANGED, ns.RecordHistory)
+  ns.On(ns.E.GUIDE_CHANGED, ns.RecordHistory)
+  ns.RecordHistory()
   -- Andock-Leiste ist Zusatz: ihr Fehler darf das Guide-Fenster nicht stoppen
   if ns.Dock then
     local okDock, dockErr = pcall(ns.Dock.Start, ns.Dock)
