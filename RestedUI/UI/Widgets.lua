@@ -188,6 +188,27 @@ function W.ApplyFontScale(factor)
   end
 end
 
+-- Textschatten für alle W.Text-Texte unterhalb von root (z. B. Leitfenster bei geringer Deckkraft);
+-- Texte anderswo (Pfeil mit eigenem Schatten) bleiben unberührt
+local function below(fs, root)
+  local p = fs.GetParent and fs:GetParent()
+  for _ = 1, 12 do
+    if not p then return false end
+    if p == root then return true end
+    p = p.GetParent and p:GetParent()
+  end
+  return false
+end
+
+function W.SetTextShadow(on, root)
+  for fs in pairs(registry) do
+    if below(fs, root) and fs.SetShadowOffset then
+      fs:SetShadowOffset(on and 1 or 0, on and -1 or 0)
+      fs:SetShadowColor(0, 0, 0, on and 0.9 or 0)
+    end
+  end
+end
+
 function W.Text(parent, size, weight, colorToken, layer)
   local fs = parent:CreateFontString(nil, layer or "OVERLAY")
   registry[fs] = { size = size or 13, weight = weight }

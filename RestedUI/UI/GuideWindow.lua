@@ -841,6 +841,8 @@ function GW:ApplyAppearance()
   self.card:SetFill("card", a)
   if self.prestep then self.prestep:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
+  -- wenig Deckkraft (bis 0 %): Textschatten, damit es vor hellem Hintergrund lesbar bleibt
+  W.SetTextShadow(a < 0.5, self.frame)
   -- neue Schriftgröße: Popover und offene Optionsseite mit passenden Maßen neu aufbauen
   if self.lastFontScale and self.lastFontScale ~= W.FontScale() then
     if self.settings then

@@ -100,3 +100,5 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   zurück zu „Standard“ → Fenster, Deckkraft, Schrift, Position, Pfeil, Fokus-Leiste und Zahnrad-Menü zeigen sofort die
   Werte des gewählten Profils (ohne /reload). Kopieren und Zurücksetzen ebenso. Gelernte NPCs („Im Gebäude“, Titel)
   bleiben in allen Profilen erhalten.
+- [ ] **38. Deckkraft bis 0 %.** Zahnrad → Deckkraft lässt sich bis 0 % (nur Text) stellen; unter 50 % haben die Texte im
+  Fenster einen Schatten und bleiben vor hellem Hintergrund lesbar; Pfeil-Text unverändert.
