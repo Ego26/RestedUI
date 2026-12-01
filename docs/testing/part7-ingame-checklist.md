@@ -92,3 +92,6 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   Flecken mehr.
 - [ ] **35. Schritt als erledigt markieren.** Rechtsklick auf den aktuellen Schritt (auch auf „Sprecht mit …“) →
   „Schritt als erledigt markieren“ hakt alle offenen Aufgaben ab, RestedXP geht zum nächsten Schritt.
+- [ ] **36. Ortsnamen wie im Spiel.** Deutscher Guide: „Bindet euren Ruhestein in Southshore“ (nicht „Süderstade“),
+  „Fliegt nach Ironforge“ (nicht „Eisenschmiede“); „Sturmwind“ bleibt (heißt im Client so). Gilt in Fenster, Pfeil,
+  Tooltips und Karte. Kein Wort wird mitten im Wort ersetzt.

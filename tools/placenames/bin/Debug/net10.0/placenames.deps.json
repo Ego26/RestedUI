@@ -1,0 +1,75 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "placenames/1.0.0": {
+        "dependencies": {
+          "DBCD": "2.3.1"
+        },
+        "runtime": {
+          "placenames.dll": {}
+        }
+      },
+      "DBCD/2.3.1": {
+        "dependencies": {
+          "DBCD.IO": "2.3.1",
+          "DBDefsLib": "1.1.0"
+        },
+        "runtime": {
+          "lib/net10.0/DBCD.dll": {
+            "assemblyVersion": "2.3.1.0",
+            "fileVersion": "2.3.1.0"
+          }
+        }
+      },
+      "DBCD.IO/2.3.1": {
+        "runtime": {
+          "lib/net10.0/DBCD.IO.dll": {
+            "assemblyVersion": "2.3.1.0",
+            "fileVersion": "2.3.1.0"
+          }
+        }
+      },
+      "DBDefsLib/1.1.0": {
+        "runtime": {
+          "lib/net8.0/DBDefsLib.dll": {
+            "assemblyVersion": "1.1.0.0",
+            "fileVersion": "1.1.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "placenames/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "DBCD/2.3.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-AxpgT1e0m4dxj7DH0WEBd0RQNKfIBowI1kX+OHnfN37iR/ZXYbB2+Zz97+5ZiiAqRuucole3dOh/yJ66ugxUpQ==",
+      "path": "dbcd/2.3.1",
+      "hashPath": "dbcd.2.3.1.nupkg.sha512"
+    },
+    "DBCD.IO/2.3.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-VSjm8lSYr2WFDa+74SqX772d/61xn0/4++yrbzANzW8khgDILKhCAmJCdTf+Ai1Q3LH+HKSBH8rrjKHZzx5e/g==",
+      "path": "dbcd.io/2.3.1",
+      "hashPath": "dbcd.io.2.3.1.nupkg.sha512"
+    },
+    "DBDefsLib/1.1.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-tpC29aZ+xnoiYxvPVzGehk6S1MiUWv4hdyK9QQyX5ZsFqDiwm2r7wBDFEmpcH2xy3uMs+4KM1t58UgWl/cfWxQ==",
+      "path": "dbdefslib/1.1.0",
+      "hashPath": "dbdefslib.1.1.0.nupkg.sha512"
+    }
+  }
+}

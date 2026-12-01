@@ -54,7 +54,12 @@ local function formatText(raw)
   local ok, text = pcall(function()
     return rxp.ReplaceNpcIds(rxp.locale.Get(raw))
   end)
-  if ok and type(text) == "string" then return ns.Umlaut and ns.Umlaut.Fix(text) or text end
+  if ok and type(text) == "string" then
+    -- deutsche Texte: Umlaute (RestedXPs Übersetzung) und Ortsnamen wie der Client („Southshore“)
+    if ns.Umlaut then text = ns.Umlaut.Fix(text) end
+    if ns.PlaceNames then text = ns.PlaceNames.Fix(text) end
+    return text
+  end
   return raw
 end
 

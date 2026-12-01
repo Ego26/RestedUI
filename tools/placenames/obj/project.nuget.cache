@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "dgSpecHash": "eBOha7/OzQg=",
+  "success": true,
+  "projectFilePath": "e:\\Code\\restedui\\tools\\placenames\\placenames.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\stefa\\.nuget\\packages\\dbcd\\2.3.1\\dbcd.2.3.1.nupkg.sha512",
+    "C:\\Users\\stefa\\.nuget\\packages\\dbcd.io\\2.3.1\\dbcd.io.2.3.1.nupkg.sha512",
+    "C:\\Users\\stefa\\.nuget\\packages\\dbdefslib\\1.1.0\\dbdefslib.1.1.0.nupkg.sha512"
+  ],
+  "logs": []
+}
