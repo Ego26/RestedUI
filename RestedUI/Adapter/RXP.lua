@@ -143,12 +143,19 @@ function Adapter:GetCurrentIndex()
   return ok and tonumber(idx) or nil
 end
 
+-- Schritte, die RestedXP selbst nicht anzeigt (IsFrameShown, GuideWindow.lua:197)
+local function isHiddenStep(step)
+  return step.hidewindow or step.hidetip
+end
+
 function Adapter:GetActiveSteps()
   local out = {}
   local list = rxp and rxp.RXPFrame and rxp.RXPFrame.activeSteps
   if type(list) ~= "table" then return out end
   for i = 1, #list do
-    out[#out + 1] = ns.Mapping.MapStep(list[i], mapDeps)
+    if not isHiddenStep(list[i]) then
+      out[#out + 1] = ns.Mapping.MapStep(list[i], mapDeps)
+    end
   end
   table.sort(out, function(a, b) return (a.index or 0) < (b.index or 0) end)
   return out
@@ -161,7 +168,7 @@ function Adapter:GetUpcomingSteps(fromIndex, n)
   for i = (fromIndex or 0) + 1, #g.steps do
     if #out >= n then break end
     local step = g.steps[i]
-    if step and not step.active and not step.completed then
+    if step and not step.active and not step.completed and not isHiddenStep(step) then
       out[#out + 1] = ns.Mapping.MapStep(step, mapDeps)
     end
   end
@@ -172,10 +179,13 @@ function Adapter:GetGuideList()
   local out = {}
   if not (rxp and rxp.guideList) then return out end
   for display, data in pairs(rxp.guideList) do
-    if type(data) == "table" and type(data.names_) == "table" then
+    -- "+"-Gruppen sind Farm-Guides, die RestedXP nur mit Freischaltung zeigt
+    local isFarm = type(display) == "string" and display:sub(1, 1) == "+"
+    if not isFarm and type(data) == "table" and type(data.names_) == "table" then
       local guides = {}
-      for _, pair in ipairs(data.names_) do
-        local name, group = pair[1], pair[2]
+      for _, identity in ipairs(data.names_) do
+        -- Form laut GuideLoader.lua:196: {name = ..., group = ...}
+        local name, group = identity.name, identity.group
         local g = name and group and rxp.GetGuideTable(group, name)
         local active = g and (type(rxp.IsGuideActive) ~= "function" or rxp.IsGuideActive(g))
         if g and active then
@@ -227,12 +237,18 @@ end
 -- Niemals Hide(): RestedXP setzt sonst addon.isHidden und stoppt seine Logik.
 local rxpHidden = false
 local savedMouse = setmetatable({}, { __mode = "k" })
+local savedWheel = setmetatable({}, { __mode = "k" })
 
 local function applyHidden(frame)
   if savedMouse[frame] == nil and frame.IsMouseEnabled then
     savedMouse[frame] = frame:IsMouseEnabled() and true or false
   end
+  if savedWheel[frame] == nil and frame.IsMouseWheelEnabled then
+    savedWheel[frame] = frame:IsMouseWheelEnabled() and true or false
+  end
   if frame.EnableMouse then pcall(frame.EnableMouse, frame, false) end
+  -- EnableMouse(false) schaltet das Mausrad nicht ab (ScrollFrame-Template)
+  if frame.EnableMouseWheel then pcall(frame.EnableMouseWheel, frame, false) end
   if frame.GetChildren then
     local children = { frame:GetChildren() }
     for i = 1, #children do applyHidden(children[i]) end
@@ -244,17 +260,43 @@ local function applyVisible(frame)
     pcall(frame.EnableMouse, frame, savedMouse[frame])
     savedMouse[frame] = nil
   end
+  if savedWheel[frame] ~= nil and frame.EnableMouseWheel then
+    pcall(frame.EnableMouseWheel, frame, savedWheel[frame])
+    savedWheel[frame] = nil
+  end
   if frame.GetChildren then
     local children = { frame:GetChildren() }
     for i = 1, #children do applyVisible(children[i]) end
   end
 end
 
+-- Ganzer Baum bei Guide-/Schrittwechsel, sonst nur der aktuelle Schritt
+-- (RestedXPs UpdateText schaltet dort die Maus wieder an).
 local function reapply()
   if rxpHidden and rxp and rxp.RXPFrame then
     rxp.RXPFrame:SetAlpha(0)
     applyHidden(rxp.RXPFrame)
   end
+end
+
+local function reapplyCurrent()
+  if rxpHidden and rxp and rxp.RXPFrame then
+    rxp.RXPFrame:SetAlpha(0)
+    local current = rxp.RXPFrame.CurrentStepFrame
+    if type(current) == "table" and current.GetChildren then
+      applyHidden(current)
+    end
+  end
+end
+
+-- Hat der Spieler RestedXPs Fenster in RestedXP ausgeblendet, steht dessen Logik
+-- still (addon.isHidden). Wir schalten das nicht heimlich um, sondern weisen darauf hin.
+function Adapter:IsRXPHiddenByUser()
+  if not (rxp and rxp.RXPFrame) then return false end
+  local profile = rxp.settings and rxp.settings.profile
+  if profile and profile.hideGuideWindow then return true end
+  if rxp.RXPFrame.IsShown and not rxp.RXPFrame:IsShown() then return true end
+  return false
 end
 
 function Adapter:SetRXPWindowVisible(visible)
@@ -269,5 +311,5 @@ function Adapter:SetRXPWindowVisible(visible)
 end
 
 ns.On(ns.E.STEP_CHANGED, reapply)
-ns.On(ns.E.TASKS_UPDATED, reapply)
+ns.On(ns.E.TASKS_UPDATED, reapplyCurrent)
 ns.On(ns.E.GUIDE_CHANGED, reapply)

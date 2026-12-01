@@ -116,6 +116,7 @@ function ns.HandleSlash(msg)
 end
 
 function RestedUI_ToggleFocus()
+  if not (ns.Adapter and ns.Adapter:IsReady()) then return end
   if ns.FocusBar and ns.db then ns.FocusBar:SetEnabled(not ns.db.focus.enabled) end
 end
 
@@ -134,6 +135,10 @@ function ns.Start()
       ns.db.failNoticeForVersion = version
     end
     return false
+  end
+
+  if ns.Adapter:IsRXPHiddenByUser() then
+    print(ns.L.RXP_HIDDEN_HINT)
   end
 
   local started, err = pcall(function()

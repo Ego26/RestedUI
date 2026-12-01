@@ -18,6 +18,7 @@ ns.LOCALES = {
     FAIL_NOTICE = "RestedUI: This RestedXP version (%s) is not supported yet – RestedXP keeps working as usual.",
     BINDING_FOCUS = "Toggle focus mode",
     MORE_GUIDES = "More guides",
+    RXP_HIDDEN_HINT = "RestedUI: The RestedXP window is hidden in RestedXP's own settings, so RestedXP pauses its guide. Please show it again there (RestedXP settings) – RestedUI makes it invisible on its own.",
     HELP = "RestedUI commands:\n/rui – show/hide window\n/rui focus – toggle focus mode\n/rui rxp – show/hide RestedXP window\n/rui reset – reset positions",
   },
   deDE = {
@@ -37,6 +38,7 @@ ns.LOCALES = {
     FAIL_NOTICE = "RestedUI: Diese RestedXP-Version (%s) wird noch nicht unterstützt – RestedXP läuft normal weiter.",
     BINDING_FOCUS = "Fokus-Modus umschalten",
     MORE_GUIDES = "Weitere Guides",
+    RXP_HIDDEN_HINT = "RestedUI: Das RestedXP-Fenster ist in den RestedXP-Einstellungen ausgeblendet – dadurch pausiert RestedXP den Guide. Bitte dort wieder einblenden; RestedUI macht es selbst unsichtbar.",
     HELP = "RestedUI-Befehle:\n/rui – Fenster zeigen/verstecken\n/rui focus – Fokus-Modus umschalten\n/rui rxp – RestedXP-Fenster zeigen/verstecken\n/rui reset – Positionen zurücksetzen",
   },
 }

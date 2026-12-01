@@ -330,7 +330,7 @@ function GW:Refresh()
 
   if vm.state ~= "ok" then
     self.scroll:Hide(); self.footer:Hide(); self.empty:Show()
-    f:SetHeight(VM.Height(vm))
+    f:SetHeight((VM.Height(vm)))
     return
   end
   self.empty:Hide(); self.scroll:Show(); self.footer:Show()

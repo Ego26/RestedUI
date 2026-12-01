@@ -114,6 +114,27 @@ return {
     T.eq(t.kind, "talk")
   end,
 
+  ["Element ohne Text (z. B. isOnQuest) ist unsichtbar statt Lädt"] = function()
+    local m = load()
+    local t = m.MapElement({ tag = "isOnQuest" }, deps())
+    T.eq(t.hidden, true)
+    local s = m.MapStep({ index = 1, elements = { { tag = "isOnQuest" }, { tag = "xp", level = 10 },
+                                                  { tag = "turnin", questId = 1, text = "Abgeben" } } }, deps())
+    T.eq(#s.tasks, 1)
+    T.eq(s.tasks[1].kind, "turnin")
+  end,
+
+  ["leerer String gilt als noch nicht geladen"] = function()
+    T.eq(load().MapElement({ tag = "accept", text = "" }, deps()).text, "Lädt …")
+  end,
+
+  ["textOnly-Anweisungen gelten nie als erledigt"] = function()
+    local t = load().MapElement({ text = ">> Sprich mit Kaltunk", textOnly = true, completed = true }, deps())
+    T.eq(t.completed, false)
+    T.eq(t.info, true)
+    T.eq(t.hidden, false)
+  end,
+
   ["leerer Schritt ergibt leere Aufgaben ohne Fehler"] = function()
     local s = load().MapStep({ index = 7, elements = {} }, deps())
     T.eq(#s.tasks, 0)

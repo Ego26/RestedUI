@@ -93,6 +93,7 @@ local function getLevel(depth)
   p = W.Panel(UIParent, Theme.RADIUS.card, "card", "border")
   p:SetFrameStrata("DIALOG")
   p:SetFrameLevel(10 + depth * 5)
+  p:SetClampedToScreen(true)
   p:SetWidth(WIDTH)
   p:EnableMouse(true)
   p:EnableMouseWheel(true)
@@ -169,15 +170,32 @@ function M:RenderLevel(depth)
   p:SetHeight(12 + math.max(1, count) * ROW_H)
 end
 
+-- Passt ein Untermenü rechts neben `anchor` noch auf den Bildschirm?
+local function fitsRight(anchor)
+  local r = anchor:GetRight()
+  if not r then return true end
+  local ui = UIParent:GetEffectiveScale()
+  local rightPx = r * anchor:GetEffectiveScale()
+  local screenPx = UIParent:GetRight() * ui
+  return rightPx + (WIDTH + 8) * ui <= screenPx
+end
+
 function M:OpenLevel(depth, nodes, anchor)
   closeFrom(depth)
   local p = getLevel(depth)
   p.nodes, p.offset = nodes, 0
   p:ClearAllPoints()
   if depth == 1 then
+    p.leftward = false
     p:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -6)
   else
-    p:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 8, 6)
+    local parent = levels[depth - 1]
+    p.leftward = (parent and parent.leftward) or not fitsRight(anchor)
+    if p.leftward then
+      p:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -8, 6)
+    else
+      p:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 8, 6)
+    end
   end
   self:RenderLevel(depth)
   p:Show()

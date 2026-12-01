@@ -4,12 +4,15 @@
 local S = {}
 
 function S.newFrame(name)
-  local f = { _name = name, _alpha = 1, _mouse = true, _children = {}, _shown = true, hideCalls = 0 }
+  local f = { _name = name, _alpha = 1, _mouse = true, _wheel = false, _children = {}, _shown = true, hideCalls = 0,
+              childCalls = 0 }
   function f:SetAlpha(a) self._alpha = a end
   function f:GetAlpha() return self._alpha end
   function f:EnableMouse(v) self._mouse = v and true or false end
   function f:IsMouseEnabled() return self._mouse end
-  function f:GetChildren() return unpack(self._children) end
+  function f:EnableMouseWheel(v) self._wheel = v and true or false end
+  function f:IsMouseWheelEnabled() return self._wheel end
+  function f:GetChildren() self.childCalls = self.childCalls + 1; return unpack(self._children) end
   function f:Hide() self.hideCalls = self.hideCalls + 1; self._shown = false end
   function f:Show() self._shown = true end
   function f:IsShown() return self._shown end
@@ -54,20 +57,32 @@ function S.newRXP()
   local grandchild = S.newFrame("grandchild")
   grandchild._mouse = false
   child._children = { grandchild }
-  frame._children = { child }
+  -- ScrollFrame aus UIPanelScrollFrameTemplate: Mausrad aktiv
+  local scroll = S.newFrame("scroll")
+  scroll._wheel = true
+  local current = S.newFrame("CurrentStepFrame")
+  current.UpdateText = function() end
+  local elementFrame = S.newFrame("elementFrame")
+  current._children = { elementFrame }
+  frame._children = { child, scroll, current }
   frame.activeSteps = { steps[3], steps[2] }
-  frame.CurrentStepFrame = { UpdateText = function() end }
+  frame.CurrentStepFrame = current
   rxp.RXPFrame = frame
+  rxp.settings = { profile = {} }
 
   rxp.guideTables = {
     ["RestedXP Alliance 30-40||32-33 Hillsbrad/Arathi"] = { name = "32-33 Hillsbrad/Arathi", subgroup = "30-40" },
     ["RestedXP Alliance 30-40||Old"] = { name = "Old", inactive = true },
   }
+  -- Form wie GuideLoader.lua:196: {name = ..., group = ...}
+  rxp.guideTables["+Farm||Gold"] = { name = "Gold" }
   rxp.guideList = {
     ["RestedXP Alliance 30-40"] = {
       weight_ = 3,
-      names_ = { { "32-33 Hillsbrad/Arathi", "RestedXP Alliance 30-40" }, { "Old", "RestedXP Alliance 30-40" } },
+      names_ = { { name = "32-33 Hillsbrad/Arathi", group = "RestedXP Alliance 30-40" },
+                 { name = "Old", group = "RestedXP Alliance 30-40" } },
     },
+    ["+Farm"] = { names_ = { { name = "Gold", group = "+Farm" } } },
   }
   return rxp
 end

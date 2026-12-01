@@ -152,6 +152,103 @@ return {
     S.uninstall()
   end,
 
+  ["Mausrad der unsichtbaren RestedXP-Frames wird ab- und wieder angeschaltet"] = function()
+    local ns, ctl, fired, rxp = setup()
+    ns.Adapter:Init()
+    local scroll = rxp.RXPFrame._children[2]
+    ns.Adapter:SetRXPWindowVisible(false)
+    T.eq(scroll:IsMouseWheelEnabled(), false)
+    ns.Adapter:SetRXPWindowVisible(true)
+    T.eq(scroll:IsMouseWheelEnabled(), true)
+    T.eq(rxp.RXPFrame._children[1]:IsMouseWheelEnabled(), false) -- war vorher aus
+    S.uninstall()
+  end,
+
+  ["TASKS_UPDATED läuft nur den aktuellen Schritt ab, STEP_CHANGED den ganzen Baum"] = function()
+    local ns, ctl, fired, rxp = setup()
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPWindowVisible(false)
+    local child = rxp.RXPFrame._children[1]
+    local current = rxp.RXPFrame.CurrentStepFrame
+    local before = child.childCalls
+    rxp.SetElementComplete({})
+    ctl.flush()
+    T.eq(child.childCalls, before, "TASKS_UPDATED fasst andere Zweige nicht an")
+    T.truthy(current.childCalls > 0)
+    current.elementNew = S.newFrame("neu")
+    table.insert(current._children, current.elementNew)
+    rxp.SetElementComplete({})
+    ctl.flush()
+    T.eq(current.elementNew:IsMouseEnabled(), false)
+    rxp.SetStep(4)
+    ctl.flush()
+    T.truthy(child.childCalls > before, "STEP_CHANGED läuft den ganzen Baum")
+    S.uninstall()
+  end,
+
+  ["versteckte Schritte (hidewindow/hidetip) erscheinen nicht"] = function()
+    local ns, ctl, fired, rxp = setup()
+    ns.Adapter:Init()
+    rxp.currentGuide.steps[2].hidewindow = true
+    rxp.currentGuide.steps[4].hidetip = true
+    T.eq(indices(ns.Adapter:GetActiveSteps()), "3")
+    T.eq(indices(ns.Adapter:GetUpcomingSteps(3, 2)), "5")
+    S.uninstall()
+  end,
+
+  ["IsRXPHiddenByUser erkennt ausgeblendetes RestedXP-Fenster"] = function()
+    local ns, ctl, fired, rxp = setup()
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:IsRXPHiddenByUser(), false)
+    rxp.settings.profile.hideGuideWindow = true
+    T.eq(ns.Adapter:IsRXPHiddenByUser(), true)
+    rxp.settings.profile.hideGuideWindow = nil
+    rxp.RXPFrame._shown = false
+    T.eq(ns.Adapter:IsRXPHiddenByUser(), true)
+    S.uninstall()
+  end,
+
+  ["Start weist auf ausgeblendetes RestedXP-Fenster hin"] = function()
+    local ns, ctl, fired, rxp = setup()
+    rxp.settings.profile.hideGuideWindow = true
+    ns.GuideWindow = { Create = function() end, Refresh = function() end }
+    ns.FocusBar = { SetEnabled = function() end }
+    _G.RestedUIDB, _G.RestedUICharDB = nil, nil
+    local printed = {}
+    local oldPrint = print
+    print = function(s) printed[#printed + 1] = s end
+    ns.Start()
+    print = oldPrint
+    T.eq(#printed, 1)
+    T.eq(printed[1], ns.L.RXP_HIDDEN_HINT)
+    S.uninstall()
+  end,
+
+  ["Fokus-Taste tut nichts, wenn der Adapter nicht bereit ist"] = function()
+    local rxp = S.newRXP()
+    rxp.RXPFrame.activeSteps = nil
+    local ns = setup({ rxp = rxp })
+    local calls = 0
+    ns.FocusBar = { SetEnabled = function() calls = calls + 1 end }
+    _G.RestedUIDB, _G.RestedUICharDB = nil, nil
+    local oldPrint = print
+    print = function() end
+    ns.Start()
+    RestedUI_ToggleFocus()
+    print = oldPrint
+    T.eq(calls, 0)
+    S.uninstall()
+  end,
+
+  ["GetGuideList lässt Farm-Gruppen (+) weg"] = function()
+    local ns = setup()
+    ns.Adapter:Init()
+    for _, grp in ipairs(ns.Adapter:GetGuideList()) do
+      T.truthy(grp.display:sub(1, 1) ~= "+", "Farm-Gruppe sichtbar: " .. grp.display)
+    end
+    S.uninstall()
+  end,
+
   ["GetGuideList lässt inaktive Guides weg"] = function()
     local ns = setup()
     ns.Adapter:Init()

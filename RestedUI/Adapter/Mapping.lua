@@ -37,6 +37,9 @@ end
 
 local function isMarkerOnly(el)
   if el.tag == "goto" then return true end
+  -- text == nil heißt bei RestedXP „keine Anzeigezeile“ (GuideWindow.lua:1354-1360),
+  -- z. B. .isOnQuest, .xp, .itemStat. Nur " " heißt „noch nicht geladen“.
+  if el.text == nil then return true end
   if el.tag == "target" or el.tag == "mob" or el.tag == "unitscan" then
     return not hasText(el.text)
   end
@@ -55,7 +58,10 @@ function Mapping.MapElement(el, deps)
     kind = Mapping.TaskKind(el.tag),
     text = text,
     questId = el.questId,
-    completed = el.completed and true or false,
+    -- RestedXP setzt completed=true auf jeder textOnly-Zeile, nur um die Checkbox
+    -- auszublenden (GuideWindow.lua:1346-1349). Das sind Anweisungen, nie „erledigt“.
+    completed = (el.completed and not el.textOnly) and true or false,
+    info = el.textOnly and true or false,
     skipped = el.skip and true or false,
     canToggle = (el.tag == nil and not el.textOnly) and true or false,
     hidden = isMarkerOnly(el),
