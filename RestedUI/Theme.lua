@@ -87,6 +87,9 @@ Theme.TEX = {
   fade = MEDIA .. "Textures\\fade",
   corner = MEDIA .. "Textures\\corner",
   glow = MEDIA .. "Textures\\glow",
+  -- Branding (branding/tools/brand.js): Symbol K3 und kleine Fassung S1
+  logo = MEDIA .. "Textures\\logo",
+  logoSmall = MEDIA .. "Textures\\logo-small",
 }
 -- Teil 6: einheitlicher, einfarbiger Symbolsatz (tools/gen_textures.lua)
 local function icon(name) return MEDIA .. "Textures\\icon_" .. name end
