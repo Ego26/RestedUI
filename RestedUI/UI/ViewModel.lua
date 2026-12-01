@@ -211,6 +211,45 @@ function VM.RevealInfos(list)
   return out
 end
 
+-- Tooltip-Texte für Kartenpunkte (wie Zygor/RestedXP): Titel + Zeilen
+local function shortPlace(node)
+  local name = node and node.name or "?"
+  return name:match("^([^,]+)") or name
+end
+local function plainText(s)
+  return (tostring(s):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|c[%w_]+", ""):gsub("|r", ""))
+end
+local TRANSPORT_TIP = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
+
+function VM.PinTip(kind, d)
+  local L = ns.L
+  d = d or {}
+  local lines = {}
+  if kind == "target" then
+    if d.hint and d.hint ~= "" then lines[#lines + 1] = d.hint end
+    if d.dist then
+      local yd = math.floor(d.dist + 0.5) .. " yd"
+      if d.eta then
+        local s = math.floor(d.eta + 0.5)
+        yd = yd .. string.format(" · %d:%02d", math.floor(s / 60), s % 60)
+      end
+      lines[#lines + 1] = yd
+    end
+    local t = d.text and plainText(d.text) or ""
+    return (t ~= "" and t or L.MAP_TIP_TARGET), lines
+  elseif kind == "fly" then
+    lines[1] = string.format(L.NAV_FLY_TO, shortPlace(d.to))
+    return string.format(L.MAP_TIP_FLIGHTMASTER, shortPlace(d.from)), lines
+  elseif TRANSPORT_TIP[kind] then
+    lines[1] = string.format(L[TRANSPORT_TIP[kind]], shortPlace(d.to))
+    return string.format(L.MAP_TIP_DOCK, shortPlace(d.from)), lines
+  elseif kind == "waypoint" then
+    local t = d.text and plainText(d.text) or ""
+    return (t ~= "" and t or L.MAP_TIP_WAYPOINT), lines
+  end
+  return L.MAP_TIP_AREA, lines
+end
+
 -- Popover am Zahnrad: rechtsbündig darunter, wenn es links genug Platz hat, sonst linksbündig
 function VM.PopoverSide(anchorLeft, anchorRight, width, screenW)
   if anchorRight - width >= 0 then return "right" end

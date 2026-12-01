@@ -15,7 +15,18 @@ local MOVE_REFRESH = 10     -- yd Bewegung bis zur Minimap-Neuberechnung
 -- Rahmen-Pools je Karte (world/mini), damit Entfernen und Neuanlegen billig bleibt
 local pools = { world = { items = {}, used = 0 }, mini = { items = {}, used = 0 } }
 
-local function acquire(kind, texPath, size, r, g, b, a)
+local function showTip(self)
+  local tip = self.tip
+  if not (tip and GameTooltip) then return end
+  local ok, title, lines = pcall(ns.ViewModel.PinTip, tip.kind, tip.data)
+  if not ok then return end
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:SetText(title, 1, 1, 1, 1, true)
+  for _, l in ipairs(lines or {}) do GameTooltip:AddLine(l, 0.8, 0.8, 0.85, true) end
+  GameTooltip:Show()
+end
+
+local function acquire(kind, texPath, size, r, g, b, a, tip)
   local p = pools[kind]
   p.used = p.used + 1
   local f = p.items[p.used]
@@ -23,11 +34,16 @@ local function acquire(kind, texPath, size, r, g, b, a)
     f = CreateFrame("Frame")
     f.tex = f:CreateTexture(nil, "OVERLAY")
     f.tex:SetAllPoints()
+    f:SetScript("OnEnter", showTip)
+    f:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     p.items[p.used] = f
   end
   f:SetSize(size, size)
   f.tex:SetTexture(texPath)
   f.tex:SetVertexColor(r, g, b, a)
+  -- nur Punkte mit Tooltip fangen die Maus (Linien-Anker und Punktlinien nicht)
+  f.tip = tip
+  f:EnableMouse(tip ~= nil)
   f:Show()
   return f
 end
@@ -138,6 +154,15 @@ local function miniRadius()
   return (MINI_SIZE[indoors][zoom] or 400) / 2
 end
 
+local function targetTip(state)
+  local p = state and state.point or {}
+  local legs = state and state.route and state.route.legs
+  local final = legs and legs[#legs] and legs[#legs].to
+  local text = p.text or p.name or (final and final.text)
+  return { kind = "target", data = { text = text, hint = state and state.hint, dist = state and state.dist,
+                                     eta = state and state.eta } }
+end
+
 local function player()
   local x, y, inst = HBD:GetPlayerWorldPosition()
   if x then return { wx = x, wy = y, instance = inst } end
@@ -182,13 +207,15 @@ end
 
 local SHOW = function() return _G.HBD_PINS_WORLDMAP_SHOW_CONTINENT or 2 end
 
-local function worldPin(texPath, size, token, alpha, instance, wx, wy)
-  local f = acquire("world", texPath, size, color(token, alpha))
+local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip)
+  local r, g, b, a = color(token, alpha)
+  local f = acquire("world", texPath, size, r, g, b, a, tip)
   Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, SHOW())
 end
 
-local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdge)
-  local f = acquire("mini", texPath, size, color(token, alpha))
+local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdge, tip)
+  local r, g, b, a = color(token, alpha)
+  local f = acquire("mini", texPath, size, r, g, b, a, tip)
   Pins:AddMinimapIconWorld(MO.mini, f, instance, wx, wy, floatOnEdge and true or false)
   -- Ringe/Flecken über den Linien
   if _G.Minimap then f:SetFrameLevel(_G.Minimap:GetFrameLevel() + 5) end
@@ -295,10 +322,14 @@ function MO:RefreshWorld()
   if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
 
   for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do
-    if w.active and not w.isTarget then worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy) end
+    if w.active and not w.isTarget then
+      worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy, { kind = "waypoint", data = { text = w.text } })
+    end
   end
 
-  for _, a in ipairs(self.areas or {}) do worldPin(Theme.TEX.dot, 36, "warn", 0.28, a.instance, a.wx, a.wy) end
+  for _, a in ipairs(self.areas or {}) do
+    worldPin(Theme.TEX.dot, 36, "warn", 0.28, a.instance, a.wx, a.wy, { kind = "area" })
+  end
 
   if db.mapLine then
     for _, line in ipairs(ns.Adapter:GetPathLines()) do
@@ -331,7 +362,8 @@ function MO:RefreshWorld()
       end
       if leg.kind ~= "walk" then
         -- Flugmeister und Anlegestellen als kleine Ringe in der Farbe der Reiseart
-        worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy)
+        local tip = { kind = leg.kind, data = { from = leg.from, to = leg.to } }
+        worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip)
         worldPin(Theme.TEX.ring, 12, token, 1, leg.to.instance or fromInst, leg.to.wx, leg.to.wy)
       end
     end
@@ -339,13 +371,14 @@ function MO:RefreshWorld()
 
   renderWorld()
   if state and state.point and state.point.wx then
-    worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy)
+    worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy, targetTip(state))
   end
   -- bei mehrteiliger Route zeigt der Pfeil auf einen Zwischenpunkt: Endziel zusätzlich markieren
   local legs = state and state.route and state.route.legs
   local final = legs and legs[#legs] and legs[#legs].to
   if legs and #legs > 1 and final and final.wx then
-    worldPin(Theme.TEX.ring, 17, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy)
+    worldPin(Theme.TEX.ring, 17, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy,
+      { kind = "target", data = { text = final.text } })
   end
 end
 
@@ -366,7 +399,7 @@ function MO:RefreshMini()
 
   for _, a in ipairs(self.areas or {}) do
     if ns.Geo.Distance(pl.wx, pl.wy, a.wx, a.wy) <= MINI_RADIUS + 100 then
-      miniPin(Theme.TEX.dot, 22, "warn", 0.3, a.instance, a.wx, a.wy)
+      miniPin(Theme.TEX.dot, 22, "warn", 0.3, a.instance, a.wx, a.wy, false, { kind = "area" })
     end
   end
 
@@ -390,7 +423,7 @@ function MO:RefreshMini()
     end
   end
   if state and state.point and state.point.wx then
-    miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true)
+    miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true, targetTip(state))
   end
 end
 

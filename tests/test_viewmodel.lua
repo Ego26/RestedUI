@@ -317,6 +317,23 @@ return {
     T.eq(one.basis, "Weg ~2 min + 1 Quest ~3 min · ≈ 200 XP/min, dein Tempo ≈ 100 XP/min")
   end,
 
+  -- Spieltest: Tooltips auf der Karte wie bei Zygor/RestedXP
+  ["PinTip: Texte für Ziel, Flugmeister, Anlegestelle, Wegpunkt, Fundgebiet"] = function()
+    local VM = load()
+    local t, lines = VM.PinTip("target", { text = "Talk to Vincent Hyal", hint = "Fliege nach Southshore",
+      dist = 120, eta = 90 })
+    T.eq(t, "Talk to Vincent Hyal")
+    T.eq(lines[1], "Fliege nach Southshore"); T.eq(lines[2], "120 yd · 1:30")
+    t = VM.PinTip("target", {})
+    T.eq(t, "Ziel")
+    t, lines = VM.PinTip("fly", { from = { name = "Menethil Harbor, Wetlands" }, to = { name = "Southshore, Hillsbrad" } })
+    T.eq(t, "Flugmeister: Menethil Harbor"); T.eq(lines[1], "Flieg nach Southshore")
+    t, lines = VM.PinTip("ship", { from = { name = "Menethil Harbor" }, to = { name = "Theramore Isle" } })
+    T.eq(t, "Anlegestelle: Menethil Harbor"); T.eq(lines[1], "Nimm das Schiff nach Theramore Isle")
+    T.eq((VM.PinTip("waypoint", { text = "|cFFFFFFFFZum Gasthaus|r" })), "Zum Gasthaus")
+    T.eq((VM.PinTip("area", {})), "Questziele in diesem Gebiet")
+  end,
+
   -- Spieltest: Karte ohne Erkundungsgrafik = leeres Pergament. Kacheln wie die Weltkarte:
   -- 256er-Raster, Randkacheln aus Dateien mit Zweierpotenz-Größe (Texturkoordinaten kürzen)
   ["OverlayTiles: Kacheln und Texturkoordinaten einer Erkundungsgrafik"] = function()
