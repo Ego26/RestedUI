@@ -6,6 +6,18 @@ local function newCore()
 end
 
 return {
+  -- Info-Seite und Optionsfenster zeigen die Version aus der .toc (## Version)
+  ["Version: aus der .toc (C_AddOns, sonst alte API, sonst ?)"] = function()
+    local ns = newCore()
+    _G.C_AddOns = { GetAddOnMetadata = function(a, k) return (a == "RestedUI" and k == "Version") and "1.0.0" or nil end }
+    T.eq(ns.Version(), "1.0.0")
+    _G.C_AddOns = nil
+    _G.GetAddOnMetadata = function(a, k) return (a == "RestedUI" and k == "Version") and "1.0.1" or nil end
+    T.eq(ns.Version(), "1.0.1")
+    _G.GetAddOnMetadata = nil
+    T.eq(ns.Version(), "?")
+  end,
+
   ["bus ruft alle Listener mit Argumenten"] = function()
     local ns = newCore()
     local got = {}

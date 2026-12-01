@@ -106,3 +106,5 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   Rucksack-Symbole auch unter „Nebenbei“.
 - [ ] **40. Größe ziehen ohne Ruckeln.** Am Griff unten rechts das Fenster größer/kleiner ziehen → flüssig, Inhalt ordnet
   sich laufend neu an; nach dem Loslassen ist alles aktuell (Karte, Nebenbei, Danach).
+- [ ] **41. Info und Urheber.** Optionsfenster: oben rechts im Kopf „v1.0.0 · Created by ego26“; Eintrag „Info“ zeigt
+  Logo, „RestedUI“, „Version 1.0.0“, „Created by ego26“ (gold), Beschreibung, Voraussetzungen, Danksagungen, Lizenz.

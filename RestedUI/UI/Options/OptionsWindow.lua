@@ -40,6 +40,12 @@ function OW:Create()
   title:SetText(ns.L.OPT_TITLE)
   local close = W.Button(header, "×", "icon", function() f:Hide() end)
   close:SetPoint("RIGHT", -14, 0)
+  -- Version und Urheber dezent im Kopf (immer sichtbar)
+  local credit = W.Text(header, 11, "regular", "muted")
+  credit:SetPoint("RIGHT", close, "LEFT", -12, 0)
+  credit:SetJustifyH("RIGHT")
+  credit:SetWordWrap(false)
+  credit:SetText("v" .. ns.Version() .. " · " .. ns.L.INFO_BY)
 
   -- Navigation
   local nav = CreateFrame("Frame", nil, f)
@@ -111,6 +117,7 @@ function OW:BuildNav()
     entries[#entries + 1] = { key = "own:" .. s.key, text = L[s.title], section = s }
   end
   entries[#entries + 1] = { key = "skipped", text = L.OPT_SKIPPED }
+  entries[#entries + 1] = { key = "info", text = L.OPT_INFO }
   entries[#entries + 1] = { header = L.OPT_RESTEDXP }
   local app, opts = ns.Adapter:GetRXPOptions()
   if opts then
@@ -185,6 +192,8 @@ function OW:Select(key)
       page = R:RenderQuick(self.scroll, CONTENT_W)
     elseif key == "skipped" then
       page = R:RenderSkipped(self.scroll, CONTENT_W)
+    elseif key == "info" then
+      page = R:RenderInfo(self.scroll, CONTENT_W)
     elseif key:find("^own:") then
       page = R:RenderOwnSection(self.scroll, CONTENT_W, entry.section)
     elseif key:find("^rxp:") then

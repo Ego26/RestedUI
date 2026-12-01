@@ -7,6 +7,7 @@ ns.OptionRenderer = R
 
 local C, AM, OO = ns.OptionControls, ns.AceModel, ns.OwnOptions
 local Theme = ns.Theme
+local W = ns.W
 
 -- Symbol und Farbe der RestedXP-Aktionskacheln (Schlüssel aus RestedXPs SettingsPanel.lua).
 -- Discord: offizielles Symbol weiß auf Blurple (Discord-Markenrichtlinien: nicht umfärben).
@@ -304,6 +305,36 @@ function R:RenderQuick(parent, width)
 end
 
 -- Übersprungene Quests --------------------------------------------------------------
+-- Info: Logo, Name, Version, „Created by ego26“, kurze Beschreibung, Voraussetzungen, Danksagungen
+function R:RenderInfo(parent, width)
+  local L = ns.L
+  local page = newPage(parent, width)
+  function page.Rebuild() if page.onRebuild then page.onRebuild() end end
+  local hero = CreateFrame("Frame", nil, page)
+  hero:SetSize(width, 76)
+  local logo = hero:CreateTexture(nil, "ARTWORK")
+  logo:SetTexture(Theme.TEX.logo)
+  logo:SetSize(64, 64)
+  logo:SetPoint("LEFT", 0, 0)
+  local name = W.Text(hero, 20, "bold", "text")
+  name:SetPoint("TOPLEFT", logo, "TOPRIGHT", 14, -6)
+  name:SetText("RestedUI")
+  local ver = W.Text(hero, 12, "regular", "muted")
+  ver:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
+  ver:SetText(string.format(L.INFO_VERSION, ns.Version()))
+  local by = W.Text(hero, 12, "semibold", "gold")
+  by:SetPoint("TOPLEFT", ver, "BOTTOMLEFT", 0, -4)
+  by:SetText(L.INFO_BY)
+  page:Add(hero, 6)
+  page:Add(C.Text(page, width, L.INFO_ABOUT))
+  page:Add(C.Header(page, width, L.INFO_REQUIRES))
+  page:Add(C.Text(page, width, L.INFO_REQUIRES_TEXT))
+  page:Add(C.Header(page, width, L.INFO_CREDITS))
+  page:Add(C.Text(page, width, L.INFO_CREDITS_TEXT))
+  page:Add(C.Text(page, width, L.INFO_LICENSE))
+  return page
+end
+
 function R:RenderSkipped(parent, width)
   local page = newPage(parent, width)
   function page.Rebuild() if page.onRebuild then page.onRebuild() end end

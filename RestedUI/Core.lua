@@ -103,6 +103,14 @@ ns.FONT_SCALE = { small = 0.9, normal = 1, large = 1.15 }
 ns.BG_ALPHAS = { 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 }
 ns.NEXT_COUNTS = { 0, 1, 2, 3, 4, 5 }
 
+-- Version aus der .toc (## Version) für Info-Seite und Optionsfenster
+function ns.Version()
+  local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+  if not get then return "?" end
+  local ok, v = pcall(get, ADDON, "Version")
+  return (ok and type(v) == "string" and v ~= "") and v or "?"
+end
+
 function ns.Cycle(list, current)
   for i, v in ipairs(list) do
     if v == current then return list[i % #list + 1] end
