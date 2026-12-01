@@ -198,6 +198,7 @@ function GW:Create()
   content:SetHeight(1)
   scroll:SetScrollChild(content)
   self.scroll, self.content = scroll, content
+  self.scrollDecor = W.ScrollDecor(scroll, function() return scroll.contentHeight end, "bg")
 
   -- Hauptkarte
   local card = W.Panel(content, Theme.RADIUS.card, "card", "sep")
@@ -609,6 +610,7 @@ function GW:Refresh()
   self.scroll:SetHeight(scrollH)
   self:ApplyHeight(height)
   if contentH <= scrollH then self.scroll:SetVerticalScroll(0) end
+  self.scrollDecor:Update()
 
   -- Weiter-Knopf wird am Guide-Ende zu „Nächster Guide“
   local atEnd = not vm.isPreview and vm.main and guide and vm.main.index == guide.stepCount and guide.next
@@ -718,6 +720,7 @@ function GW:ApplyAppearance()
   self.frame:SetFill("bg", a)
   self.frame:SetBorder("border", a)
   if self.frame._shadow then self.frame._shadow:SetAlpha(0.45 * a) end
+  if self.scrollDecor then self.scrollDecor:SetAlpha(a) end
   self.card:SetFill("card", a)
   ns.Fire(ns.E.APPEARANCE_CHANGED)
   self:Refresh()

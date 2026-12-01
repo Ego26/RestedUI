@@ -105,6 +105,51 @@ function W.Shadow(frame, spread, alpha)
   return s
 end
 
+-- Scroll-Dekor (Teil 6): Ausblendkanten oben/unten und schmaler Scrollbalken, nur bei
+-- Überlauf. contentH() liefert die Inhaltshöhe; colorToken = Fensterfarbe für die Kanten.
+function W.ScrollDecor(scroll, contentH, colorToken)
+  local d = CreateFrame("Frame", nil, scroll:GetParent())
+  d:SetAllPoints(scroll)
+  d:SetFrameLevel(scroll:GetFrameLevel() + 10)
+  local EDGE = 18
+  d.top = d:CreateTexture(nil, "OVERLAY")
+  d.top:SetTexture(Theme.TEX.fade)
+  d.top:SetPoint("TOPLEFT"); d.top:SetPoint("TOPRIGHT"); d.top:SetHeight(EDGE)
+  d.bottom = d:CreateTexture(nil, "OVERLAY")
+  d.bottom:SetTexture(Theme.TEX.fade)
+  d.bottom:SetTexCoord(0, 1, 1, 0)
+  d.bottom:SetPoint("BOTTOMLEFT"); d.bottom:SetPoint("BOTTOMRIGHT"); d.bottom:SetHeight(EDGE)
+  d.thumb = d:CreateTexture(nil, "OVERLAY", nil, 2)
+  d.thumb:SetTexture(Theme.TEX.r9)
+  d.thumb:SetWidth(3)
+  d.thumb:SetVertexColor(Theme.RGBA("muted", 0.55))
+  noSnap(d.thumb)
+  function d:SetAlpha(a)
+    local r, g, b = Theme.RGBA(colorToken or "bg")
+    self.top:SetVertexColor(r, g, b, a or 1)
+    self.bottom:SetVertexColor(r, g, b, a or 1)
+  end
+  function d:Update()
+    local ch, vh, off = contentH() or 0, scroll:GetHeight() or 0, scroll:GetVerticalScroll() or 0
+    local h, y = ns.ViewModel.ScrollThumb(ch, vh, off, vh - 8)
+    if not h then
+      self.top:Hide(); self.bottom:Hide(); self.thumb:Hide()
+      return
+    end
+    self.top:SetShown(off > 1)
+    self.bottom:SetShown(off < ch - vh - 1)
+    self.thumb:ClearAllPoints()
+    self.thumb:SetPoint("TOPRIGHT", self, "TOPRIGHT", -3, -(4 + y))
+    self.thumb:SetHeight(h)
+    self.thumb:Show()
+  end
+  d:SetAlpha(1)
+  scroll:HookScript("OnVerticalScroll", function() d:Update() end)
+  scroll:HookScript("OnSizeChanged", function() d:Update() end)
+  d:Update()
+  return d
+end
+
 -- Text ----------------------------------------------------------------------
 local WEIGHTS = { regular = "regular", semibold = "semibold", bold = "bold" }
 

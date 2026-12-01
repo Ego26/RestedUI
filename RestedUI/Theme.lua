@@ -80,6 +80,7 @@ Theme.TEX = {
   dot = MEDIA .. "Textures\\dot",
   ring = MEDIA .. "Textures\\ring",
   shadow = MEDIA .. "Textures\\shadow",
+  fade = MEDIA .. "Textures\\fade",
 }
 -- Teil 6: einheitlicher, einfarbiger Symbolsatz (tools/gen_textures.lua)
 local function icon(name) return MEDIA .. "Textures\\icon_" .. name end

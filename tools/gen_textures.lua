@@ -185,3 +185,10 @@ writeTGA(dir .. "shadow.tga", nil, function(x, y)
   local a = (1 - d) * (1 - d)
   return math.floor(a * 255 + 0.5)
 end)
+
+-- Verlauf für Ausblendkanten: oben deckend, unten durchsichtig (weich, kein Knick)
+writeTGA(dir .. "fade.tga", nil, function(_, y)
+  local t = (y + 0.5) / SIZE
+  local a = (1 - t) * (1 - t) * (3 - 2 * (1 - t)) -- smoothstep
+  return math.floor(a * 255 + 0.5)
+end)

@@ -226,4 +226,19 @@ return {
     local s = VM.MapViewport(1000, 500, 300, 400, 0.5, 0.5, 0.9)
     T.truthy(500 * s >= 400, "Karte füllt die Höhe")
   end,
+
+  -- Teil 6: schmaler Scrollbalken nur bei Überlauf
+  ["ScrollThumb: kein Balken ohne Überlauf, proportional, oben 0 und unten am Ende"] = function()
+    local VM = load()
+    T.eq(VM.ScrollThumb(300, 300, 0, 300), nil)
+    T.eq(VM.ScrollThumb(200, 300, 0, 300), nil)
+    local h, y = VM.ScrollThumb(600, 300, 0, 300)
+    T.near(h, 150); T.near(y, 0)
+    h, y = VM.ScrollThumb(600, 300, 300, 300)
+    T.near(y, 150, nil, "ganz unten")
+    h = VM.ScrollThumb(30000, 300, 0, 300)
+    T.near(h, 24, nil, "Mindesthöhe")
+    local _, yy = VM.ScrollThumb(600, 300, 999, 300)
+    T.near(yy, 150, nil, "über das Ende hinaus begrenzt")
+  end,
 }

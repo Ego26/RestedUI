@@ -85,6 +85,15 @@ function VM.MapViewport(layerW, layerH, viewW, viewH, tx, ty, zoomFrac)
   return scale, offX, -offY
 end
 
+-- Scrollbalken (Teil 6): Daumenhöhe und Abstand von oben; nil, wenn nichts überläuft
+function VM.ScrollThumb(contentH, viewH, offset, trackH)
+  if not (contentH and viewH and contentH > viewH and viewH > 0) then return nil end
+  local h = math.max(24, trackH * viewH / contentH)
+  local maxOff = contentH - viewH
+  local t = math.max(0, math.min(1, (offset or 0) / maxOff))
+  return h, t * (trackH - h)
+end
+
 -- Fensterhöhe: automatisch (wächst mit Inhalt bis maxHeight) oder fest
 -- (vom Spieler gezogen; Inhalt scrollt). Liefert Höhe und Höhe des Scrollbereichs.
 function VM.WindowHeight(contentH, opts)

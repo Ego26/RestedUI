@@ -60,7 +60,7 @@ function OW:Create()
   -- Inhalt
   local scroll = CreateFrame("ScrollFrame", nil, f)
   scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 24, -4)
-  scroll:SetPoint("BOTTOMRIGHT", -16, 12)
+  scroll:SetPoint("BOTTOMRIGHT", -6, 12) -- 12 px rechts frei für den Scrollbalken
   scroll:EnableMouseWheel(true)
   scroll:SetScript("OnMouseWheel", function(sf, delta)
     local child = sf:GetScrollChild()
@@ -68,6 +68,10 @@ function OW:Create()
     sf:SetVerticalScroll(math.max(0, math.min(maxScroll, sf:GetVerticalScroll() - delta * 40)))
   end)
   self.scroll = scroll
+  self.scrollDecor = W.ScrollDecor(scroll, function()
+    local child = scroll:GetScrollChild()
+    return child and child:GetHeight() or 0
+  end, "bg")
 
   ns.Adapter:OnRXPOptionsChanged(function()
     if OW.suppress then return end
@@ -187,6 +191,7 @@ function OW:Select(key)
   page:Show()
   local maxScroll = math.max(0, page:GetHeight() - self.scroll:GetHeight())
   self.scroll:SetVerticalScroll(math.min(keepScroll or 0, maxScroll))
+  self.scrollDecor:Update()
 end
 
 function OW:Toggle()
