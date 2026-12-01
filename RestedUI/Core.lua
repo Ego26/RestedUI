@@ -224,8 +224,8 @@ function ns.DebugDump()
     out(string.format("RXPFrame present=%s shown=%s alpha=%s eff=%s hiddenByUs=%s hiddenByUser=%s",
       tostring(d.present), tostring(d.shown), num(d.alpha), num(d.effectiveAlpha),
       tostring(d.hiddenByUs), tostring(d.hiddenByUser)))
-    out(string.format("RXP list visible=%s eff=%s alphaResets=%s now=%s",
-      tostring(d.bottomVisible), num(d.bottomEffAlpha), tostring(d.alphaResets),
+    out(string.format("RXP list visible=%s eff=%s v2Frames=%s alphaResets=%s now=%s",
+      tostring(d.bottomVisible), num(d.bottomEffAlpha), tostring(d.v2Frames), tostring(d.alphaResets),
       num(GetTime and GetTime() or 0)))
     if d.lastReset then
       out(string.format("lastReset alpha=%s time=%s", num(d.lastReset.alpha), num(d.lastReset.time)))

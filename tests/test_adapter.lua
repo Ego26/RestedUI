@@ -289,6 +289,71 @@ return {
     S.uninstall()
   end,
 
+  ["V2-Oberfläche: Guide-Fenster und Schritt-Rahmen werden ebenfalls unsichtbar"] = function()
+    local rxp = S.newRXP()
+    local v2win, active, party = S.newFrame("v2win"), S.newFrame("active"), S.newFrame("party")
+    rxp.player = { name = "Ego" }
+    rxp.v2 = { state = { guideWindow = { frame = v2win }, player = { Ego = { activeStepFrame = active } },
+                         activePartyStepFrame = party } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPWindowVisible(false)
+    for _, f in ipairs({ v2win, active, party }) do
+      T.eq(f:GetAlpha(), 0, f._name .. " alpha")
+      T.eq(f:IsMouseEnabled(), false, f._name .. " Maus")
+      T.eq(f.hideCalls, 0, f._name .. " nie Hide()")
+    end
+    ns.Adapter:SetRXPWindowVisible(true)
+    for _, f in ipairs({ v2win, active, party }) do
+      T.eq(f:GetAlpha(), 1, f._name .. " wieder sichtbar")
+      T.eq(f:IsMouseEnabled(), true, f._name .. " Maus zurück")
+    end
+    S.uninstall()
+  end,
+
+  ["V2-Rahmen, die erst später entstehen, werden beim nächsten Schrittwechsel unsichtbar"] = function()
+    local rxp = S.newRXP()
+    rxp.player = { name = "Ego" }
+    rxp.v2 = { state = { player = {} } }
+    local ns, ctl = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPWindowVisible(false)
+    local late = S.newFrame("late")
+    rxp.v2.state.guideWindow = { frame = late }
+    rxp.SetStep(4)
+    ctl.flush()
+    T.eq(late:GetAlpha(), 0)
+    T.eq(late:IsMouseEnabled(), false)
+    S.uninstall()
+  end,
+
+  ["V2-Fenster wird unsichtbar, sobald RestedXP es anlegt oder aktualisiert"] = function()
+    local rxp = S.newRXP()
+    rxp.player = { name = "Ego" }
+    local late = S.newFrame("late")
+    rxp.v2 = { state = { player = {} } }
+    function rxp.v2:UpdateGuideWindow()
+      self.state.guideWindow = { frame = late }
+    end
+    local ns, ctl = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPWindowVisible(false)
+    rxp.v2:UpdateGuideWindow()
+    ctl.flush()
+    T.eq(late:GetAlpha(), 0)
+    S.uninstall()
+  end,
+
+  ["ohne V2-Zustand läuft alles wie bisher"] = function()
+    local rxp = S.newRXP()
+    rxp.v2 = {}
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPWindowVisible(false)
+    T.eq(rxp.RXPFrame:GetAlpha(), 0)
+    S.uninstall()
+  end,
+
   ["Diagnose merkt sich, wer RestedXP trotz Ausblenden wieder sichtbar macht"] = function()
     local ns, ctl, fired, rxp = setup()
     ns.Adapter:Init()

@@ -6,6 +6,8 @@ Bei jedem Punkt: Kästchen abhaken, wenn das Erwartete passiert. Wenn nicht, not
 
 - [ ] **1. Start.** Einloggen mit einem Charakter, der einen RestedXP-Guide geladen hat.
   → Das RestedUI-Fenster erscheint rechts. Das alte RestedXP-Fenster ist unsichtbar. Es kommt keine Fehlermeldung.
+  Nach einem kompletten WoW-Neustart (nicht nur `/reload`) sind alle Texte da: NPC-Name, Ort, „Zurück“, „–“.
+  Mit RestedXP-Beta-Features + V2-Oberfläche: Auch das V2-Fenster (Schrittliste links) bleibt unsichtbar, auch nach Ortswechsel und Schrittwechsel.
 
 - [ ] **2. RestedXP arbeitet weiter.** Eine Quest annehmen oder abgeben, die der aktuelle Schritt verlangt.
   → Die Aufgabe wird abgehakt (ausgegraut), und der Schritt wechselt automatisch weiter. Auch das automatische Annehmen und Abgeben von RestedXP funktioniert wie vorher.

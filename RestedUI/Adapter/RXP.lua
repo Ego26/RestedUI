@@ -272,10 +272,56 @@ end
 
 -- Ganzer Baum bei Guide-/Schrittwechsel, sonst nur der aktuelle Schritt
 -- (RestedXPs UpdateText schaltet dort die Maus wieder an).
+-- RestedXPs Beta-Oberfläche „V2“ (Beta-Features + V2 aktiv) hat eigene Rahmen
+-- direkt an UIParent; die erbt die Transparenz von RXPFrame nicht.
+-- Sie entstehen erst bei Bedarf, daher bei jedem Durchlauf neu einsammeln.
+local function v2Frames()
+  local out = {}
+  local state = rxp and type(rxp.v2) == "table" and rxp.v2.state
+  if type(state) ~= "table" then return out end
+  local function add(f)
+    if type(f) == "table" and f.SetAlpha then out[#out + 1] = f end
+  end
+  add(type(state.guideWindow) == "table" and state.guideWindow.frame)
+  local name = rxp.player and rxp.player.name
+  local ps = name and type(state.player) == "table" and state.player[name]
+  add(type(ps) == "table" and ps.activeStepFrame)
+  add(state.activePartyStepFrame)
+  return out
+end
+
+local function hideV2()
+  for _, f in ipairs(v2Frames()) do
+    f:SetAlpha(0)
+    applyHidden(f)
+  end
+end
+
+-- RestedXP legt V2-Rahmen erst bei Bedarf an; nach jeder V2-Aktualisierung
+-- im nächsten Frame nachziehen (höchstens einmal pro Frame).
+local v2Hooked, v2HideScheduled = false, false
+
+local function hookV2()
+  if v2Hooked or type(rxp.v2) ~= "table" then return end
+  v2Hooked = true
+  local function schedule()
+    if v2HideScheduled or not rxpHidden then return end
+    v2HideScheduled = true
+    C_Timer.After(0, function()
+      v2HideScheduled = false
+      if rxpHidden then hideV2() end
+    end)
+  end
+  for _, method in ipairs({ "UpdateGuideWindow", "UpdateActiveStepsFrame" }) do
+    if type(rxp.v2[method]) == "function" then hooksecurefunc(rxp.v2, method, schedule) end
+  end
+end
+
 local function reapply()
   if rxpHidden and rxp and rxp.RXPFrame then
     rxp.RXPFrame:SetAlpha(0)
     applyHidden(rxp.RXPFrame)
+    hideV2()
   end
 end
 
@@ -286,6 +332,7 @@ local function reapplyCurrent()
     if type(current) == "table" and current.GetChildren then
       applyHidden(current)
     end
+    hideV2()
   end
 end
 
@@ -324,6 +371,7 @@ function Adapter:GetDebugInfo()
   if not f then return { present = false } end
   local bottom = f.BottomFrame
   return {
+    v2Frames = #v2Frames(),
     alphaResets = alphaResets,
     lastReset = lastReset,
     bottomVisible = bottom and bottom.IsVisible and bottom:IsVisible() or nil,
@@ -341,9 +389,14 @@ function Adapter:SetRXPWindowVisible(visible)
   if not (rxp and rxp.RXPFrame) then return end
   rxpHidden = not visible
   hookAlpha(rxp.RXPFrame)
+  hookV2()
   if visible then
     rxp.RXPFrame:SetAlpha(1)
     applyVisible(rxp.RXPFrame)
+    for _, f in ipairs(v2Frames()) do
+      f:SetAlpha(1)
+      applyVisible(f)
+    end
   else
     reapply()
   end
