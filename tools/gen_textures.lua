@@ -29,7 +29,8 @@ local function coverage(inside, x, y)
   return math.floor(hits / (SS * SS) * 255 + 0.5)
 end
 
-local function writeTGA(path, inside)
+-- inside(px, py) → Form mit Kantenglättung; alternativ alphaAt(x, y) → 0..255 direkt
+local function writeTGA(path, inside, alphaAt)
   local header = string.char(
     0, 0, 2,                 -- idLen, colorMapType, imageType=2
     0, 0, 0, 0, 0,           -- color map spec
@@ -46,7 +47,7 @@ local function writeTGA(path, inside)
     local y = SIZE - 1 - row
     local line = {}
     for x = 0, SIZE - 1 do
-      local a = coverage(inside, x, y)
+      local a = alphaAt and alphaAt(x, y) or coverage(inside, x, y)
       line[#line + 1] = string.char(255, 255, 255, a)
     end
     parts[#parts + 1] = table.concat(line)
@@ -80,3 +81,19 @@ local function polygonInside(poly)
   end
 end
 writeTGA(dir .. "arrow.tga", polygonInside(ARROW))
+
+-- Zielring für die Karte (Innenradius 20, Außenradius 30)
+writeTGA(dir .. "ring.tga", function(px, py)
+  local dx, dy = px - SIZE / 2, py - SIZE / 2
+  local d2 = dx * dx + dy * dy
+  return d2 <= 30 * 30 and d2 >= 20 * 20
+end)
+
+-- Weicher Punkt (Weg-„Ameisen“, Gebiete): Deckkraft fällt zum Rand weich ab
+writeTGA(dir .. "dot.tga", nil, function(x, y)
+  local dx, dy = x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2
+  local d = math.sqrt(dx * dx + dy * dy) / (SIZE / 2)
+  if d >= 1 then return 0 end
+  local a = 1 - d * d
+  return math.floor(math.min(1, a * 1.25) * 255 + 0.5)
+end)

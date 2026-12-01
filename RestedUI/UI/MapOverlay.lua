@@ -1,0 +1,231 @@
+local ADDON, ns = ...
+
+-- Welt- und Minimap: Zielring, Wegpunkte aktiver Schritte, Weg als Punkte („Ameisen“),
+-- Pfadlinien des Guides und eingefärbte Fundgebiete (Questie).
+local MO = { world = {}, mini = {}, areaWorld = {} }
+ns.MapOverlay = MO
+
+local Theme = ns.Theme
+local HBD, Pins
+local MINI_RADIUS = 400     -- yd: Minimap-Punkte nur im Umkreis
+local MINI_SPACING = 15     -- yd
+local WORLD_MAX_DOTS = 60   -- je Abschnitt auf der Weltkarte
+local MOVE_REFRESH = 10     -- yd Bewegung bis zur Minimap-Neuberechnung
+
+-- Rahmen-Pools je Karte (world/mini), damit Entfernen und Neuanlegen billig bleibt
+local pools = { world = { items = {}, used = 0 }, mini = { items = {}, used = 0 } }
+
+local function acquire(kind, texPath, size, r, g, b, a)
+  local p = pools[kind]
+  p.used = p.used + 1
+  local f = p.items[p.used]
+  if not f then
+    f = CreateFrame("Frame")
+    f.tex = f:CreateTexture(nil, "OVERLAY")
+    f.tex:SetAllPoints()
+    p.items[p.used] = f
+  end
+  f:SetSize(size, size)
+  f.tex:SetTexture(texPath)
+  f.tex:SetVertexColor(r, g, b, a)
+  f:Show()
+  return f
+end
+
+local function release(kind)
+  local p = pools[kind]
+  for i = 1, p.used do p.items[i]:Hide() end
+  p.used = 0
+  if kind == "world" then Pins:RemoveAllWorldMapIcons(MO.world) else Pins:RemoveAllMinimapIcons(MO.mini) end
+end
+
+local function color(token, alpha)
+  local r, g, b = Theme.RGBA(token)
+  return r, g, b, alpha
+end
+
+local SHOW = function() return _G.HBD_PINS_WORLDMAP_SHOW_CONTINENT or 2 end
+
+local function worldPin(texPath, size, token, alpha, instance, wx, wy)
+  local f = acquire("world", texPath, size, color(token, alpha))
+  Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, SHOW())
+end
+
+local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdge)
+  local f = acquire("mini", texPath, size, color(token, alpha))
+  Pins:AddMinimapIconWorld(MO.mini, f, instance, wx, wy, floatOnEdge and true or false)
+end
+
+local function player()
+  local x, y, inst = HBD:GetPlayerWorldPosition()
+  if x then return { wx = x, wy = y, instance = inst } end
+end
+
+-- Abschnitte der aktuellen Route als Liste {from, to, kind}
+local function routeLegs(state, from)
+  local legs = {}
+  local r = state and state.route
+  if not (r and from) then return legs end
+  local cur = from
+  for _, leg in ipairs(r.legs or {}) do
+    if leg.kind == "fly" then
+      legs[#legs + 1] = { from = leg.from, to = leg.to, kind = "fly" }
+      cur = leg.to
+    else
+      local to = leg.to
+      if to and to.wx then
+        legs[#legs + 1] = { from = cur, to = to, kind = "walk" }
+        cur = to
+      end
+    end
+  end
+  return legs
+end
+
+local function dotsBetween(a, b, spacing, maxDots)
+  local len = ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy)
+  if maxDots and len / spacing > maxDots then spacing = len / maxDots end
+  return ns.Geo.Dots(a.wx, a.wy, b.wx, b.wy, spacing)
+end
+
+-- Fundgebiete der aktiven Aufgaben (Weltkoordinaten), gecacht bis zum nächsten Refresh
+function MO:CollectAreas()
+  local out = {}
+  if not (ns.db.nav.areas and ns.QuestieData and ns.QuestieData:IsAvailable()) then return out end
+  local mapID = HBD:GetPlayerZone()
+  if not mapID then return out end
+  for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
+    for _, task in ipairs(step.tasks) do
+      if not (task.completed or task.skipped) then
+        for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, mapID)) do
+          local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, mapID)
+          if wx then out[#out + 1] = { wx = wx, wy = wy, instance = inst, x = wx, y = wy } end
+        end
+      end
+    end
+  end
+  return out
+end
+
+-- Pfeilziel ohne RestedXP-Ziel: nächster Fundort
+function MO:GetAreaTarget()
+  local pl = HBD and player()
+  if not (pl and self.areas and #self.areas > 0) then return nil end
+  local best = ns.Geo.Nearest(self.areas, pl.wx, pl.wy)
+  if best and best.instance == pl.instance then
+    return { wx = best.wx, wy = best.wy, instance = best.instance, radius = 30 }
+  end
+end
+
+function MO:RefreshWorld()
+  release("world")
+  local db = ns.db.nav
+  if not db.arrow then return end
+  local state = ns.Navigator:GetState()
+
+  for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do
+    if w.active and not w.isTarget then worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy) end
+  end
+
+  self.areas = self:CollectAreas()
+  for _, a in ipairs(self.areas) do worldPin(Theme.TEX.dot, 36, "warn", 0.28, a.instance, a.wx, a.wy) end
+
+  if db.mapLine then
+    for _, line in ipairs(ns.Adapter:GetPathLines()) do
+      local prev
+      for _, p in ipairs(line.points) do
+        local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, line.zone)
+        if wx then
+          local cur = { wx = wx, wy = wy, instance = inst }
+          if prev and prev.instance == inst then
+            for _, d in ipairs(dotsBetween(prev, cur, 20, 80)) do
+              worldPin(Theme.TEX.dot, 8, "gold", 0.45, inst, d.x, d.y)
+            end
+          end
+          prev = cur
+        end
+      end
+    end
+    local pl = player()
+    for _, leg in ipairs(routeLegs(state, pl)) do
+      local token = leg.kind == "fly" and "turnin" or "gold"
+      for _, d in ipairs(dotsBetween(leg.from, leg.to, 25, WORLD_MAX_DOTS)) do
+        worldPin(Theme.TEX.dot, 9, token, 0.85, leg.from.instance or pl.instance, d.x, d.y)
+      end
+    end
+  end
+
+  if state and state.point and state.point.wx then
+    worldPin(Theme.TEX.ring, 22, "gold", 1, state.point.instance, state.point.wx, state.point.wy)
+  end
+end
+
+function MO:RefreshMini()
+  release("mini")
+  local db = ns.db.nav
+  if not db.arrow then return end
+  local pl = player()
+  if not pl then return end
+  self.lastMini = pl
+  local state = ns.Navigator:GetState()
+
+  for _, a in ipairs(self.areas or {}) do
+    if ns.Geo.Distance(pl.wx, pl.wy, a.wx, a.wy) <= MINI_RADIUS + 100 then
+      miniPin(Theme.TEX.dot, 22, "warn", 0.3, a.instance, a.wx, a.wy)
+    end
+  end
+
+  if db.mapLine then
+    local legs = routeLegs(state, pl)
+    local first = legs[1]
+    if first and first.kind == "walk" then
+      for _, d in ipairs(dotsBetween(first.from, first.to, MINI_SPACING)) do
+        if ns.Geo.Distance(pl.wx, pl.wy, d.x, d.y) > MINI_RADIUS then break end
+        miniPin(Theme.TEX.dot, 6, "gold", 0.9, pl.instance, d.x, d.y)
+      end
+    end
+  end
+
+  if state and state.point and state.point.wx then
+    miniPin(Theme.TEX.ring, 16, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true)
+  end
+end
+
+function MO:Refresh()
+  if not (HBD and Pins) then return end
+  self:RefreshWorld()
+  self:RefreshMini()
+end
+
+-- höchstens einmal pro Frame
+function MO:Schedule()
+  if self.scheduled then return end
+  self.scheduled = true
+  C_Timer.After(0, function()
+    MO.scheduled = false
+    local ok, err = pcall(MO.Refresh, MO)
+    if not ok and ns.ReportError then ns.ReportError(err) end
+  end)
+end
+
+function MO:Start()
+  HBD = LibStub("HereBeDragons-2.0", true)
+  Pins = LibStub("HereBeDragons-Pins-2.0", true)
+  if not (HBD and Pins) then return false end
+  local function schedule() MO:Schedule() end
+  for _, e in ipairs({ "NAV_CHANGED", "STEP_CHANGED", "GUIDE_CHANGED", "TASKS_UPDATED" }) do
+    ns.On(ns.E[e], schedule)
+  end
+  -- Minimap-Punkte folgen dem Spieler
+  C_Timer.NewTicker(1, function()
+    local pl = player()
+    local last = MO.lastMini
+    if pl and (not last or last.instance ~= pl.instance
+      or ns.Geo.Distance(pl.wx, pl.wy, last.wx, last.wy) > MOVE_REFRESH) then
+      local ok, err = pcall(MO.RefreshMini, MO)
+      if not ok and ns.ReportError then ns.ReportError(err) end
+    end
+  end)
+  self:Schedule()
+  return true
+end

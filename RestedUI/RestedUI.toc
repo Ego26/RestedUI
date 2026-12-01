@@ -34,3 +34,4 @@ UI\GuideWindow.lua
 UI\FocusBar.lua
 UI\Dock.lua
 UI\Arrow.lua
+UI\MapOverlay.lua

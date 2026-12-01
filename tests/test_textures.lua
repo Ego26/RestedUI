@@ -61,4 +61,24 @@ return {
     local _, _, _, wing = t.px(12, 63 - 55)
     T.truthy(wing > 0, "linker Flügel sichtbar")
   end,
+
+  ["dot.tga: weicher Punkt, Mitte deckend, Rand fast durchsichtig"] = function()
+    local t = checkBase("RestedUI/Media/Textures/dot.tga")
+    local _, _, _, c = t.px(32, 32)
+    T.truthy(c >= 240, "Mitte deckend")
+    local _, _, _, e = t.px(32, 1)
+    T.truthy(e < 40, "Rand weich")
+    local _, _, _, k = t.px(0, 0)
+    T.eq(k, 0, "Ecke")
+  end,
+
+  ["ring.tga: Ring deckend, Mitte und Ecke durchsichtig"] = function()
+    local t = checkBase("RestedUI/Media/Textures/ring.tga")
+    local _, _, _, c = t.px(32, 32)
+    T.eq(c, 0, "Mitte")
+    local _, _, _, r = t.px(32, 63 - 6)
+    T.truthy(r >= 200, "Ring oben")
+    local _, _, _, k = t.px(0, 0)
+    T.eq(k, 0, "Ecke")
+  end,
 }
