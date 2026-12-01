@@ -68,7 +68,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   angesprochen (z. B. Vincent Hyal) → beim nächsten Mal (auch Twink) „Im Gebäude · …“.
 - [ ] **26. Kein Rückfall auf RestedXPs Pfeil im Kampf.** Gegner bekämpfen, während der Pfeil läuft → RestedUI-Pfeil und
   -Karte bleiben; `/rui debug` zeigt keinen „secret number value“-Fehler.
-- [ ] **27. Fundgebiet-Tooltip.** Über einen orangen Fleck fahren → „Questziele in diesem Gebiet“ und darunter die Aufgabe
+- [x] **27. Fundgebiet-Tooltip.** Über einen orangen Fleck fahren → „Questziele in diesem Gebiet“ und darunter die Aufgabe
   (z. B. „Toeten Mountain Lions and Hulking Mountain Lions“) mit Symbol; Klick öffnet den Schritt.
 - [ ] **28. „Nebenbei“/„Danach“ ohne „…“.** Lange Zeilen (z. B. „Check the westernmost hill …“) bis drei Zeilen voll
   lesbar; noch längere zeigen beim Darüberfahren den ganzen Text.
@@ -87,7 +87,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   (Plündern/Sammeln), zeigende Hand (Anklicken), Vogel (Flug), Haus, Kartennadel, Münzen, Buch, Stern, Haken. „.complete“-
   Ziele: Gegner → Schwert, Gegenstand → Rucksack, Objekt → Hand. Optionsfenster-Kacheln mit den neuen Symbolen; Discord-
   Logo unverändert scharf.
-- [ ] **34. Fundgebiete farbig je Quest.** Zwei Quests mit Fundgebieten (z. B. Syndikat + Berglöwen) → verschiedene
+- [x] **34. Fundgebiete farbig je Quest.** Zwei Quests mit Fundgebieten (z. B. Syndikat + Berglöwen) → verschiedene
   Farben (orange, pink, …); Tooltip-Symbol in derselben Farbe, listet alle offenen Ziele dieser Quest; keine doppelten
   Flecken mehr.
 - [ ] **35. Schritt als erledigt markieren.** Rechtsklick auf den aktuellen Schritt (auch auf „Sprecht mit …“) →
