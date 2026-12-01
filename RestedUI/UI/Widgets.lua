@@ -1,0 +1,220 @@
+local ADDON, ns = ...
+
+-- Themed Bausteine. Alle Konstruktoren liefern normale WoW-Frames.
+local W = {}
+ns.W = W
+
+local Theme = ns.Theme
+local TEX_SIZE = 64
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+local function noSnap(tex)
+  if tex.SetSnapToPixelGrid then
+    tex:SetSnapToPixelGrid(false)
+    tex:SetTexelSnappingBias(0)
+  end
+end
+
+-- 9-Slice aus einer 64x64-Rundrechteck-Textur -------------------------------
+local function createSlices(frame, path, radius, layer, sublevel, inset)
+  local f = radius / TEX_SIZE
+  local s = {}
+  local function tex(l, r, t, b)
+    local x = frame:CreateTexture(nil, layer, nil, sublevel)
+    x:SetTexture(path)
+    x:SetTexCoord(l, r, t, b)
+    noSnap(x)
+    return x
+  end
+  s.TL = tex(0, f, 0, f); s.TL:SetSize(radius, radius); s.TL:SetPoint("TOPLEFT", inset, -inset)
+  s.TR = tex(1 - f, 1, 0, f); s.TR:SetSize(radius, radius); s.TR:SetPoint("TOPRIGHT", -inset, -inset)
+  s.BL = tex(0, f, 1 - f, 1); s.BL:SetSize(radius, radius); s.BL:SetPoint("BOTTOMLEFT", inset, inset)
+  s.BR = tex(1 - f, 1, 1 - f, 1); s.BR:SetSize(radius, radius); s.BR:SetPoint("BOTTOMRIGHT", -inset, inset)
+  s.T = tex(f, 1 - f, 0, f); s.T:SetPoint("TOPLEFT", s.TL, "TOPRIGHT"); s.T:SetPoint("BOTTOMRIGHT", s.TR, "BOTTOMLEFT")
+  s.B = tex(f, 1 - f, 1 - f, 1); s.B:SetPoint("TOPLEFT", s.BL, "TOPRIGHT"); s.B:SetPoint("BOTTOMRIGHT", s.BR, "BOTTOMLEFT")
+  s.L = tex(0, f, f, 1 - f); s.L:SetPoint("TOPLEFT", s.TL, "BOTTOMLEFT"); s.L:SetPoint("BOTTOMRIGHT", s.BL, "TOPRIGHT")
+  s.R = tex(1 - f, 1, f, 1 - f); s.R:SetPoint("TOPLEFT", s.TR, "BOTTOMLEFT"); s.R:SetPoint("BOTTOMRIGHT", s.BR, "TOPRIGHT")
+  s.C = tex(f, 1 - f, f, 1 - f); s.C:SetPoint("TOPLEFT", s.TL, "BOTTOMRIGHT"); s.C:SetPoint("BOTTOMRIGHT", s.BR, "TOPLEFT")
+  return s
+end
+
+local function colorSlices(slices, r, g, b, a)
+  for _, t in pairs(slices) do t:SetVertexColor(r, g, b, a) end
+end
+
+local function texFor(radius)
+  if radius >= 14 then return Theme.TEX.r14 end
+  if radius >= 10 then return Theme.TEX.r10 end
+  return Theme.TEX.r9
+end
+
+-- Panel ---------------------------------------------------------------------
+local PanelMixin = {}
+
+function PanelMixin:SetFill(token, alpha)
+  colorSlices(self._fill, Theme.RGBA(token, alpha))
+end
+
+function PanelMixin:SetBorder(token, alpha)
+  if self._border then colorSlices(self._border, Theme.RGBA(token, alpha)) end
+end
+
+local function decoratePanel(frame, radius, fillToken, borderToken, fillAlpha)
+  local path = texFor(radius)
+  if borderToken then
+    frame._border = createSlices(frame, path, radius, "BACKGROUND", 0, 0)
+    colorSlices(frame._border, Theme.RGBA(borderToken))
+  end
+  frame._fill = createSlices(frame, path, radius, "BACKGROUND", 1, borderToken and 1 or 0)
+  for k, v in pairs(PanelMixin) do frame[k] = v end
+  frame:SetFill(fillToken, fillAlpha)
+  return frame
+end
+
+function W.Panel(parent, radius, fillToken, borderToken, fillAlpha)
+  local frame = CreateFrame("Frame", nil, parent)
+  return decoratePanel(frame, radius or 10, fillToken or "card", borderToken, fillAlpha)
+end
+
+-- Text ----------------------------------------------------------------------
+local WEIGHTS = { regular = "regular", semibold = "semibold", bold = "bold" }
+
+function W.SetFont(fs, size, weight)
+  local path = Theme.FONT[WEIGHTS[weight] or "regular"]
+  if not fs:SetFont(path, size, "") then
+    fs:SetFont(STANDARD_TEXT_FONT, size, "")
+  end
+end
+
+function W.Text(parent, size, weight, colorToken, layer)
+  local fs = parent:CreateFontString(nil, layer or "OVERLAY")
+  W.SetFont(fs, size or 13, weight)
+  fs:SetTextColor(Theme.RGBA(colorToken or "text"))
+  fs:SetJustifyH("LEFT")
+  fs:SetJustifyV("MIDDLE")
+  fs:SetWordWrap(true)
+  return fs
+end
+
+-- Button --------------------------------------------------------------------
+local BUTTON_STYLES = {
+  primary = { fill = "gold", text = "onGold" },
+  secondary = { fill = "surface", text = "text" },
+  icon = { fill = "surface", text = "muted" },
+}
+
+function W.Button(parent, text, style, onClick)
+  style = BUTTON_STYLES[style] and style or "secondary"
+  local s = BUTTON_STYLES[style]
+  local b = CreateFrame("Button", nil, parent)
+  decoratePanel(b, Theme.RADIUS.button, s.fill, nil)
+  b:SetHeight(style == "icon" and 24 or 28)
+  if style == "icon" then b:SetWidth(24) end
+  local label = W.Text(b, style == "icon" and 13 or 12, "semibold", s.text)
+  label:SetPoint("CENTER")
+  label:SetJustifyH("CENTER")
+  label:SetWordWrap(false)
+  label:SetText(text or "")
+  b.label = label
+  b._style = s
+  b:SetScript("OnEnter", function(self)
+    local r, g, bl = Theme.RGBA(self._style.fill)
+    colorSlices(self._fill, math.min(1, r * 1.08 + 0.02), math.min(1, g * 1.08 + 0.02), math.min(1, bl * 1.08 + 0.02), 1)
+    if self.tooltip and GameTooltip then
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText(self.tooltip)
+      GameTooltip:Show()
+    end
+  end)
+  b:SetScript("OnLeave", function(self)
+    self:SetFill(self._style.fill)
+    if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+  end)
+  b:SetScript("OnClick", function(self, ...) if onClick then onClick(self, ...) end end)
+  function b:SetLabel(t) self.label:SetText(t) end
+  function b:SetStyle(name)
+    self._style = BUTTON_STYLES[name] or BUTTON_STYLES.secondary
+    self:SetFill(self._style.fill)
+    self.label:SetTextColor(Theme.RGBA(self._style.text))
+  end
+  return b
+end
+
+-- Badge (Aufgaben-Symbol) ---------------------------------------------------
+function W.Badge(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetSize(20, 20)
+  decoratePanel(f, Theme.RADIUS.button, "muted", nil, 0.16)
+  f.glyph = W.Text(f, 11, "bold", "muted")
+  f.glyph:SetPoint("CENTER", 0, 0)
+  f.glyph:SetJustifyH("CENTER")
+  f.icon = f:CreateTexture(nil, "ARTWORK")
+  f.icon:SetSize(13, 13)
+  f.icon:SetPoint("CENTER")
+  f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  function f:SetKind(kind)
+    local st = Theme.Style(kind)
+    self:SetFill(st.color, 0.16)
+    if st.texture then
+      self.icon:SetTexture(st.texture)
+      self.icon:Show()
+      self.glyph:Hide()
+    else
+      self.glyph:SetText(st.glyph or "•")
+      self.glyph:SetTextColor(Theme.RGBA(st.color))
+      self.glyph:Show()
+      self.icon:Hide()
+    end
+  end
+  f:SetKind("note")
+  return f
+end
+
+-- Fortschrittsbalken --------------------------------------------------------
+function W.Progress(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetHeight(5)
+  f.bg = f:CreateTexture(nil, "BACKGROUND")
+  f.bg:SetAllPoints()
+  f.bg:SetTexture(WHITE)
+  f.bg:SetVertexColor(Theme.RGBA("surface"))
+  f.bar = f:CreateTexture(nil, "ARTWORK")
+  f.bar:SetPoint("TOPLEFT")
+  f.bar:SetPoint("BOTTOMLEFT")
+  f.bar:SetTexture(WHITE)
+  f.bar:SetVertexColor(Theme.RGBA("gold"))
+  f.value = 0
+  local function layout(self)
+    local w = self:GetWidth() or 0
+    local v = math.max(0, math.min(1, self.value or 0))
+    if v <= 0 or w <= 0 then
+      self.bar:Hide()
+    else
+      self.bar:Show()
+      self.bar:SetWidth(math.max(1, w * v))
+    end
+  end
+  f:SetScript("OnSizeChanged", layout)
+  function f:SetValue(v) self.value = v; layout(self) end
+  return f
+end
+
+-- Chip (Ort) ----------------------------------------------------------------
+function W.Chip(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetHeight(14)
+  f.dot = f:CreateTexture(nil, "ARTWORK")
+  f.dot:SetTexture(Theme.TEX.circle)
+  f.dot:SetSize(6, 6)
+  f.dot:SetPoint("LEFT", 1, 0)
+  f.dot:SetVertexColor(Theme.RGBA("gold"))
+  f.text = W.Text(f, 11, "regular", "muted")
+  f.text:SetPoint("LEFT", f.dot, "RIGHT", 5, 0)
+  f.text:SetWordWrap(false)
+  function f:SetText(s)
+    self.text:SetText(s or "")
+    self:SetWidth(12 + (self.text:GetStringWidth() or 0))
+    self:SetShown(s ~= nil and s ~= "")
+  end
+  return f
+end
