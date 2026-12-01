@@ -248,6 +248,39 @@ return {
     T.truthy(500 * s >= 400, "Karte füllt die Höhe")
   end,
 
+  -- Teil 6: Routenkarte
+  ["CommonMap: kleinste gemeinsame Karte von Spieler und Ziel"] = function()
+    local VM = load()
+    T.eq(VM.CommonMap({ 1437, 1415, 947 }, { 1424, 1415, 947 }), 1415)
+    T.eq(VM.CommonMap({ 1437, 1415, 947 }, { 1437, 1415, 947 }), 1437)
+    T.eq(VM.CommonMap({ 1437, 1415, 947 }, { 1439, 1414, 947 }), 947)
+    T.eq(VM.CommonMap({ 1 }, { 2 }), nil)
+    T.eq(VM.CommonMap(nil, { 2 }), nil)
+  end,
+
+  ["FitViewport: alle Punkte mit Rand im Bild, Mitte zwischen den Punkten"] = function()
+    local VM = load()
+    local pts = { { x = 0.2, y = 0.5 }, { x = 0.6, y = 0.5 } }
+    local s, ox, oy = VM.FitViewport(1000, 500, 300, 100, pts, 10, 0.3)
+    T.near(s, 0.7)
+    for _, p in ipairs(pts) do
+      local px, py = p.x * 1000 * s + ox, p.y * 500 * s - oy
+      T.truthy(px >= 10 - 1e-6 and px <= 290 + 1e-6, "x im Bild " .. px)
+      T.truthy(py >= 0 and py <= 100, "y im Bild " .. py)
+    end
+    T.near(0.4 * 1000 * s + ox, 150, nil, "mittig")
+  end,
+
+  ["FitViewport: ein Punkt wie MapViewport, weit verteilt nie kleiner als die Karte"] = function()
+    local VM = load()
+    local s1, x1, y1 = VM.FitViewport(1000, 500, 300, 100, { { x = 0.5, y = 0.5 } }, 10, 0.3)
+    local s2, x2, y2 = VM.MapViewport(1000, 500, 300, 100, 0.5, 0.5, 0.3)
+    T.near(s1, s2); T.near(x1, x2); T.near(y1, y2)
+    local s = VM.FitViewport(1000, 500, 300, 100, { { x = 0.01, y = 0.01 }, { x = 0.99, y = 0.99 } }, 10, 0.3)
+    T.truthy(1000 * s >= 300 - 1e-6 and 500 * s >= 100 - 1e-6, "Karte füllt den Ausschnitt")
+    T.eq(VM.FitViewport(1000, 500, 300, 100, {}, 10, 0.3), nil)
+  end,
+
   -- Teil 6: schmaler Scrollbalken nur bei Überlauf
   ["ScrollThumb: kein Balken ohne Überlauf, proportional, oben 0 und unten am Ende"] = function()
     local VM = load()

@@ -1,19 +1,75 @@
 local ADDON, ns = ...
 
--- Kartenausschnitt in der Schrittkarte: echte Zonenkarte (C_Map-Kacheln), gezoomt auf das
--- Ziel, mit Zielring, Spielerpunkt und Fundgebieten. Klick öffnet die Weltkarte dort.
-local MP = { HEIGHT = 110, ZOOM = 0.35 }
+-- Routenkarte in der Schrittkarte (Teil 6): echte Karte (C_Map-Kacheln) mit Spieler, Route je
+-- Reiseart und Ziel. Karte = kleinste gemeinsame Karte von Spieler und Ziel (Zone → Kontinent),
+-- Ausschnitt so, dass alles hineinpasst. Klick öffnet die Weltkarte dort.
+local MP = { HEIGHT = 128, ZOOM = 0.35, PAD = 18, CORNER = 10 }
 ns.MapPreview = MP
 
 local W, Theme, VM = ns.W, ns.Theme, ns.ViewModel
-local WHITE = "Interface\\Buttons\\WHITE8X8"
+local HBD
 
-local function edge(f, p1, p2, horizontal)
-  local t = f:CreateTexture(nil, "OVERLAY", nil, 7)
-  t:SetTexture(WHITE)
-  t:SetVertexColor(Theme.RGBA("border"))
-  t:SetPoint(p1); t:SetPoint(p2)
-  if horizontal then t:SetHeight(1) else t:SetWidth(1) end
+local function hbd()
+  HBD = HBD or (LibStub and LibStub("HereBeDragons-2.0", true))
+  return HBD
+end
+
+-- Karte und ihre Eltern (Zone → Kontinent → Welt)
+local function chainOf(mapID)
+  local out, seen, id = {}, {}, mapID
+  while id and id ~= 0 and not seen[id] and C_Map and C_Map.GetMapInfo do
+    out[#out + 1], seen[id] = id, true
+    local ok, info = pcall(C_Map.GetMapInfo, id)
+    id = ok and info and info.parentMapID or nil
+  end
+  return out
+end
+
+local function instanceOf(mapID)
+  local H = hbd()
+  if not H then return nil end
+  local ok, _, _, inst = pcall(H.GetWorldCoordinatesFromZone, H, 0.5, 0.5, mapID)
+  return ok and inst or nil
+end
+
+-- Weltpunkt → 0–1 auf der Karte (nur gleicher Kontinent, leicht außerhalb erlaubt)
+local function toMap(w, mapID, mapInst)
+  local H = hbd()
+  if not (H and w and w.wx and w.instance == mapInst) then return nil end
+  local ok, x, y = pcall(H.GetZoneCoordinatesFromWorld, H, w.wx, w.wy, mapID, true)
+  if ok and x and y and x > -0.1 and x < 1.1 and y > -0.1 and y < 1.1 then return { x = x, y = y } end
+end
+
+local function zoneName(mapID)
+  if not (mapID and C_Map and C_Map.GetMapInfo) then return nil end
+  local ok, info = pcall(C_Map.GetMapInfo, mapID)
+  return ok and info and info.name or nil
+end
+
+local function texPool(f, key, layer, sub)
+  f[key] = f[key] or { used = 0 }
+  local p = f[key]
+  return function(path, size, r, g, b, a)
+    p.used = p.used + 1
+    local t = p[p.used]
+    if not t then
+      t = f.overlay:CreateTexture(nil, layer, nil, sub)
+      p[p.used] = t
+    end
+    t:SetTexture(path)
+    t:SetSize(size, size)
+    t:SetVertexColor(r, g, b, a)
+    t:ClearAllPoints()
+    t:Show()
+    return t
+  end
+end
+
+local function releasePool(f, key)
+  local p = f[key]
+  if not p then return end
+  for i = 1, #p do p[i]:Hide() end
+  p.used = 0
 end
 
 function MP:Create(parent)
@@ -22,24 +78,51 @@ function MP:Create(parent)
   if f.SetClipsChildren then f:SetClipsChildren(true) end
   f.bg = f:CreateTexture(nil, "BACKGROUND")
   f.bg:SetAllPoints()
-  f.bg:SetTexture(WHITE)
+  f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
   f.bg:SetVertexColor(Theme.RGBA("surface"))
   f.holder = CreateFrame("Frame", nil, f)
   f.tiles = {}
   f.overlay = CreateFrame("Frame", nil, f)
   f.overlay:SetAllPoints(f.holder)
   f.overlay:SetFrameLevel(f.holder:GetFrameLevel() + 2)
-  f.ring = f.overlay:CreateTexture(nil, "OVERLAY")
-  f.ring:SetTexture(Theme.TEX.ring)
-  f.ring:SetSize(20, 20)
-  f.ring:SetVertexColor(Theme.RGBA("gold"))
-  f.player = f.overlay:CreateTexture(nil, "OVERLAY", nil, 2)
-  f.player:SetTexture(Theme.TEX.circle)
-  f.player:SetSize(8, 8)
+  f.player = f.overlay:CreateTexture(nil, "OVERLAY", nil, 6)
+  f.player:SetTexture(Theme.TEX.arrow)
+  f.player:SetSize(15, 15)
   f.player:SetVertexColor(Theme.RGBA("text"))
-  f.areas = {}
-  edge(f, "TOPLEFT", "TOPRIGHT", true); edge(f, "BOTTOMLEFT", "BOTTOMRIGHT", true)
-  edge(f, "TOPLEFT", "BOTTOMLEFT", false); edge(f, "TOPRIGHT", "BOTTOMRIGHT", false)
+
+  -- Kopfzeile: Zone links, Restzeit rechts, auf weichem Verlauf
+  local top = CreateFrame("Frame", nil, f)
+  top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(28)
+  top:SetFrameLevel(f.overlay:GetFrameLevel() + 3)
+  top.fade = top:CreateTexture(nil, "BACKGROUND")
+  top.fade:SetAllPoints()
+  top.fade:SetTexture(Theme.TEX.fade)
+  top.fade:SetVertexColor(Theme.RGBA("bg", 0.85))
+  f.zoneText = W.Text(top, 11, "semibold", "text")
+  f.zoneText:SetPoint("TOPLEFT", 9, -6)
+  f.zoneText:SetWordWrap(false)
+  f.etaText = W.Text(top, 11, "semibold", "gold")
+  f.etaText:SetPoint("TOPRIGHT", -9, -6)
+  f.etaText:SetJustifyH("RIGHT")
+  f.zoneText:SetPoint("RIGHT", f.etaText, "LEFT", -8, 0)
+  f.top = top
+
+  -- runde Ecken: Eckmasken in Kartenfarbe über den Kacheln
+  local corners = CreateFrame("Frame", nil, f)
+  corners:SetAllPoints()
+  corners:SetFrameLevel(top:GetFrameLevel() + 1)
+  f.corners = {}
+  for _, c in ipairs({ { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 },
+                       { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 } }) do
+    local t = corners:CreateTexture(nil, "OVERLAY")
+    t:SetTexture(Theme.TEX.corner)
+    t:SetTexCoord(c[2], c[3], c[4], c[5])
+    t:SetSize(MP.CORNER, MP.CORNER)
+    t:SetPoint(c[1])
+    t:SetVertexColor(Theme.RGBA("card"))
+    f.corners[#f.corners + 1] = t
+  end
+
   f:SetScript("OnClick", function(self)
     local id = self.mapID
     if not id then return end
@@ -50,9 +133,17 @@ function MP:Create(parent)
       if WorldMapFrame.SetMapID then WorldMapFrame:SetMapID(id) end
     end
   end)
-  -- Spielerpunkt folgt dem Spieler (höchstens 2× pro Sekunde)
+  -- Route ändert sich → neu zeichnen; Spieler alle 0,5 s nachführen
+  ns.On(ns.E.NAV_CHANGED, function()
+    if f:IsVisible() and f.lastOpts then pcall(MP.Show, f, f.lastOpts) end
+  end)
   C_Timer.NewTicker(0.5, function() if f:IsVisible() then MP.UpdatePlayer(f) end end)
   return f
+end
+
+-- Deckkraft der Karte folgt dem Fenster (Ecken in Kartenfarbe)
+function MP.SetCardAlpha(f, a)
+  for _, t in ipairs(f.corners or {}) do t:SetVertexColor(Theme.RGBA("card", a)) end
 end
 
 local function buildTiles(f, mapID)
@@ -81,18 +172,72 @@ local function buildTiles(f, mapID)
   return info
 end
 
--- Zeigt die Karte; false, wenn es für diese Karte keine Grafik gibt (Instanz, neue Zone …)
-function MP.Show(f, mapID, x, y, areaPoints, width)
-  f:SetWidth(width)
-  if mapID ~= f.mapID then
-    f.info = buildTiles(f, mapID)
-    f.mapID = mapID
+local function tilesFor(f, mapID)
+  if mapID ~= f.tileMap then
+    f.info, f.tileMap = buildTiles(f, mapID), mapID
   end
-  local info = f.info
-  if not info then f:Hide() return false end
-  local scale, offX, offY = VM.MapViewport(info.layerW, info.layerH, width, MP.HEIGHT, x, y, MP.ZOOM)
+  return f.info
+end
+
+-- Abschnitte der Navigator-Route auf dieser Karte (nur wenn die Route zu diesem Ziel führt)
+local function routeLegs(player, targetW, mapID, mapInst)
+  local state = ns.Navigator and ns.Navigator:GetState()
+  local r = state and state.route
+  if not (r and r.legs and r.legs[1] and targetW) then return {}, nil end
+  local final = r.legs[#r.legs].to
+  if not (final and final.wx and final.instance == targetW.instance
+          and ns.Geo.Distance(final.wx, final.wy, targetW.wx, targetW.wy) <= 150) then
+    return {}, nil
+  end
+  local out, cur = {}, player
+  for i = (ns.Navigator.leg or 1), #r.legs do
+    local leg = r.legs[i]
+    local start = (leg.kind == "walk") and cur or (leg.from or cur)
+    local a, b = toMap(start, mapID, mapInst), toMap(leg.to, mapID, mapInst)
+    if a and b then out[#out + 1] = { a = a, b = b, kind = leg.kind } end
+    cur = leg.to
+  end
+  return out, state.eta
+end
+
+-- o: mapID, x, y (Ziel 0–1 auf seiner Zone), areas (0–1 auf der Zielzone), width, live
+-- Rückgabe false, wenn es keine Kartengrafik gibt (Instanz, neue Zone …)
+function MP.Show(f, o)
+  f.lastOpts = o
+  f:SetWidth(o.width)
+  local H = hbd()
+  local targetW = H and ns.Geo.ZonePoint(H, o.mapID, o.x, o.y)
+  local player = (o.live and H) and ns.Geo.PlayerPoint(H) or nil
+
+  -- Karte wählen: gemeinsame Karte von Spieler und Ziel, sonst die Zielzone
+  local mapID = o.mapID
+  if player and targetW and player.instance == targetW.instance and C_Map and C_Map.GetBestMapForUnit then
+    local ok, pm = pcall(C_Map.GetBestMapForUnit, "player")
+    if ok and pm then mapID = VM.CommonMap(chainOf(pm), chainOf(o.mapID)) or o.mapID end
+  end
+  local info = tilesFor(f, mapID)
+  local mapInst = instanceOf(mapID)
+  local target = (mapID == o.mapID) and { x = o.x, y = o.y } or toMap(targetW, mapID, mapInst)
+  if not (info and target) and mapID ~= o.mapID then
+    mapID = o.mapID
+    info, mapInst, target = tilesFor(f, mapID), instanceOf(mapID), { x = o.x, y = o.y }
+  end
+  if not info then f:Hide(); return false end
+  f.mapID, f.mapInst = mapID, mapInst
+
+  -- Punkte, die ins Bild müssen
+  local pts = { target }
+  local legs, eta = {}, nil
+  f.playerOn = player and player.instance == mapInst and toMap(player, mapID, mapInst) ~= nil
+  if f.playerOn then
+    pts[#pts + 1] = toMap(player, mapID, mapInst)
+    legs, eta = routeLegs(player, targetW, mapID, mapInst)
+    for _, l in ipairs(legs) do pts[#pts + 1] = l.a; pts[#pts + 1] = l.b end
+  end
+
+  local scale, offX, offY = VM.FitViewport(info.layerW, info.layerH, o.width, MP.HEIGHT, pts, MP.PAD, MP.ZOOM)
   local mapW, mapH = info.layerW * scale, info.layerH * scale
-  f.mapW, f.mapH = mapW, mapH
+  f.mapW, f.mapH, f.offX, f.offY = mapW, mapH, offX, offY
   f.holder:ClearAllPoints()
   f.holder:SetPoint("TOPLEFT", f, "TOPLEFT", offX, offY)
   f.holder:SetSize(mapW, mapH)
@@ -103,37 +248,62 @@ function MP.Show(f, mapID, x, y, areaPoints, width)
     t:SetSize(info.tileW * scale, info.tileH * scale)
     t:SetPoint("TOPLEFT", f.holder, "TOPLEFT", col * info.tileW * scale, -row * info.tileH * scale)
   end
-  f.ring:ClearAllPoints()
-  f.ring:SetPoint("CENTER", f.holder, "TOPLEFT", x * mapW, -y * mapH)
-  for i, p in ipairs(areaPoints or {}) do
-    local a = f.areas[i]
-    if not a then
-      a = f.overlay:CreateTexture(nil, "ARTWORK")
-      a:SetTexture(Theme.TEX.dot)
-      a:SetSize(18, 18)
-      a:SetVertexColor(Theme.RGBA("warn", 0.35))
-      f.areas[i] = a
-    end
-    a:ClearAllPoints()
-    a:SetPoint("CENTER", f.holder, "TOPLEFT", p.x * mapW, -p.y * mapH)
-    a:Show()
+  local function place(t, p) t:SetPoint("CENTER", f.holder, "TOPLEFT", p.x * mapW, -p.y * mapH) end
+
+  -- Fundgebiete (liegen auf der Zielzone; auf größerer Karte umrechnen)
+  releasePool(f, "areaTex")
+  local area = texPool(f, "areaTex", "ARTWORK", 0)
+  for _, p in ipairs(o.areas or {}) do
+    local q = p
+    if mapID ~= o.mapID then q = H and toMap(ns.Geo.ZonePoint(H, o.mapID, p.x, p.y), mapID, mapInst) end
+    if q then place(area(Theme.TEX.dot, 18, Theme.RGBA("warn", 0.35)), q) end
   end
-  for i = #(areaPoints or {}) + 1, #f.areas do f.areas[i]:Hide() end
+
+  -- Route: Punkte je Abschnitt in der Farbe der Reiseart, Ringe an Flugmeistern/Anlegestellen
+  releasePool(f, "routeTex")
+  local dot = texPool(f, "routeTex", "OVERLAY", 1)
+  for _, l in ipairs(legs) do
+    local r, g, b = Theme.RGBA(Theme.TravelColor(l.kind))
+    local dx, dy = (l.b.x - l.a.x) * mapW, (l.b.y - l.a.y) * mapH
+    local n = math.min(120, math.floor(math.sqrt(dx * dx + dy * dy) / 7))
+    for i = 1, n - 1 do
+      local t = i / n
+      place(dot(Theme.TEX.dot, 6, r, g, b, 0.95), { x = l.a.x + (l.b.x - l.a.x) * t, y = l.a.y + (l.b.y - l.a.y) * t })
+    end
+    if l.kind ~= "walk" then
+      place(dot(Theme.TEX.ring, 13, r, g, b, 1), l.a)
+      place(dot(Theme.TEX.ring, 13, r, g, b, 1), l.b)
+    end
+  end
+  place(dot(Theme.TEX.ring, 20, Theme.RGBA("gold")), target)
+
+  -- Kopfzeile
+  f.zoneText:SetText(zoneName(o.mapID) or "")
+  f.etaText:SetText(eta and ns.Geo.FormatTime(eta) or "")
   MP.UpdatePlayer(f)
   f:Show()
   return true
 end
 
 function MP.UpdatePlayer(f)
-  if not (f.mapID and f.mapW and C_Map and C_Map.GetPlayerMapPosition) then f.player:Hide() return end
-  local ok, pos = pcall(C_Map.GetPlayerMapPosition, f.mapID, "player")
-  local x, y
-  if ok and pos then x, y = pos:GetXY() end
-  if x and y and x > 0 and y > 0 then
-    f.player:ClearAllPoints()
-    f.player:SetPoint("CENTER", f.holder, "TOPLEFT", x * f.mapW, -y * f.mapH)
-    f.player:Show()
-  else
-    f.player:Hide()
+  local H = hbd()
+  if not (f.playerOn and f.mapID and f.mapW and H) then f.player:Hide() return end
+  local p = toMap(ns.Geo.PlayerPoint(H), f.mapID, f.mapInst)
+  if not p then f.player:Hide() return end
+  local px, py = p.x * f.mapW + f.offX, p.y * f.mapH - f.offY
+  local w, h = f:GetWidth() or 0, MP.HEIGHT
+  -- aus dem Ausschnitt gelaufen: Ausschnitt neu berechnen
+  if (px < 4 or px > w - 4 or py < 4 or py > h - 4) and f.lastOpts and not f.refitting then
+    f.refitting = true
+    pcall(MP.Show, f, f.lastOpts)
+    f.refitting = false
+    return
   end
+  f.player:ClearAllPoints()
+  f.player:SetPoint("CENTER", f.holder, "TOPLEFT", p.x * f.mapW, -p.y * f.mapH)
+  if f.player.SetRotation and GetPlayerFacing then
+    local facing = GetPlayerFacing()
+    if facing then pcall(f.player.SetRotation, f.player, facing) end
+  end
+  f.player:Show()
 end

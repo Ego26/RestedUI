@@ -374,8 +374,16 @@ function GW:LayoutCard(main, y)
     local hasModel = npc and npc.id and true or false
     self.portrait:SetShown(hasModel)
     if hasModel then
-      local ok = pcall(self.model.SetCreature, self.model, npc.id)
-      if ok and self.model.SetPortraitZoom then self.model:SetPortraitZoom(0.85) end
+      -- nur bei anderem NPC neu laden: SetCreature bei jeder Aktualisierung (RestedXP ~2 s,
+      -- Ruhestein-Ticker 5 s) ließ das Modell blinken
+      local ok = true
+      -- Kreatur noch nicht im Cache → Modell leer (kein FileID): dann erneut versuchen
+      local loaded = self.model.GetModelFileID and select(2, pcall(self.model.GetModelFileID, self.model))
+      if self.modelId ~= npc.id or not loaded or loaded == 0 then
+        ok = pcall(self.model.SetCreature, self.model, npc.id)
+        if ok and self.model.SetPortraitZoom then self.model:SetPortraitZoom(0.85) end
+        self.modelId = ok and npc.id or nil
+      end
       self.portrait:SetShown(ok)
       hasModel = ok
     end
@@ -409,7 +417,7 @@ function GW:LayoutCard(main, y)
 
   -- Kartenausschnitt des Ziels (Teil 5)
   local loc = main.location
-  local showMap = loc and loc.mapID and loc.x and ns.db.window.mapPreview ~= false and ns.MapPreview
+  local showMap = loc and loc.mapID and loc.x and loc.y and ns.db.window.mapPreview ~= false and ns.MapPreview
   if showMap then
     self.mapPreview = self.mapPreview or ns.MapPreview:Create(card)
     local mp = self.mapPreview
@@ -423,7 +431,9 @@ function GW:LayoutCard(main, y)
         end
       end
     end
-    local ok, shown = pcall(ns.MapPreview.Show, mp, loc.mapID, loc.x / 100, loc.y / 100, areas, innerW)
+    -- Routenkarte: live (Spieler + Route) nur für den aktuellen Schritt, nicht in der Vorschau
+    local ok, shown = pcall(ns.MapPreview.Show, mp, { mapID = loc.mapID, x = loc.x / 100, y = loc.y / 100,
+      areas = areas, width = innerW, live = not (self.vm and self.vm.isPreview) })
     if ok and shown then
       inner = inner + 6 + ns.MapPreview.HEIGHT
     else
@@ -760,6 +770,7 @@ function GW:ApplyAppearance()
   if self.frame._shadow then self.frame._shadow:SetAlpha(0.45 * a) end
   if self.scrollDecor then self.scrollDecor:SetAlpha(a) end
   self.card:SetFill("card", a)
+  if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
   ns.Fire(ns.E.APPEARANCE_CHANGED)
   self:Refresh()
 end

@@ -192,3 +192,9 @@ writeTGA(dir .. "fade.tga", nil, function(_, y)
   local a = (1 - t) * (1 - t) * (3 - 2 * (1 - t)) -- smoothstep
   return math.floor(a * 255 + 0.5)
 end)
+
+-- Eckmaske (Routenkarte): deckend außerhalb eines Viertelkreises → runde Ecken auf Kacheln
+writeTGA(dir .. "corner.tga", function(px, py)
+  local dx, dy = px - SIZE, py - SIZE
+  return dx * dx + dy * dy > SIZE * SIZE
+end)

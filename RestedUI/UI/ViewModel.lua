@@ -90,6 +90,41 @@ function VM.MapViewport(layerW, layerH, viewW, viewH, tx, ty, zoomFrac)
   return scale, offX, -offY
 end
 
+-- Routenkarte (Teil 6): erste Karte in der Kette des Spielers (Zone → Kontinent → Welt),
+-- die auch in der Kette des Ziels vorkommt
+function VM.CommonMap(chainA, chainB)
+  if not (chainA and chainB) then return nil end
+  local inB = {}
+  for _, id in ipairs(chainB) do inB[id] = true end
+  for _, id in ipairs(chainA) do
+    if inB[id] then return id end
+  end
+  return nil
+end
+
+-- Ausschnitt, in den alle Punkte (0–1) mit Rand pad passen: nie näher als maxZoomFrac der
+-- Kartenbreite, nie kleiner als die Ansicht, nie über den Rand. Rückgabe wie MapViewport.
+function VM.FitViewport(layerW, layerH, viewW, viewH, pts, pad, maxZoomFrac)
+  if not (pts and pts[1]) then return nil end
+  local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
+  for _, p in ipairs(pts) do
+    minX, maxX = math.min(minX, p.x), math.max(maxX, p.x)
+    minY, maxY = math.min(minY, p.y), math.max(maxY, p.y)
+  end
+  local bw, bh = (maxX - minX) * layerW, (maxY - minY) * layerH
+  local fit = math.huge
+  if bw > 0 then fit = math.min(fit, (viewW - 2 * pad) / bw) end
+  if bh > 0 then fit = math.min(fit, (viewH - 2 * pad) / bh) end
+  local maxScale = viewW / (layerW * (maxZoomFrac or 0.35))
+  local minScale = math.max(viewW / layerW, viewH / layerH)
+  local scale = math.max(minScale, math.min(maxScale, fit))
+  local mapW, mapH = layerW * scale, layerH * scale
+  local cx, cy = (minX + maxX) / 2, (minY + maxY) / 2
+  local offX = math.max(viewW - mapW, math.min(0, viewW / 2 - cx * mapW))
+  local offY = math.max(viewH - mapH, math.min(0, viewH / 2 - cy * mapH))
+  return scale, offX, -offY
+end
+
 -- Scrollbalken (Teil 6): Daumenhöhe und Abstand von oben; nil, wenn nichts überläuft
 function VM.ScrollThumb(contentH, viewH, offset, trackH)
   if not (contentH and viewH and contentH > viewH and viewH > 0) then return nil end
