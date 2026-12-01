@@ -98,114 +98,40 @@ writeTGA(dir .. "dot.tga", nil, function(x, y)
   return math.floor(math.min(1, a * 1.25) * 255 + 0.5)
 end)
 
--- Teil 6: einfarbige Aufgaben-Symbole (weiß, im Spiel eingefärbt) ---------------
-local function anyOf(...)
-  local fs = { ... }
-  return function(px, py)
-    for _, f in ipairs(fs) do if f(px, py) then return true end end
-    return false
+-- Aufgaben- und Aktions-Symbole (Spieltest: „vernünftige Icons, keine billig wirkenden“): Phosphor Icons,
+-- gefüllte Variante (MIT-Lizenz, tools/icons/phosphor/LICENSE), weiß gerastert und im Spiel eingefärbt.
+-- Kleiner SVG-Pfad-Rasterer: M/m, L/l, H/h, V/v, C/c, S/s, A/a (Bögen nach SVG-Spezifikation F.6.5), Z/z.
+
+-- Bogen in Endpunkt-Schreibweise → Punkte (SVG 1.1, Anhang F.6.5/F.6.6)
+local function arcPoints(x1, y1, rx, ry, phi, fa, fs, x2, y2)
+  if rx == 0 or ry == 0 then return { { x2, y2 } } end
+  rx, ry = math.abs(rx), math.abs(ry)
+  local cp, sp = math.cos(math.rad(phi)), math.sin(math.rad(phi))
+  local dx, dy = (x1 - x2) / 2, (y1 - y2) / 2
+  local x1p, y1p = cp * dx + sp * dy, -sp * dx + cp * dy
+  local lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
+  if lam > 1 then local s = math.sqrt(lam); rx, ry = rx * s, ry * s end
+  local num = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p
+  local den = rx * rx * y1p * y1p + ry * ry * x1p * x1p
+  local co = math.sqrt(math.max(0, num / den)) * ((fa == fs) and -1 or 1)
+  local cxp, cyp = co * rx * y1p / ry, -co * ry * x1p / rx
+  local cx, cy = cp * cxp - sp * cyp + (x1 + x2) / 2, sp * cxp + cp * cyp + (y1 + y2) / 2
+  local function ang(ux, uy, vx, vy)
+    local a = math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+    return a
   end
-end
-local function minus(a, b) return function(px, py) return a(px, py) and not b(px, py) end end
-local function disc(cx, cy, r) return function(px, py) local dx, dy = px - cx, py - cy return dx * dx + dy * dy <= r * r end end
-local function ringShape(cx, cy, r1, r2)
-  return function(px, py) local dx, dy = px - cx, py - cy local d = dx * dx + dy * dy return d <= r2 * r2 and d >= r1 * r1 end
-end
-local function rect(x1, y1, x2, y2) return function(px, py) return px >= x1 and px <= x2 and py >= y1 and py <= y2 end end
-local function rrect(x1, y1, x2, y2, r)
-  return function(px, py)
-    if px < x1 or px > x2 or py < y1 or py > y2 then return false end
-    local cx = math.max(x1 + r, math.min(x2 - r, px))
-    local cy = math.max(y1 + r, math.min(y2 - r, py))
-    local dx, dy = px - cx, py - cy
-    return dx * dx + dy * dy <= r * r
-  end
-end
-local function segDist(px, py, ax, ay, bx, by)
-  local dx, dy = bx - ax, by - ay
-  local t = math.max(0, math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
-  local qx, qy = ax + t * dx - px, ay + t * dy - py
-  return math.sqrt(qx * qx + qy * qy)
-end
-local function stroke(points, w)
-  return function(px, py)
-    for i = 1, #points - 1 do
-      local a, b = points[i], points[i + 1]
-      if segDist(px, py, a[1], a[2], b[1], b[2]) <= w / 2 then return true end
-    end
-    return false
-  end
-end
-local function star(cx, cy, r1, r2)
+  local t1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry)
+  local dt = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry)
+  if fs == 0 and dt > 0 then dt = dt - 2 * math.pi elseif fs == 1 and dt < 0 then dt = dt + 2 * math.pi end
+  local n = math.max(4, math.ceil(math.abs(dt) / (math.pi / 24)))
   local pts = {}
-  for i = 0, 9 do
-    local ang = -math.pi / 2 + i * math.pi / 5
-    local r = (i % 2 == 0) and r1 or r2
-    pts[#pts + 1] = { cx + r * math.cos(ang), cy + r * math.sin(ang) }
+  for i = 1, n do
+    local t = t1 + dt * i / n
+    local ex, ey = rx * math.cos(t), ry * math.sin(t)
+    pts[i] = { cp * ex - sp * ey + cx, sp * ex + cp * ey + cy }
   end
-  return polygonInside(pts)
+  return pts
 end
-
-local ICONS = {
-  -- Sprechblase
-  talk = anyOf(rrect(8, 10, 56, 44, 11), polygonInside({ { 16, 40 }, { 32, 40 }, { 13, 56 } })),
-  -- Fadenkreuz (Töten/Erledigen)
-  kill = anyOf(ringShape(32, 32, 15, 21), disc(32, 32, 5),
-               stroke({ { 32, 3 }, { 32, 16 } }, 6), stroke({ { 32, 48 }, { 32, 61 } }, 6),
-               stroke({ { 3, 32 }, { 16, 32 } }, 6), stroke({ { 48, 32 }, { 61, 32 } }, 6)),
-  -- Tasche mit Henkel (Sammeln/Kaufen)
-  collect = anyOf(polygonInside({ { 14, 20 }, { 50, 20 }, { 57, 59 }, { 7, 59 } }),
-                  stroke({ { 23, 27 }, { 23, 13 }, { 27, 7 }, { 37, 7 }, { 41, 13 }, { 41, 27 } }, 3.5)),
-  -- Papierflieger (Flug)
-  fly = polygonInside({ { 6, 30 }, { 58, 8 }, { 38, 58 }, { 29, 37 } }),
-  -- Haus (Ruhestein/Gasthaus)
-  hearth = minus(anyOf(polygonInside({ { 32, 6 }, { 60, 32 }, { 4, 32 } }), rect(13, 30, 51, 57)), rect(27, 40, 37, 58)),
-  -- Kartennadel (Ort)
-  ["goto"] = minus(anyOf(disc(32, 24, 17), polygonInside({ { 17, 30 }, { 47, 30 }, { 32, 59 } })), disc(32, 24, 7)),
-  -- Münze mit Rand und Prägestrich (Händler)
-  vendor = minus(disc(32, 32, 26), anyOf(ringShape(32, 32, 18, 21), stroke({ { 32, 22 }, { 32, 42 } }, 6))),
-  -- Buch (Lehrer)
-  train = anyOf(polygonInside({ { 6, 14 }, { 30, 19 }, { 30, 55 }, { 6, 50 } }),
-                polygonInside({ { 34, 19 }, { 58, 14 }, { 58, 50 }, { 34, 55 } })),
-  -- Stern (Erfahrung)
-  xp = star(32, 33, 27, 12),
-  -- Mauszeiger (Anklicken/Interagieren)
-  interact = polygonInside({ { 15, 5 }, { 15, 50 }, { 26, 40 }, { 34, 58 }, { 42, 54 }, { 34, 37 }, { 49, 37 } }),
-  -- Haken (erledigt)
-  done = stroke({ { 12, 33 }, { 26, 47 }, { 53, 17 } }, 9),
-  -- Aktionskacheln im Optionsfenster (RestedXP-Aktionen)
-  -- zwei Sprechblasen (Community – bewusst kein Markenlogo)
-  community = anyOf(
-    minus(anyOf(rrect(4, 8, 40, 34, 9), polygonInside({ { 10, 31 }, { 22, 31 }, { 8, 43 } })), rrect(26, 22, 62, 50, 10)),
-    rrect(28, 24, 60, 48, 8), polygonInside({ { 46, 46 }, { 56, 46 }, { 58, 57 } })),
-  -- Ablage mit Pfeil nach unten (Import)
-  import = anyOf(stroke({ { 32, 4 }, { 32, 34 } }, 7), polygonInside({ { 18, 26 }, { 46, 26 }, { 32, 42 } }),
-    stroke({ { 7, 38 }, { 7, 56 }, { 57, 56 }, { 57, 38 } }, 7)),
-  -- Stift (Feedback)
-  feedback = anyOf(polygonInside({ { 44, 6 }, { 58, 20 }, { 22, 56 }, { 8, 42 } }),
-    polygonInside({ { 8, 46 }, { 18, 56 }, { 4, 60 } })),
-  -- Schieberegler (Einrichtung)
-  sliders = anyOf(stroke({ { 6, 14 }, { 58, 14 } }, 4), disc(22, 14, 7),
-    stroke({ { 6, 32 }, { 58, 32 } }, 4), disc(44, 32, 7),
-    stroke({ { 6, 50 }, { 58, 50 } }, 4), disc(16, 50, 7)),
-  -- Zahnrad (Rückfall für andere Aktionen)
-  gear = function(px, py)
-    local dx, dy = px - 32, py - 32
-    local d = math.sqrt(dx * dx + dy * dy)
-    if d < 9 then return false end
-    if d <= 20 then return true end
-    local a = math.atan2(dy, dx)
-    local tooth = (math.cos(a * 8) > 0.35)
-    return tooth and d <= 28
-  end,
-}
-for name, shape in pairs(ICONS) do writeTGA(dir .. "icon_" .. name .. ".tga", shape) end
-
--- Offizielles Discord-Symbol (Discord-Markenrichtlinien: unverändert, nur in Blurple/Schwarz/Weiß;
--- erlaubt, um auf einen Discord-Server hinzuweisen). Pfad aus dem offiziellen SVG (24×24, Quelle:
--- Simple Icons, discord.svg). Kleiner SVG-Pfad-Rasterer: M/m, L/l, H/h, V/v, C/c, A/a (Bögen hier nur
--- winzige Eckrundungen → als Gerade), Z/z; gefüllt nach gerade/ungerade (Augen sind Löcher).
-local DISCORD = "M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"
 
 local function svgPolys(d)
   -- Zahlen und Befehle lesen (kompakte Schreibweise: „-.0785.0371“, Bogen-Flags „00“)
@@ -221,7 +147,17 @@ local function svgPolys(d)
   local function flag() skip(); local c = d:sub(pos, pos); pos = pos + 1; return tonumber(c) end
   local polys, poly = {}, nil
   local cx, cy, sx, sy = 0, 0, 0, 0
+  local lcx, lcy -- letzter Kontrollpunkt einer Kurve (für S)
   local function lineTo(x, y) poly[#poly + 1] = { x, y }; cx, cy = x, y end
+  local function cubic(x1, y1, x2, y2, x, y)
+    local x0, y0 = cx, cy
+    for i = 1, 16 do
+      local t = i / 16; local u = 1 - t
+      lineTo(u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x,
+             u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y)
+    end
+    lcx, lcy = x2, y2
+  end
   local cmd
   while true do
     skip()
@@ -231,6 +167,7 @@ local function svgPolys(d)
     local rel = cmd == cmd:lower()
     local C = cmd:upper()
     local ox, oy = rel and cx or 0, rel and cy or 0
+    if C ~= "C" and C ~= "S" then lcx, lcy = nil, nil end
     if C == "M" then
       local x, y = num() + ox, num() + oy
       poly = { { x, y } }; polys[#polys + 1] = poly
@@ -241,16 +178,17 @@ local function svgPolys(d)
     elseif C == "V" then lineTo(cx, num() + oy)
     elseif C == "C" then
       local x1, y1, x2, y2 = num() + ox, num() + oy, num() + ox, num() + oy
-      local x, y = num() + ox, num() + oy
-      local x0, y0 = cx, cy
-      for i = 1, 16 do
-        local t = i / 16; local u = 1 - t
-        lineTo(u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x,
-               u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y)
-      end
+      cubic(x1, y1, x2, y2, num() + ox, num() + oy)
+    elseif C == "S" then
+      local x1, y1 = cx, cy
+      if lcx then x1, y1 = 2 * cx - lcx, 2 * cy - lcy end
+      local x2, y2 = num() + ox, num() + oy
+      cubic(x1, y1, x2, y2, num() + ox, num() + oy)
     elseif C == "A" then
-      num(); num(); num(); flag(); flag()
-      lineTo(num() + ox, num() + oy)
+      local rx, ry, phi, fa, fs = num(), num(), num(), flag(), flag()
+      local x, y = num() + ox, num() + oy
+      for _, p in ipairs(arcPoints(cx, cy, rx, ry, phi, fa, fs, x, y)) do lineTo(p[1], p[2]) end
+      cx, cy = x, y
     elseif C == "Z" then
       cx, cy = sx, sy
     else
@@ -260,26 +198,51 @@ local function svgPolys(d)
   return polys
 end
 
-local function svgShape(d, viewSize, pad)
+-- rule: "evenodd" (Discord: Augen sind Löcher) oder "nonzero" (SVG-Standard, Phosphor)
+local function svgShape(d, viewSize, pad, rule)
   local polys = svgPolys(d)
   local scale = (SIZE - 2 * pad) / viewSize
   for _, p in ipairs(polys) do
     for _, v in ipairs(p) do v[1], v[2] = pad + v[1] * scale, pad + v[2] * scale end
   end
   return function(px, py)
-    local inside = false
+    local wind, inside = 0, false
     for _, poly in ipairs(polys) do
       local j = #poly
       for i = 1, #poly do
         local xi, yi, xj, yj = poly[i][1], poly[i][2], poly[j][1], poly[j][2]
-        if ((yi > py) ~= (yj > py)) and (px < (xj - xi) * (py - yi) / (yj - yi) + xi) then inside = not inside end
+        if ((yi > py) ~= (yj > py)) and (px < (xj - xi) * (py - yi) / (yj - yi) + xi) then
+          inside = not inside
+          wind = wind + ((yj > yi) and 1 or -1)
+        end
         j = i
       end
     end
+    if rule == "nonzero" then return wind ~= 0 end
     return inside
   end
 end
-writeTGA(dir .. "icon_discord.tga", svgShape(DISCORD, 24, 2))
+
+local ICONS = {
+  talk = "chat-circle-dots", kill = "sword", collect = "backpack", fly = "bird", hearth = "house",
+  ["goto"] = "map-pin", vendor = "coins", train = "book-open", xp = "star", interact = "hand-pointing",
+  done = "check-fat",
+  -- Aktionskacheln im Optionsfenster
+  community = "users-three", import = "download-simple", feedback = "pencil-simple",
+  sliders = "sliders-horizontal", gear = "gear-six",
+}
+for name, file in pairs(ICONS) do
+  local f = assert(io.open("tools/icons/phosphor/" .. file .. "-fill.svg", "rb"))
+  local svg = f:read("*a"); f:close()
+  local d = assert(svg:match('<path d="([^"]+)"'), file)
+  writeTGA(dir .. "icon_" .. name .. ".tga", svgShape(d, 256, 3, "nonzero"))
+end
+
+-- Offizielles Discord-Symbol (Discord-Markenrichtlinien: unverändert, nur in Blurple/Schwarz/Weiß;
+-- erlaubt, um auf einen Discord-Server hinzuweisen). Pfad aus dem offiziellen SVG (24×24, Quelle:
+-- Simple Icons, discord.svg); gefüllt nach gerade/ungerade (Augen sind Löcher).
+local DISCORD = "M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"
+writeTGA(dir .. "icon_discord.tga", svgShape(DISCORD, 24, 2, "evenodd"))
 
 -- Weicher Lichtschein für farbige Kacheln (wie dot, aber größer auslaufend)
 writeTGA(dir .. "glow.tga", nil, function(x, y)

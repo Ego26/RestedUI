@@ -161,6 +161,16 @@ return {
     teardown()
   end,
 
+  ["IsAreaTask: nur Töten/Erledigen/Sammeln mit Quest"] = function()
+    local Q = load(fakeDB())
+    T.eq(Q:IsAreaTask({ kind = "complete", questId = 5 }), true)
+    T.eq(Q:IsAreaTask({ kind = "kill", questId = 5 }), true)
+    T.eq(Q:IsAreaTask({ kind = "turnin", questId = 5 }), false)
+    T.eq(Q:IsAreaTask({ kind = "complete" }), false)
+    T.eq(Q:IsAreaTask(nil), false)
+    teardown()
+  end,
+
   ["leichte Vorquest-Abfrage ohne Questgeber"] = function()
     local db = fakeDB()
     db.Quest.Get = function(id, key)

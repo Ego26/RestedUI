@@ -59,6 +59,12 @@ function MapTip:Show(owner, title, lines, footer, clickable)
     local r = row(f, i)
     r.text:SetText(l.text or "")
     r.badge:SetKind(l.kind or "goto")
+    -- Fundgebiet: Symbol in der Farbe seines Flecks
+    if l.color then
+      r.badge:SetFill(l.color, 0.18)
+      r.badge.icon:SetVertexColor(ns.Theme.RGBA(l.color))
+      r.badge.glyph:SetTextColor(ns.Theme.RGBA(l.color))
+    end
     want = math.max(want, BADGE + 8 + natural(r.text))
   end
   f.foot:SetText(footer or "")

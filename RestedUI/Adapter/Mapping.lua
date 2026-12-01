@@ -73,6 +73,9 @@ local function isMarkerOnly(el)
   return false
 end
 
+-- Anzeige-Symbol eines „.complete“ nach Zielart (RestedXPs Questziele): Gegner/Gegenstand/Objekt
+local OBJECTIVE_ICON = { monster = "kill", item = "collect", object = "interact" }
+
 function Mapping.MapElement(el, deps)
   if type(el) ~= "table" then return nil end
   local text
@@ -99,6 +102,8 @@ function Mapping.MapElement(el, deps)
     canToggle = (el.tag == nil and not el.textOnly) and true or false,
     -- Abgabe mit negativer Quest-ID im Guide: optional (functions.lua:1415)
     optional = el.skipIfMissing and true or false,
+    icon = (el.tag == "complete" and el.obj and deps.objectiveType)
+      and OBJECTIVE_ICON[deps.objectiveType(el.questId, el.obj) or ""] or nil,
     hidden = isMarkerOnly(el),
     ref = el,
   }

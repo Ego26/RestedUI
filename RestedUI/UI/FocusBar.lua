@@ -84,7 +84,7 @@ function FB:Refresh()
   local vm = VM.Build(A:GetGuide(), A:GetActiveSteps(), cur, {})
   local task = vm.main and VM.OpenTasks(vm.main)[1]
   if task then
-    f.badge:SetKind(task.kind)
+    f.badge:SetKind(task.icon or task.kind)
     f.badge:Show()
     f.text:SetText(shorten(task.text or ""))
   else

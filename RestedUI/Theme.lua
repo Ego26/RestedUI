@@ -25,6 +25,11 @@ local HEX = {
   -- Aktionskacheln im Optionsfenster (Discord nur in Markenfarben: Blurple, Weiß)
   discord = "5865f2",
   teal = "2dd4bf",
+  -- Fundgebiete je Aufgabe (erste: warn/orange)
+  areaPink = "f472b6",
+  areaCyan = "22d3ee",
+  areaLime = "a3e635",
+  areaViolet = "c084fc",
   white = "ffffff",
 }
 

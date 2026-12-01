@@ -62,6 +62,11 @@ local function addSpawns(out, spawns, uiMapID)
 end
 
 -- Fundorte einer Töten/Sammeln/Erledigen-Aufgabe auf einer Karte (0–1)
+-- Aufgabe mit Fundgebieten (Töten/Erledigen/Sammeln)
+function Q:IsAreaTask(task)
+  return task ~= nil and AREA_KINDS[task.kind] == true and task.questId ~= nil
+end
+
 function Q:GetAreaPoints(task, uiMapID)
   local out = {}
   if not (self:IsAvailable() and task and AREA_KINDS[task.kind] and task.questId) then return out end

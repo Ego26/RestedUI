@@ -58,8 +58,16 @@ local function formatText(raw)
   return raw
 end
 
+-- Zielart eines Questziels (monster/item/object/…) aus RestedXPs Questdaten, für das Symbol
+local function objectiveType(questId, obj)
+  local ok, list = pcall(rxp.GetQuestObjectives, questId)
+  local o = ok and type(list) == "table" and list[obj]
+  return type(o) == "table" and o.type or nil
+end
+
 local mapDeps = {
   formatText = formatText,
+  objectiveType = objectiveType,
   L = ns.L,
   npcName = nil, -- Teil 3 hängt hier die Questie-Suche ein
 }

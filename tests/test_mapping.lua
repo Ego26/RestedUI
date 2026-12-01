@@ -51,6 +51,23 @@ return {
     T.eq(#m.tasks, 0, "Wegpunkt ohne Text bleibt unsichtbar")
   end,
 
+  -- Spieltest: Schwert fürs Töten, Tasche fürs Plündern, Hand fürs Anklicken. „.complete“ nennt die
+  -- Zielart nicht selbst – RestedXPs Questziele (type monster/item/object) entscheiden; kind bleibt
+  -- „complete“ (Quest-Check und Fundgebiete hängen daran), nur das Anzeige-Symbol ändert sich
+  ["complete: Anzeige-Symbol nach Zielart, kind bleibt"] = function()
+    local types = { [1] = "monster", [2] = "item", [3] = "object", [4] = "event" }
+    local d = deps({ objectiveType = function(questId, obj) return questId == 505 and types[obj] or nil end })
+    local function icon(obj)
+      local t = load().MapElement({ tag = "complete", questId = 505, obj = obj, text = "x" }, d)
+      return t.kind, t.icon
+    end
+    local k1, i1 = icon(1); T.eq(k1, "complete"); T.eq(i1, "kill")
+    T.eq(select(2, icon(2)), "collect")
+    T.eq(select(2, icon(3)), "interact")
+    T.eq(select(2, icon(4)), nil, "andere Arten: Symbol der Art")
+    T.eq(load().MapElement({ tag = "turnin", questId = 505, text = "x" }, d).icon, nil)
+  end,
+
   ["Aufgabentext wird über formatText aufbereitet, questId übernommen"] = function()
     local s = load().MapStep(mikhailStep(), deps())
     T.eq(s.tasks[1].text, "F:Gebt [The Missing Diplomat] ab")

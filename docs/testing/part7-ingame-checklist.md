@@ -82,3 +82,10 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **32. Ruhestein schon gebunden.** Einmal beim Gastwirt binden (RestedUI merkt sich Gastwirt + Ort). Kommt der Schritt
   „Bindet euren Ruhestein in …“ bei diesem Gastwirt erneut (z. B. anderer Guide), hakt er sich selbst ab, solange du
   nicht woanders gebunden hast. Bei Guide-Text = Ortsname des Spiels sofort. Vorher (Altfall): „Als erledigt markieren“.
+- [ ] **33. Neue Symbole (Phosphor).** Aufgaben zeigen saubere Symbole: Sprechblase, Schwert (Töten), Rucksack
+  (Plündern/Sammeln), zeigende Hand (Anklicken), Vogel (Flug), Haus, Kartennadel, Münzen, Buch, Stern, Haken. „.complete“-
+  Ziele: Gegner → Schwert, Gegenstand → Rucksack, Objekt → Hand. Optionsfenster-Kacheln mit den neuen Symbolen; Discord-
+  Logo unverändert scharf.
+- [ ] **34. Fundgebiete farbig je Quest.** Zwei Quests mit Fundgebieten (z. B. Syndikat + Berglöwen) → verschiedene
+  Farben (orange, pink, …); Tooltip-Symbol in derselben Farbe, listet alle offenen Ziele dieser Quest; keine doppelten
+  Flecken mehr.

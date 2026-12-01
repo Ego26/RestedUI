@@ -296,16 +296,28 @@ function MO:CollectAreas()
   if not (ns.db.nav.areas and ns.QuestieData and ns.QuestieData:IsAvailable()) then return out end
   local mapID = HBD:GetPlayerZone()
   if not mapID then return out end
+  -- Fundorte kommen je Quest (Questie): je Quest eine Farbe und jeder Fleck nur einmal; das Tooltip
+  -- nennt alle offenen Aufgaben dieser Quest (Spieltest: zwei Ziele unterscheiden)
+  local byQuest, count = {}, 0
   for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
     for _, task in ipairs(step.tasks) do
-      if not (task.completed or task.skipped) then
-        for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, mapID)) do
-          local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, mapID)
-          if wx then
-            -- Aufgabe und Schritt fürs Tooltip („was ist hier zu tun“) und den Klick
-            out[#out + 1] = { wx = wx, wy = wy, instance = inst, x = wx, y = wy,
-                              task = { text = task.text, kind = task.kind }, step = step.index }
+      if not (task.completed or task.skipped) and task.questId then
+        local q = byQuest[task.questId]
+        local pts = q and {} or ns.QuestieData:GetAreaPoints(task, mapID)
+        if not q and #pts > 0 then
+          count = count + 1
+          q = { color = ns.ViewModel.AreaColor(count), tasks = {}, step = step.index }
+          byQuest[task.questId] = q
+          for _, p in ipairs(pts) do
+            local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, mapID)
+            if wx then
+              out[#out + 1] = { wx = wx, wy = wy, instance = inst, x = wx, y = wy, color = q.color,
+                                tasks = q.tasks, step = q.step }
+            end
           end
+        end
+        if q and ns.QuestieData:IsAreaTask(task) then
+          q.tasks[#q.tasks + 1] = { text = task.text, kind = task.icon or task.kind, color = q.color }
         end
       end
     end
@@ -368,8 +380,8 @@ function MO:RefreshWorld()
   end
 
   for _, a in ipairs(self.areas or {}) do
-    worldPin(Theme.TEX.dot, 36, "warn", 0.28, a.instance, a.wx, a.wy,
-      { kind = "area", data = { tasks = { a.task } }, step = a.step })
+    worldPin(Theme.TEX.dot, 36, a.color or "warn", 0.28, a.instance, a.wx, a.wy,
+      { kind = "area", data = { tasks = a.tasks }, step = a.step })
   end
 
   if db.mapLine then
@@ -440,8 +452,8 @@ function MO:RefreshMini()
 
   for _, a in ipairs(self.areas or {}) do
     if ns.Geo.Distance(pl.wx, pl.wy, a.wx, a.wy) <= MINI_RADIUS + 100 then
-      miniPin(Theme.TEX.dot, 22, "warn", 0.3, a.instance, a.wx, a.wy, false,
-        { kind = "area", data = { tasks = { a.task } }, step = a.step })
+      miniPin(Theme.TEX.dot, 22, a.color or "warn", 0.3, a.instance, a.wx, a.wy, false,
+        { kind = "area", data = { tasks = a.tasks }, step = a.step })
     end
   end
 

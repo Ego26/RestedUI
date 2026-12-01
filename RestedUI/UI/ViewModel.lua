@@ -274,7 +274,7 @@ function VM.PinTip(kind, d)
   -- Fundgebiet: welche Aufgaben hier zu erledigen sind
   for _, task in ipairs(d.tasks or {}) do
     local s = plainText(task.text or "")
-    if s ~= "" then lines[#lines + 1] = { text = s, kind = task.kind or "kill" } end
+    if s ~= "" then lines[#lines + 1] = { text = s, kind = task.kind or "kill", color = task.color } end
   end
   return L.MAP_TIP_AREA, lines
 end
@@ -328,6 +328,12 @@ function VM.TargetStep(steps, targetIndex, currentIndex)
   return steps[1]
 end
 
+-- Fundgebiete: je Aufgabe eine eigene Farbe (Spieltest: zwei Ziele unterscheiden), reihum
+local AREA_COLORS = { "warn", "areaPink", "areaCyan", "areaLime", "areaViolet" }
+function VM.AreaColor(i)
+  return AREA_COLORS[((i - 1) % #AREA_COLORS) + 1]
+end
+
 -- Was am Ziel zu tun ist (Pfeil und Kartentooltip): hingeführter Vorschritt (Questgeber +
 -- „Annehmen: Quest“) vor dem aktiven Schritt (NPC als Titel, bis zu 4 offene Aufgaben, wie Zygor)
 function VM.TargetInfo(presteps, step)
@@ -340,7 +346,7 @@ function VM.TargetInfo(presteps, step)
   if not step then return nil, {} end
   local tasks = {}
   for _, t in ipairs(step.tasks or {}) do
-    if not (t.completed or t.skipped) and #tasks < 4 then tasks[#tasks + 1] = { text = t.text, kind = t.kind } end
+    if not (t.completed or t.skipped) and #tasks < 4 then tasks[#tasks + 1] = { text = t.text, kind = t.icon or t.kind } end
   end
   return (step.npc and step.npc.name) or step.title, tasks
 end

@@ -350,7 +350,7 @@ end
 -- Layout ---------------------------------------------------------------------
 local function layoutTaskRow(row, task, width)
   row.task = task
-  row.badge:SetKind(task.completed and "done" or task.kind)
+  row.badge:SetKind(task.completed and "done" or task.icon or task.kind)
   row.text:SetWidth(width - TEXT_X - 2)
   row.text:SetText(task.text or "")
   local h = math.max(H.task, math.ceil((row.text:GetStringHeight() or 14) + 14))
@@ -546,7 +546,7 @@ local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
     local rowW = self:GetWidth() - 28
-    row.badge:SetKind(item.kind)
+    row.badge:SetKind(item.icon or item.kind)
     row.text:SetWidth(rowW - 22)
     row.text:SetText(item.text)
     local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 10) -- oben 5, unten 5

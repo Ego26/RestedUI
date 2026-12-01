@@ -360,6 +360,21 @@ return {
       { text = "Toeten |cFFFF5555Mountain Lions|r and |cFFFF5555Hulking Mountain Lions|r", kind = "kill" } } })
     T.eq(at, "Questziele in diesem Gebiet")
     T.eq(al[1].text, "Toeten Mountain Lions and Hulking Mountain Lions"); T.eq(al[1].kind, "kill")
+    -- Farbe des Gebiets steht auch am Symbol im Tooltip (Spieltest: zwei Ziele unterscheiden)
+    local _, cl = VM.PinTip("area", { tasks = { { text = "Berglöwe getötet: 1/8", kind = "kill", color = "areaPink" } } })
+    T.eq(cl[1].color, "areaPink")
+  end,
+
+  ["AreaColor: je Aufgabe eine eigene Farbe, reihum"] = function()
+    local VM = load()
+    local seen = {}
+    for i = 1, 5 do
+      local c = VM.AreaColor(i)
+      T.truthy(c and not seen[c], "Farbe " .. i .. " eindeutig")
+      seen[c] = true
+    end
+    T.eq(VM.AreaColor(1), "warn", "erste Aufgabe wie bisher orange")
+    T.eq(VM.AreaColor(6), VM.AreaColor(1), "danach von vorn")
   end,
 
   -- Spieltest: am Pfeil fehlte, was zu tun ist (RestedXP/Zygor zeigen es). Gemeinsame Quelle für
