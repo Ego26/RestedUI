@@ -26,6 +26,39 @@ function VM.HearthHint(cooldownLeft, stepIndex)
   return string.format(ns.L.HEARTH_HINT, time, stepIndex)
 end
 
+-- Texte der Vorschritt-Karte (Teil 3). zoneText = Zonenname des Questgebers oder nil.
+function VM.PrestepLines(p, zoneText)
+  local L = ns.L
+  local out = { title = string.format(L.PRESTEP_MISSING, p.missingName or (p.quest and p.quest.name) or "?"),
+                lines = {}, worth = p.worth and true or false }
+  local starterName = p.starter and p.starter.name or "?"
+  if p.location then
+    out.lines[#out.lines + 1] = string.format(L.PRESTEP_ACCEPT_AT, starterName, zoneText or "?")
+  else
+    out.lines[#out.lines + 1] = string.format(L.PRESTEP_NO_LOCATION, starterName)
+  end
+  local names = p.chainNames or {}
+  if #names > 1 then
+    local before = {}
+    for i = 1, #names - 1 do before[i] = names[i] end
+    out.lines[#out.lines + 1] = string.format(L.PRESTEP_CHAIN, table.concat(before, ", "))
+  end
+  if p.minutes then
+    local min = math.ceil(p.minutes)
+    if p.timeOnly then
+      out.lines[#out.lines + 1] = string.format(L.PRESTEP_TIME_ONLY, min)
+    elseif p.worth then
+      out.lines[#out.lines + 1] = string.format(L.PRESTEP_WORTH, p.xp or 0, min)
+    else
+      out.lines[#out.lines + 1] = string.format(L.PRESTEP_NOT_WORTH, min, p.xp or 0)
+    end
+  end
+  if (p.followCount or 0) > 0 then
+    out.lines[#out.lines + 1] = string.format(L.PRESTEP_FOLLOW, p.followCount)
+  end
+  return out
+end
+
 -- Fensterhöhe: automatisch (wächst mit Inhalt bis maxHeight) oder fest
 -- (vom Spieler gezogen; Inhalt scrollt). Liefert Höhe und Höhe des Scrollbereichs.
 function VM.WindowHeight(contentH, opts)

@@ -161,4 +161,29 @@ return {
     ns.QuestService:Refresh()
     T.eq(n, 1)
   end,
+
+  ["Vorschritt hat Namen der fehlenden Quest und der Kette"] = function()
+    local ns = load()
+    ns.QuestService:SetDeps(world().deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.missingName, "James Hyal")
+    T.eq(p.chainNames[1], "James Hyal")
+  end,
+
+  ["Guide-Check: fehlend nur, was der Guide nicht selbst annimmt"] = function()
+    local ns = load()
+    local w = world()
+    w.deps.adapter.GetAllSteps = function()
+      return {
+        { index = 1, tasks = { { kind = "turnin", questId = 1301 } } },
+        { index = 2, tasks = { { kind = "accept", questId = 1302 } } },
+        { index = 3, tasks = { { kind = "turnin", questId = 1302 } } },
+      }
+    end
+    ns.QuestService:SetDeps(w.deps)
+    local m = ns.QuestService:GuideMissing()
+    T.eq(#m, 1)
+    T.eq(m[1].questId, 1301)
+  end,
 }

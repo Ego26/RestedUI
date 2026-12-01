@@ -39,3 +39,4 @@ UI\FocusBar.lua
 UI\Dock.lua
 UI\Arrow.lua
 UI\MapOverlay.lua
+UI\GuideCheck.lua

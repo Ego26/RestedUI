@@ -161,4 +161,32 @@ return {
     T.eq(VM.HearthHint(nil, 5), nil)
     T.eq(VM.HearthHint(100, nil), nil)
   end,
+
+  ["Vorschritt-Zeilen mit Ort, Bewertung und Folgequests"] = function()
+    local VM = load()
+    local r = VM.PrestepLines({
+      missingName = "James Hyal", quest = { name = "James Hyal" }, chainNames = { "James Hyal" },
+      starter = { name = "Connor Rivers" }, location = { wx = 1 }, worth = true, minutes = 2.2, xp = 5450,
+      followCount = 1,
+    }, "Sturmwind")
+    T.eq(r.title, "Quest fehlt: James Hyal")
+    T.eq(r.lines[1], "Annehmen bei Connor Rivers (Sturmwind)")
+    T.eq(r.lines[2], "Lohnt sich: ~5450 XP, Umweg ~3 min")
+    T.eq(r.lines[3], "Schaltet 1 weitere Quests in diesem Guide frei")
+    T.eq(r.worth, true)
+  end,
+
+  ["Vorschritt ohne Ort und mit Kette, zu teuer, nur Zeit"] = function()
+    local VM = load()
+    local r = VM.PrestepLines({
+      missingName = "C", quest = { name = "A" }, chainNames = { "A", "B", "C" },
+      starter = { name = "Brief" }, worth = false, minutes = 9.5, xp = 300, followCount = 0,
+    }, nil)
+    T.eq(r.lines[1], "Ort unbekannt (Brief)")
+    T.eq(r.lines[2], "Vorher nötig: A, B")
+    T.eq(r.lines[3], "Umweg ~10 min für ~300 XP – lieber überspringen")
+    local t = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
+      starter = { name = "N" }, location = {}, timeOnly = true, worth = true, minutes = 1, followCount = 0 }, "Zone")
+    T.eq(t.lines[2], "Umweg ~1 min (ohne XP-Daten)")
+  end,
 }

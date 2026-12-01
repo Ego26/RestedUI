@@ -237,6 +237,23 @@ function GW:Create()
   self.sideRows = pool(createSmallRow)
   self.nextRows = pool(createSmallRow)
 
+  -- Vorschritt-Karte (Teil 3)
+  local ps = W.Panel(content, Theme.RADIUS.card, "warnBg", "warn")
+  ps.title = W.Text(ps, 13, "semibold", "warn")
+  ps.title:SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
+  ps.title:SetWordWrap(true)
+  ps.body = W.Text(ps, 12, "regular", "text")
+  ps.body:SetPoint("TOPLEFT", ps.title, "BOTTOMLEFT", 0, -6)
+  ps.body:SetWordWrap(true)
+  ps.guide = W.Button(ps, L("PRESTEP_GUIDE"), "primary", function()
+    if ps.questId and ns.QuestService then ns.QuestService:Guide(ps.questId) end
+  end)
+  ps.skip = W.Button(ps, L("PRESTEP_SKIP"), "secondary", function()
+    if ps.questId and ns.QuestService then ns.QuestService:Skip(ps.questId) end
+  end)
+  ps:Hide()
+  self.prestep = ps
+
   self.hearthText = W.Text(content, 11, "regular", "accept")
   self.hearthText:SetWordWrap(true)
   self.hearthText:Hide()
@@ -302,6 +319,7 @@ function GW:Create()
   ns.On(ns.E.GUIDE_CHANGED, function() GW:Refresh() end)
   ns.On(ns.E.STEP_CHANGED, function() GW:Refresh() end)
   ns.On(ns.E.TASKS_UPDATED, function() GW:Refresh() end)
+  ns.On(ns.E.PRESTEP_CHANGED, function() GW:Refresh() end)
 
   f:SetShown(db.shown ~= false)
   self:ApplyAppearance() -- ruft Refresh
@@ -383,6 +401,38 @@ function GW:LayoutCard(main, y)
 end
 
 -- items: Liste von { text, kind, ctx = { stepIndex, task?, preview? } }
+-- Vorschritt-Karte: Titel, Zeilen, Knöpfe „Hinführen“ (nur ungelenkt mit Ort) und „Überspringen“
+function GW:LayoutPrestep(p, more, y, width)
+  local ps = self.prestep
+  local w = width - 2 * CARD_X
+  local inner = w - 2 * CARD_PAD
+  local view = VM.PrestepLines(p, p.starter and p.starter.uiMap and zoneName(p.starter.uiMap))
+  ps:ClearAllPoints()
+  ps:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
+  ps:SetWidth(w)
+  ps.questId = p.questId
+  ps.title:SetWidth(inner)
+  ps.title:SetText(view.title .. (more > 0 and string.format("  (+%d)", more) or ""))
+  ps.body:SetWidth(inner)
+  ps.body:SetText(table.concat(view.lines, "\n"))
+  local h = CARD_PAD + (ps.title:GetStringHeight() or 14) + 6 + (ps.body:GetStringHeight() or 14) + 10
+  local showGuide = (not p.guided) and p.location ~= nil
+  ps.guide:SetShown(showGuide)
+  ps.guide:ClearAllPoints(); ps.skip:ClearAllPoints()
+  if showGuide then
+    ps.guide:SetPoint("TOPLEFT", CARD_PAD, -h)
+    ps.guide:SetPoint("RIGHT", ps, "CENTER", -4, 0)
+    ps.skip:SetPoint("TOPLEFT", ps, "TOP", 4, -h)
+  else
+    ps.skip:SetPoint("TOPLEFT", CARD_PAD, -h)
+  end
+  ps.skip:SetPoint("RIGHT", -CARD_PAD, 0)
+  h = h + 28 + CARD_PAD
+  ps:SetHeight(h)
+  ps:Show()
+  return h
+end
+
 local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
   releaseAll(rowsPool)
   if #items == 0 then titleFS:Hide(); return y end
@@ -465,6 +515,14 @@ function GW:Refresh()
     y = H.previewBar
   else
     pv:Hide()
+  end
+
+  -- Vorschritt (Teil 3): fehlende Quest vor dem RestedXP-Schritt
+  local presteps = (not vm.isPreview and ns.QuestService) and ns.QuestService.presteps or {}
+  if presteps[1] then
+    y = y + self:LayoutPrestep(presteps[1], #presteps - 1, y, width) + 10
+  else
+    self.prestep:Hide()
   end
 
   if vm.main then

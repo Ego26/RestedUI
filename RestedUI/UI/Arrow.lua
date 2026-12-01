@@ -23,7 +23,9 @@ function Arrow:ConnectNavigator()
       if x then return { wx = x, wy = y, instance = inst } end
     end,
     target = function()
-      return ns.Adapter:GetArrowTarget() or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
+      -- gelenkter Vorschritt (Teil 3) vor RestedXPs Ziel, Fundgebiet als Rückfall
+      return (ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget())
+        or ns.Adapter:GetArrowTarget() or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
     end,
     onTaxi = function() return UnitOnTaxi and UnitOnTaxi("player") end,
     nodes = function()
