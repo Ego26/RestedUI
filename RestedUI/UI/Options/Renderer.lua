@@ -85,6 +85,10 @@ end
 function R:RenderOwnSection(parent, width, section)
   local page = newPage(parent, width)
   page:Add(C.Header(page, width, ns.L[section.title]))
+  -- ohne Questie: kurz sagen, was Questie hier zusätzlich bringt (Teil 7, kein Muss)
+  if (section.key == "quest" or section.key == "nav") and ns.QuestData and not ns.QuestData:HasQuestie() then
+    page:Add(C.Text(page, width, ns.L.QUESTIE_HINT), 4)
+  end
   for _, it in ipairs(section.items) do self:AddOwnItem(page, it, "popover") end
   return page
 end

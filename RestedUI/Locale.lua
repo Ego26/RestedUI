@@ -65,6 +65,8 @@ ns.LOCALES = {
     PRESTEP_BASIS = "Travel ~%d min + %d quests ~%d min · ≈ %d XP/min, your pace ≈ %d XP/min",
     PRESTEP_BASIS_ONE = "Travel ~%d min + 1 quest ~%d min · ≈ %d XP/min, your pace ≈ %d XP/min",
     PRESTEP_BASIS_TRAVEL = "Travel ~%d min · ≈ %d XP/min, your pace ≈ %d XP/min",
+    PRESTEP_QUESTIE_HINT = "With Questie: rating by XP and pre-quest chains",
+    QUESTIE_HINT = "With Questie also: rating by XP, pre-quest chains and quest areas on the map.",
     -- Erklärtexte (Tooltips) der Einstellungen
     FOCUS_MODE_DESC = "Collapses the window to a slim bar with only the current task.",
     FONT_SIZE_DESC = "Text size in the guide window.",
@@ -185,6 +187,8 @@ ns.LOCALES = {
     PRESTEP_BASIS = "Weg ~%d min + %d Quests ~%d min · ≈ %d XP/min, dein Tempo ≈ %d XP/min",
     PRESTEP_BASIS_ONE = "Weg ~%d min + 1 Quest ~%d min · ≈ %d XP/min, dein Tempo ≈ %d XP/min",
     PRESTEP_BASIS_TRAVEL = "Weg ~%d min · ≈ %d XP/min, dein Tempo ≈ %d XP/min",
+    PRESTEP_QUESTIE_HINT = "Mit Questie: Bewertung nach XP und Vorquest-Ketten",
+    QUESTIE_HINT = "Mit Questie zusätzlich: Bewertung nach XP, Vorquest-Ketten und Fundgebiete auf der Karte.",
     -- Erklärtexte (Tooltips) der Einstellungen
     FOCUS_MODE_DESC = "Klappt das Fenster zu einer schmalen Leiste mit nur der aktuellen Aufgabe zusammen.",
     FONT_SIZE_DESC = "Schriftgröße im Guide-Fenster.",

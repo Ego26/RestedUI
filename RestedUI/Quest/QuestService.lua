@@ -76,6 +76,8 @@ function QSvc:BuildPrestep(m, guideIds)
   local quest = getQuest(firstId)
   if not quest then return nil end
   local p = { questId = m.questId, forQuest = m.forQuest, kind = m.kind, chain = m.chain, quest = quest }
+  -- ohne Questie: Karte zeigt dezent, was Questie genauer machen würde (Teil 7)
+  p.noQuestie = (d.questie.HasQuestie ~= nil) and not d.questie:HasQuestie() or false
   local missing = getQuest(m.questId)
   p.missingName = missing and missing.name or quest.name
   p.chainNames = {}

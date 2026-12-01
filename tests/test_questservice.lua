@@ -111,6 +111,20 @@ return {
     T.eq(p.location.wx, 200, "Weltkoordinaten direkt übernommen")
   end,
 
+  ["ohne Questie: Vorschritt trägt den Hinweis-Schalter (noQuestie)"] = function()
+    local ns = load()
+    local w = world()
+    w.deps.questie.HasQuestie = function() return false end
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(ns.QuestService.presteps[1].noQuestie, true)
+    local w2 = world()
+    w2.deps.questie.HasQuestie = function() return true end
+    ns.QuestService:SetDeps(w2.deps)
+    ns.QuestService:Refresh()
+    T.eq(ns.QuestService.presteps[1].noQuestie, false)
+  end,
+
   ["Navigationsziel des gelenkten Vorschritts"] = function()
     local ns = load()
     ns.QuestService:SetDeps(world().deps)

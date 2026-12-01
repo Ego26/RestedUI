@@ -67,6 +67,8 @@ function VM.PrestepLines(p, zoneText)
     end
   end
   if out.verdict then out.lines[#out.lines + 1] = out.verdict end
+  -- ohne Questie (Teil 7): dezent sagen, was Questie genauer machen würde
+  if p.noQuestie and p.timeOnly then out.basis = L.PRESTEP_QUESTIE_HINT end
   -- Grundlage: woraus die Zeit besteht und wie sie gegen das eigene Tempo steht
   if not p.timeOnly and not p.otherContinent and p.minutes and p.minutes > 0 and p.rate and p.rate > 0 and p.xp then
     local perMin = math.floor(p.xp / p.minutes + 0.5)
