@@ -120,7 +120,9 @@ function OW:BuildNav()
   local app, opts = ns.Adapter:GetRXPOptions()
   if opts then
     for _, g in ipairs(ns.AceModel.Groups(opts, app)) do
-      entries[#entries + 1] = { key = "rxp:" .. g.key, text = g.name, path = g.path }
+      -- getrennte Profile klar benennen (Spieltest: zwei gleich aussehende „Profile“ verwirrten)
+      local text = g.key == "profiles" and L.OPT_RXP_PROFILES or g.name
+      entries[#entries + 1] = { key = "rxp:" .. g.key, text = text, path = g.path }
     end
   else
     entries[#entries + 1] = { text = L.OPT_LOADING }
@@ -178,7 +180,14 @@ function OW:Select(key)
     elseif key == "skipped" then
       page = R:RenderSkipped(self.scroll, CONTENT_W)
     elseif key == "profiles" then
-      local opts = { type = "group", args = { profiles = ns.Profiles.OptionsTable() } }
+      -- AceDBOptions-Seite plus Satz, wofür dieses Profil gilt (eigene Kopie, Original unverändert)
+      local src = ns.Profiles.OptionsTable()
+      local args = { intro = { type = "description", order = -10, name = L.PROFILE_INTRO, fontSize = "medium" } }
+      for k, v in pairs(src.args or {}) do args[k] = v end
+      local tbl = {}
+      for k, v in pairs(src) do tbl[k] = v end
+      tbl.args = args
+      local opts = { type = "group", args = { profiles = tbl } }
       page = R:RenderRXPGroup(self.scroll, CONTENT_W, "RestedUI", opts, { "profiles" })
     elseif key:find("^own:") then
       page = R:RenderOwnSection(self.scroll, CONTENT_W, entry.section)
