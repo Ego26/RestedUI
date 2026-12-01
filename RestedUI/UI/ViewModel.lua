@@ -72,6 +72,7 @@ end
 
 -- Skalierung und Versatz der Karte, sodass zoomFrac der Kartenbreite die Ansicht füllt,
 -- das Ziel (tx, ty in 0–1) mittig liegt und nie über den Kartenrand gescrollt wird.
+-- Rückgabe: scale, x, y als SetPoint-Versatz (TOPLEFT an TOPLEFT; x rechts, y oben positiv).
 function VM.MapViewport(layerW, layerH, viewW, viewH, tx, ty, zoomFrac)
   local scale = viewW / (layerW * (zoomFrac or 0.35))
   scale = math.max(scale, viewW / layerW, viewH / layerH)
@@ -80,7 +81,8 @@ function VM.MapViewport(layerW, layerH, viewW, viewH, tx, ty, zoomFrac)
   local offY = viewH / 2 - (ty or 0.5) * mapH
   offX = math.max(viewW - mapW, math.min(0, offX))
   offY = math.max(viewH - mapH, math.min(0, offY))
-  return scale, offX, offY
+  -- als SetPoint-Versatz: in WoW ist y nach oben positiv (Karte nach oben schieben)
+  return scale, offX, -offY
 end
 
 -- Fensterhöhe: automatisch (wächst mit Inhalt bis maxHeight) oder fest

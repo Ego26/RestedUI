@@ -203,8 +203,18 @@ return {
   end,
 
   ["Kartenausschnitt zentriert das Ziel"] = function()
+    -- Rückgabe = SetPoint-Versatz in WoW-Richtung: x nach rechts, y nach OBEN positiv
+    -- (Fehler im Spiel: Karte hing 277 px unter dem Ausschnitt)
     local s, x, y = load().MapViewport(1000, 500, 300, 100, 0.5, 0.5, 0.3)
-    T.near(s, 1); T.near(x, -350); T.near(y, -200)
+    T.near(s, 1); T.near(x, -350); T.near(y, 200)
+  end,
+
+  ["Kartenausschnitt bleibt oben und unten am Kartenrand stehen"] = function()
+    local VM = load()
+    local _, _, y = VM.MapViewport(1000, 500, 300, 100, 0.5, 0.01, 0.3)
+    T.near(y, 0, nil, "oben")
+    _, _, y = VM.MapViewport(1000, 500, 300, 100, 0.5, 0.99, 0.3)
+    T.near(y, 400, nil, "unten")
   end,
 
   ["Kartenausschnitt bleibt am Kartenrand stehen"] = function()
