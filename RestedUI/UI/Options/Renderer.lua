@@ -274,7 +274,7 @@ function R:RenderSkipped(parent, width)
     return page
   end
   for _, id in ipairs(ids) do
-    local q = ns.QuestieData and ns.QuestieData:GetQuest(id)
+    local q = ns.QuestData and ns.QuestData:GetQuest(id)
     local text = (q and q.name or "?") .. "  (" .. id .. ")"
     local row = C.Button(page, width, ns.L.OPT_RELEASE .. ": " .. text, nil, function()
       if ns.QuestService and ns.QuestService.deps then ns.QuestService:UnskipOne(id) end

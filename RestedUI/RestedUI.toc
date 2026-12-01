@@ -29,6 +29,8 @@ Nav\Navigator.lua
 Quest\QuestState.lua
 Quest\QuestCheck.lua
 Quest\XPRate.lua
+Quest\GuideQuests.lua
+Quest\QuestData.lua
 Quest\QuestService.lua
 Options\AceModel.lua
 Options\OwnOptions.lua

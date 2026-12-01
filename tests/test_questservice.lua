@@ -3,6 +3,7 @@ local function load()
   local ns = {}
   T.loadAddonFile("RestedUI/Locale.lua", ns)
   T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
   T.loadAddonFile("RestedUI/Quest/QuestCheck.lua", ns)
   T.loadAddonFile("RestedUI/Quest/QuestService.lua", ns)
   return ns
@@ -87,6 +88,27 @@ return {
     T.eq(ns.QuestService.presteps[1].guided, false, "nicht wieder automatisch")
     ns.QuestService:Guide(1301)
     T.eq(ns.QuestService.presteps[1].guided, true, "wieder hinführen geht")
+  end,
+
+  -- Teil 7: Questgeber aus den Guides – Weltkoordinaten direkt, mehrere → der nächstgelegene
+  ["mehrere Questgeber: nächstgelegener; Weltkoordinaten ohne Umrechnung"] = function()
+    local ns = load()
+    local w = world()
+    w.deps.questie = {
+      IsAvailable = function() return true end,
+      GetQuest = function(_, id)
+        if id ~= 1301 then return QUESTS[id] end
+        return { id = 1301, name = "James Hyal", preSingle = {}, preGroup = {}, starters = {
+          { kind = "npc", name = "Weit weg", uiMap = 1453, world = { wx = 5000, wy = 0, instance = 0 } },
+          { kind = "npc", name = "Nah", uiMap = 1437, world = { wx = 200, wy = 0, instance = 0 } },
+        } }
+      end,
+    }
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.starter.name, "Nah")
+    T.eq(p.location.wx, 200, "Weltkoordinaten direkt übernommen")
   end,
 
   ["Navigationsziel des gelenkten Vorschritts"] = function()

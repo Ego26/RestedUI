@@ -121,9 +121,6 @@ function OW:BuildNav()
   else
     entries[#entries + 1] = { text = L.OPT_LOADING }
   end
-  if not (ns.QuestieData and ns.QuestieData:IsAvailable()) then
-    entries[#entries + 1] = { note = L.OPT_QUESTIE_OFF }
-  end
 
   local y = 0
   for i = 1, math.max(#entries, #self.nav.buttons) do

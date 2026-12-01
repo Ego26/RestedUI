@@ -83,13 +83,20 @@ function QSvc:BuildPrestep(m, guideIds)
     local q = getQuest(id)
     p.chainNames[i] = q and q.name or tostring(id)
   end
+  -- Ort je Questgeber (Weltkoordinaten aus den Guides direkt, sonst Zonenkoordinaten umrechnen);
+  -- mehrere mit Ort → der nächstgelegene auf dem Kontinent des Spielers
+  local me = d.playerPos()
+  local bestD
   for _, s in ipairs(quest.starters or {}) do
-    if s.uiMap then p.starter = s break end
+    local loc = s.world
+    if not loc and s.uiMap and s.x and s.y then loc = d.worldOf(s.uiMap, s.x, s.y) end
+    if loc then
+      local dist = (me and me.wx and loc.instance == me.instance)
+        and ns.Geo.Distance(me.wx, me.wy, loc.wx, loc.wy) or math.huge
+      if not p.location or dist < bestD then p.starter, p.location, bestD = s, loc, dist end
+    end
   end
   p.starter = p.starter or (quest.starters or {})[1]
-  if p.starter and p.starter.uiMap then
-    p.location = d.worldOf(p.starter.uiMap, p.starter.x, p.starter.y)
-  end
 
   local chainSet = {}
   for _, id in ipairs(m.chain) do chainSet[id] = true end

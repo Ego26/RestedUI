@@ -266,11 +266,16 @@ end
 
 -- Quest-Check (Teil 3): Dienst mit echten WoW-Funktionen verbinden
 function ns.StartQuestCheck()
-  local QS, QD = ns.QuestService, ns.QuestieData
+  -- Quest-Daten: Questie, wenn vorhanden – sonst aus allen RestedXP-Guides (Teil 7, kein Hinweis)
+  local QS, QD = ns.QuestService, ns.QuestData
   if not (QS and QD and ns.QuestState and ns.XPRate) then return end
-  if not QD:IsAvailable() then
-    print(ns.L.QUESTIE_MISSING)
-    return
+  if not QD:IsAvailable() then return end
+  if not QD:HasQuestie() then
+    -- Guide-Index kurz nach dem Login vorbereiten (Entpacken kostet einmalig etwas Zeit)
+    C_Timer.After(3, function()
+      local ok, err = pcall(QD.Index, QD)
+      if not ok then report(err) end
+    end)
   end
   local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
   local rate = ns.XPRate.New()
