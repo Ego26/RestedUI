@@ -84,6 +84,55 @@ function Q:GetAreaPoints(task, uiMapID)
   return out
 end
 
+-- Erster brauchbarer Fundort (Areas aufsteigend sortiert → stabil), nil bei Instanz/fehlend
+local function firstSpawn(spawns)
+  if type(spawns) ~= "table" then return nil end
+  local areas = {}
+  for area in pairs(spawns) do areas[#areas + 1] = area end
+  table.sort(areas, function(a, b) return tonumber(a) < tonumber(b) end)
+  for _, area in ipairs(areas) do
+    for _, p in ipairs(spawns[area] or {}) do
+      if type(p[1]) == "number" and p[1] >= 0 and p[2] >= 0 then
+        local map = uiMapOf(area)
+        if map then return map, p[1] / 100, p[2] / 100 end
+      end
+    end
+  end
+  return nil
+end
+
+function Q:GetQuestXP(id)
+  local d = db()
+  if not (d and d.Support and d.Support.Get and id) then return nil end
+  local ok, xp = pcall(function() return d.Support.Get("QuestXP").db[id][2] end)
+  return ok and type(xp) == "number" and xp or nil
+end
+
+-- Questdaten für den Quest-Check: Name, Stufe, XP, Vorquests, Questgeber mit Ort
+function Q:GetQuest(id)
+  if not self:IsAvailable() then return nil end
+  local name = get("Quest", id, "name")
+  if not name then return nil end
+  local starters = {}
+  local startedBy = get("Quest", id, "startedBy") or {}
+  for _, npc in ipairs(startedBy[1] or {}) do
+    local map, x, y = firstSpawn(get("Npc", npc, "spawns"))
+    starters[#starters + 1] = { kind = "npc", id = npc, name = get("Npc", npc, "name"), uiMap = map, x = x, y = y }
+  end
+  for _, obj in ipairs(startedBy[2] or {}) do
+    local map, x, y = firstSpawn(get("Object", obj, "spawns"))
+    starters[#starters + 1] = { kind = "object", id = obj, name = get("Object", obj, "name"), uiMap = map, x = x, y = y }
+  end
+  for _, item in ipairs(startedBy[3] or {}) do
+    starters[#starters + 1] = { kind = "item", id = item, name = get("Item", item, "name") }
+  end
+  return {
+    id = id, name = name, level = get("Quest", id, "questLevel"), xp = self:GetQuestXP(id),
+    preSingle = get("Quest", id, "preQuestSingle") or {}, preGroup = get("Quest", id, "preQuestGroup") or {},
+    starters = starters,
+  }
+end
+
 function Q:GetNpcName(id)
   local name = get("Npc", id, "name")
   return type(name) == "string" and name or nil

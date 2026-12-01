@@ -88,4 +88,57 @@ return {
     T.eq(Q:GetNpcName(999), nil)
     teardown()
   end,
+
+  ["Quest mit NPC-Starter, Ort, Vorquests und XP"] = function()
+    local db = fakeDB()
+    db.Quest.Get = function(id, key)
+      local q = ({
+        [1301] = { name = "James Hyal", questLevel = 30, startedBy = { [1] = { 10 } },
+                   preQuestSingle = { 1300 }, preQuestGroup = { 1299, 1298 } },
+      })[id]
+      return q and q[key]
+    end
+    db.Support = { Get = function(name)
+      if name == "QuestXP" then return { db = { [1301] = { 30, 2450 } } } end
+    end }
+    local Q = load(db)
+    local q = Q:GetQuest(1301)
+    T.eq(q.id, 1301); T.eq(q.name, "James Hyal"); T.eq(q.level, 30); T.eq(q.xp, 2450)
+    T.eq(q.preSingle[1], 1300); T.eq(#q.preGroup, 2)
+    T.eq(#q.starters, 1)
+    local s = q.starters[1]
+    T.eq(s.kind, "npc"); T.eq(s.id, 10); T.eq(s.name, "Tapoke Jahn")
+    T.eq(s.uiMap, 1437); T.near(s.x, 0.40); T.near(s.y, 0.50)
+    teardown()
+  end,
+
+  ["Objekt-Starter und Item-Starter ohne Ort"] = function()
+    local db = fakeDB()
+    db.Quest.Get = function(id, key)
+      local q = ({ [5] = { name = "Q5", startedBy = { [2] = { 77 }, [3] = { 88 } } } })[id]
+      return q and q[key]
+    end
+    db.Object.Get = function(id, key)
+      local o = ({ [77] = { name = "Steckbrief", spawns = { [12] = { { 20, 30 } } } } })[id]
+      return o and o[key]
+    end
+    db.Item.Get = function(id, key) return id == 88 and key == "name" and "Brief" or nil end
+    local Q = load(db)
+    local q = Q:GetQuest(5)
+    T.eq(#q.starters, 2)
+    T.eq(q.starters[1].kind, "object"); T.eq(q.starters[1].uiMap, 1424); T.eq(q.starters[1].name, "Steckbrief")
+    T.eq(q.starters[2].kind, "item"); T.eq(q.starters[2].uiMap, nil); T.eq(q.starters[2].name, "Brief")
+    T.eq(q.xp, nil)
+    teardown()
+  end,
+
+  ["unbekannte Quest nil, ohne Questie nil"] = function()
+    local Q = load(fakeDB())
+    T.eq(Q:GetQuest(999999), nil)
+    teardown()
+    Q = load(nil)
+    T.eq(Q:GetQuest(1), nil)
+    T.eq(Q:GetQuestXP(1), nil)
+    teardown()
+  end,
 }
