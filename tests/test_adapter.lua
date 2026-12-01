@@ -893,32 +893,6 @@ return {
     S.uninstall()
   end,
 
-  ["Scan liest geparste Guides und Guide-Text"] = function()
-    local rxp = S.newRXP()
-    local parsed = { steps = { { elements = { { tag = "accept", questId = 1 }, { tag = "goto" } } } } }
-    rxp.guides = {
-      parsed,
-      ["G||a"] = parsed,
-      ["G||b"] = { groupOrContent = "#name B\nstep\n.accept 55 >> x\n.turnin -56 >> y\n.complete 57,1\n" },
-    }
-    local ns = setup({ rxp = rxp })
-    ns.Adapter:Init()
-    local set, complete = ns.Adapter:ScanAllGuideQuests()
-    T.eq(complete, true)
-    for _, id in ipairs({ 1, 55, 56, 57 }) do T.eq(set[id], true, "Quest " .. id) end
-    S.uninstall()
-  end,
-
-  ["unlesbarer Guide: Scan unvollständig"] = function()
-    local rxp = S.newRXP()
-    rxp.guides = { ["G||x"] = { cache = true, groupOrContent = "\1\2\3binär" } }
-    local ns = setup({ rxp = rxp })
-    ns.Adapter:Init()
-    local _, complete = ns.Adapter:ScanAllGuideQuests()
-    T.eq(complete, false)
-    S.uninstall()
-  end,
-
   -- Teil 7: Quest-Check ohne Questie – RestedXPs geparste Guides (echte Struktur: Metadaten-
   -- Einträge ohne steps, geparste Guides mit steps; derselbe Guide unter mehreren Schlüsseln)
   ["GetParsedGuides: nur geparste Guides mit Schritten, jeder einmal"] = function()

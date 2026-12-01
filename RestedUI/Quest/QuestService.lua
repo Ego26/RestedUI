@@ -181,36 +181,6 @@ function QSvc:Refresh()
   end
 end
 
--- Guide-Check: fehlende Quests im ganzen Guide (Abgabe/Erledigen ohne eigene Annahme im Guide)
-function QSvc:GuideMissing()
-  local d = self.deps
-  local out = {}
-  if not (d and d.questie:IsAvailable() and d.adapter.GetAllSteps) then return out end
-  self:BeginPass()
-  local steps = d.adapter:GetAllSteps()
-  local accepted, seen = {}, {}
-  for _, s in ipairs(steps) do
-    for _, t in ipairs(s.tasks) do
-      if t.kind == "accept" and t.questId then accepted[t.questId] = true end
-    end
-  end
-  local skipped = skippedSet(d)
-  local guideIds = d.adapter:GetGuideQuestIds()
-  for _, s in ipairs(steps) do
-    for _, t in ipairs(s.tasks) do
-      local id = t.questId
-      if (t.kind == "turnin" or t.kind == "complete") and id and not t.optional and not accepted[id]
-        and not seen[id] and not skipped[id] and not (d.state.inLog(id) or d.state.completed(id)) then
-        seen[id] = true
-        local chain = ns.QuestCheck.BuildChain(id, d.state, self.getPre)
-        local p = self:BuildPrestep({ questId = id, kind = t.kind, forQuest = id, chain = chain }, guideIds)
-        if p then out[#out + 1] = p end
-      end
-    end
-  end
-  return out
-end
-
 function QSvc:Skip(questId)
   local d = self.deps
   self:BeginPass()

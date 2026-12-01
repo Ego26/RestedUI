@@ -224,22 +224,6 @@ return {
     T.eq(p.chainNames[1], "James Hyal")
   end,
 
-  ["Guide-Check: fehlend nur, was der Guide nicht selbst annimmt"] = function()
-    local ns = load()
-    local w = world()
-    w.deps.adapter.GetAllSteps = function()
-      return {
-        { index = 1, tasks = { { kind = "turnin", questId = 1301 } } },
-        { index = 2, tasks = { { kind = "accept", questId = 1302 } } },
-        { index = 3, tasks = { { kind = "turnin", questId = 1302 } } },
-      }
-    end
-    ns.QuestService:SetDeps(w.deps)
-    local m = ns.QuestService:GuideMissing()
-    T.eq(#m, 1)
-    T.eq(m[1].questId, 1301)
-  end,
-
   ["UnskipOne gibt die Quest und ihre nur dadurch blockierten Folgequests frei"] = function()
     local ns = load()
     local w = world({ skipped = { [1301] = true } })

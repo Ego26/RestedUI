@@ -46,16 +46,22 @@ local function fromGuides(self, id)
   return { id = id, name = title(id, q.name), xp = nil, preSingle = {}, preGroup = {}, starters = q.starters }
 end
 
+-- Questie maßgeblich für alles, was es kennt; Forever-eigene Quests, die Questie nicht kennt,
+-- kommen aus den Guides
 function QD:GetQuest(id)
-  if self:HasQuestie() then return ns.QuestieData:GetQuest(id) end
+  if self:HasQuestie() then
+    local q = ns.QuestieData:GetQuest(id)
+    if q then return q end
+  end
   return fromGuides(self, id)
 end
 
 function QD:GetPrereqs(id)
   if self:HasQuestie() then
     local q = ns.QuestieData
-    if q.GetPrereqs then return q:GetPrereqs(id) end
-    return q:GetQuest(id)
+    local r
+    if q.GetPrereqs then r = q:GetPrereqs(id) else r = q:GetQuest(id) end
+    if r then return r end
   end
   return fromGuides(self, id)
 end

@@ -714,37 +714,6 @@ function Adapter:ClearQuestSkips(set)
   if type(rxp.UpdateMap) == "function" then rxp.UpdateMap() end
 end
 
--- Quest-IDs aller registrierten Guides. complete = false, wenn ein Guide weder
--- geparste Schritte noch lesbaren Text hat (dann keine Abbruch-Vorschläge).
-local QUEST_PATTERNS = { "%.accept%s+%-?(%d+)", "%.turnin%s+%-?(%d+)", "%.complete%s+%-?(%d+)" }
-
-function Adapter:ScanAllGuideQuests()
-  local set, complete, seen = {}, true, {}
-  for _, guide in pairs(rxp and rxp.guides or {}) do
-    if type(guide) == "table" and not seen[guide] and not guide.empty then
-      seen[guide] = true
-      if type(guide.steps) == "table" and #guide.steps > 0 then
-        for _, step in ipairs(guide.steps) do
-          for _, el in ipairs(step.elements or {}) do
-            if el.questId then set[el.questId] = true end
-          end
-        end
-      else
-        local text = type(guide.groupOrContent) == "string" and guide.groupOrContent or nil
-        local readable = text and text:find("\nstep", 1, true)
-        if readable then
-          for _, pat in ipairs(QUEST_PATTERNS) do
-            for id in text:gmatch(pat) do set[tonumber(id)] = true end
-          end
-        else
-          complete = false
-        end
-      end
-    end
-  end
-  return set, complete
-end
-
 -- Teil 7 (ohne Questie): alle Guides, die RestedXP schon in Schritte geparst hat (RestedXP parst
 -- sie im Hintergrund nach dem Login, inkl. Fraktions-/Klassenfilter). Jeder Guide einmal.
 function Adapter:GetParsedGuides()

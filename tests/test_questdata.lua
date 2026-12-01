@@ -65,6 +65,21 @@ return {
     T.eq(QD:Index(), idx)
   end,
 
+  -- Forever-eigene Quests: Questie kennt sie nicht → Guides als Rückfall, sonst bleibt Questie maßgeblich
+  ["mit Questie: unbekannte Quest aus den Guides, bekannte weiter aus Questie"] = function()
+    local questie = {
+      IsAvailable = function() return true end,
+      GetQuest = function(_, id) if id == 1 then return { id = 1, name = "Q", xp = 5, preSingle = {}, preGroup = {}, starters = {} } end end,
+      GetPrereqs = function(_, id) if id == 1 then return { id = 1, preSingle = {}, preGroup = {} } end end,
+    }
+    local QD = load(questie, fakeAdapter({ guide(96392, "Forever-Quest"), guide(1, "Guide-Name") }))
+    T.eq(QD:GetQuest(1).xp, 5, "Questie maßgeblich")
+    T.eq(QD:GetQuest(96392).name, "Forever-Quest")
+    T.eq(QD:GetQuest(96392).starters[1].name, "Connor Rivers")
+    T.eq(QD:GetPrereqs(96392).id, 96392)
+    T.eq(QD:GetQuest(4242), nil)
+  end,
+
   ["Questie installiert, aber (noch) nicht bereit: Guides als Rückfall"] = function()
     local questie = { IsAvailable = function() return false end }
     local QD = load(questie, fakeAdapter({ guide(1301, "James Hyal") }))
