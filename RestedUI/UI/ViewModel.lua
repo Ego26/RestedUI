@@ -23,8 +23,10 @@ function VM.OpenTasks(step)
   return out
 end
 
-function VM.Build(guide, activeSteps, currentIndex, upcoming)
+function VM.Build(guide, activeSteps, currentIndex, upcoming, opts)
   local L = ns.L
+  local nextCount = opts and opts.nextCount or VM.MAX_NEXT
+  local showSide = not (opts and opts.showSide == false)
   local vm = { state = "noguide", side = {}, next = {}, progress = 0 }
   if not guide or guide.isEmpty then return vm end
   vm.state = "ok"
@@ -42,10 +44,10 @@ function VM.Build(guide, activeSteps, currentIndex, upcoming)
   vm.main = main
 
   for _, s in ipairs(activeSteps or {}) do
-    if s ~= main and #VM.OpenTasks(s) > 0 then vm.side[#vm.side + 1] = s end
+    if showSide and s ~= main and #VM.OpenTasks(s) > 0 then vm.side[#vm.side + 1] = s end
   end
 
-  for i = 1, math.min(VM.MAX_NEXT, #(upcoming or {})) do
+  for i = 1, math.min(nextCount, #(upcoming or {})) do
     vm.next[i] = upcoming[i]
   end
 

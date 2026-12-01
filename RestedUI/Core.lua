@@ -74,12 +74,29 @@ function ns.ApplyDefaults(tbl, defaults)
 end
 
 ns.DEFAULTS = {
-  window = { point = { "RIGHT", "UIParent", "RIGHT", -40, 0 }, scale = 1, locked = false, collapsed = false, shown = true },
+  window = {
+    point = { "RIGHT", "UIParent", "RIGHT", -40, 0 }, scale = 1, locked = false, collapsed = false, shown = true,
+    -- width/height = nil: Standardbreite und automatische Höhe
+    fontSize = "normal", bgAlpha = 1, nextCount = 3, showSide = true,
+  },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
   failNoticeForVersion = nil,
 }
 ns.CDEFAULTS = {}
+
+-- Anpassungswerte (Zahnrad-Menü schaltet zyklisch durch)
+ns.FONT_SIZES = { "small", "normal", "large" }
+ns.FONT_SCALE = { small = 0.9, normal = 1, large = 1.15 }
+ns.BG_ALPHAS = { 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 }
+ns.NEXT_COUNTS = { 0, 1, 2, 3, 4, 5 }
+
+function ns.Cycle(list, current)
+  for i, v in ipairs(list) do
+    if v == current then return list[i % #list + 1] end
+  end
+  return list[1]
+end
 
 -- Slash-Befehle ------------------------------------------------------------
 local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true, debug = true }

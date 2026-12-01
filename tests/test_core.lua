@@ -80,4 +80,23 @@ return {
       T.eq(ns.E[k], k)
     end
   end,
+
+  ["Cycle läuft im Kreis"] = function()
+    local ns = newCore()
+    T.eq(ns.Cycle({ 1, 2, 3 }, 1), 2)
+    T.eq(ns.Cycle({ 1, 2, 3 }, 3), 1)
+    T.eq(ns.Cycle({ 1, 2, 3 }, 9), 1)
+    T.eq(ns.Cycle({ "small", "normal", "large" }, "large"), "small")
+  end,
+
+  ["Defaults haben Anpassungswerte"] = function()
+    local ns = newCore()
+    local db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    T.eq(db.window.fontSize, "normal")
+    T.eq(db.window.bgAlpha, 1)
+    T.eq(db.window.nextCount, 3)
+    T.eq(db.window.showSide, true)
+    T.eq(db.window.width, nil)
+    T.eq(db.window.height, nil)
+  end,
 }

@@ -101,4 +101,16 @@ return {
     local VM = load()
     T.eq(VM.Height(VM.Build(nil, {}, nil, {})), 54 + 17 + 96)
   end,
+
+  ["nextCount begrenzt Danach"] = function()
+    local up = { step(4), step(5), step(6), step(7), step(8) }
+    T.eq(#load().Build(guide, { step(3) }, 3, up, { nextCount = 1 }).next, 1)
+    T.eq(#load().Build(guide, { step(3) }, 3, up, { nextCount = 0 }).next, 0)
+  end,
+
+  ["showSide=false leert Nebenbei"] = function()
+    local vm = load().Build(guide, { step(2, { sticky = true }), step(3) }, 3, {}, { showSide = false })
+    T.eq(#vm.side, 0)
+    T.eq(vm.main.index, 3)
+  end,
 }
