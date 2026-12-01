@@ -394,6 +394,8 @@ function GW:LayoutCard(main, y)
     end
     -- Titel des NPCs (z. B. „Gastwirt“) vor der Zone: sagt, wo man suchen muss
     local sub = npc and npc.id and ns.QuestieData and ns.QuestieData:IsAvailable() and ns.QuestieData:GetNpcSubName(npc.id)
+    -- ohne Questie: selbst gelernter Titel
+    if not sub and npc and npc.name and ns.NpcBook then sub = ns.NpcBook.SubByName(ns.db.npcs, npc.name) end
     local zone = loc and zoneName(loc.mapID)
     self.chip:SetText((sub and zone) and (sub .. " · " .. zone) or sub or zone)
     inner = inner + PORTRAIT + 10

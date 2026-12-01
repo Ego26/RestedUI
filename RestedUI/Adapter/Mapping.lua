@@ -118,7 +118,9 @@ local function toNpc(entry, deps)
     local name = deps.npcName and deps.npcName(id) or nil
     return { id = id, name = name }
   end
-  return { name = tostring(entry) }
+  local name = tostring(entry)
+  -- ohne Questie: selbst gelernte Nummer zum Namen (Teil 7)
+  return { name = name, id = deps.npcIdByName and deps.npcIdByName(name) or nil }
 end
 
 function Mapping.MapStep(step, deps)

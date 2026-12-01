@@ -69,6 +69,11 @@ function Adapter:SetNpcNameLookup(fn)
 end
 
 -- Teil 5: NPC-ID über die Quest der Aufgabe (für 3D-Porträts)
+-- Teil 7: Name → NPC-Nummer aus dem selbst Gelernten (ohne Questie)
+function Adapter:SetNpcIdLookup(fn)
+  mapDeps.npcIdByName = fn
+end
+
 function Adapter:SetNpcResolver(fn)
   mapDeps.npcResolver = fn
 end

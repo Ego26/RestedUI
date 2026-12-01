@@ -30,6 +30,7 @@ Quest\QuestState.lua
 Quest\QuestCheck.lua
 Quest\XPRate.lua
 Quest\GuideQuests.lua
+Quest\NpcBook.lua
 Quest\QuestData.lua
 Quest\QuestService.lua
 Options\AceModel.lua

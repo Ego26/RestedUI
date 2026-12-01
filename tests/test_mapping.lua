@@ -67,6 +67,14 @@ return {
     T.eq(s.npc.id, nil)
   end,
 
+  -- Teil 7: ohne Questie – NPC-Nummer zum Namen aus dem selbst Gelernten
+  ["NPC aus target-Namen bekommt gelernte Nummer"] = function()
+    local step = { index = 1, elements = { { tag = "target", targets = { "Vincent Hyal" }, text = "Talk", textOnly = true },
+                                         { text = "Sprecht mit Vincent" } } }
+    local s = load().MapStep(step, deps({ npcIdByName = function(n) return n == "Vincent Hyal" and 5082 or nil end }))
+    T.eq(s.npc.name, "Vincent Hyal"); T.eq(s.npc.id, 5082)
+  end,
+
   ["NPC aus numerischem target als id, Name über npcName"] = function()
     local step = { index = 1, elements = { { tag = "target", targets = { "1234" }, textOnly = true } } }
     local s = load().MapStep(step, deps())

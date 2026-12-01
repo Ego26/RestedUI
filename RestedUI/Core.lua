@@ -335,6 +335,11 @@ function ns.StartNavigation()
     A:SetNpcNameLookup(function(id) return ns.QuestieData:GetNpcName(id) end)
     A:SetNpcResolver(function(task) return ns.QuestieData:GetTaskNpc(task) end)
   end
+  -- immer: selbst gelernte NPC-Nummern (ohne Questie die einzige Quelle für Porträts)
+  if ns.NpcBook then
+    pcall(ns.NpcBook.Start)
+    A:SetNpcIdLookup(function(name) return ns.NpcBook.IdByName(ns.db.npcs, name) end)
+  end
   local arrowOk = false
   if ns.Arrow then
     local ok, err = pcall(function()
