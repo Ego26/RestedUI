@@ -113,4 +113,25 @@ return {
     T.eq(#vm.side, 0)
     T.eq(vm.main.index, 3)
   end,
+
+  ["automatische Höhe wächst bis maxHeight"] = function()
+    local VM = load()
+    local h, s = VM.WindowHeight(100, { top = 71, footer = 44, maxHeight = 620 })
+    T.eq(h, 215); T.eq(s, 100)
+    h, s = VM.WindowHeight(900, { top = 71, footer = 44, maxHeight = 620 })
+    T.eq(h, 620); T.eq(s, 505)
+  end,
+
+  ["feste Höhe ignoriert Inhalt"] = function()
+    local VM = load()
+    local h, s = VM.WindowHeight(100, { top = 71, footer = 44, fixedHeight = 400, maxHeight = 620 })
+    T.eq(h, 400); T.eq(s, 285)
+    h, s = VM.WindowHeight(900, { top = 71, footer = 44, fixedHeight = 400, maxHeight = 620 })
+    T.eq(h, 400); T.eq(s, 285)
+  end,
+
+  ["feste Höhe nie unter 220"] = function()
+    local h = load().WindowHeight(100, { top = 71, footer = 44, fixedHeight = 150, maxHeight = 620 })
+    T.eq(h, 220)
+  end,
 }

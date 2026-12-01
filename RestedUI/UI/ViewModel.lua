@@ -10,6 +10,19 @@ VM.H = {
   maxHeight = 620,
 }
 VM.MAX_NEXT = 3
+VM.MIN_W, VM.MAX_W, VM.MIN_H, VM.DEFAULT_W = 280, 600, 220, 330
+
+-- Fensterhöhe: automatisch (wächst mit Inhalt bis maxHeight) oder fest
+-- (vom Spieler gezogen; Inhalt scrollt). Liefert Höhe und Höhe des Scrollbereichs.
+function VM.WindowHeight(contentH, opts)
+  local height
+  if opts.fixedHeight then
+    height = math.max(VM.MIN_H, opts.fixedHeight)
+  else
+    height = math.min(opts.top + contentH + opts.footer, opts.maxHeight)
+  end
+  return height, height - opts.top - opts.footer
+end
 
 local function isOpen(task)
   return not (task.completed or task.skipped)

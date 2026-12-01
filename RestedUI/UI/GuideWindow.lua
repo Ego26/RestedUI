@@ -6,9 +6,7 @@ ns.GuideWindow = GW
 
 local W, Theme, VM = ns.W, ns.Theme, ns.ViewModel
 local H = VM.H
-local WIDTH = 330
 local CARD_X = 10
-local CARD_W = WIDTH - 2 * CARD_X
 local CARD_PAD = 12
 local TEXT_X = 30 -- Badge (20) + Abstand
 
@@ -20,9 +18,22 @@ local function zoneName(mapID)
   return ok and info and info.name or nil
 end
 
+-- Immer als TOPLEFT speichern: dann wächst das Fenster nur nach unten, und die
+-- angedockte Leiste bleibt verlässlich an der Unterkante.
 local function savePoint(frame, store)
-  local p, _, rp, x, y = frame:GetPoint(1)
-  store.point = { p, "UIParent", rp, x, y }
+  local left, top = frame:GetLeft(), frame:GetTop()
+  if not (left and top) then return end
+  store.point = { "TOPLEFT", "UIParent", "TOPLEFT", left, top - UIParent:GetHeight() }
+end
+
+local function clampWidth(w)
+  return math.max(VM.MIN_W, math.min(VM.MAX_W, w))
+end
+
+-- Aktuelle Breite: beim Ziehen die echte Rahmenbreite, sonst gespeichert/Standard
+function GW:GetWidth()
+  if self.sizing and self.frame then return clampWidth(self.frame:GetWidth()) end
+  return clampWidth(ns.db.window.width or VM.DEFAULT_W)
 end
 
 local function applyPoint(frame, point)
@@ -91,7 +102,7 @@ function GW:Create()
   local db = ns.db.window
 
   local f = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border")
-  f:SetWidth(WIDTH)
+  f:SetWidth(self:GetWidth())
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -106,7 +117,7 @@ function GW:Create()
   header:EnableMouse(true)
   header:RegisterForDrag("LeftButton")
   header:SetScript("OnDragStart", function() if not ns.db.window.locked then f:StartMoving() end end)
-  header:SetScript("OnDragStop", function() f:StopMovingOrSizing(); savePoint(f, ns.db.window) end)
+  header:SetScript("OnDragStop", function() GW:StopMoving() end)
 
   local logo = W.Panel(header, Theme.RADIUS.button, "gold")
   logo:SetSize(22, 22)
@@ -133,7 +144,7 @@ function GW:Create()
   titleBtn:SetHeight(34)
   titleBtn:RegisterForDrag("LeftButton")
   titleBtn:SetScript("OnDragStart", function() if not ns.db.window.locked then f:StartMoving() end end)
-  titleBtn:SetScript("OnDragStop", function() f:StopMovingOrSizing(); savePoint(f, ns.db.window) end)
+  titleBtn:SetScript("OnDragStop", function() GW:StopMoving() end)
   titleBtn:SetScript("OnClick", function(btn) if ns.GuideMenu then ns.GuideMenu:Open(btn) end end)
   self.title = W.Text(titleBtn, 13, "semibold", "text")
   self.title:SetPoint("TOPLEFT", 0, -2); self.title:SetPoint("RIGHT")
@@ -158,14 +169,13 @@ function GW:Create()
     sf:SetVerticalScroll(v)
   end)
   local content = CreateFrame("Frame", nil, scroll)
-  content:SetWidth(WIDTH)
+  content:SetWidth(self:GetWidth())
   content:SetHeight(1)
   scroll:SetScrollChild(content)
   self.scroll, self.content = scroll, content
 
   -- Hauptkarte
   local card = W.Panel(content, Theme.RADIUS.card, "card", "sep")
-  card:SetWidth(CARD_W)
   self.card = card
 
   local portrait = W.Panel(card, Theme.RADIUS.card, "card", "gold")
@@ -214,6 +224,30 @@ function GW:Create()
   self.nextButton:SetPoint("RIGHT", -12, 2)
   self.footer = footer
 
+  -- Größe per Ecke rechts unten
+  f:SetResizable(true)
+  if f.SetResizeBounds then
+    f:SetResizeBounds(VM.MIN_W, VM.MIN_H, VM.MAX_W, UIParent:GetHeight())
+  else
+    if f.SetMinResize then f:SetMinResize(VM.MIN_W, VM.MIN_H) end
+    if f.SetMaxResize then f:SetMaxResize(VM.MAX_W, UIParent:GetHeight()) end
+  end
+  local grip = CreateFrame("Button", nil, f)
+  grip:SetSize(16, 16)
+  grip:SetPoint("BOTTOMRIGHT", -2, 2)
+  grip:SetFrameLevel(footer:GetFrameLevel() + 5)
+  grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  grip:SetScript("OnMouseDown", function()
+    if ns.db.window.locked then return end
+    GW.sizing = true
+    f:StartSizing("BOTTOMRIGHT")
+  end)
+  grip:SetScript("OnMouseUp", function() GW:StopSizing() end)
+  self.grip = grip
+  f:SetScript("OnSizeChanged", function() if GW.sizing then GW:Refresh() end end)
+
   ns.On(ns.E.GUIDE_CHANGED, function() GW:Refresh() end)
   ns.On(ns.E.STEP_CHANGED, function() GW:Refresh() end)
   ns.On(ns.E.TASKS_UPDATED, function() GW:Refresh() end)
@@ -239,10 +273,12 @@ end
 
 function GW:LayoutCard(main, y)
   local card = self.card
+  local cardW = self:GetWidth() - 2 * CARD_X
+  card:SetWidth(cardW)
   card:ClearAllPoints()
   card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
   local inner = CARD_PAD
-  local innerW = CARD_W - 2 * CARD_PAD
+  local innerW = cardW - 2 * CARD_PAD
 
   local npc, loc = main.npc, main.location
   if npc or loc then
@@ -298,7 +334,7 @@ local function layoutSection(self, titleFS, rowsPool, titleText, items, y, textO
     local row = acquire(rowsPool, self.content)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
-    row:SetSize(WIDTH - 28, H.nextRow)
+    row:SetSize(self:GetWidth() - 28, H.nextRow)
     row.badge:SetKind(kindOf(item))
     row.text:SetText(textOf(item))
     y = y + H.nextRow
@@ -321,16 +357,21 @@ function GW:Refresh()
   self.progress:SetValue(vm.progress or 0)
   self.collapseButton:SetLabel(ns.db.window.collapsed and "+" or "–")
 
+  local width = self:GetWidth()
+  if not self.sizing then f:SetWidth(width) end
+  self.content:SetWidth(width)
+  self.grip:SetShown(not ns.db.window.locked and not ns.db.window.collapsed)
+
   local top = H.header + H.progress
   if ns.db.window.collapsed then
     self.scroll:Hide(); self.empty:Hide(); self.footer:Hide()
-    f:SetHeight(top)
+    self:ApplyHeight(top)
     return
   end
 
   if vm.state ~= "ok" then
     self.scroll:Hide(); self.footer:Hide(); self.empty:Show()
-    f:SetHeight((VM.Height(vm)))
+    self:ApplyHeight((VM.Height(vm)))
     return
   end
   self.empty:Hide(); self.scroll:Show(); self.footer:Show()
@@ -358,16 +399,53 @@ function GW:Refresh()
   self.content:SetHeight(contentH)
   self.scroll.contentHeight = contentH
 
-  local total = top + contentH + H.footer
-  local height = math.min(total, H.maxHeight)
-  self.scroll:SetHeight(height - top - H.footer)
-  f:SetHeight(height)
-  if total <= H.maxHeight then self.scroll:SetVerticalScroll(0) end
+  local fixed = self.sizing and f:GetHeight() or ns.db.window.height
+  local height, scrollH = VM.WindowHeight(contentH, {
+    top = top, footer = H.footer, fixedHeight = fixed, maxHeight = H.maxHeight,
+  })
+  self.scroll:SetHeight(scrollH)
+  self:ApplyHeight(height)
+  if contentH <= scrollH then self.scroll:SetVerticalScroll(0) end
 
   -- Weiter-Knopf wird am Guide-Ende zu „Nächster Guide“
   local atEnd = vm.main and guide and vm.main.index == guide.stepCount and guide.next
   self.nextIsGuide = atEnd and true or false
   self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or L("NEXT"))
+end
+
+-- Höhe setzen; jede echte Änderung meldet WINDOW_MOVED (Andock-Leiste folgt)
+function GW:ApplyHeight(h)
+  local f = self.frame
+  if not self.sizing then f:SetHeight(h) end
+  local w, hh = math.floor(f:GetWidth() + 0.5), math.floor(f:GetHeight() + 0.5)
+  if w ~= self.lastW or hh ~= self.lastH then
+    self.lastW, self.lastH = w, hh
+    ns.Fire(ns.E.WINDOW_MOVED)
+  end
+end
+
+function GW:StopMoving()
+  self.frame:StopMovingOrSizing()
+  savePoint(self.frame, ns.db.window)
+  ns.Fire(ns.E.WINDOW_MOVED)
+end
+
+function GW:StopSizing()
+  if not self.sizing then return end
+  local f = self.frame
+  f:StopMovingOrSizing()
+  self.sizing = false
+  ns.db.window.width = clampWidth(math.floor(f:GetWidth() + 0.5))
+  ns.db.window.height = math.max(VM.MIN_H, math.floor(f:GetHeight() + 0.5))
+  savePoint(f, ns.db.window)
+  self:Refresh()
+  ns.Fire(ns.E.WINDOW_MOVED)
+end
+
+function GW:ResetSize()
+  ns.db.window.width, ns.db.window.height = nil, nil
+  self:Refresh()
+  ns.Fire(ns.E.WINDOW_MOVED)
 end
 
 -- Zustände ---------------------------------------------------------------------
@@ -393,6 +471,7 @@ function GW:ResetPosition()
   ns.db.window.point = nil
   ns.ApplyDefaults(ns.db, ns.DEFAULTS)
   applyPoint(self.frame, ns.db.window.point)
+  ns.Fire(ns.E.WINDOW_MOVED)
 end
 
 -- Einstellungs-Popup (Zahnrad) --------------------------------------------------
