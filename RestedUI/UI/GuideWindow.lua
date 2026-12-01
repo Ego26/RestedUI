@@ -724,6 +724,32 @@ function GW:FocusStep(index)
   else
     self:ExitPreview()
   end
+  self:Flash()
+end
+
+-- Rand kurz gold aufleuchten lassen und zurück zur normalen Farbe (≈ 1,2 s)
+local FLASH_SEC = 1.2
+function GW:Flash()
+  local f = self.frame
+  if not (f and f.SetBorder) then return end
+  local t = 0
+  self.flasher = self.flasher or CreateFrame("Frame")
+  self.flasher:SetScript("OnUpdate", function(fl, dt)
+    t = t + dt
+    local k = math.max(0, 1 - t / FLASH_SEC)
+    local gr, gg, gb = Theme.RGBA("gold")
+    local br, bg, bb = Theme.RGBA("border")
+    if k > 0 then
+      for _, s in pairs(f._border or {}) do
+        if type(s) == "table" and s.SetVertexColor then
+          s:SetVertexColor(br + (gr - br) * k, bg + (gg - bg) * k, bb + (gb - bb) * k, 1)
+        end
+      end
+    else
+      f:SetBorder("border")
+      fl:SetScript("OnUpdate", nil)
+    end
+  end)
 end
 
 function GW:JumpToPreview()

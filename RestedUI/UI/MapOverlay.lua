@@ -36,10 +36,21 @@ end
 
 -- Klick auf einen Punkt: Leitfenster bei diesem Schritt öffnen (Wegpunkte: ihr Schritt,
 -- sonst der aktuelle). RestedXP springt nicht ungefragt – andere Schritte als Vorschau.
+-- Spieltest: das Fenster liegt unter der offenen Weltkarte → Klick auf der Weltkarte schließt
+-- sie, damit man den Schritt sieht; das Fenster leuchtet kurz auf (auch beim aktuellen Schritt).
 local function clickTip(self, button)
-  if button ~= "LeftButton" or not (self.tip and ns.GuideWindow) then return end
-  hideTip()
-  pcall(ns.GuideWindow.FocusStep, ns.GuideWindow, self.tip.step)
+  local ok, err = true, nil
+  if button == "LeftButton" and self.tip and ns.GuideWindow then
+    hideTip()
+    local wm = _G.WorldMapFrame
+    if self.mapKind == "world" and wm and wm:IsShown() then
+      if HideUIPanel then HideUIPanel(wm) else wm:Hide() end
+    end
+    ok, err = pcall(ns.GuideWindow.FocusStep, ns.GuideWindow, self.tip.step)
+  end
+  -- für /rui debug: kam der Klick an und was ist passiert
+  MO.lastClick = { button = tostring(button), map = self.mapKind, step = self.tip and self.tip.step,
+                   ok = ok, err = err and tostring(err) }
 end
 
 local function acquire(kind, texPath, size, r, g, b, a, tip)
@@ -53,6 +64,7 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
     f:SetScript("OnEnter", showTip)
     f:SetScript("OnLeave", hideTip)
     f:SetScript("OnMouseUp", clickTip)
+    f.mapKind = kind
     p.items[p.used] = f
   end
   f:SetSize(size, size)
