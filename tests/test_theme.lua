@@ -30,6 +30,8 @@ return {
     T.eq(Th.TaskStyle.turnin.glyph, "?")
     T.eq(Th.TaskStyle.accept.glyph, "!")
     T.eq(Th.TaskStyle.accept.color, "accept")
+    -- wie im Spiel: „?“ (Abgeben) gelb-gold wie „!“, nicht grün (Spieltest)
+    T.eq(Th.TaskStyle.turnin.color, "accept")
     T.eq(Th.Style("gibtsnicht").glyph, "•")
     T.eq(Th.Style("kill").color, "gold")
   end,

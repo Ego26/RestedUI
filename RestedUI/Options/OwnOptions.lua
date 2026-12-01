@@ -65,7 +65,6 @@ function OO.Sections()
     { key = "quest", title = "OPT_SEC_QUEST", items = {
       { key = "questEnabled", label = "OPT_QUEST_ENABLED", kind = "toggle", path = { "quest", "enabled" },
         onChange = questRefresh },
-      { key = "guideCheck", label = "OPT_GUIDE_CHECK", kind = "toggle", path = { "quest", "guideCheck" } },
       { key = "timeOnly", label = "OPT_TIME_ONLY", kind = "range", path = { "quest", "maxTimeOnlySec" },
         min = 60, max = 600, step = 30, format = function(v) return v .. " s" end, onChange = questRefresh },
       { key = "minPerLevel", label = "OPT_MIN_PER_LEVEL", kind = "range", path = { "quest", "fallbackMinPerLevel" },
@@ -96,7 +95,7 @@ end
 function OO.QuickItems()
   return {
     { source = "own", key = "arrow" }, { source = "own", key = "mapLine" }, { source = "own", key = "areas" },
-    { source = "own", key = "questEnabled" }, { source = "own", key = "guideCheck" },
+    { source = "own", key = "questEnabled" },
     { source = "own", key = "focus" }, { source = "own", key = "lock" }, { source = "own", key = "font" },
     { source = "rxp", path = { "generalSettings", "showEnabled" } },
     { source = "rxp", path = { "generalSettings", "enableQuestAutomation" } },

@@ -90,7 +90,7 @@ ns.DEFAULTS = {
     minSaveSec = 60, minSaveFactor = 0.25, learnRadius = 150, learnMaxDetourSec = 60,
   },
   -- Quest-Check (Teil 3)
-  quest = { enabled = true, maxTimeOnlySec = 180, fallbackMinPerLevel = 45, guideCheck = true },
+  quest = { enabled = true, maxTimeOnlySec = 180, fallbackMinPerLevel = 45 },
   -- Optionen (Teil 4)
   minimap = { angle = 200, hide = false },
 }
@@ -303,17 +303,6 @@ function ns.StartQuestCheck()
     end)
   end
   for _, e in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED" }) do ns.On(ns.E[e], schedule) end
-  -- Guide-Check nach dem Laden eines Guides (kurz warten, bis RestedXP fertig ist)
-  local function guideCheck()
-    C_Timer.After(2, function()
-      if ns.GuideCheck then
-        local ok, err = pcall(ns.GuideCheck.CheckGuide, ns.GuideCheck)
-        if not ok then report(err) end
-      end
-    end)
-  end
-  ns.On(ns.E.GUIDE_CHANGED, guideCheck)
-  guideCheck()
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("QUEST_LOG_UPDATE")
   ev:RegisterEvent("PLAYER_XP_UPDATE")

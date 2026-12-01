@@ -89,7 +89,7 @@ local function icon(name) return MEDIA .. "Textures\\icon_" .. name end
 Theme.RADIUS = { window = 14, card = 10, button = 9 }
 
 Theme.TaskStyle = {
-  turnin = { glyph = "?", color = "turnin" },
+  turnin = { glyph = "?", color = "accept" }, -- wie im Spiel gelb-gold; Grün bleibt „erledigt“
   accept = { glyph = "!", color = "accept" },
   complete = { texture = icon("kill"), color = "gold" },
   kill = { texture = icon("kill"), color = "gold" },
