@@ -152,4 +152,13 @@ return {
     x, y = VM.TopLeftOffset(100, 400, 768, 1.25)
     T.eq(x, 100); T.near(y, 400 - 768 / 1.25)
   end,
+
+  ["Ruhestein-Hinweis formatiert, nil ohne Abklingzeit oder Schritt"] = function()
+    local VM = load()
+    T.eq(VM.HearthHint(372, 18), "Ruhestein in 6:12 bereit – Schritt 18 nutzt ihn")
+    T.eq(VM.HearthHint(40, 5), "Ruhestein in 0:40 bereit – Schritt 5 nutzt ihn")
+    T.eq(VM.HearthHint(0, 5), nil)
+    T.eq(VM.HearthHint(nil, 5), nil)
+    T.eq(VM.HearthHint(100, nil), nil)
+  end,
 }

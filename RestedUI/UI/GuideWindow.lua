@@ -237,6 +237,12 @@ function GW:Create()
   self.sideRows = pool(createSmallRow)
   self.nextRows = pool(createSmallRow)
 
+  self.hearthText = W.Text(content, 11, "regular", "accept")
+  self.hearthText:SetWordWrap(true)
+  self.hearthText:Hide()
+  -- Ruhestein-Restzeit läuft: alle 5 s neu zeichnen, solange der Hinweis sichtbar ist
+  C_Timer.NewTicker(5, function() if GW.hearthShown then GW:Refresh() end end)
+
   self.sideTitle = W.Text(content, 10.5, "semibold", "muted")
   self.nextTitle = W.Text(content, 10.5, "semibold", "muted")
 
@@ -300,6 +306,15 @@ function GW:Create()
   f:SetShown(db.shown ~= false)
   self:ApplyAppearance() -- ruft Refresh
   return f
+end
+
+-- Restliche Abklingzeit des Ruhesteins (Item 6948) in Sekunden, nil wenn bereit
+local function hearthCooldown()
+  local getCD = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+  if not getCD then return nil end
+  local ok, start, duration = pcall(getCD, 6948)
+  if ok and start and duration and duration > 1.5 then return start + duration - GetTime() end
+  return nil
 end
 
 -- Layout ---------------------------------------------------------------------
@@ -457,6 +472,20 @@ function GW:Refresh()
   else
     self.card:Hide()
     releaseAll(self.taskRows)
+  end
+
+  -- Ruhestein-Hinweis (nur für den aktuellen Schritt, nicht in der Vorschau)
+  local hint = not vm.isPreview and VM.HearthHint(hearthCooldown(), A:FindUpcomingHearth(cur or 0, 8))
+  self.hearthShown = hint and true or false
+  if hint then
+    self.hearthText:ClearAllPoints()
+    self.hearthText:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
+    self.hearthText:SetWidth(width - 28)
+    self.hearthText:SetText(hint)
+    self.hearthText:Show()
+    y = y + math.ceil(self.hearthText:GetStringHeight() or 14) + 10
+  else
+    self.hearthText:Hide()
   end
 
   local sideItems = {}
@@ -671,6 +700,22 @@ function GW:OpenSettings(anchor)
         toggle = function() ns.db.window.showSide = ns.db.window.showSide == false; GW:Refresh() end },
       { label = function() return L("RESET_SIZE") end, get = function() return nil end,
         toggle = function() GW:ResetSize() end },
+      { label = function() return L("NAV_ARROW") end, get = function() return ns.db.nav.arrow end,
+        toggle = function()
+          ns.db.nav.arrow = not ns.db.nav.arrow
+          if ns.navigationReady then ns.Adapter:SetRXPNavigationVisible(not ns.db.nav.arrow) end
+          if ns.MapOverlay then ns.MapOverlay:Schedule() end
+        end },
+      { label = function() return L("NAV_MAPLINE") end, get = function() return ns.db.nav.mapLine end,
+        toggle = function()
+          ns.db.nav.mapLine = not ns.db.nav.mapLine
+          if ns.MapOverlay then ns.MapOverlay:Schedule() end
+        end },
+      { label = function() return L("NAV_AREAS") end, get = function() return ns.db.nav.areas end,
+        toggle = function()
+          ns.db.nav.areas = not ns.db.nav.areas
+          if ns.MapOverlay then ns.MapOverlay:Schedule() end
+        end },
       { label = function() return L("SHOW_RXP") end, get = function() return ns.db.showRXPWindow end,
         toggle = function() ns.SetRXPWindowShown(not ns.db.showRXPWindow) end },
     }

@@ -792,4 +792,36 @@ return {
     T.eq(ns.Adapter:FindUpcomingHearth(3, 1), nil)
     S.uninstall()
   end,
+
+  ["Start: Fehler in der Navigation stoppt Fenster nicht, RestedXP-Navigation bleibt sichtbar"] = function()
+    local ns = setup({ rxp = S.newRXPWithNav() })
+    ns.GuideWindow = { Create = function() end, Refresh = function() end }
+    ns.FocusBar = { SetEnabled = function() end }
+    ns.Arrow = { ConnectNavigator = function() end, Create = function() error("pfeil kaputt") end }
+    local navVisible
+    local orig = ns.Adapter.SetRXPNavigationVisible
+    ns.Adapter.SetRXPNavigationVisible = function(self, v) navVisible = v end
+    _G.RestedUIDB, _G.RestedUICharDB = nil, nil
+    local ok = ns.Start()
+    T.eq(ok, true)
+    T.truthy(navVisible ~= false, "RestedXP-Pfeil nicht versteckt")
+    T.truthy(tostring(ns.errors[#ns.errors]):find("pfeil kaputt", 1, true), "Fehler gemerkt")
+    ns.Adapter.SetRXPNavigationVisible = orig
+    S.uninstall()
+  end,
+
+  ["Start: Pfeil läuft, RestedXP-Navigation wird unsichtbar"] = function()
+    local ns = setup({ rxp = S.newRXPWithNav() })
+    ns.GuideWindow = { Create = function() end, Refresh = function() end }
+    ns.FocusBar = { SetEnabled = function() end }
+    ns.Arrow = { ConnectNavigator = function() end, Create = function() end }
+    local navVisible
+    local orig = ns.Adapter.SetRXPNavigationVisible
+    ns.Adapter.SetRXPNavigationVisible = function(self, v) navVisible = v end
+    _G.RestedUIDB, _G.RestedUICharDB = nil, nil
+    ns.Start()
+    T.eq(navVisible, false)
+    ns.Adapter.SetRXPNavigationVisible = orig
+    S.uninstall()
+  end,
 }

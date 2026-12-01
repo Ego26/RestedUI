@@ -212,7 +212,33 @@ function ns.Start()
     local okDock, dockErr = pcall(ns.Dock.Start, ns.Dock)
     if not okDock then report(dockErr) end
   end
+  ns.StartNavigation()
   return true
+end
+
+-- Navigation (Teil 2): eigener Pfeil + Karte. RestedXPs Pfeil/Pins werden nur
+-- versteckt, wenn unser Pfeil wirklich läuft (sonst stünde der Spieler ohne Pfeil da).
+function ns.StartNavigation()
+  local A = ns.Adapter
+  if ns.QuestieData and ns.QuestieData:IsAvailable() then
+    A:SetNpcNameLookup(function(id) return ns.QuestieData:GetNpcName(id) end)
+  end
+  local arrowOk = false
+  if ns.Arrow then
+    local ok, err = pcall(function()
+      ns.Arrow:ConnectNavigator()
+      ns.Arrow:Create()
+    end)
+    if ok then arrowOk = true else report(err) end
+  end
+  if ns.MapOverlay then
+    local ok, err = pcall(ns.MapOverlay.Start, ns.MapOverlay)
+    if not ok then report(err) end
+  end
+  if arrowOk then
+    pcall(A.SetRXPNavigationVisible, A, not ns.db.nav.arrow)
+  end
+  ns.navigationReady = arrowOk
 end
 
 if CreateFrame then

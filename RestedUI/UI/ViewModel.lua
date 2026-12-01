@@ -18,6 +18,14 @@ function VM.TopLeftOffset(left, top, uiParentHeight, scaleRatio)
   return left, top - uiParentHeight / scaleRatio
 end
 
+-- „Ruhestein in 6:12 bereit – Schritt 18 nutzt ihn“, nil ohne laufende Abklingzeit
+function VM.HearthHint(cooldownLeft, stepIndex)
+  if not (cooldownLeft and cooldownLeft > 0 and stepIndex) then return nil end
+  local sec = math.ceil(cooldownLeft)
+  local time = string.format("%d:%02d", math.floor(sec / 60), sec % 60)
+  return string.format(ns.L.HEARTH_HINT, time, stepIndex)
+end
+
 -- Fensterhöhe: automatisch (wächst mit Inhalt bis maxHeight) oder fest
 -- (vom Spieler gezogen; Inhalt scrollt). Liefert Höhe und Höhe des Scrollbereichs.
 function VM.WindowHeight(contentH, opts)
