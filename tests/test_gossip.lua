@@ -32,6 +32,19 @@ return {
     T.eq(G.AlreadyBound(nil, "Süderstade"), false)
   end,
 
+  -- Spieltest: Forever-Client nennt den Ort „Southshore“, der deutsche Guide „Süderstade“ → Text passt
+  -- nie. Namensunabhängig: beim Binden Gastwirt (Nummer/Name) und Ort merken
+  ["BoundHere: beim Gastwirt dieses Schritts gebunden und Heimatort unverändert"] = function()
+    local G = load()
+    local bind = { npcId = 2352, npc = "Gastwirt Anderson", location = "Southshore" }
+    T.eq(G.BoundHere({ npc = { id = 2352, name = "Innkeeper Anderson" } }, bind, "Southshore"), true)
+    T.eq(G.BoundHere({ npc = { name = "Gastwirt Anderson" } }, bind, "Southshore"), true, "ohne Nummer: Name")
+    T.eq(G.BoundHere({ npc = { id = 2352 } }, bind, "Menethil Harbor"), false, "seitdem woanders gebunden")
+    T.eq(G.BoundHere({ npc = { id = 1 } }, bind, "Southshore"), false, "anderer Gastwirt")
+    T.eq(G.BoundHere({ npc = { id = 2352 } }, nil, "Southshore"), false)
+    T.eq(G.BoundHere({}, bind, "Southshore"), false)
+  end,
+
   ["WantsHome: nur mit offener Heimat-Aufgabe im aktiven Schritt"] = function()
     local G = load()
     T.eq(G.WantsHome({ { tasks = { { kind = "talk" }, { kind = "home" } } } }), true)

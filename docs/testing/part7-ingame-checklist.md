@@ -79,5 +79,6 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   („Sprecht mit Innkeeper Anderson“ bzw. Titel „Innkeeper Anderson“), nicht der Hinweis.
 - [ ] **31. Rechtsklick-Menü.** Klick daneben schließt es; bei offenen Aufgaben steht „Als erledigt markieren“ (hakt
   die Aufgabe wie RestedXP ab).
-- [ ] **32. Ruhestein schon gebunden.** Ist der Ruhestein schon in Süderstade, hakt sich „Bindet euren Ruhestein in
-  Süderstade“ beim Erreichen des Schritts selbst ab.
+- [ ] **32. Ruhestein schon gebunden.** Einmal beim Gastwirt binden (RestedUI merkt sich Gastwirt + Ort). Kommt der Schritt
+  „Bindet euren Ruhestein in …“ bei diesem Gastwirt erneut (z. B. anderer Guide), hakt er sich selbst ab, solange du
+  nicht woanders gebunden hast. Bei Guide-Text = Ortsname des Spiels sofort. Vorher (Altfall): „Als erledigt markieren“.

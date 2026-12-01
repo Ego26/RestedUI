@@ -35,13 +35,33 @@ function G.AlreadyBound(text, bindLocation)
   return plain:find(bindLocation, 1, true) ~= nil
 end
 
+-- Namensunabhängig (Spieltest: Client „Southshore“, deutscher Guide „Süderstade“): beim Binden
+-- gemerkter Gastwirt (bind = { npcId, npc, location }) ist der NPC dieses Schritts und der
+-- Heimatort hat sich seitdem nicht geändert
+function G.BoundHere(step, bind, current)
+  if not (bind and step and step.npc and current and bind.location == current) then return false end
+  if step.npc.id and bind.npcId then return step.npc.id == bind.npcId end
+  return step.npc.name ~= nil and step.npc.name == bind.npc
+end
+
+-- beim Binden merken (Charakterdaten), bei welchem Gastwirt und welcher Ort danach gilt
+function G.RememberBind()
+  if not ns.cdb then return end
+  local guid = UnitGUID and UnitGUID("npc")
+  ns.cdb.bind = {
+    npcId = ns.NpcBook and ns.NpcBook.IdFromGUID(guid) or nil,
+    npc = UnitName and UnitName("npc") or nil,
+    location = GetBindLocation and GetBindLocation() or nil,
+  }
+end
+
 function G.CheckBound()
   local bind = GetBindLocation and GetBindLocation()
   if not bind then return end
   for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
     for _, t in ipairs(step.tasks or {}) do
       if t.kind == "home" and not (t.completed or t.skipped) and not (t.ref and t.ref.location)
-         and G.AlreadyBound(t.text, bind) then
+         and (G.AlreadyBound(t.text, bind) or G.BoundHere(step, ns.cdb and ns.cdb.bind, bind)) then
         ns.Adapter:CompleteTask(t)
       end
     end
@@ -91,8 +111,9 @@ function G.Start()
   check()
   local f = CreateFrame("Frame")
   f:RegisterEvent("GOSSIP_SHOW")
-  f:SetScript("OnEvent", function()
-    local ok, err = pcall(G.OnGossipShow)
+  f:RegisterEvent("HEARTHSTONE_BOUND")
+  f:SetScript("OnEvent", function(_, event)
+    local ok, err = pcall(event == "HEARTHSTONE_BOUND" and G.RememberBind or G.OnGossipShow)
     if not ok and ns.ReportError then ns.ReportError(err) end
   end)
 end
