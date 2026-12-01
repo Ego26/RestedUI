@@ -77,7 +77,7 @@ function C.Toggle(parent, width, text, desc, get, set)
   sw:SetPoint("RIGHT", 0, 0)
   sw.track = W.Panel(sw, Theme.RADIUS.button, "surface", "border")
   sw.track:SetAllPoints()
-  sw.knob = sw:CreateTexture(nil, "OVERLAY")
+  sw.knob = sw.track:CreateTexture(nil, "OVERLAY") -- auf dem Panel, sonst liegt es darunter
   sw.knob:SetTexture(Theme.TEX.circle)
   sw.knob:SetSize(14, 14)
   f.input = sw
@@ -104,6 +104,7 @@ function C.Range(parent, width, text, desc, min, max, step, get, set, format)
   f.valueText:SetJustifyH("RIGHT")
   local s = CreateFrame("Slider", nil, f)
   s:SetOrientation("HORIZONTAL")
+  s:EnableMouse(true) -- ohne Vorlage ist ein Slider sonst nicht greifbar
   s:SetSize(CONTROL_W - 60, 16)
   s:SetPoint("RIGHT", f.valueText, "LEFT", -8, 0)
   s:SetMinMaxValues(min, max)
@@ -266,6 +267,7 @@ function C.Input(parent, width, text, desc, get, set, multiline)
   e:SetPoint("TOPLEFT", 6, -4)
   e:SetPoint("BOTTOMRIGHT", -6, 4)
   e:SetAutoFocus(false)
+  e:EnableMouse(true)
   e:SetMultiLine(multiline and true or false)
   W.SetFont(e, 12, "regular")
   e:SetTextColor(Theme.RGBA("text"))
@@ -292,8 +294,20 @@ function C.Button(parent, width, text, desc, onClick)
   return f
 end
 
--- Farbfeld → Blizzards Farbwähler
-function C.Color(parent, width, text, desc, hasAlpha, get, set)
+-- Farbfeld → Blizzards Farbwähler. set wird beim Ziehen laufend aufgerufen (nur setzen,
+-- nicht neu aufbauen); onDone einmal, wenn der Farbwähler schließt.
+local pickerDone, pickerHooked
+local function hookPicker()
+  if pickerHooked or not (ColorPickerFrame and ColorPickerFrame.HookScript) then return end
+  pickerHooked = true
+  ColorPickerFrame:HookScript("OnHide", function()
+    local fn = pickerDone
+    pickerDone = nil
+    if fn then pcall(fn) end
+  end)
+end
+
+function C.Color(parent, width, text, desc, hasAlpha, get, set, onDone)
   local f = base(parent, width)
   label(f, text, desc)
   local sw = CreateFrame("Button", nil, f)
@@ -301,7 +315,7 @@ function C.Color(parent, width, text, desc, hasAlpha, get, set)
   sw:SetPoint("RIGHT", 0, 0)
   sw.border = W.Panel(sw, Theme.RADIUS.button, "border")
   sw.border:SetAllPoints()
-  sw.fill = sw:CreateTexture(nil, "OVERLAY")
+  sw.fill = sw.border:CreateTexture(nil, "OVERLAY") -- auf dem Panel, sonst liegt es darunter
   sw.fill:SetTexture(WHITE)
   sw.fill:SetPoint("TOPLEFT", 3, -3)
   sw.fill:SetPoint("BOTTOMRIGHT", -3, 3)
@@ -320,6 +334,8 @@ function C.Color(parent, width, text, desc, hasAlpha, get, set)
       set(nr, ng, nb, na)
     end
     local function cancel() set(r, g, b, a) end
+    hookPicker()
+    pickerDone = onDone
     if ColorPickerFrame.SetupColorPickerAndShow then
       ColorPickerFrame:SetupColorPickerAndShow({
         r = r or 1, g = g or 1, b = b or 1, opacity = a or 1, hasOpacity = hasAlpha,
@@ -353,10 +369,12 @@ function C.Keybind(parent, width, text, desc, get, set)
     b:SetLabel(ns.L.OPT_PRESS_KEY)
     b:EnableKeyboard(true)
     b:SetScript("OnKeyDown", function(self, key)
+      -- reine Umschalttasten: weiter warten (sonst ließe sich SHIFT-X nie belegen)
+      if key:find("SHIFT") or key:find("CTRL") or key:find("ALT") then return end
       self:EnableKeyboard(false)
       self:SetScript("OnKeyDown", nil)
-      if key == "ESCAPE" then f:Refresh() return end
-      if key:find("SHIFT") or key:find("CTRL") or key:find("ALT") then f:Refresh() return end
+      -- Esc löscht die Belegung (wie in AceConfig)
+      if key == "ESCAPE" then set("") return end
       local mod = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
         .. (IsShiftKeyDown() and "SHIFT-" or "")
       set(mod .. key)
