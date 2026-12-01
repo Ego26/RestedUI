@@ -182,6 +182,11 @@ function ns.Start()
     report(err)
     return false
   end
+  -- Andock-Leiste ist Zusatz: ihr Fehler darf das Guide-Fenster nicht stoppen
+  if ns.Dock then
+    local okDock, dockErr = pcall(ns.Dock.Start, ns.Dock)
+    if not okDock then report(dockErr) end
+  end
   return true
 end
 

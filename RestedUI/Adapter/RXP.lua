@@ -435,7 +435,7 @@ function Adapter:PrepareDockPanels(onChange)
       prepared[w] = true
       hideBackdrop(w)
       if type(w.UpdateSubTheme) == "function" then
-        hooksecurefunc(w, "UpdateSubTheme", function() hideBackdrop(w) end)
+        hooksecurefunc(w, "UpdateSubTheme", function() hideBackdrop(w); changed() end)
       end
       disableDrag(w)
       for _, script in ipairs({ "OnShow", "OnHide", "OnSizeChanged" }) do

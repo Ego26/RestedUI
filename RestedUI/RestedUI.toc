@@ -20,3 +20,4 @@ UI\ViewModel.lua
 UI\GuideMenu.lua
 UI\GuideWindow.lua
 UI\FocusBar.lua
+UI\Dock.lua

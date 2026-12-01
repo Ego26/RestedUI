@@ -576,4 +576,29 @@ return {
     T.eq(rxp.targeting.activeTargetWindow.frame:IsMouseEnabled(), true)
     S.uninstall()
   end,
+
+  ["UpdateSubTheme von RestedXP meldet onChange (Titel neu stylen)"] = function()
+    local rxp = S.newRXPWithDock()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local n = 0
+    ns.Adapter:PrepareDockPanels(function() n = n + 1 end)
+    rxp.activeItemWindow:UpdateSubTheme()
+    T.eq(n, 1)
+    S.uninstall()
+  end,
+
+  ["Start: Fehler in der Andock-Leiste lässt das Guide-Fenster laufen"] = function()
+    local ns = setup()
+    local dockStarted = 0
+    ns.GuideWindow = { Create = function() end, Refresh = function() end }
+    ns.FocusBar = { SetEnabled = function() end }
+    ns.Dock = { Start = function() dockStarted = dockStarted + 1; error("leiste kaputt") end }
+    _G.RestedUIDB, _G.RestedUICharDB = nil, nil
+    local ok = ns.Start()
+    T.eq(ok, true)
+    T.eq(dockStarted, 1)
+    T.truthy(tostring(ns.errors[#ns.errors]):find("leiste kaputt", 1, true), "Fehler gemerkt")
+    S.uninstall()
+  end,
 }

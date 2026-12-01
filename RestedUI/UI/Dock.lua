@@ -1,0 +1,123 @@
+local ADDON, ns = ...
+
+-- Andock-Leiste: RestedXPs „Aktive Ziele“ und „Aktive Gegenstände“ sitzen in
+-- RestedUI-Optik unter (oder über) dem Guide-Fenster. Die Rahmen enthalten
+-- geschützte Knöpfe: Position nur außerhalb des Kampfs setzen, sonst nachholen.
+-- Kein Anker am Guide-Fenster, sonst würde es im Kampf mitgesperrt.
+local Dock = { GAP = 6, styled = setmetatable({}, { __mode = "k" }) }
+ns.Dock = Dock
+
+-- Reine Berechnung in Bildschirmpixeln. Liefert je sichtbarem Panel die
+-- linke obere Ecke {x, y} (verborgene: nil) und "below"/"above".
+function Dock.Compute(anchor, panels, screenH, gap)
+  gap = gap or Dock.GAP
+  local maxH = 0
+  for _, p in ipairs(panels) do
+    if p.shown and p.h > maxH then maxH = p.h end
+  end
+  local side, top = "below", anchor.bottom - gap
+  if top - maxH < 0 then
+    side = "above"
+    top = math.min(anchor.top + gap + maxH, screenH or math.huge)
+  end
+  local positions, x = {}, anchor.left
+  for i, p in ipairs(panels) do
+    if p.shown then
+      positions[i] = { x = x, y = top }
+      x = x + p.w + gap
+    end
+  end
+  return positions, side
+end
+
+local function inCombat()
+  return InCombatLockdown and InCombatLockdown()
+end
+
+-- Eigener Hintergrund und Titel in RestedUI-Optik (einmal je Rahmen)
+function Dock:Style(p)
+  if not (ns.W and ns.Theme and CreateFrame) then return end
+  local bg = self.styled[p.frame]
+  if not bg then
+    bg = ns.W.Panel(p.frame, ns.Theme.RADIUS.card, "card", "border")
+    bg:SetAllPoints(p.frame)
+    bg:SetFrameLevel(p.frame:GetFrameLevel())
+    bg:EnableMouse(false)
+    self.styled[p.frame] = bg
+  end
+  local a = ns.db and ns.db.window.bgAlpha or 1
+  bg:SetFill("card", a)
+  bg:SetBorder("border", a)
+  if p.titleText.SetFont then
+    ns.W.SetFont(p.titleText, 10, "semibold")
+    p.titleText:SetTextColor(ns.Theme.RGBA("muted"))
+  end
+end
+
+function Dock:Update()
+  if not self.started then return end
+  if inCombat() then
+    self.pending = true
+    return
+  end
+  self.pending = false
+  ns.Adapter:PrepareDockPanels(function() Dock:Schedule() end) -- erfasst später entstandene Rahmen
+  local gw = ns.GuideWindow and ns.GuideWindow.frame
+  if not (gw and gw:IsShown()) then return end
+  local left, top, bottom = gw:GetLeft(), gw:GetTop(), gw:GetBottom()
+  if not (left and top and bottom) then return end
+  local s = gw:GetEffectiveScale()
+  local anchor = { left = left * s, top = top * s, bottom = bottom * s }
+
+  local panels = ns.Adapter:GetDockPanels()
+  local specs = {}
+  for i, p in ipairs(panels) do
+    local ps = p.frame:GetEffectiveScale()
+    specs[i] = { w = p.frame:GetWidth() * ps, h = p.frame:GetHeight() * ps, shown = p.frame:IsShown() }
+    self:Style(p)
+  end
+  local screenH = UIParent:GetHeight() * UIParent:GetEffectiveScale()
+  local positions = Dock.Compute(anchor, specs, screenH, Dock.GAP)
+  for i, p in ipairs(panels) do
+    local pos = positions[i]
+    if pos then
+      local ps = p.frame:GetEffectiveScale()
+      p.frame:ClearAllPoints()
+      p.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", pos.x / ps, pos.y / ps)
+    end
+  end
+end
+
+-- höchstens einmal pro Frame neu andocken
+function Dock:Schedule()
+  if not self.started or self.scheduled then return end
+  self.scheduled = true
+  C_Timer.After(0, function()
+    Dock.scheduled = false
+    Dock:Update()
+  end)
+end
+
+function Dock:OnCombatEnd()
+  if self.pending then self:Update() end
+end
+
+function Dock:Start()
+  local ok, reason = ns.Adapter:PrepareDockPanels(function() Dock:Schedule() end)
+  if not ok and reason ~= "missing: dock windows" then
+    self.reason = reason
+    return false
+  end
+  self.started = true
+  local function schedule() Dock:Schedule() end
+  for _, e in ipairs({ "WINDOW_MOVED", "GUIDE_CHANGED", "STEP_CHANGED", "APPEARANCE_CHANGED" }) do
+    ns.On(ns.E[e], schedule)
+  end
+  if CreateFrame then
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+    ev:SetScript("OnEvent", function() Dock:OnCombatEnd() end)
+  end
+  self:Schedule()
+  return true
+end
