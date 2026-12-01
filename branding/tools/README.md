@@ -11,7 +11,7 @@ Kein `npm install` nötig: Die Werkzeuge nutzen nur `fs`, `path` und `zlib`.
 | `assets/banner-1696.png` | 1696×424 | Banner | CurseForge-Beschreibung |
 | `assets/icon-512.png` | 512×512 | K3 | CurseForge-Avatar |
 | `assets/icon-64.png` | 64×64 | K3 | Lesbarkeitsprobe |
-| `RestedUI/Media/Textures/logo.tga` | 64×64 | K3 | Reserve für große Anzeigen im Spiel |
+| `RestedUI/Media/Textures/logo.tga` | 64×64 | K3 | Kopf des Einstellungsfensters (36 px) |
 | `RestedUI/Media/Textures/logo-small.tga` | 32×32 | S1 | Addon-Liste, Minimap-Knopf, Fensterköpfe |
 
 Die Dateien sind eingecheckt; das Addon lädt nur die TGAs.
