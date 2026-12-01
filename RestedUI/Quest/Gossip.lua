@@ -44,6 +44,25 @@ function G.BoundHere(step, bind, current)
   return step.npc.name ~= nil and step.npc.name == bind.npc
 end
 
+-- Am Ziel des Schritts (≤ 100 yd) nennt das Spiel den Unterbereich – gleiche Namensquelle wie
+-- GetBindLocation (Spieltest: vorher gebunden, Guide schreibt „Süderstade“, Spiel „Southshore“)
+local NEAR_YD = 100
+function G.BoundBySubzone(subzone, bindLocation, dist)
+  return type(subzone) == "string" and subzone ~= "" and subzone == bindLocation
+    and dist ~= nil and dist <= NEAR_YD
+end
+
+-- Entfernung des Spielers zum Ort des Schritts (Yards) oder nil
+local function distToStep(step)
+  local loc = step and step.location
+  local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+  if not (loc and loc.mapID and loc.x and loc.y and HBD) then return nil end
+  local me = ns.Geo.PlayerPoint(HBD)
+  local p = ns.Geo.ZonePoint(HBD, loc.mapID, loc.x / 100, loc.y / 100)
+  if not (me and p and me.instance == p.instance) then return nil end
+  return ns.Geo.Distance(me.wx, me.wy, p.wx, p.wy)
+end
+
 -- beim Binden merken (Charakterdaten), bei welchem Gastwirt und welcher Ort danach gilt
 function G.RememberBind()
   if not ns.cdb then return end
@@ -61,7 +80,8 @@ function G.CheckBound()
   for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
     for _, t in ipairs(step.tasks or {}) do
       if t.kind == "home" and not (t.completed or t.skipped) and not (t.ref and t.ref.location)
-         and (G.AlreadyBound(t.text, bind) or G.BoundHere(step, ns.cdb and ns.cdb.bind, bind)) then
+         and (G.AlreadyBound(t.text, bind) or G.BoundHere(step, ns.cdb and ns.cdb.bind, bind)
+              or G.BoundBySubzone(GetSubZoneText and GetSubZoneText(), bind, distToStep(step))) then
         ns.Adapter:CompleteTask(t)
       end
     end
@@ -108,12 +128,18 @@ function G.Start()
   end
   ns.On(ns.E.STEP_CHANGED, check)
   ns.On(ns.E.GUIDE_CHANGED, check)
+  ns.On(ns.E.TASKS_UPDATED, check)
   check()
   local f = CreateFrame("Frame")
   f:RegisterEvent("GOSSIP_SHOW")
   f:RegisterEvent("HEARTHSTONE_BOUND")
+  -- Unterbereich gewechselt (z. B. in Southshore angekommen): Heimat-Schritt erneut prüfen
+  f:RegisterEvent("ZONE_CHANGED")
+  f:RegisterEvent("ZONE_CHANGED_INDOORS")
+  local HANDLER = { HEARTHSTONE_BOUND = G.RememberBind, GOSSIP_SHOW = G.OnGossipShow,
+                    ZONE_CHANGED = G.CheckBound, ZONE_CHANGED_INDOORS = G.CheckBound }
   f:SetScript("OnEvent", function(_, event)
-    local ok, err = pcall(event == "HEARTHSTONE_BOUND" and G.RememberBind or G.OnGossipShow)
+    local ok, err = pcall(HANDLER[event])
     if not ok and ns.ReportError then ns.ReportError(err) end
   end)
 end

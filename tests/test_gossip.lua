@@ -45,6 +45,17 @@ return {
     T.eq(G.BoundHere({}, bind, "Southshore"), false)
   end,
 
+  -- Spieltest: vorher gebunden (kein gemerkter Gastwirt). Am Ziel nennt das Spiel den Unterbereich
+  -- („Southshore“) – gleiche Namensquelle wie der Heimatort → dort schon gebunden
+  ["BoundBySubzone: am Ziel und Unterbereich = Heimatort"] = function()
+    local G = load()
+    T.eq(G.BoundBySubzone("Southshore", "Southshore", 13), true)
+    T.eq(G.BoundBySubzone("Southshore", "Southshore", 400), false, "noch weit weg")
+    T.eq(G.BoundBySubzone("Tarrens Mühle", "Southshore", 10), false)
+    T.eq(G.BoundBySubzone("", "", 10), false)
+    T.eq(G.BoundBySubzone("Southshore", "Southshore", nil), false)
+  end,
+
   ["WantsHome: nur mit offener Heimat-Aufgabe im aktiven Schritt"] = function()
     local G = load()
     T.eq(G.WantsHome({ { tasks = { { kind = "talk" }, { kind = "home" } } } }), true)
