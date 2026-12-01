@@ -150,4 +150,10 @@ return {
     T.eq(s.completed, true)
     T.eq(s.sticky, true)
   end,
+
+  ["optional aus skipIfMissing"] = function()
+    local M = load()
+    T.eq(M.MapElement({ tag = "turnin", questId = 1301, text = "x", skipIfMissing = true }, deps()).optional, true)
+    T.eq(M.MapElement({ tag = "turnin", questId = 1301, text = "x" }, deps()).optional, false)
+  end,
 }

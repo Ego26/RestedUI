@@ -64,6 +64,8 @@ function Mapping.MapElement(el, deps)
     info = el.textOnly and true or false,
     skipped = el.skip and true or false,
     canToggle = (el.tag == nil and not el.textOnly) and true or false,
+    -- Abgabe mit negativer Quest-ID im Guide: optional (functions.lua:1415)
+    optional = el.skipIfMissing and true or false,
     hidden = isMarkerOnly(el),
     ref = el,
   }

@@ -1,0 +1,112 @@
+local function load()
+  local ns = {}
+  T.loadAddonFile("RestedUI/Quest/QuestCheck.lua", ns)
+  return ns.QuestCheck
+end
+
+-- Spielzustand: im Log / abgeschlossen als Mengen
+local function state(inLog, done)
+  inLog, done = inLog or {}, done or {}
+  return { inLog = function(id) return inLog[id] == true end, completed = function(id) return done[id] == true end }
+end
+
+-- Questdaten: 1301 James Hyal (braucht 1300), 1300 braucht Gruppe {1298, 1299}, 1302 Folgequest von 1301
+local QUESTS = {
+  [1302] = { id = 1302, preSingle = { 1301 }, preGroup = {}, xp = 3000 },
+  [1301] = { id = 1301, preSingle = { 1300 }, preGroup = {}, xp = 2450 },
+  [1300] = { id = 1300, preSingle = {}, preGroup = { 1298, 1299 }, xp = 1000 },
+  [1299] = { id = 1299, preSingle = {}, preGroup = {}, xp = 500 },
+  [1298] = { id = 1298, preSingle = {}, preGroup = {}, xp = 500 },
+  [10] = { id = 10, preSingle = { 11, 12 }, preGroup = {} },
+  [11] = { id = 11, preSingle = {}, preGroup = {} },
+  [12] = { id = 12, preSingle = {}, preGroup = {} },
+  [20] = { id = 20, preSingle = { 21 }, preGroup = {} },
+  [21] = { id = 21, preSingle = { 20 }, preGroup = {} }, -- Zyklus
+}
+local function getQuest(id) return QUESTS[id] end
+
+local function task(kind, questId, extra)
+  local t = { kind = kind, questId = questId, completed = false, skipped = false, optional = false }
+  for k, v in pairs(extra or {}) do t[k] = v end
+  return t
+end
+
+local function ids(list) return table.concat(list, ",") end
+
+return {
+  ["Abgabe ohne Quest im Log: fehlend mit Kette"] = function()
+    local m = load().FindMissing({ tasks = { task("turnin", 1301) } }, state({}, { 1300 == 1300 and nil }), getQuest)
+    T.eq(#m, 1)
+    T.eq(m[1].questId, 1301); T.eq(m[1].kind, "turnin")
+    T.eq(ids(m[1].chain), "1298,1299,1300,1301")
+  end,
+
+  ["Quest im Log oder abgeschlossen: nicht fehlend"] = function()
+    local QC = load()
+    T.eq(#QC.FindMissing({ tasks = { task("turnin", 1301) } }, state({ [1301] = true }), getQuest), 0)
+    T.eq(#QC.FindMissing({ tasks = { task("complete", 1301) } }, state({}, { [1301] = true }), getQuest), 0)
+  end,
+
+  ["optional (skipIfMissing), erledigt oder übersprungen: ignoriert"] = function()
+    local QC = load()
+    local s = state()
+    T.eq(#QC.FindMissing({ tasks = { task("turnin", 1301, { optional = true }) } }, s, getQuest), 0)
+    T.eq(#QC.FindMissing({ tasks = { task("turnin", 1301, { completed = true }) } }, s, getQuest), 0)
+    T.eq(#QC.FindMissing({ tasks = { task("turnin", 1301, { skipped = true }) } }, s, getQuest), 0)
+  end,
+
+  ["Annahme mit fehlender Vorquest"] = function()
+    local m = load().FindMissing({ tasks = { task("accept", 1302) } }, state({}, { [1298] = true, [1299] = true, [1300] = true }), getQuest)
+    T.eq(#m, 1)
+    T.eq(m[1].kind, "prereq"); T.eq(m[1].forQuest, 1302); T.eq(m[1].questId, 1301)
+    T.eq(ids(m[1].chain), "1301")
+  end,
+
+  ["Annahme mit erfüllter Vorquest: nichts fehlt"] = function()
+    T.eq(#load().FindMissing({ tasks = { task("accept", 1302) } }, state({ [1301] = true }), getQuest), 0)
+  end,
+
+  ["preQuestSingle: eine erledigte reicht"] = function()
+    local QC = load()
+    T.eq(#QC.FindMissing({ tasks = { task("accept", 10) } }, state({}, { [12] = true }), getQuest), 0)
+    local m = QC.FindMissing({ tasks = { task("accept", 10) } }, state(), getQuest)
+    T.eq(ids(m[1].chain), "11")
+  end,
+
+  ["preQuestGroup: alle nötig, tiefste zuerst"] = function()
+    local chain = load().BuildChain(1300, state({}, { [1299] = true }), getQuest)
+    T.eq(ids(chain), "1298,1300")
+  end,
+
+  ["Zyklus in den Daten endet"] = function()
+    local chain = load().BuildChain(20, state(), getQuest)
+    T.eq(ids(chain), "21,20")
+  end,
+
+  ["mehrere fehlende, stabile Reihenfolge, keine Doppelten"] = function()
+    local step = { tasks = { task("turnin", 1301), task("complete", 1301), task("turnin", 1299) } }
+    local m = load().FindMissing(step, state({}, { [1298] = true, [1300] = true }), getQuest)
+    T.eq(#m, 2)
+    T.eq(m[1].questId, 1301)
+    T.eq(m[2].questId, 1299)
+  end,
+
+  ["Abhängige transitiv"] = function()
+    local dep = load().Dependents({ [1300] = true }, { [1301] = true, [1302] = true, [11] = true }, getQuest)
+    T.eq(dep[1301], true)
+    T.eq(dep[1302], true)
+    T.eq(dep[11], nil)
+  end,
+
+  ["Bewertung: lohnt sich, zu teuer, nur nach Zeit"] = function()
+    local QC = load()
+    local r = QC.Evaluate({ detourSec = 120, chainXP = 2000, followXP = 3000, xpPerMin = 1000 })
+    T.eq(r.worth, true); T.eq(r.minutes, 2); T.eq(r.xp, 5000)
+    r = QC.Evaluate({ detourSec = 600, chainXP = 400, followXP = 0, xpPerMin = 1000 })
+    T.eq(r.worth, false); T.eq(r.minutes, 10)
+    r = QC.Evaluate({ detourSec = 120, chainXP = nil, followXP = 0, xpPerMin = 1000 })
+    T.eq(r.timeOnly, true); T.eq(r.worth, true)
+    r = QC.Evaluate({ detourSec = 400, chainXP = nil, followXP = 0, xpPerMin = 1000, maxTimeOnlySec = 180 })
+    T.eq(r.worth, false)
+  end,
+}
