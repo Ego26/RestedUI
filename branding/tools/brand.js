@@ -202,12 +202,12 @@ function build(outRoot) {
     logo: path.join(tex, 'logo.tga'),
     logoSmall: path.join(tex, 'logo-small.tga'),
   };
-  const icon64 = R.supersample(64, 64, shadeAt(k3, 64), 4);
+  const icon64 = R.bleedTransparent(R.supersample(64, 64, shadeAt(k3, 64), 4), 64, 64);
   R.writePNG(out.banner, BW, BH, renderBanner());
-  R.writePNG(out.icon512, 512, 512, R.supersample(512, 512, shadeAt(k3, 512), 4));
+  R.writePNG(out.icon512, 512, 512, R.bleedTransparent(R.supersample(512, 512, shadeAt(k3, 512), 4), 512, 512));
   R.writePNG(out.icon64, 64, 64, icon64);
   R.writeTGA(out.logo, 64, icon64);
-  R.writeTGA(out.logoSmall, 32, R.supersample(32, 32, shadeAt(s1, 32), 4));
+  R.writeTGA(out.logoSmall, 32, R.bleedTransparent(R.supersample(32, 32, shadeAt(s1, 32), 4), 32, 32));
   return Object.values(out);
 }
 

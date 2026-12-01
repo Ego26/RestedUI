@@ -41,10 +41,14 @@ test('Schriften enthalten jedes Zeichen von Schriftzug und Spruch', () => {
   for (const [file, text] of cases) {
     const font = TTF.readFont(path.join(FONTS, file));
     for (const ch of text.replace(/ /g, '')) {
-      const m = TTF.renderLine(font, ch, 40, 0, 0);
-      assert.ok(m.cov.some((v) => v > 0.5), `${file}: Zeichen ${ch} fehlt`);
+      assert.notEqual(font.glyphFor(ch.codePointAt(0)), 0, `${file}: Zeichen ${ch} fehlt`);
     }
   }
+});
+
+test('renderLine verweigert Zeichen, die die Schrift nicht hat (kein Tofu-Kasten)', () => {
+  const font = TTF.readFont(path.join(FONTS, 'Inter-Bold.ttf'));
+  assert.throws(() => TTF.renderLine(font, 'A中', 40, 0, 0), /fehlt/);
 });
 
 test('build: schreibt alle fünf Dateien in den richtigen Größen und Formaten', () => {
@@ -55,6 +59,21 @@ test('build: schreibt alle fünf Dateien in den richtigen Größen und Formaten'
   assert.deepEqual(R.readPNGSize(path.join(out, 'assets/icon-512.png')), { w: 512, h: 512 });
   assert.deepEqual(R.readPNGSize(path.join(out, 'assets/icon-64.png')), { w: 64, h: 64 });
   const tex = path.join(out, 'RestedUI/Media/Textures');
-  assert.deepEqual(R.readTGAHeader(path.join(tex, 'logo.tga')), { type: 2, w: 64, h: 64, bpp: 32, desc: 0x28 });
-  assert.deepEqual(R.readTGAHeader(path.join(tex, 'logo-small.tga')), { type: 2, w: 32, h: 32, bpp: 32, desc: 0x28 });
+  assert.deepEqual(R.readTGAHeader(path.join(tex, 'logo.tga')), { type: 2, w: 64, h: 64, bpp: 32, desc: 0x08 });
+  for (const name of ['logo.tga', 'logo-small.tga']) {
+    const b = fs.readFileSync(path.join(tex, name));
+    for (let i = 18; i < b.length; i += 4) {
+      if (b[i + 3] !== 0) continue;
+      // nur Randpixel pruefen: ein Nachbar ist sichtbar
+      const k = (i - 18) / 4, size = name === 'logo.tga' ? 64 : 32, x = k % size, y = Math.floor(k / size);
+      const vis = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+        const nx = x + dx, ny = y + dy;
+        return nx >= 0 && ny >= 0 && nx < size && ny < size && b[18 + (ny * size + nx) * 4 + 3] > 0;
+      });
+      // Nachbarfarbe statt Schwarz; der dunkelste Rand ist #26262e (Summe 122)
+      if (vis) assert.ok(b[i] + b[i + 1] + b[i + 2] >= 100, name + ': schwarzer durchsichtiger Randpixel ' + x + ',' + y);
+    }
+  }
+  assert.deepEqual(R.readTGAHeader(path.join(tex, 'logo-small.tga')), { type: 2, w: 32, h: 32, bpp: 32, desc: 0x08 });
+  fs.rmSync(out, { recursive: true, force: true });
 });

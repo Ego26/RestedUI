@@ -188,16 +188,53 @@ function writePNG(file, w, h, px) {
   ]));
 }
 
-// TGA Typ 2, 32 Bit BGRA, Ursprung oben links (0x20) mit 8 Alpha-Bits (0x08).
+// TGA Typ 2, 32 Bit BGRA, 8 Alpha-Bits (0x08), Ursprung unten links - wie
+// alle anderen Texturen des Addons (tools/gen_textures.lua). Diese Richtung
+// ist im Spiel erprobt; die erste Dateizeile ist die unterste Bildzeile.
 function writeTGA(file, size, px) {
   const h = Buffer.alloc(18);
-  h[2] = 2; h.writeUInt16LE(size, 12); h.writeUInt16LE(size, 14); h[16] = 32; h[17] = 0x28;
+  h[2] = 2; h.writeUInt16LE(size, 12); h.writeUInt16LE(size, 14); h[16] = 32; h[17] = 0x08;
   const body = Buffer.alloc(size * size * 4);
-  for (let i = 0; i < size * size; i++) {
-    body[i * 4] = px[i * 4 + 2]; body[i * 4 + 1] = px[i * 4 + 1];
-    body[i * 4 + 2] = px[i * 4]; body[i * 4 + 3] = px[i * 4 + 3];
+  for (let row = 0; row < size; row++) {
+    const y = size - 1 - row;
+    for (let x = 0; x < size; x++) {
+      const s = (y * size + x) * 4, d = (row * size + x) * 4;
+      body[d] = px[s + 2]; body[d + 1] = px[s + 1]; body[d + 2] = px[s]; body[d + 3] = px[s + 3];
+    }
   }
   fs.writeFileSync(file, Buffer.concat([h, body]));
+}
+
+// Ganz durchsichtige Pixel bekommen die Farbe ihrer sichtbaren Nachbarn
+// (Alpha bleibt 0). Sonst mischt WoW beim Verkleinern und Filtern das
+// gespeicherte Schwarz in den Rand, und es entsteht doch ein dunkler Saum.
+function bleedTransparent(px, w, h) {
+  const filled = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) filled[i] = px[i * 4 + 3] > 0 ? 1 : 0;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const next = filled.slice();
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (filled[i]) continue;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h || !filled[ny * w + nx]) continue;
+          const j = (ny * w + nx) * 4;
+          r += px[j]; g += px[j + 1]; b += px[j + 2]; n++;
+        }
+        if (n) {
+          px[i * 4] = Math.round(r / n); px[i * 4 + 1] = Math.round(g / n); px[i * 4 + 2] = Math.round(b / n);
+          next[i] = 1; changed = true;
+        }
+      }
+    }
+    filled.set(next);
+  }
+  return px;
 }
 
 function readPNGSize(file) {
@@ -214,5 +251,5 @@ module.exports = {
   hex, lerpColor, over, fill,
   sdRoundRect, sdCircle, sdSegment, sdPolyline,
   cubic, svgPath, dotsAlong,
-  supersample, writePNG, writeTGA, readPNGSize, readTGAHeader,
+  supersample, bleedTransparent, writePNG, writeTGA, readPNGSize, readTGAHeader,
 };

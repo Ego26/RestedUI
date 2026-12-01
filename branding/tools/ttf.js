@@ -227,6 +227,9 @@ function renderLine(font, text, pixelSize, tracking, pad) {
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const ch of text) {
         const gid = font.glyphFor(ch.codePointAt(0));
+        // Glyphe 0 ist der Ersatzkasten (.notdef): lieber laut scheitern als
+        // einen Tofu-Kasten ins Banner setzen.
+        if (gid === 0 && !/\s/.test(ch)) throw new Error('Zeichen "' + ch + '" fehlt in der Schrift');
         for (const c of font.outline(gid)) {
             const moved = c.map((p) => ({ x: (p.x + cursor) * scale, y: -p.y * scale }));
             for (const p of moved) {

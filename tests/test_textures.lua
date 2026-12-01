@@ -83,16 +83,20 @@ return {
     T.eq(k, 0, "Ecke")
   end,
   -- Branding: Symbol K3 (64) und kleine Fassung S1 (32), erzeugt von branding/tools/brand.js
-  ["logo.tga: 64x64, Ursprung oben links"] = function()
+  -- Ursprung unten links (0x08) wie alle anderen Addon-Texturen: px(x, 63 - yOben)
+  ["logo.tga: 64x64, Ursprung unten links, das rote X steht oben rechts"] = function()
     local t = checkBase("RestedUI/Media/Textures/logo.tga", 64)
-    T.eq(t.desc, 0x28, "Ursprung oben links, 8 Alpha-Bits")
+    T.eq(t.desc, 0x08, "Ursprung unten links, 8 Alpha-Bits")
     local _, _, _, a = t.px(32, 32)
     T.eq(a, 255, "Mitte deckend")
+    -- X der Route bei (73,16) im Raster 0..100 → Bildpunkt (47, 10) von oben
+    local b, g, r = t.px(47, 63 - 10)
+    T.truthy(r > g + 40 and r > b + 40, "X rotbraun oben rechts (nicht auf dem Kopf)")
   end,
 
-  ["logo-small.tga: 32x32, Ecke transparent, Mitte deckend, Ursprung oben links"] = function()
+  ["logo-small.tga: 32x32, Ecke transparent, Mitte deckend, Ursprung unten links"] = function()
     local t = checkBase("RestedUI/Media/Textures/logo-small.tga", 32)
-    T.eq(t.desc, 0x28, "Ursprung oben links, 8 Alpha-Bits")
+    T.eq(t.desc, 0x08, "Ursprung unten links, 8 Alpha-Bits")
     local _, _, _, c = t.px(0, 0)
     T.eq(c, 0, "Ecke")
     local _, _, _, m = t.px(16, 16)

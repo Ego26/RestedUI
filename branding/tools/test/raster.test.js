@@ -68,10 +68,10 @@ test('supersample: deckend und leer', () => {
   assert.equal(px[7], 0);
 });
 
-test('writeTGA: Kopf Typ 2, 32 Bit, Ursprung oben links', () => {
+test('writeTGA: Kopf Typ 2, 32 Bit, Ursprung unten links wie alle Addon-Texturen', () => {
   const f = path.join(os.tmpdir(), 'rui-raster-test.tga');
   R.writeTGA(f, 4, Buffer.alloc(4 * 4 * 4, 255));
-  assert.deepEqual(R.readTGAHeader(f), { type: 2, w: 4, h: 4, bpp: 32, desc: 0x28 });
+  assert.deepEqual(R.readTGAHeader(f), { type: 2, w: 4, h: 4, bpp: 32, desc: 0x08 });
   assert.equal(fs.statSync(f).size, 18 + 4 * 4 * 4);
 });
 
@@ -80,4 +80,23 @@ test('writePNG: Signatur und Größe', () => {
   R.writePNG(f, 3, 2, Buffer.alloc(3 * 2 * 4, 128));
   assert.deepEqual([...fs.readFileSync(f).subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
   assert.deepEqual(R.readPNGSize(f), { w: 3, h: 2 });
+});
+
+test('writeTGA: Zeilen von unten nach oben gespeichert (erste Dateizeile = unterste Bildzeile)', () => {
+  const f = path.join(os.tmpdir(), 'rui-raster-rows.tga');
+  const px = Buffer.alloc(2 * 2 * 4);
+  px.set([255, 0, 0, 255], 0);            // oben links rot (RGBA)
+  px.set([0, 0, 255, 255], 2 * 4);        // unten links blau
+  R.writeTGA(f, 2, px);
+  const b = fs.readFileSync(f);
+  assert.deepEqual([...b.subarray(18, 22)], [255, 0, 0, 255], 'erste Dateizeile: unten links blau (BGRA)');
+  assert.deepEqual([...b.subarray(26, 30)], [0, 0, 255, 255], 'zweite Dateizeile: oben links rot (BGRA)');
+});
+
+test('bleedTransparent: durchsichtige Pixel tragen die Farbe des Nachbarn, Alpha bleibt 0', () => {
+  const px = Buffer.alloc(3 * 1 * 4);
+  px.set([200, 150, 100, 255], 0);
+  R.bleedTransparent(px, 3, 1);
+  assert.deepEqual([...px.subarray(4, 8)], [200, 150, 100, 0]);
+  assert.deepEqual([...px.subarray(8, 12)], [200, 150, 100, 0]);
 });
