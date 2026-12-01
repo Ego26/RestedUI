@@ -95,7 +95,10 @@ function QSvc:BuildPrestep(m, guideIds)
     if loc then
       local dist = (me and me.wx and loc.instance == me.instance)
         and ns.Geo.Distance(me.wx, me.wy, loc.wx, loc.wy) or math.huge
-      if not p.location or dist < bestD then p.starter, p.location, bestD = s, loc, dist end
+      -- gleich weit (z. B. derselbe Ort doppelt): Questgeber mit Namen bevorzugen
+      if not p.location or dist < bestD or (dist == bestD and s.name and not p.starter.name) then
+        p.starter, p.location, bestD = s, loc, dist
+      end
     end
   end
   p.starter = p.starter or (quest.starters or {})[1]

@@ -33,7 +33,11 @@ function VM.PrestepLines(p, zoneText)
                 lines = {}, worth = p.worth and true or false }
   local starterName = p.starter and p.starter.name or "?"
   if p.location then
-    out.where = string.format(L.PRESTEP_ACCEPT_AT, starterName, zoneText or "?")
+    if p.starter and p.starter.name then
+      out.where = string.format(L.PRESTEP_ACCEPT_AT, starterName, zoneText or "?")
+    else
+      out.where = string.format(L.PRESTEP_ACCEPT_IN, zoneText or "?") -- Questgeber aus Guide ohne Namen
+    end
   else
     out.where = string.format(L.PRESTEP_NO_LOCATION, starterName)
   end

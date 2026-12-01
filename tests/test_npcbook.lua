@@ -24,6 +24,19 @@ return {
     T.eq(B.Subtitle(nil, "Stufe %d"), nil)
   end,
 
+  -- Review: Guide-Namen sind englisch, der Client deutsch → beim Ansprechen unter beiden Namen lernen
+  ["LearnInteraction: angesprochener NPC unter Spiel- und Guide-Namen"] = function()
+    local B = load()
+    local store = {}
+    T.eq(B.LearnInteraction(store, "Creature-0-1-0-1437-5082-00AB", "Gastwirt Anderson", "Innkeeper Anderson"), true)
+    T.eq(B.IdByName(store, "Innkeeper Anderson"), 5082)
+    T.eq(B.IdByName(store, "Gastwirt Anderson"), 5082)
+    -- schon bekannt → keine Änderung (false), Spieler/Gegenstände → nichts
+    T.eq(B.LearnInteraction(store, "Creature-0-1-0-1437-5082-00AB", "Gastwirt Anderson", "Innkeeper Anderson"), false)
+    T.eq(B.LearnInteraction(store, "Player-1-ABC", "X", "Y"), false)
+    T.eq(B.LearnInteraction(store, "GameObject-0-1-0-1-123-00", "Kiste", "Box"), false)
+  end,
+
   ["Learn/Lookup: Name → Nummer und Titel, gespeichert in der übergebenen Tabelle"] = function()
     local B = load()
     local store = {}

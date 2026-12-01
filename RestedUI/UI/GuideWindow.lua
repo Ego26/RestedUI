@@ -567,6 +567,8 @@ function GW:Refresh()
   self.title:SetText(vm.title or L("NO_GUIDE"))
   self.stepLabel:SetText(vm.stepLabel or "")
   self.progress:SetValue(vm.progress or 0)
+  -- ohne Guide kein leerer, klickbarer Balken
+  self.progress:SetShown(vm.state == "ok")
   self.collapseButton:SetLabel(ns.db.window.collapsed and "+" or "–")
 
   local width = self:GetWidth()

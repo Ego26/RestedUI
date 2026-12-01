@@ -312,7 +312,7 @@ function W.ProgressPill(parent, height)
   -- alles auf diesem einen Rahmen (eindeutige Ebenen – Spieltest: Text unter Flächen verschwunden):
   -- Spur = Panel-Optik (BACKGROUND), Füllung = abgerundete Teile an einer unsichtbaren Fläche
   -- (ARTWORK), Beschriftung OVERLAY
-  W.Decorate(f, Theme.RADIUS.button, "surface", "border")
+  W.Decorate(f, math.floor(height / 2), "surface", "border") -- Radius höchstens halbe Höhe
   f.fillArea = f:CreateTexture(nil, "ARTWORK")
   f.fillArea:SetPoint("TOPLEFT", 1, -1)
   f.fillArea:SetPoint("BOTTOMLEFT", 1, 1)

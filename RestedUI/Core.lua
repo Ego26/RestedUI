@@ -270,13 +270,6 @@ function ns.StartQuestCheck()
   local QS, QD = ns.QuestService, ns.QuestData
   if not (QS and QD and ns.QuestState and ns.XPRate) then return end
   if not QD:IsAvailable() then return end
-  if not QD:HasQuestie() then
-    -- Guide-Index kurz nach dem Login vorbereiten (Entpacken kostet einmalig etwas Zeit)
-    C_Timer.After(3, function()
-      local ok, err = pcall(QD.Index, QD)
-      if not ok then report(err) end
-    end)
-  end
   local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
   local rate = ns.XPRate.New()
   QS:SetDeps({
@@ -338,7 +331,12 @@ function ns.StartNavigation()
   -- immer: selbst gelernte NPC-Nummern (ohne Questie die einzige Quelle für Porträts)
   if ns.NpcBook then
     pcall(ns.NpcBook.Start)
-    A:SetNpcIdLookup(function(name) return ns.NpcBook.IdByName(ns.db.npcs, name) end)
+    -- Questie hat Vorrang: gelernte Nummern nur ohne Questie (Review: sonst gewänne ein
+    -- gleichnamiger, zuletzt angesehener NPC gegen Questies geprüfte Quest-NPC-Nummer)
+    A:SetNpcIdLookup(function(name)
+      if ns.QuestData and ns.QuestData:HasQuestie() then return nil end
+      return ns.NpcBook.IdByName(ns.db.npcs, name)
+    end)
   end
   local arrowOk = false
   if ns.Arrow then

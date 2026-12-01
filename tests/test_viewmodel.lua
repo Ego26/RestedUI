@@ -183,6 +183,10 @@ return {
       starter = { name = "Brief" }, worth = false, minutes = 9.5, xp = 300, followCount = 0,
     }, nil)
     T.eq(r.lines[1], "Ort unbekannt (Brief)")
+    -- Teil 7: Questgeber aus Guides ohne Namen (nur Ort) → „Annehmen in Zone“ statt „bei ?“
+    local nn = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
+      starter = { kind = "npc" }, location = {}, followCount = 0 }, "Sturmwind")
+    T.eq(nn.where, "Annehmen in Sturmwind")
     T.eq(r.lines[2], "Vorher nötig: A, B")
     T.eq(r.lines[3], "Umweg ~10 min für ~300 XP – lieber überspringen")
     local t = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },

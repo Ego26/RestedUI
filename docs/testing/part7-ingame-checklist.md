@@ -11,11 +11,14 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **3. „Quest fehlt“-Karte.** James-Hyal-Fall → Karte erscheint mit „Annehmen bei Connor Rivers (Sturmwind)“,
   Bewertung nach Zeit („Umweg ~N min (ohne XP-Daten)“), „Hinführen“ führt nach Sturmwind.
 - [ ] **4. Ketten** werden ohne Questie nicht erkannt (nur die fehlende Quest selbst) – kein Fehler.
-- [ ] **5. Porträts lernen.** Einen NPC anvisieren oder mit der Maus berühren → bei einem Schritt mit diesem NPC
-  erscheint das 3D-Porträt (auch nach `/reload` und bei anderen Charakteren).
+- [ ] **5. Porträts lernen.** Den NPC des aktuellen Schritts ansprechen (oder anvisieren/mit der Maus berühren) → das
+  3D-Porträt erscheint sofort (auch nach `/reload` und bei anderen Charakteren; klappt auch, wenn der Guide den
+  NPC englisch nennt).
 - [ ] **6. Titel lernen.** Mit der Maus über einen NPC mit Titel (z. B. Gastwirt) → unter dem Namen „Gastwirt · Zone“.
 - [ ] **7. Fundgebiete** gibt es ohne Questie nicht (Welt-/Minimap ohne orange Flecken) – keine Fehler.
-- [ ] **8. Kein Ruckler beim Login** über ~1 s hinaus (Guides werden 3 s nach dem Login einmal ausgewertet).
+- [ ] **8. Kein Ruckler** beim Login und beim ersten Schritt (RestedUI liest nur RestedXPs schon geparste Schritte).
+- [ ] **8b. Kurz nach dem Login** kann die „Quest fehlt“-Karte noch ohne Ort sein, solange RestedXP Guides im
+  Hintergrund einliest – nach spätestens etwa einer Minute ist der Ort da.
 
 ## C) Kopfzeile
 - [ ] **9. Titel und Schritt getrennt.** Kopf zeigt nur den Guide-Titel; „Schritt x von y“ steht mittig im

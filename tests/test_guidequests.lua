@@ -1,102 +1,56 @@
--- Teil 7: Questgeber und Ort aus RestedXP-Guide-Texten (ohne Questie)
+-- Teil 7: Questgeber und Ort aus RestedXPs geparsten Guide-Schritten (ohne Questie).
+-- Elemente in der Form, die RestedXP selbst erzeugt (functions.lua: accept/target/goto).
 local function load()
   local ns = {}
   T.loadAddonFile("RestedUI/Quest/GuideQuests.lua", ns)
   return ns.GuideQuests
 end
 
--- Ortsauflösung wie der Adapter (RestedXP GetMapInfo): „Zone“ → Zonenkoordinaten 0–1,
--- „Karte/Kontinent“ → Weltkoordinaten
-local ZONES = { Wetlands = 1437, ["Stormwind City"] = 1453 }
-local function resolve(zone, x, y)
-  local sub, cont = zone:match("^(.-)/(%d+)$")
-  if sub then
-    return { uiMap = tonumber(sub), world = { wx = tonumber(x), wy = tonumber(y), instance = tonumber(cont) } }
-  end
-  local id = ZONES[zone] or tonumber(zone)
-  if id then return { uiMap = id, x = tonumber(x) / 100, y = tonumber(y) / 100 } end
+local function accept(id, text) return { tag = "accept", questId = id, text = text } end
+local function target(...) return { tag = "target", targets = { ... }, textOnly = true } end
+local function goto(zone, x, y, wx, wy, inst)
+  return { tag = "goto", zone = zone, x = x, y = y, wx = wx, wy = wy, instance = inst, arrow = true }
 end
 
--- echter Ausschnitt aus „RXPReloaded Vanilla“ (Era.lua), gekürzt
-local TEXT = [[
-#name 32-33 Hillsbrad/Arathi
-step
-#completewith next
-.goto Wetlands,10.79,59.79,10,0
-.goto Wetlands,10.78,59.57,15 >>|cRXP_WARN_Quickly run back outside the Inn|r
-step
->>Talk to |cRXP_FRIENDLY_Vincent|r
-.turnin 1301 >>Turn in James Hyal
-.accept 1302 >>Accept James Hyal
-.target +Vincent Hyal
-.goto Wetlands,10.83,60.40
-step
-.goto Stormwind City,49.2,30.4
-.accept 1301 >>Accept James Hyal
-.target Connor Rivers
-step
-.accept 500 >>Accept Ohne Ort
-]]
-
--- echter Ausschnitt aus Forever_DE.lua: Weltkoordinaten „Karte/Kontinent“, deutscher Text
-local FOREVER_DE = [[
-step << Mage
-.goto 1453/0,845.37,-9008.89
->>|Tinterface/worldmap/chatbubble_64grey.blp:20|tSprecht mit |cRXP_FRIENDLY_Archmage Malin|r
-.accept 690 >> Annehmen: Malins Bitte
-.target Archmage Malin
-step
->>|Tinterface/worldmap/chatbubble_64grey.blp:20|tSprecht mit |cRXP_FRIENDLY_Connor Rivers|r
-.accept 1301 >> Annehmen: James Hyal
->>Sprecht mit |cRXP_FRIENDLY_Ariena Stormfeather|r
-.turnin 999 >> Gebt X ab
-.target Ariena Stormfeather
-.target Connor Rivers
-.goto 1453/0,834.75,-9102.30
-]]
+local GUIDE = { steps = {
+  -- ein Questgeber
+  { elements = { goto(1453, 49.2, 30.4, 834.75, -9102.3, 0), { text = "Sprecht mit Connor" },
+                 accept(1301, "Annehmen: James Hyal"), target("Connor Rivers") } },
+  -- zwei Questgeber in einem Schritt: je accept das folgende target/goto
+  { elements = { accept(279, "Accept Krazek's Cookery"), target("Karl Boran"), goto(1434, 20, 30, 1, 2, 0),
+                 accept(280, "Accept Something"), target("James Halloran"), goto(1434, 40, 50, 3, 4, 0) } },
+  -- deutscher Client: „Name::733“ wird bei RestedXP zur Nummer
+  { elements = { accept(600, "Annehmt Ein alter Groll"), target("733"), goto(1437, 10, 60, 5, 6, 0) } },
+  -- ohne Ort
+  { elements = { accept(500, "Accept Ohne Ort") } },
+} }
 
 return {
-  ["Annahme mit Questgeber und Ort aus demselben Schritt (goto auch nach accept)"] = function()
-    local idx = load().Parse(TEXT, resolve)
-    local q = idx[1302]
-    T.truthy(q, "1302 gefunden")
-    T.eq(q.name, "James Hyal")
-    T.eq(#q.starters, 1)
-    T.eq(q.starters[1].name, "Vincent Hyal", "Plus vor dem Namen entfernt")
-    T.eq(q.starters[1].uiMap, 1437)
-    T.near(q.starters[1].x, 0.1083); T.near(q.starters[1].y, 0.6040)
+  ["ein Questgeber: Name, Zone, Prozent und Weltkoordinaten"] = function()
+    local idx = load().FromGuides({ GUIDE })
     local s = idx[1301].starters[1]
-    T.eq(s.name, "Connor Rivers"); T.eq(s.uiMap, 1453); T.near(s.x, 0.492)
+    T.eq(idx[1301].name, "James Hyal")
+    T.eq(s.name, "Connor Rivers"); T.eq(s.uiMap, 1453)
+    T.near(s.x, 0.492); T.near(s.y, 0.304)
+    T.near(s.world.wx, 834.75); T.eq(s.world.instance, 0)
   end,
 
-  ["Forever-Format: Weltkoordinaten, deutscher Name, Questgeber aus der Sprecht-mit-Zeile"] = function()
-    local idx = load().Parse(FOREVER_DE, resolve)
-    local q = idx[690]
-    T.eq(q.name, "Malins Bitte", "„Annehmen:“ entfernt")
-    T.eq(q.starters[1].name, "Archmage Malin")
-    T.eq(q.starters[1].uiMap, 1453)
-    T.near(q.starters[1].world.wx, 845.37); T.near(q.starters[1].world.wy, -9008.89)
-    T.eq(q.starters[1].world.instance, 0)
-    -- mehrere NPCs im Schritt: der vor dem .accept genannte ist der Questgeber
-    T.eq(idx[1301].starters[1].name, "Connor Rivers")
+  ["mehrere accepts im Schritt: jeder bekommt sein eigenes target und goto"] = function()
+    local idx = load().FromGuides({ GUIDE })
+    T.eq(idx[279].starters[1].name, "Karl Boran"); T.near(idx[279].starters[1].world.wx, 1)
+    T.eq(idx[280].starters[1].name, "James Halloran"); T.near(idx[280].starters[1].world.wx, 3)
   end,
 
-  ["Annahme ohne Ort: Questgeber unbekannt, keine Koordinaten"] = function()
-    local q = load().Parse(TEXT, resolve)[500]
-    T.truthy(q)
-    T.eq(q.starters[1].uiMap, nil)
-    T.eq(q.name, "Ohne Ort")
+  ["NPC-Nummer statt Name (deutscher Client): als id übernommen"] = function()
+    local s = load().FromGuides({ GUIDE })[600].starters[1]
+    T.eq(s.npcId, 733); T.eq(s.name, nil)
+    T.eq(load().FromGuides({ GUIDE })[600].name, "Ein alter Groll")
   end,
 
-  ["mehrere Guides: Questgeber zusammenführen, doppelte nicht zweimal"] = function()
-    local GQ = load()
-    local idx = GQ.Merge({}, GQ.Parse(TEXT, resolve))
-    idx = GQ.Merge(idx, GQ.Parse(TEXT, resolve))
-    T.eq(#idx[1302].starters, 1)
-  end,
-
-  ["unbekannte Zone: Ort fällt weg, Name bleibt"] = function()
-    local q = load().Parse("step\n.goto Nirgendwo,1,2\n.accept 7 >>Accept X\n.target Y\n", resolve)[7]
-    T.eq(q.starters[1].name, "Y"); T.eq(q.starters[1].uiMap, nil)
+  ["ohne Ort und doppelte Guides"] = function()
+    local idx = load().FromGuides({ GUIDE, GUIDE })
+    T.eq(idx[500].starters[1].uiMap, nil)
+    T.eq(#idx[1301].starters, 1, "gleicher Questgeber nur einmal")
+    T.eq(load().FromGuides({ { steps = "kaputt" }, {} })[1], nil)
   end,
 }

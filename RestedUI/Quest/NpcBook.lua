@@ -45,26 +45,66 @@ function B.SubByName(store, name)
   return e and e.sub or nil
 end
 
--- Im Spiel: Ziel/Maus beobachten (fehlertolerant, nur außerhalb von Kampfdaten-Sperren nötig)
+-- Angesprochener NPC (Gespräch/Quest-Fenster): Nummer unter dem Spiel-Namen und unter dem Namen,
+-- den der aktuelle Guide-Schritt nennt (Guides sind meist englisch, der Client deutsch).
+-- true, wenn etwas Neues gelernt wurde
+function B.LearnInteraction(store, guid, unitName, stepName)
+  local id = B.IdFromGUID(guid)
+  if not (store and id) then return false end
+  local new = false
+  for _, n in ipairs({ unitName, stepName }) do
+    if n and n ~= "" and B.IdByName(store, n) ~= id then
+      B.Learn(store, n, id)
+      new = true
+    end
+  end
+  return new
+end
+
+-- Im Spiel beobachten: Ziel, Maus (mit Titel aus dem Tooltip) und Gespräche mit NPCs
 function B.Start()
   if not (CreateFrame and ns.db) then return end
   ns.db.npcs = ns.db.npcs or {}
+  local function refresh()
+    if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:Refresh() end
+  end
+  local function stepNpcName()
+    local vm = ns.GuideWindow and ns.GuideWindow.vm
+    local npc = vm and vm.main and vm.main.npc
+    return npc and not npc.id and npc.name or nil
+  end
   local function learn(unit)
     if not (UnitExists and UnitExists(unit)) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
     local id = B.IdFromGUID(UnitGUID and UnitGUID(unit))
     local name = UnitName and UnitName(unit)
     if not (id and name) then return end
     local sub
-    if unit == "mouseover" and GameTooltip and GameTooltip:IsShown() then
-      local line = _G.GameTooltipTextLeft2
-      sub = B.Subtitle(line and line:GetText(), _G.TOOLTIP_UNIT_LEVEL or _G.UNIT_LEVEL_TEMPLATE)
+    -- Titel nur, wenn der Tooltip wirklich diese Einheit zeigt (sonst alter Inhalt)
+    if unit == "mouseover" and GameTooltip and GameTooltip:IsShown() and GameTooltip.GetUnit then
+      local _, tipUnit = GameTooltip:GetUnit()
+      if tipUnit and UnitIsUnit and UnitIsUnit(tipUnit, unit) then
+        local line = _G.GameTooltipTextLeft2
+        sub = B.Subtitle(line and line:GetText(), _G.TOOLTIP_UNIT_LEVEL or _G.UNIT_LEVEL_TEMPLATE)
+      end
     end
+    local known = B.IdByName(ns.db.npcs, name) == id and (not sub or B.SubByName(ns.db.npcs, name) == sub)
     B.Learn(ns.db.npcs, name, id, sub)
+    if not known and stepNpcName() == name then refresh() end
   end
   local f = CreateFrame("Frame")
-  f:RegisterEvent("PLAYER_TARGET_CHANGED")
-  f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+  for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "GOSSIP_SHOW", "QUEST_DETAIL",
+                       "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_GREETING" }) do
+    pcall(f.RegisterEvent, f, e)
+  end
   f:SetScript("OnEvent", function(_, event)
-    pcall(learn, event == "PLAYER_TARGET_CHANGED" and "target" or "mouseover")
+    if event == "PLAYER_TARGET_CHANGED" then
+      pcall(learn, "target")
+    elseif event == "UPDATE_MOUSEOVER_UNIT" then
+      pcall(learn, "mouseover")
+    else
+      local ok, new = pcall(B.LearnInteraction, ns.db.npcs, UnitGUID and UnitGUID("npc"),
+        UnitName and UnitName("npc"), stepNpcName())
+      if ok and new then refresh() end
+    end
   end)
 end

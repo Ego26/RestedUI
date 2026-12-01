@@ -1,10 +1,9 @@
 local ADDON, ns = ...
 
--- Questgeber und Ort aus RestedXP-Guide-Texten (Teil 7: ohne Questie voll nutzbar).
--- Je Schritt: `.accept <id> >>…` + Questgeber + letztes `.goto` desselben Schritts (das `.goto`
--- steht oft nach dem `.accept`). Questgeber: der NPC aus der Textzeile direkt vor dem `.accept`
--- („Sprecht mit |cRXP_FRIENDLY_Name|r“), sonst das einzige `.target` des Schritts.
--- Rein, ohne WoW-Funktionen; den Ort löst resolve(zone, x, y) auf (Adapter: RestedXP GetMapInfo).
+-- Questgeber und Ort aus RestedXPs geparsten Guide-Schritten (Teil 7: ohne Questie voll nutzbar).
+-- RestedXP parst alle Guides selbst (inkl. Fraktions-/Klassenfilter) in Schritte mit Elementen:
+-- accept { questId, text }, target { targets = { Name | "Nummer" } }, goto { zone, x, y, wx, wy, instance }.
+-- Je accept: das nächste target/goto bis zum nächsten accept, sonst das letzte davor. Rein.
 local GQ = {}
 ns.GuideQuests = GQ
 
@@ -14,102 +13,92 @@ local function plain(t)
   return (t:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|c[%w_]+", ""):gsub("|r", ""))
 end
 
--- Text nach „>>“ ohne Farbcodes und ohne führendes „Accept“ / „Annehmen:“
-local function questName(rest)
-  local t = rest:match(">>(.*)$")
-  if not t then return nil end
-  t = trim(plain(t))
-  t = trim((t:gsub("^[Aa]ccept%s+", ""):gsub("^[Aa]nnehmen:?%s+", "")))
-  return t ~= "" and t or nil
+-- Questname aus dem accept-Text (Rückfall; der Spiel-Titel hat Vorrang, siehe QuestData)
+local function questName(text)
+  if type(text) ~= "string" then return nil end
+  local t = trim(plain(text:gsub("^>>", "")))
+  for _, p in ipairs({ "^[Aa]ccept%s+", "^[Aa]nnehmen:?%s+", "^[Aa]nnehmt%s+", "^[Nn]ehmt%s+" }) do
+    t = trim((t:gsub(p, "")))
+  end
+  if t == "" or t:find("%*quest%*") then return nil end
+  return t
 end
 
--- erster freundlicher NPC einer Textzeile (|cRXP_FRIENDLY_Name|r); nil bei mehreren
-local function friendlyOf(line)
-  local names = {}
-  for n in line:gmatch("|cRXP_FRIENDLY_(.-)|r") do names[#names + 1] = trim(n) end
-  return (#names == 1) and names[1] or nil
+local function giverOf(el)
+  local v = el and el.targets and el.targets[1]
+  if v == nil then return nil, nil end
+  local id = tonumber(v)
+  if id then return nil, id end
+  local name = trim((tostring(v):gsub("^%+", ""):gsub("::%d+$", "")))
+  return name ~= "" and name or nil, nil
 end
 
-local function flush(step, index, resolve)
-  if not step.accepts[1] then return end
-  local loc = step.goto and resolve(step.goto.zone, step.goto.x, step.goto.y) or nil
-  local single = (#step.targets == 1) and step.targets[1] or nil
-  -- Kurzname aus dem Text („Vincent“) → voller Name aus .target („Vincent Hyal“)
-  local function full(giver)
-    if not giver then return single end
-    for _, t in ipairs(step.targets) do
-      if t == giver or t:sub(1, #giver + 1) == giver .. " " then return t end
-    end
-    return giver
-  end
-  for _, a in ipairs(step.accepts) do
-    local q = index[a.id] or { id = a.id, starters = {} }
-    q.name = q.name or a.name
-    q.starters[#q.starters + 1] = {
-      kind = "npc", name = full(a.giver),
-      uiMap = loc and loc.uiMap, x = loc and loc.x, y = loc and loc.y, world = loc and loc.world,
-    }
-    index[a.id] = q
-  end
-end
-
--- text: Guide-Text; resolve(zone, x, y) → { uiMap, x, y } oder { uiMap, world = { wx, wy, instance } }
--- Rückgabe: { [questId] = { id, name, starters = { { kind, name, uiMap, x, y, world } } } }
-function GQ.Parse(text, resolve)
-  local index = {}
-  local step = { accepts = {}, targets = {} }
-  local lastFriendly
-  for line in (text or ""):gmatch("[^\r\n]+") do
-    line = trim(line)
-    if line:match("^step") then
-      flush(step, index, resolve)
-      step, lastFriendly = { accepts = {}, targets = {} }, nil
-    else
-      local id, rest = line:match("^%.accept%s+(%d+)(.*)$")
-      if id then
-        step.accepts[#step.accepts + 1] = { id = tonumber(id), name = questName(rest), giver = lastFriendly }
-      else
-        local zone, x, y = line:match("^%.goto%s+([^,]+),%s*([%-%d%.]+),%s*([%-%d%.]+)")
-        if zone then
-          step.goto = { zone = trim(zone), x = x, y = y }
-        else
-          local target = line:match("^%.target%s+(.+)$")
-          if target then
-            for name in (target:gsub("^%+", "")):gmatch("[^,]+") do
-              name = trim((name:gsub("^%+", "")))
-              if name ~= "" then step.targets[#step.targets + 1] = name end
-            end
-          elseif line:match("^>>") then
-            lastFriendly = friendlyOf(line)
-          end
-        end
-      end
-    end
-  end
-  flush(step, index, resolve)
-  return index
+local function locOf(el)
+  if not el then return nil end
+  local loc = { uiMap = el.zone }
+  if el.x and el.y then loc.x, loc.y = el.x / 100, el.y / 100 end
+  if el.wx and el.wy then loc.world = { wx = el.wx, wy = el.wy, instance = el.instance } end
+  return loc
 end
 
 local function sameStarter(a, b)
   local aw, bw = a.world, b.world
-  return a.name == b.name and a.uiMap == b.uiMap and a.x == b.x and a.y == b.y
+  return a.name == b.name and a.npcId == b.npcId and a.uiMap == b.uiMap
     and (aw and aw.wx) == (bw and bw.wx) and (aw and aw.wy) == (bw and bw.wy)
 end
 
--- Index b in a übernehmen (mehrere Guides); gleiche Questgeber nur einmal
-function GQ.Merge(a, b)
-  for id, q in pairs(b or {}) do
-    local t = a[id]
-    if not t then
-      a[id] = { id = id, name = q.name, starters = {} }
-      t = a[id]
-    end
-    t.name = t.name or q.name
-    for _, s in ipairs(q.starters) do
-      local dup = false
-      for _, o in ipairs(t.starters) do if sameStarter(o, s) then dup = true break end end
-      if not dup then t.starters[#t.starters + 1] = s end
+local function add(index, id, name, starter)
+  local q = index[id]
+  if not q then
+    q = { id = id, starters = {} }
+    index[id] = q
+  end
+  q.name = q.name or name
+  for _, o in ipairs(q.starters) do if sameStarter(o, starter) then return end end
+  q.starters[#q.starters + 1] = starter
+end
+
+local function scanStep(index, elements)
+  local lastTarget, lastGoto
+  local n = #elements
+  for i = 1, n do
+    local el = elements[i]
+    if type(el) == "table" then
+      if el.tag == "target" then
+        lastTarget = el
+      elseif el.tag == "goto" then
+        lastGoto = el
+      elseif el.tag == "accept" and el.questId then
+        -- eigenes target/goto bis zum nächsten accept, sonst das letzte davor
+        local tgt, loc
+        for j = i + 1, n do
+          local e = elements[j]
+          if type(e) == "table" then
+            if e.tag == "accept" then break end
+            if e.tag == "target" and not tgt then tgt = e end
+            if e.tag == "goto" and not loc then loc = e end
+          end
+        end
+        tgt, loc = tgt or lastTarget, loc or lastGoto
+        local name, npcId = giverOf(tgt)
+        local l = locOf(loc) or {}
+        add(index, el.questId, questName(el.text), {
+          kind = "npc", name = name, npcId = npcId, uiMap = l.uiMap, x = l.x, y = l.y, world = l.world,
+        })
+      end
     end
   end
-  return a
+end
+
+-- guides: Liste von RestedXP-Guides mit .steps → { [questId] = { id, name, starters } }
+function GQ.FromGuides(guides)
+  local index = {}
+  for _, g in ipairs(guides or {}) do
+    if type(g) == "table" and type(g.steps) == "table" then
+      for _, step in ipairs(g.steps) do
+        if type(step) == "table" and type(step.elements) == "table" then scanStep(index, step.elements) end
+      end
+    end
+  end
+  return index
 end

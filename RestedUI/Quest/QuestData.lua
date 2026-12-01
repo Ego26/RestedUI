@@ -1,8 +1,8 @@
 local ADDON, ns = ...
 
 -- Quest-Daten für den Quest-Check (Teil 7): Questie hat immer Vorrang (alles wie bisher).
--- Ohne Questie: Questgeber und Ort aus allen RestedXP-Guides (ns.GuideQuests), ohne XP und ohne
--- Vorquest-Ketten – die Bewertung läuft dann nur nach Zeit.
+-- Ohne Questie: Questgeber und Ort aus RestedXPs geparsten Guide-Schritten (ns.GuideQuests),
+-- ohne XP und ohne Vorquest-Ketten – die Bewertung läuft dann nur nach Zeit.
 local QD = {}
 ns.QuestData = QD
 
@@ -11,31 +11,39 @@ function QD:HasQuestie()
   return (q and q.IsAvailable and q:IsAvailable()) and true or false
 end
 
--- Index aller Guides: einmal aufbauen (Entpacken kostet etwas Zeit), Fehler nie nach außen
+-- Index aus allen geparsten Guides. RestedXP parst im Hintergrund nach dem Login weiter: neu
+-- aufbauen, sobald mehr Guides fertig sind; ein leerer Index wird nie dauerhaft gemerkt.
 function QD:Index()
-  if self.index then return self.index end
   local A = ns.Adapter
-  local idx = {}
-  if A and A.GetGuideTexts then
-    local function resolve(zone, x, y) return A:ResolveGuideLocation(zone, x, y) end
-    local ok, texts = pcall(A.GetGuideTexts, A)
-    for _, text in ipairs(ok and texts or {}) do
-      local okP, part = pcall(ns.GuideQuests.Parse, text, resolve)
-      if okP then ns.GuideQuests.Merge(idx, part) end
-    end
+  local guides = {}
+  if A and A.GetParsedGuides then
+    local ok, list = pcall(A.GetParsedGuides, A)
+    guides = ok and list or {}
   end
-  self.index = idx
-  return idx
+  if self.index and self.indexCount == #guides and #guides > 0 then return self.index end
+  local ok, idx = pcall(ns.GuideQuests.FromGuides, guides)
+  self.index, self.indexCount = ok and idx or {}, #guides
+  return self.index
 end
 
 function QD:IsAvailable()
-  return self:HasQuestie() or (ns.Adapter ~= nil and ns.Adapter.GetGuideTexts ~= nil)
+  return self:HasQuestie() or (ns.Adapter ~= nil and ns.Adapter.GetParsedGuides ~= nil)
+end
+
+-- lokalisierter Titel vom Spiel (falls bekannt), sonst Guide-Text
+local function title(id, fallback)
+  local api = C_QuestLog and C_QuestLog.GetTitleForQuestID
+  if api then
+    local ok, t = pcall(api, id)
+    if ok and type(t) == "string" and t ~= "" then return t end
+  end
+  return fallback
 end
 
 local function fromGuides(self, id)
   local q = self:Index()[id]
   if not q then return nil end
-  return { id = id, name = q.name, xp = nil, preSingle = {}, preGroup = {}, starters = q.starters }
+  return { id = id, name = title(id, q.name), xp = nil, preSingle = {}, preGroup = {}, starters = q.starters }
 end
 
 function QD:GetQuest(id)
