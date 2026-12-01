@@ -2,3 +2,5 @@
 # Generator-Build
 tools/reveal/bin/
 tools/reveal/obj/
+tools/placenames/bin/
+tools/placenames/obj/
