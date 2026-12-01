@@ -1,0 +1,132 @@
+local function load()
+  local ns = {}
+  T.loadAddonFile("RestedUI/Adapter/Mapping.lua", ns)
+  return ns.Mapping
+end
+
+local function fmt(s) return "F:" .. s end
+
+local function deps(extra)
+  local d = { formatText = fmt, L = { LOADING = "Lädt …" } }
+  for k, v in pairs(extra or {}) do d[k] = v end
+  return d
+end
+
+-- Schritt "Mikhail" aus dem 32-33-Guide, in der Form nach RestedXPs Parser
+local function mikhailStep()
+  return { index = 3, elements = {
+    { tag = "goto", zone = 1437, x = 10.5, y = 60.2, textOnly = true },
+    { tag = "turnin", questId = 1248, text = "Gebt [The Missing Diplomat] ab" },
+    { tag = "accept", questId = 1249, text = " " },
+    { tag = "target", targets = { "Mikhail" }, textOnly = true },
+    { text = "Wartet das RP ab", textOnly = true },
+    { text = "Optional: Honigmet kaufen" },
+  } }
+end
+
+return {
+  ["MapStep liefert nur sichtbare Aufgaben in Reihenfolge"] = function()
+    local s = load().MapStep(mikhailStep(), deps())
+    T.eq(#s.tasks, 4)
+    T.eq(s.tasks[1].kind, "turnin")
+    T.eq(s.tasks[2].kind, "accept")
+    T.eq(s.tasks[3].kind, "note")
+    T.eq(s.tasks[4].kind, "note")
+    T.eq(s.index, 3)
+  end,
+
+  ["Aufgabentext wird über formatText aufbereitet, questId übernommen"] = function()
+    local s = load().MapStep(mikhailStep(), deps())
+    T.eq(s.tasks[1].text, "F:Gebt [The Missing Diplomat] ab")
+    T.eq(s.tasks[1].questId, 1248)
+  end,
+
+  ["noch nicht geladener Text zeigt LOADING"] = function()
+    local s = load().MapStep(mikhailStep(), deps())
+    T.eq(s.tasks[2].text, "Lädt …")
+    local t = load().MapElement({ tag = "accept", questId = 5 }, deps())
+    T.eq(t.text, "Lädt …")
+  end,
+
+  ["nur manuelle Ziele sind umschaltbar"] = function()
+    local s = load().MapStep(mikhailStep(), deps())
+    T.eq(s.tasks[4].canToggle, true)
+    T.eq(s.tasks[3].canToggle, false)
+    T.eq(s.tasks[1].canToggle, false)
+  end,
+
+  ["ref zeigt auf das Original-Element"] = function()
+    local step = mikhailStep()
+    local s = load().MapStep(step, deps())
+    T.eq(s.tasks[1].ref, step.elements[2])
+  end,
+
+  ["NPC aus targets als Name"] = function()
+    local s = load().MapStep(mikhailStep(), deps())
+    T.eq(s.npc.name, "Mikhail")
+    T.eq(s.npc.id, nil)
+  end,
+
+  ["NPC aus numerischem target als id, Name über npcName"] = function()
+    local step = { index = 1, elements = { { tag = "target", targets = { "1234" }, textOnly = true } } }
+    local s = load().MapStep(step, deps())
+    T.eq(s.npc.id, 1234)
+    T.eq(s.npc.name, nil)
+    local s2 = load().MapStep(step, deps({ npcName = function(id) return id == 1234 and "Bob" or nil end }))
+    T.eq(s2.npc.name, "Bob")
+  end,
+
+  ["NPC auch aus mobs und unitscan"] = function()
+    local s = load().MapStep({ index = 1, elements = { { tag = "mob", mobs = { "Slim" }, textOnly = true } } }, deps())
+    T.eq(s.npc.name, "Slim")
+    local s2 = load().MapStep({ index = 1, elements = { { tag = "unitscan", unitscan = { "Rare" }, textOnly = true } } }, deps())
+    T.eq(s2.npc.name, "Rare")
+  end,
+
+  ["location aus erstem goto mit zone"] = function()
+    local s = load().MapStep(mikhailStep(), deps())
+    T.eq(s.location.mapID, 1437)
+    T.eq(s.location.x, 10.5)
+    T.eq(s.location.y, 60.2)
+  end,
+
+  ["skip und completed werden übernommen"] = function()
+    local m = load()
+    T.eq(m.MapElement({ tag = "turnin", text = "a", skip = true }, deps()).skipped, true)
+    T.eq(m.MapElement({ tag = "turnin", text = "a", completed = true }, deps()).completed, true)
+    T.eq(m.MapElement({ tag = "turnin", text = "a" }, deps()).completed, false)
+  end,
+
+  ["TaskKind bildet Tags ab"] = function()
+    local m = load()
+    T.eq(m.TaskKind(nil), "note")
+    T.eq(m.TaskKind("unknownTag"), "note")
+    T.eq(m.TaskKind("mob"), "kill")
+    T.eq(m.TaskKind("buy"), "collect")
+    T.eq(m.TaskKind("unitscan"), "talk")
+    T.eq(m.TaskKind("hs"), "hearth")
+    T.eq(m.TaskKind("trainer"), "train")
+  end,
+
+  ["target mit eigenem Text bleibt sichtbar"] = function()
+    local t = load().MapElement({ tag = "target", targets = { "X" }, text = "Sprich mit X" }, deps())
+    T.eq(t.hidden, false)
+    T.eq(t.kind, "talk")
+  end,
+
+  ["leerer Schritt ergibt leere Aufgaben ohne Fehler"] = function()
+    local s = load().MapStep({ index = 7, elements = {} }, deps())
+    T.eq(#s.tasks, 0)
+    T.eq(s.npc, nil)
+    T.eq(s.location, nil)
+    local s2 = load().MapStep({ index = 8 }, deps())
+    T.eq(#s2.tasks, 0)
+  end,
+
+  ["Schrittfelder title, completed, sticky"] = function()
+    local s = load().MapStep({ index = 2, title = "T", completed = true, sticky = "", elements = {} }, deps())
+    T.eq(s.title, "T")
+    T.eq(s.completed, true)
+    T.eq(s.sticky, true)
+  end,
+}
