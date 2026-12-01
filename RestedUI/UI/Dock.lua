@@ -58,6 +58,7 @@ function Dock:Style(p)
     bg:SetFrameLevel(p.frame:GetFrameLevel())
     bg:EnableMouse(false)
     self.styled[p.frame] = bg
+    self:MakeDraggable(p.frame)
   end
   local a = ns.db and ns.db.window.bgAlpha or 1
   bg:SetFill("card", a)
@@ -68,8 +69,60 @@ function Dock:Style(p)
   end
 end
 
+-- Am Titel greifen und ziehen (nicht im Kampf: geschützte Knöpfe); der neue Platz wird als
+-- Versatz zum Fenster gespeichert, die Leiste folgt dem Fenster weiter. Rechtsklick: andocken.
+function Dock:MakeDraggable(frame)
+  local h = CreateFrame("Frame", nil, frame)
+  h:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, Dock.OVERHANG)
+  h:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, Dock.OVERHANG)
+  h:SetHeight(Dock.OVERHANG + 14)
+  h:SetFrameLevel(frame:GetFrameLevel() + 5)
+  h:EnableMouse(true)
+  h:RegisterForDrag("LeftButton")
+  h:SetScript("OnDragStart", function()
+    if inCombat() then return end
+    frame:SetMovable(true)
+    frame:StartMoving()
+    Dock.dragging = frame
+  end)
+  h:SetScript("OnDragStop", function()
+    if Dock.dragging ~= frame then return end
+    Dock.dragging = nil
+    frame:StopMovingOrSizing()
+    local ps = frame:GetEffectiveScale()
+    local left, top = frame:GetLeft(), frame:GetTop()
+    local anchor, pos = Dock.lastAnchor, Dock.lastPositions
+    -- Verschiebung dieses Rahmens auf die ganze Leiste übertragen (erste Leiste = Bezug)
+    local mine, first
+    for i, p in ipairs(ns.Adapter:GetDockPanels()) do
+      if pos and pos[i] then
+        first = first or pos[i]
+        if p.frame == frame then mine = pos[i] end
+      end
+    end
+    if left and top and anchor and mine and first then
+      local dx, dy = left * ps - mine.x, top * ps - mine.y
+      ns.db.dock = ns.db.dock or {}
+      ns.db.dock.offset = Dock.DragOffset(anchor, first.x + dx, first.y + dy)
+    end
+    Dock:Schedule()
+  end)
+  h:SetScript("OnMouseUp", function(_, button)
+    if button == "RightButton" and ns.db.dock then
+      ns.db.dock.offset = nil
+      Dock:Schedule()
+    end
+  end)
+  h:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(ns.L.DOCK_TIP, 1, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  h:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
 function Dock:Update()
-  if not self.started then return end
+  if not self.started or self.dragging then return end
   if inCombat() then
     self.pending = true
     return
@@ -92,7 +145,9 @@ function Dock:Update()
     self:Style(p)
   end
   local screenH = UIParent:GetHeight() * UIParent:GetEffectiveScale()
-  local positions = Dock.Compute(anchor, specs, screenH, Dock.GAP, Dock.OVERHANG * maxScale)
+  local offset = ns.db and ns.db.dock and ns.db.dock.offset
+  local positions = Dock.Compute(anchor, specs, screenH, Dock.GAP, Dock.OVERHANG * maxScale, offset)
+  self.lastAnchor, self.lastPositions = anchor, positions
   for i, p in ipairs(panels) do
     local pos = positions[i]
     if pos then
