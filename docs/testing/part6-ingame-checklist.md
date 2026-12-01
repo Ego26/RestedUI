@@ -37,3 +37,27 @@ Vorbereitung: WoW **komplett neu starten** (neue Bilddateien). Bei Problemen `/r
 - [ ] **12. Deckkraft.** Deckkraft auf 60 % → Fenster, Schatten, Ausblendkanten und Kartenecken passen zusammen.
 - [ ] **13. Eingeklappt.** Fenster mit fester Höhe scrollen lassen, dann Fokus-Modus an.
   → Keine Ausblendkante und kein Scrollbalken unterhalb der Kopfzeile.
+
+## Nachtrag (Spieltest-Rückmeldungen, 2026-12-01)
+
+- [ ] **14. Popover am linken Rand.** Fenster ganz links → Popover öffnet sich nach rechts, nichts abgeschnitten,
+  kein „…“; deutlich kürzer (RestedXP-Fenster-Schalter nur noch im Optionsfenster).
+- [ ] **15. Tooltips.** Über jede RestedUI-Einstellung fahren (Popover und Optionsfenster, auch direkt über Schalter
+  oder Regler) → Erklärung erscheint.
+- [ ] **16. RestedXP-Aktionen** (Schnellzugriff oben) als Kacheln in zwei Spalten; Rand leuchtet beim Darüberfahren.
+- [ ] **17. „?“ gelb-gold** wie im Spiel (Haken bleibt grün).
+- [ ] **18. Kein Guide-Check-Fenster** mehr beim Laden eines Guides.
+- [ ] **19. Zurückspringen nach „Überspringen“.** Quest überspringen, weiterspielen, dann über die Schrittliste
+  zum Schritt davor und „Hierhin springen“ → RestedXP bleibt dort, die „Quest fehlt“-Karte erscheint wieder.
+- [ ] **20. Hinführen abbrechen.** „Hinführen“ → Knopf wird „Nicht mehr hinführen“ → Pfeil wieder auf RestedXPs Ziel,
+  auch bei automatisch gelenkten (lohnenden) Vorquests.
+- [ ] **21. Bewertung nachvollziehbar.** „Der vermisste Diplomat“: „Vorher nötig: … (6 Teile)“; unter der Bewertung
+  „Weg ~X min + N Quests ~Y min · ≈ A XP/min, dein Tempo ≈ B XP/min“.
+- [ ] **22. „Aktive Ziele“ verschieben.** Am Titel ziehen → bleibt dort und wandert mit dem Fenster mit; Rechtsklick
+  auf den Titel → wieder unter dem Fenster. Im Kampf nicht ziehbar (keine Fehler).
+- [ ] **23. Dünne Linien.** Weltkarte, Minimap und Routenkarte: durchgehende, dünne Linie (2–3 px) statt Punkte;
+  Minimap: Linie endet sauber am Rand, folgt beim Laufen, Zoomen und Drehen.
+- [ ] **24. Karte aufgedeckt.** Routenkarte zeigt erkundete Gebiete wie die Weltkarte (unerkundete bleiben Pergament,
+  wie im Spiel ohne Zusatz-Addon); nicht mehr verschwommen.
+- [ ] **25. Im Gebäude.** Im Gasthaus nah am NPC → oben rechts „Im Gebäude · ganz nah“; unter dem NPC-Namen z. B.
+  „Gastwirt · Sumpfland“.
