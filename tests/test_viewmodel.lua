@@ -281,6 +281,60 @@ return {
     T.eq(VM.FitViewport(1000, 500, 300, 100, {}, 10, 0.3), nil)
   end,
 
+  -- Review Teil 6: passt nicht alles hinein, bleibt das Ziel (erster Punkt) sichtbar
+  ["FitViewport: zu weit verteilt → um das Ziel zentriert und als nicht passend gemeldet"] = function()
+    local VM = load()
+    -- Karte 1000×668 in 296×128: kleinster Maßstab 0,296 → Karte 198 px hoch
+    local pts = { { x = 0.5, y = 0.05 }, { x = 0.5, y = 0.95 } }
+    local s, ox, oy, fits = VM.FitViewport(1000, 668, 296, 128, pts, 18, 0.35)
+    T.eq(fits, false)
+    local py = 0.05 * 668 * s - oy
+    T.truthy(py >= 0 and py <= 128, "Ziel im Bild " .. py)
+    local _, _, _, ok = VM.FitViewport(1000, 668, 296, 128, { { x = 0.4, y = 0.5 }, { x = 0.6, y = 0.5 } }, 18, 0.35)
+    T.eq(ok, true)
+  end,
+
+  ["FitViewport: oberer Rand für die Kopfzeile hält Punkte darunter"] = function()
+    local VM = load()
+    local pts = { { x = 0.5, y = 0.30 }, { x = 0.5, y = 0.45 } }
+    local s, _, oy = VM.FitViewport(1000, 668, 296, 128, pts, 18, 0.35, 34)
+    for _, p in ipairs(pts) do
+      local py = p.y * 668 * s - oy
+      T.truthy(py >= 34 - 1e-6 and py <= 128 - 18 + 1e-6, "unter der Kopfzeile " .. py)
+    end
+  end,
+
+  ["ChooseMap: kurze Wege über Zonengrenzen bleiben auf der Zone"] = function()
+    local VM = load()
+    -- Spieler liegt im Rechteck der Zielzone → Zielzone
+    T.eq(VM.ChooseMap({ targetMap = 1429, playerMap = 1436, playerOnTarget = true, common = 1415 }), 1429)
+    -- Ziel liegt im Rechteck der Spielerzone → Spielerzone
+    T.eq(VM.ChooseMap({ targetMap = 1429, playerMap = 1436, targetOnPlayer = true, common = 1415 }), 1436)
+    -- sonst gemeinsame Karte, ohne die Zielzone
+    T.eq(VM.ChooseMap({ targetMap = 1429, playerMap = 1437, common = 1415 }), 1415)
+    T.eq(VM.ChooseMap({ targetMap = 1429 }), 1429)
+  end,
+
+  ["ZoomFrac: Zoom in Yards begrenzt, nicht als Kartenanteil"] = function()
+    local VM = load()
+    T.near(VM.ZoomFrac(3000, 600, 0.35), 0.2, nil, "Zone: 600 yd von 3000")
+    T.near(VM.ZoomFrac(40000, 600, 0.35), 0.015, nil, "Kontinent: viel näher heran")
+    T.eq(VM.ZoomFrac(nil, 600, 0.35), 0.35)
+    T.eq(VM.ZoomFrac(400, 600, 0.35), 1, nil, "kleine Karte ganz")
+  end,
+
+  -- NPC-Modell blinkte (Spieltest): nur bei anderem NPC oder leerem Modell neu laden
+  ["ModelNeedsLoad: anderer NPC oder leer → laden; Fehler/fehlende API nicht blinken lassen"] = function()
+    local VM = load()
+    T.eq(VM.ModelNeedsLoad(nil, 5082, true, 119940, true), true, "erstes Mal")
+    T.eq(VM.ModelNeedsLoad(5082, 5082, true, 119940, true), false, "gleicher NPC, geladen")
+    T.eq(VM.ModelNeedsLoad(5082, 1001, true, 119940, true), true, "anderer NPC")
+    T.eq(VM.ModelNeedsLoad(5082, 5082, true, 0, true), true, "noch leer → nachladen")
+    T.eq(VM.ModelNeedsLoad(5082, 5082, true, nil, true), true, "noch leer (nil)")
+    T.eq(VM.ModelNeedsLoad(5082, 5082, false, "Fehlermeldung", true), false, "Abfrage-Fehler: nicht blinken")
+    T.eq(VM.ModelNeedsLoad(5082, 5082, nil, nil, false), false, "ohne API: nicht blinken")
+  end,
+
   -- Teil 6: schmaler Scrollbalken nur bei Überlauf
   ["ScrollThumb: kein Balken ohne Überlauf, proportional, oben 0 und unten am Ende"] = function()
     local VM = load()

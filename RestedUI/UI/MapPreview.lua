@@ -3,7 +3,8 @@ local ADDON, ns = ...
 -- Routenkarte in der Schrittkarte (Teil 6): echte Karte (C_Map-Kacheln) mit Spieler, Route je
 -- Reiseart und Ziel. Karte = kleinste gemeinsame Karte von Spieler und Ziel (Zone → Kontinent),
 -- Ausschnitt so, dass alles hineinpasst. Klick öffnet die Weltkarte dort.
-local MP = { HEIGHT = 128, ZOOM = 0.35, PAD = 18, CORNER = 10 }
+local MP = { HEIGHT = 128, ZOOM = 0.35, PAD = 18, PAD_TOP = 32, CORNER = 10,
+             MIN_YARDS = 500, REFIT_SEC = 2 }
 ns.MapPreview = MP
 
 local W, Theme, VM = ns.W, ns.Theme, ns.ViewModel
@@ -133,11 +134,20 @@ function MP:Create(parent)
       if WorldMapFrame.SetMapID then WorldMapFrame:SetMapID(id) end
     end
   end)
-  -- Route ändert sich → neu zeichnen; Spieler alle 0,5 s nachführen
+  -- Route ändert sich → neu zeichnen (Karte weg → Fenster neu aufbauen, sonst bliebe eine Lücke)
   ns.On(ns.E.NAV_CHANGED, function()
-    if f:IsVisible() and f.lastOpts then pcall(MP.Show, f, f.lastOpts) end
+    if not (f:IsVisible() and f.lastOpts) then return end
+    local ok, shown = pcall(MP.Show, f, f.lastOpts)
+    if not (ok and shown) and ns.GuideWindow then ns.GuideWindow:Refresh() end
   end)
-  C_Timer.NewTicker(0.5, function() if f:IsVisible() then MP.UpdatePlayer(f) end end)
+  -- Spielerpfeil flüssig (~25 Hz) nachführen; läuft nur, solange die Karte sichtbar ist
+  local acc = 0
+  f:SetScript("OnUpdate", function(self, elapsed)
+    acc = acc + elapsed
+    if acc < 0.04 then return end
+    acc = 0
+    MP.UpdatePlayer(self)
+  end)
   return f
 end
 
@@ -209,11 +219,19 @@ function MP.Show(f, o)
   local targetW = H and ns.Geo.ZonePoint(H, o.mapID, o.x, o.y)
   local player = (o.live and H) and ns.Geo.PlayerPoint(H) or nil
 
-  -- Karte wählen: gemeinsame Karte von Spieler und Ziel, sonst die Zielzone
+  -- Karte wählen: kurze Wege über Zonengrenzen bleiben auf einer Zone, sonst gemeinsame Karte
   local mapID = o.mapID
   if player and targetW and player.instance == targetW.instance and C_Map and C_Map.GetBestMapForUnit then
     local ok, pm = pcall(C_Map.GetBestMapForUnit, "player")
-    if ok and pm then mapID = VM.CommonMap(chainOf(pm), chainOf(o.mapID)) or o.mapID end
+    if ok and pm and pm ~= o.mapID then
+      local function inside(p) return p and p.x >= 0 and p.x <= 1 and p.y >= 0 and p.y <= 1 end
+      mapID = VM.ChooseMap({
+        targetMap = o.mapID, playerMap = pm,
+        playerOnTarget = inside(toMap(player, o.mapID, targetW.instance)),
+        targetOnPlayer = inside(toMap(targetW, pm, player.instance)),
+        common = VM.CommonMap(chainOf(pm), chainOf(o.mapID)),
+      })
+    end
   end
   local info = tilesFor(f, mapID)
   local mapInst = instanceOf(mapID)
@@ -235,8 +253,30 @@ function MP.Show(f, o)
     for _, l in ipairs(legs) do pts[#pts + 1] = l.a; pts[#pts + 1] = l.b end
   end
 
-  local scale, offX, offY = VM.FitViewport(info.layerW, info.layerH, o.width, MP.HEIGHT, pts, MP.PAD, MP.ZOOM)
-  local mapW, mapH = info.layerW * scale, info.layerH * scale
+  -- Ausschnitt ruhig halten: gleiche Karte, gleiches Ziel, gleiche Route und der Spieler noch
+  -- gut im Bild → nicht neu einpassen (sonst springt die Karte bei jeder Aktualisierung)
+  local key = string.format("%s:%.4f:%.4f:%d:%d", mapID, target.x, target.y, #legs, o.width)
+  local v = f.view
+  local keep = v and v.key == key and not f.forceRefit
+  if keep and f.playerOn then
+    local pp = toMap(player, mapID, mapInst)
+    local px, py = pp.x * v.mapW + v.offX, pp.y * v.mapH - v.offY
+    keep = px >= 12 and px <= o.width - 12 and py >= MP.PAD_TOP and py <= MP.HEIGHT - 12
+  end
+  if not keep then
+    local zoom = MP.ZOOM
+    if H and H.GetZoneSize then
+      local okZ, zw = pcall(H.GetZoneSize, H, mapID)
+      zoom = VM.ZoomFrac(okZ and zw or nil, MP.MIN_YARDS, MP.ZOOM)
+    end
+    local scale, ox, oy, fits = VM.FitViewport(info.layerW, info.layerH, o.width, MP.HEIGHT, pts, MP.PAD, zoom, MP.PAD_TOP)
+    v = { key = key, scale = scale, offX = ox, offY = oy, fits = fits,
+          mapW = info.layerW * scale, mapH = info.layerH * scale }
+    f.view, f.refitAt = v, GetTime and GetTime() or 0
+  end
+  f.forceRefit = false
+  local scale, offX, offY = v.scale, v.offX, v.offY
+  local mapW, mapH = v.mapW, v.mapH
   f.mapW, f.mapH, f.offX, f.offY = mapW, mapH, offX, offY
   f.holder:ClearAllPoints()
   f.holder:SetPoint("TOPLEFT", f, "TOPLEFT", offX, offY)
@@ -292,9 +332,13 @@ function MP.UpdatePlayer(f)
   if not p then f.player:Hide() return end
   local px, py = p.x * f.mapW + f.offX, p.y * f.mapH - f.offY
   local w, h = f:GetWidth() or 0, MP.HEIGHT
-  -- aus dem Ausschnitt gelaufen: Ausschnitt neu berechnen
-  if (px < 4 or px > w - 4 or py < 4 or py > h - 4) and f.lastOpts and not f.refitting then
-    f.refitting = true
+  -- aus dem Ausschnitt gelaufen: neu einpassen – nur wenn der Ausschnitt vorher alles zeigen
+  -- konnte (sonst ergäbe es dasselbe Bild) und höchstens alle REFIT_SEC Sekunden
+  local now = GetTime and GetTime() or 0
+  local out = px < 4 or px > w - 4 or py < MP.PAD_TOP - 8 or py > h - 4
+  if out and f.view and f.view.fits and f.lastOpts and not f.refitting
+     and now - (f.refitAt or 0) >= MP.REFIT_SEC then
+    f.refitting, f.forceRefit = true, true
     pcall(MP.Show, f, f.lastOpts)
     f.refitting = false
     return

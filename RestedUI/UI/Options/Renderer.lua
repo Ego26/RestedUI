@@ -57,7 +57,8 @@ function R:AddOwnItem(page, it, style)
         for _, v in ipairs(it.values) do out[#out + 1] = { value = v, text = it.display and it.display(v) or tostring(v) } end
         return out
       end
-      return page:Add(C.Segmented(page, width, text, nil, entries, get, set, 150))
+      -- gleiche Steuerelemente im Popover und im Optionsfenster
+      return page:Add(C.Segmented(page, width, text, nil, entries, get, set, 168))
     end
     local function step(v, dir) return OO.Step(it.values, v, dir) end
     return page:Add(C.Stepper(page, width, text, nil, step, it.display, get, set))
@@ -81,7 +82,7 @@ end
 function R:RenderOwnSection(parent, width, section)
   local page = newPage(parent, width)
   page:Add(C.Header(page, width, ns.L[section.title]))
-  for _, it in ipairs(section.items) do self:AddOwnItem(page, it) end
+  for _, it in ipairs(section.items) do self:AddOwnItem(page, it, "popover") end
   return page
 end
 
@@ -231,7 +232,7 @@ function R:RenderQuick(parent, width)
   for _, q in ipairs(OO.QuickItems()) do
     if q.source == "own" then
       local it = OO.Find(q.key)
-      if it then self:AddOwnItem(page, it) end
+      if it then self:AddOwnItem(page, it, "popover") end
     elseif opts then
       local tab = opts.args and opts.args[q.path[1]]
       local opt = tab and tab.args and tab.args[q.path[2]]

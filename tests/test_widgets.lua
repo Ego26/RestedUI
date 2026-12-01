@@ -39,7 +39,7 @@ return {
   end,
 
   -- Teil 6: Tiefe ohne Mausfänger – Schatten sind Texturen ganz unten im Rahmen
-  ["Shadow: 9 Texturen unter Rahmen und Füllung, über den Rand hinaus"] = function()
+  ["Shadow: 8 Randtexturen unter Rahmen und Füllung, über den Rand hinaus"] = function()
     local ns = load("normal")
     local texs = {}
     local frame = {}
@@ -54,7 +54,7 @@ return {
       return t
     end
     local sh = ns.W.Shadow(frame, 12)
-    T.eq(#texs, 9)
+    T.eq(#texs, 8, "ohne Mittelstück")
     for _, t in ipairs(texs) do
       T.eq(t.layer, "BACKGROUND"); T.eq(t.sub, -8)
       T.truthy(t.path:find("shadow", 1, true), "Schattentextur")

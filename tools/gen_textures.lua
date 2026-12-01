@@ -169,6 +169,8 @@ local ICONS = {
                 polygonInside({ { 34, 19 }, { 58, 14 }, { 58, 50 }, { 34, 55 } })),
   -- Stern (Erfahrung)
   xp = star(32, 33, 27, 12),
+  -- Mauszeiger (Anklicken/Interagieren)
+  interact = polygonInside({ { 15, 5 }, { 15, 50 }, { 26, 40 }, { 34, 58 }, { 42, 54 }, { 34, 37 }, { 49, 37 } }),
   -- Haken (erledigt)
   done = stroke({ { 12, 33 }, { 26, 47 }, { 53, 17 } }, 9),
 }

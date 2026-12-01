@@ -149,6 +149,7 @@ function GW:Create()
   self.collapseButton = collapse
 
   local gear = W.Button(header, "", "icon", function(btn) GW:OpenSettings(btn) end)
+  self.gearButton = gear
   gear:SetPoint("RIGHT", collapse, "LEFT", -6, 0)
   local gearIcon = gear:CreateTexture(nil, "OVERLAY")
   gearIcon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
@@ -250,11 +251,8 @@ function GW:Create()
   ps.accent:SetWidth(3)
   ps.accent:SetPoint("TOPLEFT", 6, -CARD_PAD)
   ps.accent:SetPoint("BOTTOMLEFT", 6, CARD_PAD)
-  ps.badge = W.Badge(ps)
-  ps.badge:SetPoint("TOPLEFT", CARD_PAD + 4, -CARD_PAD + 1)
-  ps.badge:SetKind("missing")
   ps.title = W.Text(ps, 13, "semibold", "text")
-  ps.title:SetPoint("TOPLEFT", CARD_PAD + 4 + TEXT_X, -CARD_PAD - 2)
+  ps.title:SetPoint("TOPLEFT", CARD_PAD + 6, -CARD_PAD)
   ps.title:SetWordWrap(true)
   ps.lines = {}
   ps.guide = W.Button(ps, L("PRESTEP_GUIDE"), "primary", function()
@@ -272,8 +270,8 @@ function GW:Create()
   -- Ruhestein-Restzeit läuft: alle 5 s neu zeichnen, solange der Hinweis sichtbar ist
   C_Timer.NewTicker(5, function() if GW.hearthShown then GW:Refresh() end end)
 
-  self.sideTitle = W.Text(content, 10.5, "semibold", "muted")
-  self.nextTitle = W.Text(content, 10.5, "semibold", "muted")
+  self.sideTitle = W.Text(content, 12, "semibold", "muted")
+  self.nextTitle = W.Text(content, 12, "semibold", "muted")
 
   -- Kein Guide
   local empty = CreateFrame("Frame", nil, f)
@@ -378,8 +376,10 @@ function GW:LayoutCard(main, y)
       -- Ruhestein-Ticker 5 s) ließ das Modell blinken
       local ok = true
       -- Kreatur noch nicht im Cache → Modell leer (kein FileID): dann erneut versuchen
-      local loaded = self.model.GetModelFileID and select(2, pcall(self.model.GetModelFileID, self.model))
-      if self.modelId ~= npc.id or not loaded or loaded == 0 then
+      local hasApi = self.model.GetModelFileID ~= nil
+      local okF, fid
+      if hasApi then okF, fid = pcall(self.model.GetModelFileID, self.model) end
+      if VM.ModelNeedsLoad(self.modelId, npc.id, okF, fid, hasApi) then
         ok = pcall(self.model.SetCreature, self.model, npc.id)
         if ok and self.model.SetPortraitZoom then self.model:SetPortraitZoom(0.85) end
         self.modelId = ok and npc.id or nil
@@ -419,7 +419,10 @@ function GW:LayoutCard(main, y)
   local loc = main.location
   local showMap = loc and loc.mapID and loc.x and loc.y and ns.db.window.mapPreview ~= false and ns.MapPreview
   if showMap then
-    self.mapPreview = self.mapPreview or ns.MapPreview:Create(card)
+    if not self.mapPreview then
+      self.mapPreview = ns.MapPreview:Create(card)
+      ns.MapPreview.SetCardAlpha(self.mapPreview, ns.db.window.bgAlpha or 1)
+    end
     local mp = self.mapPreview
     mp:ClearAllPoints()
     mp:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -(inner + 6))
@@ -454,7 +457,7 @@ end
 function GW:LayoutPrestep(p, more, y, width)
   local ps = self.prestep
   local w = width - 2 * CARD_X
-  local left = CARD_PAD + 4 + TEXT_X
+  local left = CARD_PAD + 6 -- rechts vom Warnstrich; Knöpfe nutzen dieselbe Breite
   local inner = w - left - CARD_PAD
   local view = VM.PrestepLines(p, p.starter and p.starter.uiMap and zoneName(p.starter.uiMap))
   ps:ClearAllPoints()
@@ -524,7 +527,7 @@ local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
     row.badge:SetKind(item.kind)
     row.text:SetWidth(rowW - 22)
     row.text:SetText(item.text)
-    local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 8)
+    local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 10) -- oben 5, unten 5
     row:SetSize(rowW, h)
     row.ctx = item.ctx
     y = y + h
@@ -768,8 +771,9 @@ function GW:ApplyAppearance()
   self.frame:SetFill("bg", a)
   self.frame:SetBorder("border", a)
   if self.frame._shadow then self.frame._shadow:SetAlpha(0.45 * a) end
-  if self.scrollDecor then self.scrollDecor:SetAlpha(a) end
+  if self.scrollDecor then self.scrollDecor:SetEdgeAlpha(a) end
   self.card:SetFill("card", a)
+  if self.prestep then self.prestep:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
   ns.Fire(ns.E.APPEARANCE_CHANGED)
   self:Refresh()
@@ -795,7 +799,7 @@ local POP_W, POP_PAD = 300, 14
 local function groupTitle(page, width, text)
   local f = CreateFrame("Frame", nil, page)
   f:SetSize(width, 22)
-  f.text = W.Text(f, 11, "semibold", "muted")
+  f.text = W.Text(f, 12, "semibold", "muted")
   f.text:SetPoint("BOTTOMLEFT", 0, 4)
   f.text:SetText(text)
   function f:Refresh() end
@@ -823,6 +827,15 @@ function GW:BuildSettings()
   p:EnableMouse(true)
   p:Hide()
   _G.RestedUISettingsPopup = p
+  -- Klick außerhalb schließt (wie ein App-Popover); Auswahllisten zählen als „innen“
+  pcall(p.RegisterEvent, p, "GLOBAL_MOUSE_DOWN")
+  p:SetScript("OnEvent", function(self)
+    if not self:IsShown() or self:IsMouseOver() then return end
+    if GW.gearButton and GW.gearButton:IsMouseOver() then return end
+    local list = _G.RestedUIOptionList
+    if list and list:IsShown() and list:IsMouseOver() then return end
+    self:Hide()
+  end)
   tinsert(UISpecialFrames, "RestedUISettingsPopup")
 
   local R, OO = ns.OptionRenderer, ns.OwnOptions

@@ -95,15 +95,16 @@ Theme.TaskStyle = {
   kill = { texture = icon("kill"), color = "gold" },
   collect = { texture = icon("collect"), color = "gold" },
   talk = { texture = icon("talk"), color = "text" },
-  fly = { texture = icon("fly"), color = "turnin" },
-  hearth = { texture = icon("hearth"), color = "accept" },
-  home = { texture = icon("hearth"), color = "accept" },
+  fly = { texture = icon("fly"), color = "text" },
+  hearth = { texture = icon("hearth"), color = "text" },
+  home = { texture = icon("hearth"), color = "text" },
   ["goto"] = { texture = icon("goto"), color = "gold" },
-  vendor = { texture = icon("vendor"), color = "accept" },
+  vendor = { texture = icon("vendor"), color = "text" },
   train = { texture = icon("train"), color = "text" },
-  xp = { texture = icon("xp"), color = "gold" },
+  xp = { texture = icon("xp"), color = "text" },
   done = { texture = icon("done"), color = "turnin" },
   missing = { glyph = "!", color = "warn" },
+  interact = { texture = icon("interact"), color = "text" },
 }
 local FALLBACK_STYLE = { glyph = "•", color = "muted" }
 

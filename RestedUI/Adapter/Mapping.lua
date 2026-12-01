@@ -34,7 +34,10 @@ end
 -- RestedXP setzt vor viele Zeilen ein Symbol (functions.lua addon.icons). Ein bekanntes
 -- Symbol am Textanfang bestimmt die Art und fällt weg (wir zeigen eigene Symbole);
 -- Gegenstands- und unbekannte Symbole bleiben stehen.
+-- Vergleich kleingeschrieben (die Guides schreiben „interface/…“); die ersten zwei stehen in
+-- den echten Guide-Texten, die übrigen sind RestedXPs addon.icons.
 local ICON_KIND = {
+  { "chatbubble", "talk" }, { "crosshair/interact", "interact" },
   { "GossipGossipIcon", "talk" }, { "AvailableQuestIcon", "accept" }, { "DailyQuestIcon", "accept" },
   { "DailyActiveQuestIcon", "turnin" }, { "ActiveQuestIcon", "turnin" }, { "VendorGossipIcon", "collect" },
   { "BattleMasterGossipIcon", "kill" }, { "HealerGossipIcon", "complete" }, { "BankerGossipIcon", "vendor" },
@@ -47,8 +50,9 @@ function Mapping.IconKind(text)
   if type(text) ~= "string" then return nil, text end
   local path, rest = text:match("^%s*|T([^|]*)|t%s*(.*)$")
   if not path then return nil, text end
+  local lower = path:lower()
   for _, e in ipairs(ICON_KIND) do
-    if path:find(e[1], 1, true) then return e[2], rest end
+    if lower:find(e[1]:lower(), 1, true) then return e[2], rest end
   end
   return nil, text
 end

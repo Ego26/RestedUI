@@ -101,28 +101,55 @@ function VM.CommonMap(chainA, chainB)
   end
   return nil
 end
-
--- Ausschnitt, in den alle Punkte (0–1) mit Rand pad passen: nie näher als maxZoomFrac der
--- Kartenbreite, nie kleiner als die Ansicht, nie über den Rand. Rückgabe wie MapViewport.
-function VM.FitViewport(layerW, layerH, viewW, viewH, pts, pad, maxZoomFrac)
+-- Ausschnitt, in den alle Punkte (0–1) mit Rand pad (oben padTop, z. B. für eine Kopfzeile)
+-- passen: nie näher als maxZoomFrac der Kartenbreite, nie kleiner als die Ansicht, nie über den
+-- Rand. Passt nicht alles hinein, steht das Ziel (erster Punkt) in der Mitte.
+-- Rückgabe: scale, x, y (SetPoint-Versatz, y oben positiv), fits
+function VM.FitViewport(layerW, layerH, viewW, viewH, pts, pad, maxZoomFrac, padTop)
   if not (pts and pts[1]) then return nil end
+  padTop = padTop or pad
   local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
   for _, p in ipairs(pts) do
     minX, maxX = math.min(minX, p.x), math.max(maxX, p.x)
     minY, maxY = math.min(minY, p.y), math.max(maxY, p.y)
   end
+  local availW, availH = viewW - 2 * pad, viewH - padTop - pad
   local bw, bh = (maxX - minX) * layerW, (maxY - minY) * layerH
   local fit = math.huge
-  if bw > 0 then fit = math.min(fit, (viewW - 2 * pad) / bw) end
-  if bh > 0 then fit = math.min(fit, (viewH - 2 * pad) / bh) end
+  if bw > 0 then fit = math.min(fit, availW / bw) end
+  if bh > 0 then fit = math.min(fit, availH / bh) end
   local maxScale = viewW / (layerW * (maxZoomFrac or 0.35))
   local minScale = math.max(viewW / layerW, viewH / layerH)
   local scale = math.max(minScale, math.min(maxScale, fit))
   local mapW, mapH = layerW * scale, layerH * scale
+  local fits = bw * scale <= availW + 1e-6 and bh * scale <= availH + 1e-6
   local cx, cy = (minX + maxX) / 2, (minY + maxY) / 2
+  if not fits then cx, cy = pts[1].x, pts[1].y end
   local offX = math.max(viewW - mapW, math.min(0, viewW / 2 - cx * mapW))
-  local offY = math.max(viewH - mapH, math.min(0, viewH / 2 - cy * mapH))
-  return scale, offX, -offY
+  local offY = math.max(viewH - mapH, math.min(0, (padTop + viewH - pad) / 2 - cy * mapH))
+  return scale, offX, -offY, fits
+end
+
+-- NPC-Porträt: SetCreature nur bei anderem NPC oder solange das Modell leer ist (kein FileID).
+-- Abfrage-Fehler oder fehlende API zählen als geladen – lieber kein Nachladen als Blinken.
+function VM.ModelNeedsLoad(prevId, id, okFile, fileId, hasApi)
+  if prevId ~= id then return true end
+  if not hasApi or okFile == false then return false end
+  return not fileId or fileId == 0
+end
+
+-- Welche Karte die Routenkarte zeigt: kurze Wege über eine Zonengrenze bleiben auf einer
+-- Zone (Zonenrechtecke überlappen); erst sonst die gemeinsame Karte (Kontinent)
+function VM.ChooseMap(o)
+  if o.playerOnTarget then return o.targetMap end
+  if o.targetOnPlayer and o.playerMap then return o.playerMap end
+  return o.common or o.targetMap
+end
+
+-- Größter Zoom als Anteil der Kartenbreite: mindestens minYards sichtbar (Zone wie Kontinent)
+function VM.ZoomFrac(widthYards, minYards, default)
+  if not (widthYards and widthYards > 0) then return default end
+  return math.min(1, minYards / widthYards)
 end
 
 -- Scrollbalken (Teil 6): Daumenhöhe und Abstand von oben; nil, wenn nichts überläuft

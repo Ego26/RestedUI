@@ -193,6 +193,19 @@ return {
     T.eq(k, "fly")
   end,
 
+  -- Review Teil 6: echte Zeilen aus „RXPReloaded Vanilla“ (31 576× Sprechblase, 224× Interagieren)
+  ["IconKind erkennt die Symbole der echten Guides (kleingeschrieben, .blp, Größe)"] = function()
+    local M = load()
+    local k, t = M.IconKind("|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cFF00FF25Vincent Hyal|r")
+    T.eq(k, "talk"); T.eq(t, "Talk to |cFF00FF25Vincent Hyal|r")
+    k, t = M.IconKind("|TInterface/cursor/crosshair/interact.blp:20|tClick on the |cRXP_PICK_Wanted Poster|r")
+    T.eq(k, "interact"); T.eq(t, "Click on the |cRXP_PICK_Wanted Poster|r")
+    -- Gegenstand am Anfang bleibt stehen
+    local s = "|TInterface/Icons/INV_Misc_Book_08:0|t Read the book"
+    k, t = M.IconKind(s)
+    T.eq(k, nil); T.eq(t, s)
+  end,
+
   ["IconKind lässt Gegenstands- und unbekannte Symbole stehen"] = function()
     local M = load()
     local s = "Use the |T134943:0|t[Assassin's Contract]"

@@ -99,7 +99,7 @@ function W.Shadow(frame, spread, alpha)
   s.B = tex(f, 1 - f, 1 - f, 1); s.B:SetPoint("TOPLEFT", s.BL, "TOPRIGHT"); s.B:SetPoint("BOTTOMRIGHT", s.BR, "BOTTOMLEFT")
   s.L = tex(0, f, f, 1 - f); s.L:SetPoint("TOPLEFT", s.TL, "BOTTOMLEFT"); s.L:SetPoint("BOTTOMRIGHT", s.BL, "TOPRIGHT")
   s.R = tex(1 - f, 1, f, 1 - f); s.R:SetPoint("TOPLEFT", s.TR, "BOTTOMLEFT"); s.R:SetPoint("BOTTOMRIGHT", s.BR, "TOPRIGHT")
-  s.C = tex(f, 1 - f, f, 1 - f); s.C:SetPoint("TOPLEFT", s.TL, "BOTTOMRIGHT"); s.C:SetPoint("BOTTOMRIGHT", s.BR, "TOPLEFT")
+  -- kein Mittelstück: es läge unter durchscheinenden Fenstern und dunkelte sie zusätzlich ab
   function s:SetAlpha(a) for k, t in pairs(self) do if type(t) == "table" and t.SetVertexColor then t:SetVertexColor(0, 0, 0, a) end end end
   frame._shadow = s
   return s
@@ -110,7 +110,7 @@ end
 function W.ScrollDecor(scroll, contentH, colorToken)
   local d = CreateFrame("Frame", nil, scroll:GetParent())
   d:SetAllPoints(scroll)
-  d:SetFrameLevel(scroll:GetFrameLevel() + 10)
+  d:SetFrameLevel(scroll:GetFrameLevel() + 20) -- über allem Inhalt (auch Kartenecken)
   local EDGE = 18
   d.top = d:CreateTexture(nil, "OVERLAY")
   d.top:SetTexture(Theme.TEX.fade)
@@ -124,7 +124,7 @@ function W.ScrollDecor(scroll, contentH, colorToken)
   d.thumb:SetWidth(3)
   d.thumb:SetVertexColor(Theme.RGBA("muted", 0.55))
   noSnap(d.thumb)
-  function d:SetAlpha(a)
+  function d:SetEdgeAlpha(a)
     local r, g, b = Theme.RGBA(colorToken or "bg")
     self.top:SetVertexColor(r, g, b, a or 1)
     self.bottom:SetVertexColor(r, g, b, a or 1)
@@ -143,9 +143,13 @@ function W.ScrollDecor(scroll, contentH, colorToken)
     self.thumb:SetHeight(h)
     self.thumb:Show()
   end
-  d:SetAlpha(1)
+  d:SetEdgeAlpha(1)
   scroll:HookScript("OnVerticalScroll", function() d:Update() end)
   scroll:HookScript("OnSizeChanged", function() d:Update() end)
+  -- eingeklappt / kein Guide: Scrollbereich weg → Kanten und Balken auch
+  scroll:HookScript("OnHide", function() d:Hide() end)
+  scroll:HookScript("OnShow", function() d:Show(); d:Update() end)
+  d:SetShown(scroll:IsShown())
   d:Update()
   return d
 end

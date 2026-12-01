@@ -78,7 +78,7 @@ return {
     local Th = load()
     -- accept/turnin bleiben Inter-Glyphen „!“/„?“ im selben Kästchen
     for _, kind in ipairs({ "talk", "complete", "kill", "collect", "fly", "hearth", "home",
-                            "goto", "vendor", "train", "xp", "done" }) do
+                            "goto", "vendor", "train", "xp", "done", "interact" }) do
       local st = Th.Style(kind)
       T.truthy(st.texture, "Symbol für " .. kind)
       T.truthy(st.texture:find("RestedUI\\Media\\Textures\\icon_", 1, true), "eigene Textur für " .. kind)
