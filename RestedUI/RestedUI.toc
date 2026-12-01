@@ -29,6 +29,7 @@ Quest\QuestCheck.lua
 Quest\XPRate.lua
 Quest\QuestService.lua
 Options\AceModel.lua
+Options\OwnOptions.lua
 UI\Widgets.lua
 UI\ViewModel.lua
 UI\History.lua

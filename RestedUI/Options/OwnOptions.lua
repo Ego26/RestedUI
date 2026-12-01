@@ -1,0 +1,114 @@
+local ADDON, ns = ...
+
+-- RestedUIs eigene Einstellungen als Modell (für das Optionsfenster).
+-- item: key, label (Locale-Schlüssel), kind = toggle|cycle|range|action, path in ns.db,
+-- values/display (cycle), min/max/step/format (range), onChange(value) bzw. run() (action).
+local OO = {}
+ns.OwnOptions = OO
+
+OO.SCALES = { 0.8, 0.9, 1.0, 1.1, 1.25 }
+
+local function percent(v) return math.floor((v or 0) * 100 + 0.5) .. " %" end
+
+local function refreshWindow()
+  if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:Refresh() end
+end
+local function appearance()
+  if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:ApplyAppearance() end
+end
+local function mapRefresh()
+  if ns.MapOverlay and ns.MapOverlay.Schedule then ns.MapOverlay:Schedule() end
+end
+local function questRefresh()
+  if ns.QuestService and ns.QuestService.deps then ns.QuestService:Refresh() end
+end
+
+function OO.Sections()
+  return {
+    { key = "window", title = "OPT_SEC_WINDOW", items = {
+      { key = "lock", label = "LOCK", kind = "toggle", path = { "window", "locked" }, onChange = refreshWindow },
+      { key = "scale", label = "SCALE", kind = "cycle", path = { "window", "scale" }, values = OO.SCALES,
+        display = percent, onChange = function() if ns.GuideWindow then ns.GuideWindow:ApplyScale() end end },
+      { key = "font", label = "FONT_SIZE", kind = "cycle", path = { "window", "fontSize" }, values = ns.FONT_SIZES,
+        display = function(v) return ns.L["FONT_" .. tostring(v)] end, onChange = appearance },
+      { key = "opacity", label = "OPACITY", kind = "cycle", path = { "window", "bgAlpha" }, values = ns.BG_ALPHAS,
+        display = percent, onChange = appearance },
+      { key = "next", label = "OPT_NEXT", kind = "cycle", path = { "window", "nextCount" }, values = ns.NEXT_COUNTS,
+        display = tostring, onChange = refreshWindow },
+      { key = "side", label = "SHOW_SIDE", kind = "toggle", path = { "window", "showSide" }, onChange = refreshWindow },
+      { key = "focus", label = "FOCUS_MODE", kind = "toggle", path = { "focus", "enabled" },
+        onChange = function(v) if ns.FocusBar then ns.FocusBar:SetEnabled(v) end end },
+      { key = "showRXP", label = "SHOW_RXP", kind = "toggle", path = { "showRXPWindow" },
+        onChange = function(v) if ns.SetRXPWindowShown then ns.SetRXPWindowShown(v) end end },
+      { key = "resetSize", label = "RESET_SIZE", kind = "action",
+        run = function() if ns.GuideWindow then ns.GuideWindow:ResetSize() end end },
+    } },
+    { key = "nav", title = "OPT_SEC_NAV", items = {
+      { key = "arrow", label = "NAV_ARROW", kind = "toggle", path = { "nav", "arrow" }, onChange = function(v)
+        if ns.navigationReady then ns.Adapter:SetRXPNavigationVisible(not v) end
+        mapRefresh()
+      end },
+      { key = "arrowScale", label = "OPT_ARROW_SCALE", kind = "range", path = { "nav", "arrowScale" },
+        min = 0.6, max = 1.6, step = 0.1, format = percent,
+        onChange = function() if ns.Arrow then ns.Arrow:ApplyScale() end end },
+      { key = "mapLine", label = "NAV_MAPLINE", kind = "toggle", path = { "nav", "mapLine" }, onChange = mapRefresh },
+      { key = "areas", label = "NAV_AREAS", kind = "toggle", path = { "nav", "areas" }, onChange = mapRefresh },
+      { key = "minSave", label = "OPT_MIN_SAVE", kind = "range", path = { "nav", "minSaveSec" },
+        min = 30, max = 300, step = 10, format = function(v) return v .. " s" end },
+      { key = "learnRadius", label = "OPT_LEARN_RADIUS", kind = "range", path = { "nav", "learnRadius" },
+        min = 50, max = 400, step = 10, format = function(v) return v .. " yd" end },
+      { key = "learnDetour", label = "OPT_LEARN_DETOUR", kind = "range", path = { "nav", "learnMaxDetourSec" },
+        min = 15, max = 180, step = 5, format = function(v) return v .. " s" end },
+    } },
+    { key = "quest", title = "OPT_SEC_QUEST", items = {
+      { key = "questEnabled", label = "OPT_QUEST_ENABLED", kind = "toggle", path = { "quest", "enabled" },
+        onChange = questRefresh },
+      { key = "guideCheck", label = "OPT_GUIDE_CHECK", kind = "toggle", path = { "quest", "guideCheck" } },
+      { key = "timeOnly", label = "OPT_TIME_ONLY", kind = "range", path = { "quest", "maxTimeOnlySec" },
+        min = 60, max = 600, step = 30, format = function(v) return v .. " s" end, onChange = questRefresh },
+      { key = "minPerLevel", label = "OPT_MIN_PER_LEVEL", kind = "range", path = { "quest", "fallbackMinPerLevel" },
+        min = 20, max = 120, step = 5, format = function(v) return v .. " min" end, onChange = questRefresh },
+    } },
+  }
+end
+
+function OO.Get(db, path)
+  local v = db
+  for _, k in ipairs(path) do
+    if type(v) ~= "table" then return nil end
+    v = v[k]
+  end
+  return v
+end
+
+function OO.Set(db, path, value)
+  local t = db
+  for i = 1, #path - 1 do
+    t[path[i]] = t[path[i]] or {}
+    t = t[path[i]]
+  end
+  t[path[#path]] = value
+end
+
+-- Schnellzugriff: wichtigste Einstellungen beider Addons (RestedXP-Pfad = {Reiter, Schlüssel})
+function OO.QuickItems()
+  return {
+    { source = "own", key = "arrow" }, { source = "own", key = "mapLine" }, { source = "own", key = "areas" },
+    { source = "own", key = "questEnabled" }, { source = "own", key = "guideCheck" },
+    { source = "own", key = "focus" }, { source = "own", key = "lock" }, { source = "own", key = "font" },
+    { source = "rxp", path = { "generalSettings", "showEnabled" } },
+    { source = "rxp", path = { "generalSettings", "enableQuestAutomation" } },
+    { source = "rxp", path = { "generalSettings", "enableQuestRewardAutomation" } },
+    { source = "rxp", path = { "generalSettings", "enableFPAutomation" } },
+    { source = "rxp", path = { "generalSettings", "enableGossipAutomation" } },
+    { source = "rxp", path = { "lookAndFeel", "hideCompletedSteps" } },
+    { source = "rxp", path = { "generalSettings", "lockFrames" } },
+  }
+end
+
+-- Eintrag eigener Einstellungen per Schlüssel
+function OO.Find(key)
+  for _, s in ipairs(OO.Sections()) do
+    for _, it in ipairs(s.items) do if it.key == key then return it end end
+  end
+end

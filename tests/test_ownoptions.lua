@@ -1,0 +1,58 @@
+local function load(locale)
+  _G.GetLocale = function() return locale or "deDE" end
+  local ns = {}
+  T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/Options/OwnOptions.lua", ns)
+  return ns
+end
+
+return {
+  ["Sektionen mit eindeutigen Schlüsseln und vorhandenen Texten (de und en)"] = function()
+    for _, loc in ipairs({ "deDE", "enUS" }) do
+      local ns = load(loc)
+      local seen = {}
+      for _, s in ipairs(ns.OwnOptions.Sections()) do
+        T.truthy(ns.L[s.title] ~= s.title, loc .. " Titel " .. s.title)
+        for _, it in ipairs(s.items) do
+          T.eq(seen[it.key], nil, "doppelt: " .. it.key)
+          seen[it.key] = true
+          T.truthy(ns.L[it.label] ~= it.label, loc .. " Text " .. it.label)
+        end
+      end
+    end
+  end,
+
+  ["Get/Set über Pfad"] = function()
+    local ns = load()
+    local db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    T.eq(ns.OwnOptions.Get(db, { "window", "fontSize" }), "normal")
+    ns.OwnOptions.Set(db, { "nav", "learnRadius" }, 200)
+    T.eq(db.nav.learnRadius, 200)
+  end,
+
+  ["Bereiche haben min < max und gültige Standardwerte"] = function()
+    local ns = load()
+    local db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    for _, s in ipairs(ns.OwnOptions.Sections()) do
+      for _, it in ipairs(s.items) do
+        if it.kind == "range" then
+          T.truthy(it.min < it.max, it.key)
+          local v = ns.OwnOptions.Get(db, it.path)
+          T.truthy(v >= it.min and v <= it.max, it.key .. " Standard im Bereich")
+        elseif it.kind == "toggle" or it.kind == "cycle" then
+          T.truthy(ns.OwnOptions.Get(db, it.path) ~= nil, it.key .. " hat Standardwert")
+        end
+      end
+    end
+  end,
+
+  ["Schnellzugriff enthält eigene und RestedXP-Einträge"] = function()
+    local ns = load()
+    local own, rxp = 0, 0
+    for _, q in ipairs(ns.OwnOptions.QuickItems()) do
+      if q.source == "own" then own = own + 1 else rxp = rxp + 1; T.eq(#q.path, 2) end
+    end
+    T.truthy(own >= 5, "eigene"); T.truthy(rxp >= 5, "RestedXP")
+  end,
+}
