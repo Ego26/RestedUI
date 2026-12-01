@@ -6,7 +6,8 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **1. Unverändert.** Quest-Check (James-Hyal-Fall), NPC-Porträts, Fundgebiete, NPC-Titel wie in Teil 3/5/6.
 
 ## B) Ohne Questie (Questie und QuestieDB in der Addon-Liste deaktivieren, neu einloggen)
-- [ ] **2. Keine Meldung.** Kein Chat-Hinweis „Ohne Questie …“, im Optionsfenster kein „Questie fehlt“.
+- [ ] **2. Dezenter Hinweis statt Meldung.** Kein Chat-Hinweis; im Optionsfenster (Quest-Check, Navigation) oben
+  „Mit Questie zusätzlich: …“; auf der „Quest fehlt“-Karte „Mit Questie: Bewertung nach XP und Vorquest-Ketten“.
 - [ ] **3. „Quest fehlt“-Karte.** James-Hyal-Fall → Karte erscheint mit „Annehmen bei Connor Rivers (Sturmwind)“,
   Bewertung nach Zeit („Umweg ~N min (ohne XP-Daten)“), „Hinführen“ führt nach Sturmwind.
 - [ ] **4. Ketten** werden ohne Questie nicht erkannt (nur die fehlende Quest selbst) – kein Fehler.
