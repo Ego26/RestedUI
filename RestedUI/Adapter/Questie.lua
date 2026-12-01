@@ -108,6 +108,16 @@ function Q:GetQuestXP(id)
   return ok and type(xp) == "number" and xp or nil
 end
 
+-- Leichte Abfrage für Ketten/Abhängige: nur Vorquests und XP (ohne Spawn-Kopien)
+function Q:GetPrereqs(id)
+  if not self:IsAvailable() then return nil end
+  if not get("Quest", id, "name") then return nil end
+  return {
+    id = id, xp = self:GetQuestXP(id),
+    preSingle = get("Quest", id, "preQuestSingle") or {}, preGroup = get("Quest", id, "preQuestGroup") or {},
+  }
+end
+
 -- Questdaten für den Quest-Check: Name, Stufe, XP, Vorquests, Questgeber mit Ort
 function Q:GetQuest(id)
   if not self:IsAvailable() then return nil end

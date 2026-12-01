@@ -189,4 +189,10 @@ return {
       starter = { name = "N" }, location = {}, timeOnly = true, worth = true, minutes = 1, followCount = 0 }, "Zone")
     T.eq(t.lines[2], "Umweg ~1 min (ohne XP-Daten)")
   end,
+
+  ["Vorschritt auf anderem Kontinent nennt das"] = function()
+    local r = load().PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
+      starter = { name = "N" }, location = {}, otherContinent = true, followCount = 0 }, "Sturmwind")
+    T.eq(r.lines[2], "Ziel auf anderem Kontinent")
+  end,
 }

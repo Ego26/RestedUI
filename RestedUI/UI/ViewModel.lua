@@ -43,7 +43,9 @@ function VM.PrestepLines(p, zoneText)
     for i = 1, #names - 1 do before[i] = names[i] end
     out.lines[#out.lines + 1] = string.format(L.PRESTEP_CHAIN, table.concat(before, ", "))
   end
-  if p.minutes then
+  if p.otherContinent then
+    out.lines[#out.lines + 1] = L.NAV_OTHER_CONTINENT
+  elseif p.minutes then
     local min = math.ceil(p.minutes)
     if p.timeOnly then
       out.lines[#out.lines + 1] = string.format(L.PRESTEP_TIME_ONLY, min)

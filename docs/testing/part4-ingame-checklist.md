@@ -16,6 +16,6 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   → Bestätigungsdialog; erst „Ja“ übernimmt.
 - [ ] **7. Spezialfelder.** Farbe (Farbwähler öffnet sich), Tastenbelegung („Taste drücken …“, Esc bricht ab), Mehrfachauswahl (Dungeons), Profile-Reiter (Profil wechseln/kopieren), Eingabefeld (Enter übernimmt).
 - [ ] **8. Übersprungene Quests.** Nach einem „Überspringen“ in Teil 3 den Bereich öffnen.
-  → Liste mit Questnamen; „Freigeben“ bzw. „Alle freigeben“ lädt den Guide neu, der Vorschritt kommt zurück.
+  → Liste mit Questnamen; „Freigeben“ bzw. „Alle freigeben“ macht die Aufgaben wieder offen, der Vorschritt kommt zurück.
 - [ ] **9. Ohne Questie.** Hinweis „Questie fehlt …“ unten in der Navigation.
 - [ ] **10. Im Kampf.** Fenster im Kampf öffnen und eine RestedUI-Einstellung ändern → keine Fehler.

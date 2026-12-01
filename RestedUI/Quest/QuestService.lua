@@ -8,11 +8,25 @@ ns.QuestService = QSvc
 
 function QSvc:SetDeps(deps)
   self.deps = deps
-  self.presteps, self.guided, self.guideKey, self.sig = {}, {}, nil, nil
+  self.presteps, self.guided, self.guideKey, self.sig, self.skipCache = {}, {}, nil, nil, nil
 end
 
-local function getQuestFn(d)
-  return function(id) return d.questie:GetQuest(id) end
+-- Questdaten mit Zwischenspeicher je Durchlauf (QuestieDB liefert bei jedem Abruf Kopien)
+function QSvc:BeginPass()
+  local d = self.deps
+  local full, pre = {}, {}
+  self.getQuest = function(id)
+    if full[id] == nil then full[id] = d.questie:GetQuest(id) or false end
+    return full[id] or nil
+  end
+  -- leichte Abfrage nur der Vorquests/XP (für Ketten und Abhängige)
+  self.getPre = function(id)
+    if pre[id] == nil then
+      if d.questie.GetPrereqs then pre[id] = d.questie:GetPrereqs(id) or false
+      else pre[id] = self.getQuest(id) or false end
+    end
+    return pre[id] or nil
+  end
 end
 
 local function skippedSet(d)
@@ -21,22 +35,35 @@ local function skippedSet(d)
   return cdb.skippedQuests
 end
 
--- Übersprungene Quests + deren Abhängige im geladenen Guide auf RestedXP anwenden
-function QSvc:ApplySkips()
+-- Übersprungene Quests + Abhängige im geladenen Guide (gecacht je Guide und Skip-Menge)
+function QSvc:SkipSet()
   local d = self.deps
   local skipped = skippedSet(d)
-  if not next(skipped) then return end
+  local ids = {}
+  for id in pairs(skipped) do ids[#ids + 1] = id end
+  table.sort(ids)
+  local key = tostring(d.adapter:GetGuideKey()) .. "|" .. table.concat(ids, ",")
+  if self.skipCache and self.skipCache.key == key then return self.skipCache.set end
   local set = {}
   for id in pairs(skipped) do set[id] = true end
-  local dep = ns.QuestCheck.Dependents(skipped, d.adapter:GetGuideQuestIds(), getQuestFn(d))
-  for id in pairs(dep) do set[id] = true end
-  d.adapter:ApplyQuestSkips(set)
+  if next(skipped) then
+    local dep = ns.QuestCheck.Dependents(skipped, d.adapter:GetGuideQuestIds(), self.getPre, d.state)
+    for id in pairs(dep) do set[id] = true end
+  end
+  self.skipCache = { key = key, set = set }
+  return set
 end
 
-local function sumXP(ids, getQuest)
+-- RestedXP setzt skip-Flags beim Schrittwechsel zurück (GuideWindow.lua:657/833) → jedes Mal anwenden
+function QSvc:ApplySkips()
+  local set = self:SkipSet()
+  if next(set) then self.deps.adapter:ApplyQuestSkips(set) end
+end
+
+local function sumXP(ids, getPre)
   local total, any = 0, false
   for id in pairs(ids) do
-    local q = getQuest(id)
+    local q = getPre(id)
     if q and q.xp then total, any = total + q.xp, true end
   end
   return any and total or nil
@@ -44,7 +71,7 @@ end
 
 function QSvc:BuildPrestep(m, guideIds)
   local d = self.deps
-  local getQuest = getQuestFn(d)
+  local getQuest = self.getQuest
   local firstId = m.chain[1] or m.questId
   local quest = getQuest(firstId)
   if not quest then return nil end
@@ -66,47 +93,56 @@ function QSvc:BuildPrestep(m, guideIds)
 
   local chainSet = {}
   for _, id in ipairs(m.chain) do chainSet[id] = true end
-  local follow = ns.QuestCheck.Dependents(chainSet, guideIds, getQuest)
+  local follow = ns.QuestCheck.Dependents(chainSet, guideIds, self.getPre, d.state)
   local followCount = 0
   for _ in pairs(follow) do followCount = followCount + 1 end
   p.followCount = followCount
 
-  if p.location then
-    local player = d.playerPos()
+  local player = d.playerPos()
+  if p.location and player and player.instance ~= p.location.instance then
+    -- Weltkoordinaten verschiedener Kontinente sind nicht vergleichbar → nicht bewerten
+    p.otherContinent = true
+  elseif p.location and player then
     local target = d.adapter:GetArrowTarget()
     local detour
-    if player and target and target.instance == p.location.instance then
+    if target and target.instance == p.location.instance then
       detour = d.travelSec(player, p.location) + d.travelSec(p.location, target) - d.travelSec(player, target)
-    elseif player then
+    else
       detour = d.travelSec(player, p.location)
     end
-    if detour then
-      local chainXP = sumXP(chainSet, getQuest)
-      local r = ns.QuestCheck.Evaluate({
-        detourSec = math.max(0, detour), chainXP = chainXP, followXP = sumXP(follow, getQuest) or 0,
-        xpPerMin = d.xpPerMin(), maxTimeOnlySec = d.settings().maxTimeOnlySec,
-      })
-      p.worth, p.minutes, p.xp, p.timeOnly = r.worth, r.minutes, r.xp, r.timeOnly
-    end
+    local r = ns.QuestCheck.Evaluate({
+      detourSec = math.max(0, detour), chainXP = sumXP(chainSet, self.getPre),
+      followXP = sumXP(follow, self.getPre) or 0,
+      xpPerMin = d.xpPerMin(), maxTimeOnlySec = d.settings().maxTimeOnlySec,
+    })
+    p.worth, p.minutes, p.xp, p.timeOnly = r.worth, r.minutes, r.xp, r.timeOnly
   end
-  p.guided = (p.location ~= nil) and (p.worth or self.guided[p.questId]) and true or false
+  -- einmal automatisch gelenkt bleibt gelenkt (sonst springt der Pfeil hin und her)
+  if p.worth and p.location and not p.otherContinent then self.guided[p.questId] = true end
+  p.guided = (p.location ~= nil) and not p.otherContinent and self.guided[p.questId] and true or false
   return p
 end
 
 function QSvc:Refresh()
   local d = self.deps
   if not d then return end
+  self:BeginPass()
   local presteps = {}
   if d.settings().enabled and d.questie:IsAvailable() then
     local key = d.adapter:GetGuideKey()
-    if key ~= self.guideKey then
-      self.guideKey, self.guided = key, {}
-      self:ApplySkips()
-    end
+    if key ~= self.guideKey then self.guideKey, self.guided = key, {} end
+    self:ApplySkips()
     local skipped = skippedSet(d)
     local guideIds = d.adapter:GetGuideQuestIds()
-    for _, step in ipairs(d.adapter:GetActiveSteps()) do
-      for _, m in ipairs(ns.QuestCheck.FindMissing(step, d.state, getQuestFn(d))) do
+    local steps = d.adapter:GetActiveSteps()
+    local acceptedActive = {}
+    for _, step in ipairs(steps) do
+      for _, t in ipairs(step.tasks or {}) do
+        if t.kind == "accept" and t.questId then acceptedActive[t.questId] = true end
+      end
+    end
+    for _, step in ipairs(steps) do
+      for _, m in ipairs(ns.QuestCheck.FindMissing(step, d.state, self.getPre, acceptedActive)) do
         local isSkipped = skipped[m.forQuest] or skipped[m.questId]
         for _, id in ipairs(m.chain) do if skipped[id] then isSkipped = true end end
         if not isSkipped then
@@ -134,6 +170,7 @@ function QSvc:GuideMissing()
   local d = self.deps
   local out = {}
   if not (d and d.questie:IsAvailable() and d.adapter.GetAllSteps) then return out end
+  self:BeginPass()
   local steps = d.adapter:GetAllSteps()
   local accepted, seen = {}, {}
   for _, s in ipairs(steps) do
@@ -143,14 +180,13 @@ function QSvc:GuideMissing()
   end
   local skipped = skippedSet(d)
   local guideIds = d.adapter:GetGuideQuestIds()
-  local getQuest = getQuestFn(d)
   for _, s in ipairs(steps) do
     for _, t in ipairs(s.tasks) do
       local id = t.questId
       if (t.kind == "turnin" or t.kind == "complete") and id and not t.optional and not accepted[id]
         and not seen[id] and not skipped[id] and not (d.state.inLog(id) or d.state.completed(id)) then
         seen[id] = true
-        local chain = ns.QuestCheck.BuildChain(id, d.state, getQuest)
+        local chain = ns.QuestCheck.BuildChain(id, d.state, self.getPre)
         local p = self:BuildPrestep({ questId = id, kind = t.kind, forQuest = id, chain = chain }, guideIds)
         if p then out[#out + 1] = p end
       end
@@ -161,6 +197,7 @@ end
 
 function QSvc:Skip(questId)
   local d = self.deps
+  self:BeginPass()
   local skipped = skippedSet(d)
   local set = { [questId] = true }
   for _, p in ipairs(self.presteps) do
@@ -169,9 +206,10 @@ function QSvc:Skip(questId)
       if p.forQuest then set[p.forQuest] = true end
     end
   end
-  local dep = ns.QuestCheck.Dependents(set, d.adapter:GetGuideQuestIds(), getQuestFn(d))
+  local dep = ns.QuestCheck.Dependents(set, d.adapter:GetGuideQuestIds(), self.getPre, d.state)
   for id in pairs(dep) do set[id] = true end
   for id in pairs(set) do skipped[id] = true end
+  self.skipCache = nil
   d.adapter:ApplyQuestSkips(set)
   self:Refresh()
 end
@@ -193,23 +231,40 @@ function QSvc:GetNavTarget()
   return nil
 end
 
--- Eine übersprungene Quest freigeben (Optionsfenster); Guide neu laden setzt skip-Flags zurück
+-- skip-Flags an RestedXPs Elementen zurücknehmen (ein Neuladen des Guides tut das nicht,
+-- ProcessGuideTable nutzt dieselben Element-Tabellen weiter)
+function QSvc:ReleaseFlags(set)
+  local a = self.deps.adapter
+  if next(set) and a.ClearQuestSkips then a:ClearQuestSkips(set) end
+end
+
+-- Eine übersprungene Quest freigeben (Optionsfenster): nur was danach nicht mehr
+-- übersprungen ist (die Quest und ihre nur dadurch blockierten Folgequests)
 function QSvc:UnskipOne(id)
   local d = self.deps
   local skipped = skippedSet(d)
-  if skipped[id] then
-    skipped[id] = nil
-    d.adapter:ReloadGuide()
-  end
+  if not skipped[id] then return end
+  self:BeginPass()
+  local before = self:SkipSet()
+  skipped[id] = nil
+  self.skipCache = nil
+  local after = self:SkipSet()
+  local release = {}
+  for q in pairs(before) do if not after[q] then release[q] = true end end
+  self:ReleaseFlags(release)
+  self:Refresh()
 end
 
--- Alle Freigaben zurücknehmen; RestedXP muss den Guide neu laden, um skip-Flags zu verlieren
+-- Alle Freigaben zurücknehmen
 function QSvc:Unskip()
   local d = self.deps
-  local cdb = d.cdb()
+  self:BeginPass()
+  local set = self:SkipSet()
   local n = 0
-  for _ in pairs(cdb.skippedQuests or {}) do n = n + 1 end
-  cdb.skippedQuests = {}
-  if n > 0 then d.adapter:ReloadGuide() end
+  for _ in pairs(skippedSet(d)) do n = n + 1 end
+  d.cdb().skippedQuests = {}
+  self.skipCache = nil
+  self:ReleaseFlags(set)
+  self:Refresh()
   return n
 end
