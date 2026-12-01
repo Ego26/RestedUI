@@ -15,7 +15,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Questie muss aktiv se
   → „Ort unbekannt (Gegenstand)“, kein „Hinführen“, keine Fehler.
 - [ ] **7. Optionale Abgabe.** Ein Guide-Schritt mit optionaler Abgabe (negative ID im Guide) → kein Vorschritt.
 - [ ] **8. Guide-Check-Popup.** Einen Guide laden.
-  → Nach ca. 2 s (nur wenn es etwas zu melden gibt): „Guide-Check“ mit „N Quests fehlen (M lohnen sich)“ und ggf. Quests im Log, die kein Guide braucht – je mit „Abbrechen“. Esc/„Schließen“ schließt. Kommt pro Guide nur einmal je Sitzung.
+  → Nach ca. 2 s (nur wenn es etwas zu melden gibt): „Guide-Check“ mit „N Quests fehlen (M lohnen sich)“. Abbruch-Vorschläge („Quests im Log, die kein Guide braucht“) erscheinen nur, wenn RestedXP alle Guides lesbar bereithält – meist steht stattdessen „Nicht alle Guides lesbar – keine Abbruch-Vorschläge.“ (gewollt: lieber zu wenig vorschlagen). Esc/„Schließen“ schließt. Kommt pro Guide nur einmal je Sitzung.
 - [ ] **9. Abbrechen mit Bestätigung.** „Abbrechen“ bei einer überflüssigen Quest.
   → Bestätigungsdialog; erst „Ja“ bricht ab. Nichts wird je ohne Klick abgebrochen.
 - [ ] **10. Freigeben.** `/rui unskip`.
