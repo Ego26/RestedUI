@@ -16,6 +16,21 @@ return {
     _G.GetLocale = orig
   end,
 
+  -- Spieltest: im Kampf liefert der Forever-Client geheime Zahlen (GetUnitSpeed …); vergleichen
+  -- bricht ab und schaltete die Navigation ab. Geheime Werte gelten als „nicht lesbar“.
+  ["Readable: geheime Werte → nil, sonst der Wert"] = function()
+    local G = load()
+    local orig = _G.issecretvalue
+    _G.issecretvalue = nil
+    T.eq(G.Readable(7), 7, "Client ohne geheime Werte")
+    local secret = {}
+    _G.issecretvalue = function(v) return v == secret end
+    T.eq(G.Readable(secret), nil)
+    T.eq(G.Readable(4.5), 4.5)
+    T.eq(G.Readable(nil), nil)
+    _G.issecretvalue = orig
+  end,
+
   ["Distanz 3-4-5"] = function()
     T.near(load().Distance(0, 0, 3, 4), 5)
   end,

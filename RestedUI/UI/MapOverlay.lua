@@ -210,7 +210,7 @@ local function renderMini()
   local R = miniRadius()
   local hw, hh = mm:GetWidth() / 2, mm:GetHeight() / 2
   local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
-  local facing = rotate and GetPlayerFacing and GetPlayerFacing() or 0
+  local facing = rotate and ns.Geo.PlayerFacing() or 0
   for _, s in ipairs(segs.mini) do
     if s.inst == pl.instance then
       local x1, y1, x2, y2 = ns.Geo.ClipSegment(s.ax, s.ay, s.bx, s.by, pl.wx, pl.wy, R * 0.96)

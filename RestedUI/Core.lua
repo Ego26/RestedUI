@@ -277,7 +277,7 @@ function ns.StartQuestCheck()
     playerPos = function() return ns.Geo.PlayerPoint(HBD) end,
     worldOf = function(map, x, y) return ns.Geo.ZonePoint(HBD, map, x, y) end,
     travelSec = function(a, b)
-      local _, run = GetUnitSpeed("player")
+      local run = ns.Geo.PlayerSpeed()
       local r = ns.Route.Plan(a, b, ns.Adapter:GetFlightNodes(),
         function(x, y) return ns.Adapter:GetFlightTime(x, y) end, (run and run > 0) and run or 7, ns.db.nav)
       return r.total or 0

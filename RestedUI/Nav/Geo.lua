@@ -11,12 +11,34 @@ function Geo.Distance(ax, ay, bx, by)
   return math.sqrt(dx * dx + dy * dy)
 end
 
+-- Geheime Werte (Forever-Client, z. B. GetUnitSpeed im Kampf) darf ein Addon weder vergleichen
+-- noch verrechnen – sonst bricht der Aufruf ab. Lesbar → Wert, geheim → nil.
+function Geo.Readable(v)
+  if v ~= nil and issecretvalue and issecretvalue(v) then return nil end
+  return v
+end
+
 -- Punkte aus HereBeDragons, immer mit allen drei Werten (nie „hbd and hbd:…()“ –
 -- das kürzt auf einen Rückgabewert)
 function Geo.PlayerPoint(hbd)
   if not hbd then return nil end
   local x, y, inst = hbd:GetPlayerWorldPosition()
+  x, y = Geo.Readable(x), Geo.Readable(y)
   if x and y then return { wx = x, wy = y, instance = inst } end
+end
+
+-- Laufgeschwindigkeit (Yards/s); geheim → letzte lesbare
+local lastSpeed
+function Geo.PlayerSpeed()
+  local _, run = GetUnitSpeed("player")
+  run = Geo.Readable(run)
+  if run then lastSpeed = run end
+  return lastSpeed
+end
+
+-- Blickrichtung; geheim oder unbekannt → nil
+function Geo.PlayerFacing()
+  return GetPlayerFacing and Geo.Readable(GetPlayerFacing()) or nil
 end
 
 function Geo.ZonePoint(hbd, map, x, y)

@@ -37,10 +37,7 @@ function Arrow:ConnectNavigator()
       end
       return edgesCache
     end,
-    speed = function()
-      local _, run = GetUnitSpeed("player")
-      return run
-    end,
+    speed = function() return ns.Geo.PlayerSpeed() end,
     opts = function() return ns.db.nav end,
   })
 end
@@ -136,7 +133,7 @@ function Arrow:Update()
   if HBD and s.point then
     local px, py, inst = HBD:GetPlayerWorldPosition()
     local angle = px and HBD:GetWorldVector(inst, px, py, s.point.wx, s.point.wy)
-    local facing = GetPlayerFacing and GetPlayerFacing()
+    local facing = ns.Geo.PlayerFacing()
     if angle and facing then f.tex:SetRotation(angle - facing) end
   end
 end

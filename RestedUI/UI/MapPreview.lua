@@ -416,8 +416,8 @@ function MP.UpdatePlayer(f)
   end
   f.player:ClearAllPoints()
   f.player:SetPoint("CENTER", f.holder, "TOPLEFT", p.x * f.mapW, -p.y * f.mapH)
-  if f.player.SetRotation and GetPlayerFacing then
-    local facing = GetPlayerFacing()
+  if f.player.SetRotation then
+    local facing = ns.Geo.PlayerFacing()
     if facing then pcall(f.player.SetRotation, f.player, facing) end
   end
   f.player:Show()
