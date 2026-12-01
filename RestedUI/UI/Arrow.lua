@@ -80,8 +80,14 @@ function Arrow:Create()
     ns.db.nav.arrowPoint = { p, "UIParent", rp, x, y }
   end)
 
-  f.info = W.Text(f, 12, "semibold", "text")
-  f.info:SetPoint("TOP", f.tex, "BOTTOM", 0, -4)
+  -- was am Ziel zu tun ist (wie RestedXP/Zygor), darunter Entfernung · Zeit
+  f.goal = W.Text(f, 12, "semibold", "text")
+  f.goal:SetPoint("TOP", f.tex, "BOTTOM", 0, -4)
+  f.goal:SetWidth(260)
+  f.goal:SetJustifyH("CENTER")
+  f.goal:SetShadowOffset(1, -1)
+  f.info = W.Text(f, 11, "semibold", "muted")
+  f.info:SetPoint("TOP", f.goal, "BOTTOM", 0, -3)
   f.info:SetJustifyH("CENTER")
   f.info:SetShadowOffset(1, -1)
   f.hint:SetShadowOffset(1, -1)
@@ -109,6 +115,7 @@ function Arrow:Update()
   if s.status == "none" then f:Hide(); return end
   f:Show()
   f.hint:SetText(s.hint or "")
+  self:UpdateGoal()
 
   if s.status ~= "ok" then
     f.tex:Hide()
@@ -132,6 +139,18 @@ function Arrow:Update()
     local facing = GetPlayerFacing and GetPlayerFacing()
     if angle and facing then f.tex:SetRotation(angle - facing) end
   end
+end
+
+-- Ziel-Zeile höchstens zweimal pro Sekunde neu bestimmen (liest Schritte und Vorschritte)
+local GOAL_EVERY = 0.5
+function Arrow:UpdateGoal()
+  local now = GetTime()
+  if self.goalAt and now - self.goalAt < GOAL_EVERY then return end
+  self.goalAt = now
+  local QS = ns.QuestService
+  local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
+  local title, tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, ok and steps and steps[1] or nil)
+  self.frame.goal:SetText(ns.ViewModel.ArrowGoal(title, tasks) or "")
 end
 
 -- Dauerfehler: einmal melden, eigenen Pfeil stoppen, RestedXPs Pfeil zurückgeben

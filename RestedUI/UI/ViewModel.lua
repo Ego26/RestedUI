@@ -274,6 +274,31 @@ function VM.PinTip(kind, d)
   return L.MAP_TIP_AREA, lines
 end
 
+-- Was am Ziel zu tun ist (Pfeil und Kartentooltip): hingeführter Vorschritt (Questgeber +
+-- „Annehmen: Quest“) vor dem aktiven Schritt (NPC als Titel, bis zu 4 offene Aufgaben, wie Zygor)
+function VM.TargetInfo(presteps, step)
+  for _, p in ipairs(presteps or {}) do
+    if p.guided and p.location then
+      local name = p.missingName or (p.quest and p.quest.name) or "?"
+      return p.starter and p.starter.name, { { text = string.format(ns.L.MAP_TIP_ACCEPT, name), kind = "accept" } }
+    end
+  end
+  if not step then return nil, {} end
+  local tasks = {}
+  for _, t in ipairs(step.tasks or {}) do
+    if not (t.completed or t.skipped) and #tasks < 4 then tasks[#tasks + 1] = { text = t.text, kind = t.kind } end
+  end
+  return (step.npc and step.npc.name) or step.title, tasks
+end
+
+-- eine Zeile unter dem Pfeil: erste offene Aufgabe (ohne Farbcodes), sonst der Titel
+function VM.ArrowGoal(title, tasks)
+  local first = tasks and tasks[1]
+  local s = first and plainText(first.text or "") or ""
+  if s == "" then s = title and plainText(title) or "" end
+  return s ~= "" and s or nil
+end
+
 -- Popover am Zahnrad: rechtsbündig darunter, wenn es links genug Platz hat, sonst linksbündig
 function VM.PopoverSide(anchorLeft, anchorRight, width, screenW)
   if anchorRight - width >= 0 then return "right" end

@@ -186,28 +186,10 @@ end
 local function targetTip(state)
   local data = { hint = state and state.hint, dist = state and state.dist, eta = state and state.eta,
                  unit = ns.Geo.Unit() }
-  -- hingeführter Vorschritt: Questgeber + „Annehmen: Quest“
+  -- gleiche Quelle wie der Pfeil: hingeführter Vorschritt, sonst aktiver Schritt
   local QS = ns.QuestService
-  for _, p in ipairs(QS and QS.presteps or {}) do
-    if p.guided and p.location then
-      data.title = p.starter and p.starter.name
-      data.tasks = { { text = string.format(ns.L.MAP_TIP_ACCEPT, p.missingName or (p.quest and p.quest.name) or "?"),
-                       kind = "accept" } }
-      return { kind = "target", data = data }
-    end
-  end
-  -- sonst der aktive Schritt: NPC als Titel, offene Aufgaben darunter (wie Zygor)
   local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
-  local step = ok and steps and steps[1]
-  if step then
-    data.title = (step.npc and step.npc.name) or step.title
-    data.tasks = {}
-    for _, t in ipairs(step.tasks or {}) do
-      if not (t.completed or t.skipped) and #data.tasks < 4 then
-        data.tasks[#data.tasks + 1] = { text = t.text, kind = t.kind }
-      end
-    end
-  end
+  data.title, data.tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, ok and steps and steps[1] or nil)
   local p = state and state.point or {}
   data.text = p.text or p.name
   return { kind = "target", data = data }

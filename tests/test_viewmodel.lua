@@ -357,6 +357,29 @@ return {
     T.eq((VM.PinTip("area", {})), "Questziele in diesem Gebiet")
   end,
 
+  -- Spieltest: am Pfeil fehlte, was zu tun ist (RestedXP/Zygor zeigen es). Gemeinsame Quelle für
+  -- Pfeil und Kartentooltip: hingeführter Vorschritt vor dem aktiven Schritt
+  ["TargetInfo und ArrowGoal: Ziel für Pfeil und Kartentooltip"] = function()
+    local VM = load()
+    local step = { title = "Schritt", npc = { name = "Vincent Hyal" }, tasks = {
+      { kind = "talk", text = "Talk to |cFF00FF25Vincent Hyal|r" },
+      { kind = "turnin", text = "Turn in James Hyal", completed = true },
+      { kind = "accept", text = "Accept James Hyal" } } }
+    local title, tasks = VM.TargetInfo({}, step)
+    T.eq(title, "Vincent Hyal")
+    T.eq(#tasks, 2, "erledigte fallen weg"); T.eq(tasks[2].kind, "accept")
+    T.eq(VM.ArrowGoal(title, tasks), "Talk to Vincent Hyal")
+    -- hingeführter Vorschritt hat Vorrang
+    local pt, ptasks = VM.TargetInfo({ { guided = true, location = {}, starter = { name = "Connor Rivers" },
+      missingName = "James Hyal" } }, step)
+    T.eq(pt, "Connor Rivers"); T.eq(ptasks[1].text, "Annehmen: James Hyal"); T.eq(ptasks[1].kind, "accept")
+    T.eq(VM.ArrowGoal(pt, ptasks), "Annehmen: James Hyal")
+    -- nicht hingeführter Vorschritt zählt nicht; ohne Aufgaben → Titel; ohne alles → nil
+    T.eq((VM.TargetInfo({ { guided = false, location = {} } }, step)), "Vincent Hyal")
+    T.eq(VM.ArrowGoal("Nur Titel", {}), "Nur Titel")
+    T.eq(VM.ArrowGoal(nil, nil), nil)
+  end,
+
   -- Spieltest: Karte ohne Erkundungsgrafik = leeres Pergament. Kacheln wie die Weltkarte:
   -- 256er-Raster, Randkacheln aus Dateien mit Zweierpotenz-Größe (Texturkoordinaten kürzen)
   ["OverlayTiles: Kacheln und Texturkoordinaten einer Erkundungsgrafik"] = function()
