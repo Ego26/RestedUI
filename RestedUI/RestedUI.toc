@@ -5,10 +5,15 @@
 ## Author: RestedUI
 ## Version: 0.1.0
 ## Dependencies: RXPGuides
-## OptionalDeps: Questie
+## OptionalDeps: Questie, QuestieDB
 ## SavedVariables: RestedUIDB
 ## SavedVariablesPerCharacter: RestedUICharDB
 ## IconTexture: Interface\AddOns\RestedUI\Media\Textures\circle
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\HereBeDragons\HereBeDragons-2.0.lua
+Libs\HereBeDragons\HereBeDragons-Pins-2.0.lua
 
 Locale.lua
 Core.lua
