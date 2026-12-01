@@ -28,3 +28,5 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **11. Aktive Ziele/Gegenstände im Popover.** Gruppe „Fenster“: Schalter „Aktive Ziele“ und „Aktive Gegenstände“
   blenden RestedXPs Fenster ein/aus (wie in RestedXPs Einstellungen „Aktivieren Aktiv Zielfenster“ bzw.
   „Fenster fuer aktive Items ausblenden“ – dort umgekehrt).
+- [ ] **12. Forever-eigene Quests mit Questie.** Fehlt eine Quest, die Questie nicht kennt (Forever-neu), erscheint
+  die „Quest fehlt“-Karte trotzdem mit Questgeber/Ort aus den Guides.
