@@ -144,4 +144,12 @@ return {
     T.eq(vm.next[1].index, 13)
     T.eq(vm.stepLabel, "Schritt 12 von 48")
   end,
+
+  ["TopLeft-Position rechnet die Fensterskalierung ein"] = function()
+    local VM = load()
+    local x, y = VM.TopLeftOffset(100, 400, 768, 1)
+    T.eq(x, 100); T.near(y, -368)
+    x, y = VM.TopLeftOffset(100, 400, 768, 1.25)
+    T.eq(x, 100); T.near(y, 400 - 768 / 1.25)
+  end,
 }

@@ -13,7 +13,9 @@ function History.Record(list, index, max)
 end
 
 function History.Back(list, cursor, current)
-  for i = (cursor or (#list + 1)) - 1, 1, -1 do
+  -- Cursor aus einer alten (längeren) Liste nie über das Ende hinaus verwenden
+  local from = math.min(cursor or (#list + 1), #list + 1)
+  for i = from - 1, 1, -1 do
     if list[i] ~= current then return i end
   end
   return nil

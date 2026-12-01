@@ -4,21 +4,23 @@ local ADDON, ns = ...
 -- RestedUI-Optik unter (oder über) dem Guide-Fenster. Die Rahmen enthalten
 -- geschützte Knöpfe: Position nur außerhalb des Kampfs setzen, sonst nachholen.
 -- Kein Anker am Guide-Fenster, sonst würde es im Kampf mitgesperrt.
-local Dock = { GAP = 6, styled = setmetatable({}, { __mode = "k" }) }
+-- OVERHANG: RestedXPs Titel-Reiter ragt 8 px über den Rahmen (UI/V2/Core.lua:338-340)
+local Dock = { GAP = 6, OVERHANG = 10, styled = setmetatable({}, { __mode = "k" }) }
 ns.Dock = Dock
 
 -- Reine Berechnung in Bildschirmpixeln. Liefert je sichtbarem Panel die
--- linke obere Ecke {x, y} (verborgene: nil) und "below"/"above".
-function Dock.Compute(anchor, panels, screenH, gap)
-  gap = gap or Dock.GAP
+-- linke obere Ecke des Rahmens {x, y} (verborgene: nil) und "below"/"above".
+-- overhang = Platz für den Titel-Reiter über dem Rahmen.
+function Dock.Compute(anchor, panels, screenH, gap, overhang)
+  gap, overhang = gap or Dock.GAP, overhang or 0
   local maxH = 0
   for _, p in ipairs(panels) do
     if p.shown and p.h > maxH then maxH = p.h end
   end
-  local side, top = "below", anchor.bottom - gap
+  local side, top = "below", anchor.bottom - gap - overhang
   if top - maxH < 0 then
     side = "above"
-    top = math.min(anchor.top + gap + maxH, screenH or math.huge)
+    top = math.min(anchor.top + gap + maxH, (screenH or math.huge) - overhang)
   end
   local positions, x = {}, anchor.left
   for i, p in ipairs(panels) do
@@ -40,7 +42,9 @@ function Dock:Style(p)
   local bg = self.styled[p.frame]
   if not bg then
     bg = ns.W.Panel(p.frame, ns.Theme.RADIUS.card, "card", "border")
-    bg:SetAllPoints(p.frame)
+    -- reicht über den Titel-Reiter, damit der Titel nicht auf der Kante sitzt
+    bg:SetPoint("TOPLEFT", p.frame, "TOPLEFT", 0, Dock.OVERHANG)
+    bg:SetPoint("BOTTOMRIGHT", p.frame, "BOTTOMRIGHT", 0, 0)
     bg:SetFrameLevel(p.frame:GetFrameLevel())
     bg:EnableMouse(false)
     self.styled[p.frame] = bg
@@ -70,14 +74,15 @@ function Dock:Update()
   local anchor = { left = left * s, top = top * s, bottom = bottom * s }
 
   local panels = ns.Adapter:GetDockPanels()
-  local specs = {}
+  local specs, maxScale = {}, 0
   for i, p in ipairs(panels) do
     local ps = p.frame:GetEffectiveScale()
+    if ps > maxScale then maxScale = ps end
     specs[i] = { w = p.frame:GetWidth() * ps, h = p.frame:GetHeight() * ps, shown = p.frame:IsShown() }
     self:Style(p)
   end
   local screenH = UIParent:GetHeight() * UIParent:GetEffectiveScale()
-  local positions = Dock.Compute(anchor, specs, screenH, Dock.GAP)
+  local positions = Dock.Compute(anchor, specs, screenH, Dock.GAP, Dock.OVERHANG * maxScale)
   for i, p in ipairs(panels) do
     local pos = positions[i]
     if pos then
@@ -94,7 +99,9 @@ function Dock:Schedule()
   self.scheduled = true
   C_Timer.After(0, function()
     Dock.scheduled = false
-    Dock:Update()
+    -- kein Lua-Fehler-Popup bei jedem Schrittwechsel, falls die Leiste klemmt
+    local ok, err = pcall(Dock.Update, Dock)
+    if not ok and ns.ReportError then ns.ReportError(err) end
   end)
 end
 

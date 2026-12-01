@@ -81,7 +81,8 @@ return {
     ns.Dock:Update()
     local x, y = lastPoint(ctl.targets.frame)
     T.eq(x, 200)
-    T.eq(y, 588)
+    -- (Unterkante 300 − Abstand 6 − Titel-Überstand 10) / Skalierung 0,5
+    T.eq(y, 568)
     teardown()
   end,
 
@@ -120,6 +121,28 @@ return {
     ns, ctl = setup({ noPanels = true })
     ns.Dock:Start()
     ns.Dock:Update()
+    teardown()
+  end,
+
+  ["Titel-Überstand der RestedXP-Rahmen wird eingeplant"] = function()
+    local ns = setup()
+    local pos = ns.Dock.Compute({ left = 100, top = 500, bottom = 300 },
+      { { w = 80, h = 40, shown = true } }, 1000, 6, 10)
+    T.eq(pos[1].y, 300 - 6 - 10, "Rahmenoberkante liegt um den Überstand tiefer")
+    local pos2, side = ns.Dock.Compute({ left = 100, top = 500, bottom = 40 },
+      { { w = 80, h = 40, shown = true } }, 1000, 6, 10)
+    T.eq(side, "above")
+    T.eq(pos2[1].y, 500 + 6 + 40)
+    teardown()
+  end,
+
+  ["Fehler beim verzögerten Andocken wird abgefangen"] = function()
+    local ns, ctl = setup()
+    ns.Dock:Start()
+    ns.Adapter.GetDockPanels = function() error("kaputt") end
+    local ok = pcall(function() for _, fn in ipairs(ctl.timers) do fn() end end)
+    T.eq(ok, true)
+    T.truthy(tostring(ns.errors[#ns.errors]):find("kaputt", 1, true), "Fehler gemerkt")
     teardown()
   end,
 }

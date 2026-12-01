@@ -21,6 +21,7 @@ local function report(err)
     print("RestedUI error: " .. tostring(err))
   end
 end
+ns.ReportError = report
 
 function ns.On(event, fn)
   local list = listeners[event]

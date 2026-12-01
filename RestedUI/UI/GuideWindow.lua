@@ -23,7 +23,9 @@ end
 local function savePoint(frame, store)
   local left, top = frame:GetLeft(), frame:GetTop()
   if not (left and top) then return end
-  store.point = { "TOPLEFT", "UIParent", "TOPLEFT", left, top - UIParent:GetHeight() }
+  local ratio = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  local x, y = VM.TopLeftOffset(left, top, UIParent:GetHeight(), ratio)
+  store.point = { "TOPLEFT", "UIParent", "TOPLEFT", x, y }
 end
 
 local function clampWidth(w)
@@ -397,8 +399,17 @@ function GW:Refresh()
   local db = ns.db.window
   local nextCount = db.nextCount or VM.MAX_NEXT
   -- Vorschau eines früheren Schritts (nil, wenn der Schritt nicht mehr existiert)
+  -- Vorschau gehört zu genau einem Guide; anderer Guide (nicht: neu geladen) beendet sie
+  if self.previewIndex and not (guide and guide.key == self.previewKey) then
+    self.previewIndex, self.previewCursor = nil, nil
+  end
   local preview = self.previewIndex and A:GetStepAt(self.previewIndex)
   if self.previewIndex and not preview then self.previewIndex, self.previewCursor = nil, nil end
+  -- echter Schrittwechsel: Inhalt wieder von oben zeigen
+  if cur ~= self.lastCur then
+    self.lastCur = cur
+    if not self.previewIndex then self.scroll:SetVerticalScroll(0) end
+  end
   local fromIndex = preview and preview.index or cur or 0
   local vm = VM.Build(guide, active, cur, A:GetUpcomingSteps(fromIndex, nextCount),
     { nextCount = nextCount, showSide = db.showSide ~= false, preview = preview or nil })
@@ -499,7 +510,9 @@ end
 
 function GW:ShowPreview(index, cursor)
   if index == ns.Adapter:GetCurrentIndex() then return self:ExitPreview() end
+  local guide = ns.Adapter:GetGuide()
   self.previewIndex, self.previewCursor = index, cursor
+  self.previewKey = guide and guide.key
   self.scroll:SetVerticalScroll(0)
   self:Refresh()
 end
@@ -539,9 +552,12 @@ function GW:ApplyHeight(h)
   end
 end
 
+-- Nach dem Ziehen setzt WoW einen eigenen Ankerpunkt; wir verankern sofort an
+-- TOPLEFT, damit die Höhe nach unten wächst (nicht erst nach /reload).
 function GW:StopMoving()
   self.frame:StopMovingOrSizing()
   savePoint(self.frame, ns.db.window)
+  applyPoint(self.frame, ns.db.window.point)
   ns.Fire(ns.E.WINDOW_MOVED)
 end
 
@@ -553,6 +569,7 @@ function GW:StopSizing()
   ns.db.window.width = clampWidth(math.floor(f:GetWidth() + 0.5))
   ns.db.window.height = math.max(VM.MIN_H, math.floor(f:GetHeight() + 0.5))
   savePoint(f, ns.db.window)
+  applyPoint(f, ns.db.window.point)
   self:Refresh()
   ns.Fire(ns.E.WINDOW_MOVED)
 end
@@ -591,6 +608,7 @@ end
 
 function GW:ApplyScale()
   if self.frame then self.frame:SetScale(ns.db.window.scale or 1) end
+  ns.Fire(ns.E.WINDOW_MOVED) -- Pixelgröße ändert sich: Leiste neu andocken
 end
 
 function GW:ResetPosition()

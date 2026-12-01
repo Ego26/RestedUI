@@ -12,6 +12,12 @@ VM.H = {
 VM.MAX_NEXT = 3
 VM.MIN_W, VM.MAX_W, VM.MIN_H, VM.DEFAULT_W = 280, 600, 220, 330
 
+-- TOPLEFT-Versatz zu UIParent in Fenster-Einheiten. scaleRatio = Fenster-Effektivskalierung
+-- / UIParent-Effektivskalierung (sonst springt das Fenster bei Skalierung ≠ 100 %).
+function VM.TopLeftOffset(left, top, uiParentHeight, scaleRatio)
+  return left, top - uiParentHeight / scaleRatio
+end
+
 -- Fensterhöhe: automatisch (wächst mit Inhalt bis maxHeight) oder fest
 -- (vom Spieler gezogen; Inhalt scrollt). Liefert Höhe und Höhe des Scrollbereichs.
 function VM.WindowHeight(contentH, opts)
