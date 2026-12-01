@@ -18,14 +18,32 @@ return {
     local sv = { window = { scale = 1.2 }, nav = { arrow = false }, showRXPWindow = true,
                  npcs = { ["Gastwirt Anderson"] = { id = 2352 } }, failNoticeForVersion = "v1" }
     T.eq(ns.Profiles.Migrate(sv), true)
-    T.eq(sv.profiles.Standard.window.scale, 1.2)
-    T.eq(sv.profiles.Standard.nav.arrow, false)
-    T.eq(sv.profiles.Standard.showRXPWindow, true)
+    -- AceDBs eingebautes Standardprofil heißt intern „Default“ (deutsch angezeigt als „Standard“)
+    T.eq(sv.profiles.Default.window.scale, 1.2)
+    T.eq(sv.profiles.Default.nav.arrow, false)
+    T.eq(sv.profiles.Default.showRXPWindow, true)
     T.eq(sv.global.npcs["Gastwirt Anderson"].id, 2352)
     T.eq(sv.global.failNoticeForVersion, "v1")
     T.eq(sv.window, nil); T.eq(sv.npcs, nil)
     T.eq(ns.Profiles.Migrate(sv), false, "zweites Mal nichts")
     T.eq(ns.Profiles.Migrate({}), false, "neu: nichts zu übernehmen")
+    teardown()
+  end,
+
+  -- Spieltest: zwei „Standard“ in der Liste – eigenes „Standard“ neben AceDBs „Default“ (deutsch
+  -- „Standard“). Das eigene wandert ins eingebaute; Charaktere, die es nutzten, gleich mit
+  ["Migrate: eigenes Profil „Standard“ → AceDBs „Default“"] = function()
+    local ns = load()
+    local sv = { profiles = { Standard = { window = { scale = 1.4 } }, Rogue = {} },
+                 profileKeys = { ["Ego - Twosix"] = "Standard", ["Alt - Twosix"] = "Rogue" } }
+    T.eq(ns.Profiles.Migrate(sv), true)
+    T.eq(sv.profiles.Default.window.scale, 1.4)
+    T.eq(sv.profiles.Standard, nil)
+    T.eq(sv.profileKeys["Ego - Twosix"], "Default")
+    T.eq(sv.profileKeys["Alt - Twosix"], "Rogue")
+    local both = { profiles = { Standard = { a = 1 }, Default = { b = 2 } } }
+    ns.Profiles.Migrate(both)
+    T.eq(both.profiles.Default.b, 2, "vorhandenes Default bleibt")
     teardown()
   end,
 
@@ -35,7 +53,7 @@ return {
     ns.Profiles.Init()
     T.eq(ns.db.window.scale, 1.3, "übernommen")
     T.eq(ns.db.window.fontSize, "normal", "Standardwert ergänzt")
-    T.eq(ns.db, _G.RestedUIDB.profiles.Standard)
+    T.eq(ns.db, _G.RestedUIDB.profiles.Default)
     T.eq(type(ns.gdb.npcs), "table")
     teardown()
   end,
@@ -66,7 +84,7 @@ return {
     ns.MinimapButton = { Place = rec("minimap") }
     ns.SetRXPWindowShown = rec("rxpWindow")
     ns.Profiles.Init()
-    T.eq(created.name, "RestedUIDB"); T.eq(created.defaultProfile, "Standard")
+    T.eq(created.name, "RestedUIDB"); T.eq(created.defaultProfile, true, "AceDBs eingebautes „Default“")
     T.eq(created.defaults.profile, ns.DEFAULTS)
     T.eq(ns.db, db.profile); T.eq(ns.gdb, db.global)
     local other = { window = { scale = 2 } }

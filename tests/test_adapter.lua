@@ -462,7 +462,7 @@ return {
     T.eq(ok, true)
     T.eq(created, 1)
     T.eq(hiddenCalls, 1)
-    T.eq(_G.RestedUIDB.profiles.Standard.showRXPWindow, false)
+    T.eq(_G.RestedUIDB.profiles.Default.showRXPWindow, false)
     ns.Adapter.SetRXPWindowVisible = orig
     S.uninstall()
   end,

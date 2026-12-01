@@ -6,7 +6,10 @@ local ADDON, ns = ...
 local Profiles = {}
 ns.Profiles = Profiles
 
-Profiles.DEFAULT = "Standard"
+-- AceDBs eingebautes Standardprofil (intern „Default“, deutsch angezeigt als „Standard“). Ein eigenes
+-- „Standard“ stand sonst doppelt in der Liste (Spieltest).
+Profiles.DEFAULT = "Default"
+local OLD_DEFAULT = "Standard"
 -- Schlüssel, die ins Profil gehören (alles aus ns.DEFAULTS plus das Andock-Layout)
 local GLOBAL_KEYS = { npcs = true, failNoticeForVersion = true }
 local GLOBAL_DEFAULTS = { npcs = {} }
@@ -15,9 +18,22 @@ local function isProfileKey(k)
   return (ns.DEFAULTS[k] ~= nil or k == "dock" or k == "showRXPWindow") and not GLOBAL_KEYS[k]
 end
 
--- Altes, flaches RestedUIDB (vor den Profilen) → profiles.Standard + global. true, wenn übernommen
+-- erste Fassung mit eigenem Profil „Standard“ → AceDBs „Default“ (Charaktere, die es nutzten, gleich mit)
+local function renameOldDefault(sv)
+  local old = sv.profiles and sv.profiles[OLD_DEFAULT]
+  if not old then return false end
+  if sv.profiles[Profiles.DEFAULT] == nil then sv.profiles[Profiles.DEFAULT] = old end
+  sv.profiles[OLD_DEFAULT] = nil
+  for char, key in pairs(sv.profileKeys or {}) do
+    if key == OLD_DEFAULT then sv.profileKeys[char] = Profiles.DEFAULT end
+  end
+  return true
+end
+
+-- Altes, flaches RestedUIDB (vor den Profilen) → profiles.Default + global. true, wenn übernommen
 function Profiles.Migrate(sv)
-  if type(sv) ~= "table" or sv.profiles ~= nil then return false end
+  if type(sv) ~= "table" then return false end
+  if sv.profiles ~= nil then return renameOldDefault(sv) end
   local moved = false
   local profile, global = {}, sv.global or {}
   for k, v in pairs(sv) do
@@ -73,7 +89,7 @@ function Profiles.Init()
   Profiles.Migrate(RestedUIDB)
   local AceDB = LibStub and LibStub("AceDB-3.0", true)
   if AceDB then
-    local obj = AceDB:New("RestedUIDB", { profile = ns.DEFAULTS, global = GLOBAL_DEFAULTS }, Profiles.DEFAULT)
+    local obj = AceDB:New("RestedUIDB", { profile = ns.DEFAULTS, global = GLOBAL_DEFAULTS }, true)
     Profiles.dbObj = obj
     ns.db, ns.gdb = obj.profile, obj.global
     for _, ev in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
