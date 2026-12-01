@@ -173,6 +173,31 @@ local ICONS = {
   interact = polygonInside({ { 15, 5 }, { 15, 50 }, { 26, 40 }, { 34, 58 }, { 42, 54 }, { 34, 37 }, { 49, 37 } }),
   -- Haken (erledigt)
   done = stroke({ { 12, 33 }, { 26, 47 }, { 53, 17 } }, 9),
+  -- Aktionskacheln im Optionsfenster (RestedXP-Aktionen)
+  -- zwei Sprechblasen (Community – bewusst kein Markenlogo)
+  community = anyOf(
+    minus(anyOf(rrect(4, 8, 40, 34, 9), polygonInside({ { 10, 31 }, { 22, 31 }, { 8, 43 } })), rrect(26, 22, 62, 50, 10)),
+    rrect(28, 24, 60, 48, 8), polygonInside({ { 46, 46 }, { 56, 46 }, { 58, 57 } })),
+  -- Ablage mit Pfeil nach unten (Import)
+  import = anyOf(stroke({ { 32, 4 }, { 32, 34 } }, 7), polygonInside({ { 18, 26 }, { 46, 26 }, { 32, 42 } }),
+    stroke({ { 7, 38 }, { 7, 56 }, { 57, 56 }, { 57, 38 } }, 7)),
+  -- Stift (Feedback)
+  feedback = anyOf(polygonInside({ { 44, 6 }, { 58, 20 }, { 22, 56 }, { 8, 42 } }),
+    polygonInside({ { 8, 46 }, { 18, 56 }, { 4, 60 } })),
+  -- Schieberegler (Einrichtung)
+  sliders = anyOf(stroke({ { 6, 14 }, { 58, 14 } }, 4), disc(22, 14, 7),
+    stroke({ { 6, 32 }, { 58, 32 } }, 4), disc(44, 32, 7),
+    stroke({ { 6, 50 }, { 58, 50 } }, 4), disc(16, 50, 7)),
+  -- Zahnrad (Rückfall für andere Aktionen)
+  gear = function(px, py)
+    local dx, dy = px - 32, py - 32
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d < 9 then return false end
+    if d <= 20 then return true end
+    local a = math.atan2(dy, dx)
+    local tooth = (math.cos(a * 8) > 0.35)
+    return tooth and d <= 28
+  end,
 }
 for name, shape in pairs(ICONS) do writeTGA(dir .. "icon_" .. name .. ".tga", shape) end
 

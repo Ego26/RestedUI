@@ -402,13 +402,30 @@ function C.ActionGrid(parent, width, items)
     W.Decorate(c, Theme.RADIUS.card, "surface", "border")
     c.bg = c
     local top = c
-    c.accent = top:CreateTexture(nil, "ARTWORK")
-    c.accent:SetTexture(Theme.TEX.r9)
-    c.accent:SetVertexColor(Theme.RGBA("gold"))
-    c.accent:SetSize(3, CARD_H - 24)
-    c.accent:SetPoint("LEFT", 8, 0)
+    -- Wasserzeichen: dasselbe Symbol groß und blass, rechts am Kachelrand angeschnitten
+    if it.icon then
+      c.mark = top:CreateTexture(nil, "BORDER", nil, 1)
+      c.mark:SetTexture(it.icon)
+      c.mark:SetTexCoord(0, 0.7, 0, 1)
+      c.mark:SetSize(CARD_H * 1.1 * 0.7, CARD_H * 1.1)
+      c.mark:SetPoint("RIGHT", top, "RIGHT", -1, -6)
+      c.mark:SetVertexColor(Theme.RGBA("gold", 0.07))
+    end
+    -- Symbol in einem dezent getönten, abgerundeten Kästchen
+    local TILE = 32
+    c.tile = top:CreateTexture(nil, "BORDER", nil, 2)
+    c.tile:SetTexture(Theme.TEX.r14)
+    c.tile:SetSize(TILE, TILE)
+    c.tile:SetPoint("LEFT", 12, 0)
+    c.tile:SetVertexColor(Theme.RGBA("gold", 0.14))
+    c.icon = top:CreateTexture(nil, "ARTWORK")
+    c.icon:SetTexture(it.icon or Theme.Icon("gear"))
+    c.icon:SetSize(18, 18)
+    c.icon:SetPoint("CENTER", c.tile, "CENTER")
+    c.icon:SetVertexColor(Theme.RGBA("gold"))
+    local TEXT_L = 12 + TILE + 12
     c.name = W.Text(top, 12, "semibold", "text")
-    c.name:SetPoint("TOPLEFT", 20, -11)
+    c.name:SetPoint("TOPLEFT", TEXT_L, -11)
     c.name:SetPoint("RIGHT", -12, 0)
     c.name:SetWordWrap(false)
     c.name:SetText(it.name or "")
@@ -420,7 +437,7 @@ function C.ActionGrid(parent, width, items)
     c.desc:SetText(it.desc or "")
     if not it.desc or it.desc == "" then
       c.name:ClearAllPoints()
-      c.name:SetPoint("LEFT", 20, 0)
+      c.name:SetPoint("LEFT", TEXT_L, 0)
       c.name:SetPoint("RIGHT", -12, 0)
     end
     -- gesperrte Aktion (RestedXP disabled): blass, kein Klick; Tooltip mit voller Beschreibung
@@ -428,6 +445,8 @@ function C.ActionGrid(parent, width, items)
     c:SetScript("OnEnter", function(self)
       if it.disabled then return end
       self.bg:SetBorder("gold", 0.6); self.bg:SetFill("surface", 1)
+      if self.mark then self.mark:SetVertexColor(Theme.RGBA("gold", 0.12)) end
+      self.tile:SetVertexColor(Theme.RGBA("gold", 0.22))
       if it.desc and it.desc ~= "" then
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(it.name or "", 1, 1, 1)
@@ -437,6 +456,8 @@ function C.ActionGrid(parent, width, items)
     end)
     c:SetScript("OnLeave", function(self)
       self.bg:SetBorder("border"); self.bg:SetFill("surface")
+      if self.mark then self.mark:SetVertexColor(Theme.RGBA("gold", 0.07)) end
+      self.tile:SetVertexColor(Theme.RGBA("gold", 0.14))
       GameTooltip:Hide()
     end)
     c:SetScript("OnClick", function() if f.enabled and not it.disabled and it.onClick then it.onClick() end end)

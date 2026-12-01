@@ -6,6 +6,12 @@ local R = {}
 ns.OptionRenderer = R
 
 local C, AM, OO = ns.OptionControls, ns.AceModel, ns.OwnOptions
+local Theme = ns.Theme
+
+-- Symbole der RestedXP-Aktionskacheln (Schlüssel aus RestedXPs SettingsPanel.lua)
+local ACTION_ICONS = {
+  discordButton = "community", importGuidesButton = "import", feedbackButton = "feedback", splashUI = "sliders",
+}
 local GAP = 4
 
 -- Andere RestedXP-Fenster benachrichtigen, ohne dass unser eigenes doppelt neu baut
@@ -266,6 +272,7 @@ function R:RenderQuick(parent, width)
             desc = AM.Eval(opts, path, opt, "desc"),
             onClick = function() self:SetRXP(page, app, opts, path, opt) end,
             disabled = AM.IsDisabled(opts, path, opt),
+            icon = Theme.Icon(ACTION_ICONS[c.key] or "gear"),
           }
         else
           other[#other + 1] = c

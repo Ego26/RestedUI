@@ -85,6 +85,7 @@ Theme.TEX = {
 }
 -- Teil 6: einheitlicher, einfarbiger Symbolsatz (tools/gen_textures.lua)
 local function icon(name) return MEDIA .. "Textures\\icon_" .. name end
+Theme.Icon = icon
 
 Theme.RADIUS = { window = 14, card = 10, button = 9 }
 
