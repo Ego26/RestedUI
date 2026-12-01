@@ -186,4 +186,14 @@ return {
     T.eq(#m, 1)
     T.eq(m[1].questId, 1301)
   end,
+
+  ["UnskipOne entfernt nur diese Quest und lädt neu"] = function()
+    local ns = load()
+    local w = world({ skipped = { [1301] = true, [1302] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:UnskipOne(1302)
+    T.eq(w.cdb.skippedQuests[1302], nil)
+    T.eq(w.cdb.skippedQuests[1301], true)
+    T.eq(w.reloads, 1)
+  end,
 }

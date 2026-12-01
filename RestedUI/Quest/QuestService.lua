@@ -193,6 +193,16 @@ function QSvc:GetNavTarget()
   return nil
 end
 
+-- Eine übersprungene Quest freigeben (Optionsfenster); Guide neu laden setzt skip-Flags zurück
+function QSvc:UnskipOne(id)
+  local d = self.deps
+  local skipped = skippedSet(d)
+  if skipped[id] then
+    skipped[id] = nil
+    d.adapter:ReloadGuide()
+  end
+end
+
 -- Alle Freigaben zurücknehmen; RestedXP muss den Guide neu laden, um skip-Flags zu verlieren
 function QSvc:Unskip()
   local d = self.deps

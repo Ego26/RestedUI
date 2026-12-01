@@ -758,6 +758,11 @@ function GW:OpenSettings(anchor)
         toggle = function() ns.db.window.showSide = ns.db.window.showSide == false; GW:Refresh() end },
       { label = function() return L("RESET_SIZE") end, get = function() return nil end,
         toggle = function() GW:ResetSize() end },
+      { label = function() return L("OPT_ALL_SETTINGS") end, get = function() return nil end,
+        toggle = function()
+          if GW.settings then GW.settings:Hide() end
+          if ns.OptionsWindow then ns.OptionsWindow:Open() end
+        end },
       { label = function() return L("NAV_ARROW") end, get = function() return ns.db.nav.arrow end,
         toggle = function()
           ns.db.nav.arrow = not ns.db.nav.arrow

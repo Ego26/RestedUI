@@ -99,4 +99,11 @@ return {
     T.eq(db.window.width, nil)
     T.eq(db.window.height, nil)
   end,
+
+  ["ParseSlash kennt options und unskip"] = function()
+    local ns = newCore()
+    T.eq(ns.ParseSlash("options"), "options")
+    T.eq(ns.ParseSlash("OPTIONS"), "options")
+    T.eq(ns.ParseSlash("unskip"), "unskip")
+  end,
 }

@@ -45,3 +45,4 @@ UI\GuideCheck.lua
 UI\Options\Controls.lua
 UI\Options\Renderer.lua
 UI\Options\OptionsWindow.lua
+UI\MinimapButton.lua

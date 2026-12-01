@@ -91,6 +91,8 @@ ns.DEFAULTS = {
   },
   -- Quest-Check (Teil 3)
   quest = { enabled = true, maxTimeOnlySec = 180, fallbackMinPerLevel = 45, guideCheck = true },
+  -- Optionen (Teil 4)
+  minimap = { angle = 200, hide = false },
 }
 ns.CDEFAULTS = { skippedQuests = {} }
 
@@ -108,7 +110,7 @@ function ns.Cycle(list, current)
 end
 
 -- Slash-Befehle ------------------------------------------------------------
-local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true, debug = true, unskip = true }
+local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true, debug = true, unskip = true, options = true }
 
 function ns.ParseSlash(msg)
   local cmd = tostring(msg or ""):match("^%s*(%S*)") or ""
@@ -148,6 +150,8 @@ function ns.HandleSlash(msg)
   elseif action == "unskip" then
     local n = ns.QuestService and ns.QuestService.deps and ns.QuestService:Unskip() or 0
     print(string.format(ns.L.UNSKIPPED, n))
+  elseif action == "options" then
+    if ns.OptionsWindow then ns.OptionsWindow:Open() end
   else
     for line in tostring(ns.L.HELP):gmatch("[^\n]+") do print(line) end
   end
@@ -220,7 +224,34 @@ function ns.Start()
   ns.StartNavigation()
   local okQuest, questErr = pcall(ns.StartQuestCheck)
   if not okQuest then report(questErr) end
+  local okOpt, optErr = pcall(ns.StartOptions)
+  if not okOpt then report(optErr) end
   return true
+end
+
+-- Optionen (Teil 4): Minimap-Knopf und Eintrag in Blizzards AddOn-Einstellungen
+function ns.StartOptions()
+  if ns.MinimapButton then ns.MinimapButton:Create() end
+  if not (CreateFrame and ns.W) then return end
+  local panel = CreateFrame("Frame")
+  panel.name = "RestedUI"
+  local title = ns.W.Text(panel, 16, "semibold", "text")
+  title:SetPoint("TOPLEFT", 16, -16)
+  title:SetText("RestedUI")
+  local open = ns.W.Button(panel, ns.L.OPT_OPEN, "primary", function()
+    if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+    if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then HideUIPanel(InterfaceOptionsFrame) end
+    if ns.OptionsWindow then ns.OptionsWindow:Open() end
+  end)
+  open:SetSize(200, 30)
+  open:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -16)
+  -- RestedXPs compatibility.lua kann `Settings` durch einen Stub ersetzen → Funktionen prüfen
+  if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
+    local category = Settings.RegisterCanvasLayoutCategory(panel, "RestedUI")
+    Settings.RegisterAddOnCategory(category)
+  elseif InterfaceOptions_AddCategory then
+    InterfaceOptions_AddCategory(panel)
+  end
 end
 
 -- Quest-Check (Teil 3): Dienst mit echten WoW-Funktionen verbinden
