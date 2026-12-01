@@ -33,30 +33,35 @@ function VM.PrestepLines(p, zoneText)
                 lines = {}, worth = p.worth and true or false }
   local starterName = p.starter and p.starter.name or "?"
   if p.location then
-    out.lines[#out.lines + 1] = string.format(L.PRESTEP_ACCEPT_AT, starterName, zoneText or "?")
+    out.where = string.format(L.PRESTEP_ACCEPT_AT, starterName, zoneText or "?")
   else
-    out.lines[#out.lines + 1] = string.format(L.PRESTEP_NO_LOCATION, starterName)
+    out.where = string.format(L.PRESTEP_NO_LOCATION, starterName)
   end
+  out.lines[#out.lines + 1] = out.where
   local names = p.chainNames or {}
   if #names > 1 then
     local before = {}
     for i = 1, #names - 1 do before[i] = names[i] end
-    out.lines[#out.lines + 1] = string.format(L.PRESTEP_CHAIN, table.concat(before, ", "))
+    out.chain = string.format(L.PRESTEP_CHAIN, table.concat(before, ", "))
+    out.lines[#out.lines + 1] = out.chain
   end
+  -- Bewertung mit Farbton: lohnt = grün, lieber überspringen = orange, nur Zeit/anderer Kontinent = gedämpft
   if p.otherContinent then
-    out.lines[#out.lines + 1] = L.NAV_OTHER_CONTINENT
+    out.verdict, out.verdictTone = L.NAV_OTHER_CONTINENT, "muted"
   elseif p.minutes then
     local min = math.ceil(p.minutes)
     if p.timeOnly then
-      out.lines[#out.lines + 1] = string.format(L.PRESTEP_TIME_ONLY, min)
+      out.verdict, out.verdictTone = string.format(L.PRESTEP_TIME_ONLY, min), "muted"
     elseif p.worth then
-      out.lines[#out.lines + 1] = string.format(L.PRESTEP_WORTH, p.xp or 0, min)
+      out.verdict, out.verdictTone = string.format(L.PRESTEP_WORTH, p.xp or 0, min), "turnin"
     else
-      out.lines[#out.lines + 1] = string.format(L.PRESTEP_NOT_WORTH, min, p.xp or 0)
+      out.verdict, out.verdictTone = string.format(L.PRESTEP_NOT_WORTH, min, p.xp or 0), "warn"
     end
   end
+  if out.verdict then out.lines[#out.lines + 1] = out.verdict end
   if (p.followCount or 0) > 0 then
-    out.lines[#out.lines + 1] = string.format(L.PRESTEP_FOLLOW, p.followCount)
+    out.follow = string.format(L.PRESTEP_FOLLOW, p.followCount)
+    out.lines[#out.lines + 1] = out.follow
   end
   return out
 end

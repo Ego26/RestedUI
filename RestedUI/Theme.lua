@@ -102,6 +102,7 @@ Theme.TaskStyle = {
   train = { texture = icon("train"), color = "text" },
   xp = { texture = icon("xp"), color = "gold" },
   done = { texture = icon("done"), color = "turnin" },
+  missing = { glyph = "!", color = "warn" },
 }
 local FALLBACK_STYLE = { glyph = "•", color = "muted" }
 

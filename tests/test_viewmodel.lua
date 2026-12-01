@@ -196,6 +196,27 @@ return {
     T.eq(r.lines[2], "Ziel auf anderem Kontinent")
   end,
 
+  -- Teil 6: Karte zeigt Ort, Bewertung (farbig) und Freischaltung getrennt
+  ["Vorschritt-Zeilen getrennt: Ort, Kette, Bewertung mit Ton, Folgequests"] = function()
+    local VM = load()
+    local r = VM.PrestepLines({ missingName = "C", quest = { name = "A" }, chainNames = { "A", "B", "C" },
+      starter = { name = "Connor" }, location = {}, worth = false, minutes = 13.2, xp = 690, followCount = 2 }, "Sturmwind")
+    T.eq(r.where, "Annehmen bei Connor (Sturmwind)")
+    T.eq(r.chain, "Vorher nötig: A, B")
+    T.eq(r.verdict, "Umweg ~14 min für ~690 XP – lieber überspringen")
+    T.eq(r.verdictTone, "warn")
+    T.eq(r.follow, "Schaltet 2 weitere Quests in diesem Guide frei")
+    local w = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
+      starter = { name = "N" }, location = {}, worth = true, minutes = 1, xp = 50, followCount = 0 }, "Z")
+    T.eq(w.verdictTone, "turnin"); T.eq(w.chain, nil); T.eq(w.follow, nil)
+    local n = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
+      starter = { name = "N" }, location = {}, followCount = 0 }, "Z")
+    T.eq(n.verdict, nil); T.eq(n.verdictTone, nil)
+    local t = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
+      starter = { name = "N" }, location = {}, timeOnly = true, minutes = 1, followCount = 0 }, "Z")
+    T.eq(t.verdictTone, "muted")
+  end,
+
   ["Kartenkacheln aus der Kartenebene"] = function()
     local t = load().MapTiles({ layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 })
     T.eq(t.cols, 4); T.eq(t.rows, 3); T.eq(t.tileW, 256); T.eq(t.layerW, 1002)

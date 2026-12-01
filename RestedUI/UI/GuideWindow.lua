@@ -103,11 +103,13 @@ local function createSmallRow(parent)
   end)
   row.badge = W.Badge(row)
   row.badge:SetScale(0.8)
-  row.badge:SetPoint("LEFT", 0, 0)
+  row.badge:SetPoint("TOPLEFT", 0, -5)
+  -- bis zu zwei Zeilen (Teil 6), danach „…“
   row.text = W.Text(row, 12, "regular", "muted")
-  row.text:SetPoint("LEFT", 22, 0)
-  row.text:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-  row.text:SetWordWrap(false)
+  row.text:SetPoint("TOPLEFT", 22, -5)
+  row.text:SetJustifyV("TOP")
+  row.text:SetWordWrap(true)
+  if row.text.SetMaxLines then pcall(row.text.SetMaxLines, row.text, 2) end
   return row
 end
 
@@ -240,14 +242,21 @@ function GW:Create()
   self.sideRows = pool(createSmallRow)
   self.nextRows = pool(createSmallRow)
 
-  -- Vorschritt-Karte (Teil 3)
-  local ps = W.Panel(content, Theme.RADIUS.card, "warnBg", "warn")
-  ps.title = W.Text(ps, 13, "semibold", "warn")
-  ps.title:SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
+  -- Vorschritt-Karte (Teil 3, ruhiger in Teil 6): Kartenfläche, schmaler Warnbalken links
+  local ps = W.Panel(content, Theme.RADIUS.card, "card", "sep")
+  ps.accent = ps:CreateTexture(nil, "ARTWORK")
+  ps.accent:SetTexture(Theme.TEX.r9)
+  ps.accent:SetVertexColor(Theme.RGBA("warn"))
+  ps.accent:SetWidth(3)
+  ps.accent:SetPoint("TOPLEFT", 6, -CARD_PAD)
+  ps.accent:SetPoint("BOTTOMLEFT", 6, CARD_PAD)
+  ps.badge = W.Badge(ps)
+  ps.badge:SetPoint("TOPLEFT", CARD_PAD + 4, -CARD_PAD + 1)
+  ps.badge:SetKind("missing")
+  ps.title = W.Text(ps, 13, "semibold", "text")
+  ps.title:SetPoint("TOPLEFT", CARD_PAD + 4 + TEXT_X, -CARD_PAD - 2)
   ps.title:SetWordWrap(true)
-  ps.body = W.Text(ps, 12, "regular", "text")
-  ps.body:SetPoint("TOPLEFT", ps.title, "BOTTOMLEFT", 0, -6)
-  ps.body:SetWordWrap(true)
+  ps.lines = {}
   ps.guide = W.Button(ps, L("PRESTEP_GUIDE"), "primary", function()
     if ps.questId and ns.QuestService then ns.QuestService:Guide(ps.questId) end
   end)
@@ -435,7 +444,8 @@ end
 function GW:LayoutPrestep(p, more, y, width)
   local ps = self.prestep
   local w = width - 2 * CARD_X
-  local inner = w - 2 * CARD_PAD
+  local left = CARD_PAD + 4 + TEXT_X
+  local inner = w - left - CARD_PAD
   local view = VM.PrestepLines(p, p.starter and p.starter.uiMap and zoneName(p.starter.uiMap))
   ps:ClearAllPoints()
   ps:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
@@ -443,18 +453,43 @@ function GW:LayoutPrestep(p, more, y, width)
   ps.questId = p.questId
   ps.title:SetWidth(inner)
   ps.title:SetText(view.title .. (more > 0 and string.format("  (+%d)", more) or ""))
-  ps.body:SetWidth(inner)
-  ps.body:SetText(table.concat(view.lines, "\n"))
-  local h = CARD_PAD + (ps.title:GetStringHeight() or 14) + 6 + (ps.body:GetStringHeight() or 14) + 10
+  local h = CARD_PAD + 2 + math.ceil(ps.title:GetStringHeight() or 14) + 4
+  -- Ort, Kette (gedämpft), Bewertung (farbig), Freischaltung (gedämpft) – je eine eigene Zeile
+  local rows = {
+    { view.where, "muted", "regular" }, { view.chain, "muted", "regular" },
+    { view.verdict, view.verdictTone or "muted", "semibold" }, { view.follow, "muted", "regular" },
+  }
+  local n = 0
+  for _, r in ipairs(rows) do
+    if r[1] then
+      n = n + 1
+      local fs = ps.lines[n]
+      if not fs then
+        fs = W.Text(ps, 12, r[3], r[2])
+        fs:SetWordWrap(true)
+        ps.lines[n] = fs
+      end
+      W.SetFont(fs, math.floor(12 * W.FontScale() + 0.5), r[3])
+      fs:SetTextColor(Theme.RGBA(r[2]))
+      fs:ClearAllPoints()
+      fs:SetPoint("TOPLEFT", ps, "TOPLEFT", left, -h)
+      fs:SetWidth(inner)
+      fs:SetText(r[1])
+      fs:Show()
+      h = h + math.ceil(fs:GetStringHeight() or 14) + 3
+    end
+  end
+  for i = n + 1, #ps.lines do ps.lines[i]:Hide() end
+  h = h + 9
   local showGuide = (not p.guided) and p.location ~= nil
   ps.guide:SetShown(showGuide)
   ps.guide:ClearAllPoints(); ps.skip:ClearAllPoints()
   if showGuide then
-    ps.guide:SetPoint("TOPLEFT", CARD_PAD, -h)
-    ps.guide:SetPoint("RIGHT", ps, "CENTER", -4, 0)
-    ps.skip:SetPoint("TOPLEFT", ps, "TOP", 4, -h)
+    ps.guide:SetPoint("TOPLEFT", left, -h)
+    ps.guide:SetPoint("RIGHT", ps, "LEFT", left + (inner - 8) / 2, 0)
+    ps.skip:SetPoint("TOPLEFT", ps, "TOPLEFT", left + (inner + 8) / 2, -h)
   else
-    ps.skip:SetPoint("TOPLEFT", CARD_PAD, -h)
+    ps.skip:SetPoint("TOPLEFT", left, -h)
   end
   ps.skip:SetPoint("RIGHT", -CARD_PAD, 0)
   h = h + 28 + CARD_PAD
@@ -475,11 +510,14 @@ local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
     local row = acquire(rowsPool, self.content)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
-    row:SetSize(self:GetWidth() - 28, H.nextRow)
+    local rowW = self:GetWidth() - 28
     row.badge:SetKind(item.kind)
+    row.text:SetWidth(rowW - 22)
     row.text:SetText(item.text)
+    local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 8)
+    row:SetSize(rowW, h)
     row.ctx = item.ctx
-    y = y + H.nextRow
+    y = y + h
   end
   return y
 end
