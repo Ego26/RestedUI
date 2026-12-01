@@ -1,0 +1,51 @@
+local function readTGA(path)
+  local f = assert(io.open(path, "rb"), "missing " .. path)
+  local data = f:read("*a")
+  f:close()
+  local idLen = data:byte(1)
+  local imageType = data:byte(3)
+  local w = data:byte(13) + data:byte(14) * 256
+  local h = data:byte(15) + data:byte(16) * 256
+  local bpp = data:byte(17)
+  local function px(x, y)
+    local o = 18 + idLen + (y * w + x) * 4
+    return data:byte(o + 1), data:byte(o + 2), data:byte(o + 3), data:byte(o + 4) -- B,G,R,A
+  end
+  return { type = imageType, w = w, h = h, bpp = bpp, px = px, size = #data }
+end
+
+local function checkBase(path)
+  local t = readTGA(path)
+  T.eq(t.type, 2, "unkomprimiertes Truecolor")
+  T.eq(t.bpp, 32, "32 Bit")
+  T.eq(t.w, 64); T.eq(t.h, 64)
+  T.eq(t.size, 18 + 64 * 64 * 4)
+  return t
+end
+
+return {
+  ["r14.tga: Ecke transparent, Mitte weiß deckend, Bogenende sichtbar"] = function()
+    local t = checkBase("RestedUI/Media/Textures/r14.tga")
+    local _, _, _, a = t.px(0, 0)
+    T.eq(a, 0, "Ecke")
+    local b, g, r, ac = t.px(32, 32)
+    T.eq(b, 255); T.eq(g, 255); T.eq(r, 255); T.eq(ac, 255, "Mitte")
+    local _, _, _, ae = t.px(14, 0)
+    T.truthy(ae > 0, "Bogenende Alpha > 0")
+  end,
+
+  ["r10.tga und r9.tga existieren mit gleichem Format"] = function()
+    checkBase("RestedUI/Media/Textures/r10.tga")
+    checkBase("RestedUI/Media/Textures/r9.tga")
+  end,
+
+  ["circle.tga: Mitte deckend, Ecke transparent"] = function()
+    local t = checkBase("RestedUI/Media/Textures/circle.tga")
+    local _, _, _, a = t.px(32, 32)
+    T.eq(a, 255)
+    local _, _, _, c = t.px(0, 0)
+    T.eq(c, 0)
+    local _, _, _, e = t.px(2, 32)
+    T.truthy(e > 0, "linker Rand mittig sichtbar")
+  end,
+}

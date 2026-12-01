@@ -1,0 +1,75 @@
+local ADDON, ns = ...
+
+-- Optik laut Spec (Stil „Mono Neon“ mit Gold-Akzent).
+local Theme = {}
+ns.Theme = Theme
+
+local HEX = {
+  bg = "0b0b0f",
+  border = "26262e",
+  card = "121218",
+  sep = "1c1c24",
+  text = "fafafa",
+  muted = "8b8b98",
+  gold = "e6b24c",
+  onGold = "1d1405",
+  turnin = "34d399",
+  accept = "f5c451",
+  warn = "fb923c",
+  warnBg = "1f1410",
+  surface = "1a1a22",
+}
+
+Theme.C = {}
+for token, hex in pairs(HEX) do
+  Theme.C[token] = {
+    tonumber(hex:sub(1, 2), 16) / 255,
+    tonumber(hex:sub(3, 4), 16) / 255,
+    tonumber(hex:sub(5, 6), 16) / 255,
+    1,
+  }
+end
+
+function Theme.Hex(token)
+  return "ff" .. (HEX[token] or "ffffff")
+end
+
+-- Farbe als r,g,b,a (optional mit eigenem Alpha)
+function Theme.RGBA(token, alpha)
+  local c = Theme.C[token] or Theme.C.text
+  return c[1], c[2], c[3], alpha or c[4]
+end
+
+local MEDIA = "Interface\\AddOns\\RestedUI\\Media\\"
+
+Theme.FONT = {
+  regular = MEDIA .. "Fonts\\Inter-Regular.ttf",
+  semibold = MEDIA .. "Fonts\\Inter-SemiBold.ttf",
+  bold = MEDIA .. "Fonts\\Inter-Bold.ttf",
+}
+
+Theme.TEX = {
+  r14 = MEDIA .. "Textures\\r14",
+  r10 = MEDIA .. "Textures\\r10",
+  r9 = MEDIA .. "Textures\\r9",
+  circle = MEDIA .. "Textures\\circle",
+}
+
+Theme.RADIUS = { window = 14, card = 10, button = 9 }
+
+Theme.TaskStyle = {
+  turnin = { glyph = "?", color = "turnin" },
+  accept = { glyph = "!", color = "accept" },
+  complete = { texture = "Interface\\Icons\\Ability_DualWield", color = "gold" },
+  kill = { texture = "Interface\\Icons\\Ability_DualWield", color = "gold" },
+  collect = { texture = "Interface\\Icons\\INV_Misc_Bag_08", color = "gold" },
+  talk = { texture = "Interface\\GossipFrame\\GossipGossipIcon", color = "text" },
+  fly = { texture = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", color = "text" },
+  hearth = { texture = "Interface\\Icons\\INV_Misc_Rune_01", color = "text" },
+  home = { texture = "Interface\\Icons\\INV_Misc_Rune_01", color = "text" },
+}
+local FALLBACK_STYLE = { glyph = "•", color = "muted" }
+
+function Theme.Style(kind)
+  return Theme.TaskStyle[kind] or FALLBACK_STYLE
+end
