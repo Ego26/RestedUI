@@ -188,16 +188,25 @@ function QSvc:Refresh()
         if t.kind == "accept" and t.questId then acceptedActive[t.questId] = true end
       end
     end
+    local impossible = {}
     for _, step in ipairs(steps) do
       for _, m in ipairs(ns.QuestCheck.FindMissing(step, d.state, self.getPre, acceptedActive)) do
         local isSkipped = skipped[m.forQuest] or skipped[m.questId]
         for _, id in ipairs(m.chain) do if skipped[id] then isSkipped = true end end
+        -- Hinweis-Quest, deren Folgequest man schon hat oder erledigt hat: nicht mehr zu bekommen →
+        -- keine Karte, Abgabe still überspringen (nur für diese Sitzung, nicht dauerhaft gemerkt)
+        local q = self.getQuest(m.questId)
+        local target = q and q.breadcrumbFor
+        if not isSkipped and target and (d.state.inLog(target) or d.state.completed(target)) then
+          impossible[m.questId], isSkipped = true, true
+        end
         if not isSkipped then
           local p = self:BuildPrestep(m, guideIds)
           if p then presteps[#presteps + 1] = p end
         end
       end
     end
+    if next(impossible) then d.adapter:ApplyQuestSkips(impossible) end
   end
   self.presteps = presteps
   local parts = {}

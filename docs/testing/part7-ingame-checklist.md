@@ -48,3 +48,6 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **18. Hinweis-Quest (James Hyal, nicht Magier).** Schritt „Talk to Vincent Hyal / Turn in James Hyal“ ohne
   die Quest → Karte „Optionale Hinweis-Quest: James Hyal“ mit „Nicht nötig – die Folgequest … gibt es auch ohne
   sie“; Pfeil führt NICHT nach Sturmwind; „Überspringen“ ist hervorgehoben, „Hinführen“ geht trotzdem.
+- [ ] **19. Hinweis-Quest mit schon angenommener Folgequest.** Hast du „James Hyal“ (1302) schon (oder erledigt) und
+  stehst bei Vincent Hyal → keine „Optionale Hinweis-Quest“-Karte; „Turn in James Hyal“ wird still übersprungen,
+  RestedXP geht weiter, sobald der Rest des Schritts erledigt ist.

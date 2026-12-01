@@ -103,6 +103,32 @@ return {
     T.eq(ns.QuestService.presteps[1].guided, true, "auf Wunsch trotzdem hinführen")
   end,
 
+  -- Spieltest: Folgequest schon angenommen/erledigt → die Hinweis-Quest gibt es nicht mehr. Keine
+  -- Karte, die unmögliche Abgabe wird still übersprungen (nicht dauerhaft gemerkt; wie Zygor)
+  ["Hinweis-Quest nach angenommener Folgequest: keine Karte, still übersprungen"] = function()
+    for _, mode in ipairs({ "inLog", "done" }) do
+      local ns = load()
+      local w = world()
+      local orig = w.deps.questie.GetQuest
+      w.deps.questie.GetQuest = function(s, id)
+        local q = orig(s, id)
+        if id == 1301 then
+          local c = {}
+          for k, v in pairs(q) do c[k] = v end
+          c.breadcrumbFor = 1302
+          return c
+        end
+        return q
+      end
+      w[mode][1302] = true
+      ns.QuestService:SetDeps(w.deps)
+      ns.QuestService:Refresh()
+      T.eq(#ns.QuestService.presteps, 0, mode .. ": keine Karte")
+      T.eq(w.applied[1301], true, mode .. ": Abgabe übersprungen")
+      T.eq(w.cdb.skippedQuests[1301], nil, mode .. ": nicht dauerhaft gemerkt")
+    end
+  end,
+
   -- Spieltest: nach „Hinführen“ gab es keinen Weg zurück
   ["Unguide: Hinführen abbrechen – auch automatisch gelenkte bleiben aus"] = function()
     local ns = load()
