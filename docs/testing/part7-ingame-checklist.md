@@ -89,3 +89,5 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **34. Fundgebiete farbig je Quest.** Zwei Quests mit Fundgebieten (z. B. Syndikat + Berglöwen) → verschiedene
   Farben (orange, pink, …); Tooltip-Symbol in derselben Farbe, listet alle offenen Ziele dieser Quest; keine doppelten
   Flecken mehr.
+- [ ] **35. Schritt als erledigt markieren.** Rechtsklick auf den aktuellen Schritt (auch auf „Sprecht mit …“) →
+  „Schritt als erledigt markieren“ hakt alle offenen Aufgaben ab, RestedXP geht zum nächsten Schritt.

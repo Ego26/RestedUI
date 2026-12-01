@@ -92,6 +92,26 @@ return {
     S.uninstall()
   end,
 
+  -- „Schritt als erledigt markieren“: alle offenen echten Aufgaben über RestedXP abhaken; reine
+  -- Anzeigezeilen (textOnly) nicht; Zeilen ohne tag (manuelle Haken) direkt
+  ["CompleteStep hakt offene Aufgaben des Schritts ab"] = function()
+    local ns, ctl, fired, rxp = setup()
+    ns.Adapter:Init()
+    local done = {}
+    rxp.SetElementComplete = function(el) done[#done + 1] = el; el.completed = true end
+    local els = rxp.currentGuide.steps[3].elements
+    els[2] = { tag = "home", text = "Bindet euren Ruhestein" }
+    els[3] = { text = "Sprecht mit Anderson", textOnly = true }
+    els[4] = { text = "Optional: Honigmet kaufen" }
+    els[5] = { tag = "turnin", questId = 9, completed = true }
+    ns.Adapter:CompleteStep(3)
+    T.eq(#done, 2, "accept + home")
+    T.eq(els[3].completed, nil, "Anzeigezeile bleibt")
+    T.eq(els[4].completed, true, "manueller Haken gesetzt")
+    T.eq(rxp.updateSteps, true)
+    S.uninstall()
+  end,
+
   ["SetTaskSkipped setzt skip, updateSteps und ruft UpdateMap"] = function()
     local ns, ctl, fired, rxp = setup()
     ns.Adapter:Init()

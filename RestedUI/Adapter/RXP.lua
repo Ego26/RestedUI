@@ -298,6 +298,25 @@ function Adapter:CompleteTask(task)
   queue(ns.E.TASKS_UPDATED)
 end
 
+-- „Schritt als erledigt markieren“: alle offenen echten Aufgaben abhaken (RestedXP geht dann weiter).
+-- Anzeigezeilen (textOnly) haben keinen Haken; Zeilen ohne tag sind manuelle Haken.
+function Adapter:CompleteStep(index)
+  local g = rxp and rxp.currentGuide
+  local step = g and g.steps and g.steps[index]
+  if not step then return end
+  for _, el in ipairs(step.elements or {}) do
+    if type(el) == "table" and not (el.textOnly or el.completed or el.skip) then
+      if el.tag and type(rxp.SetElementComplete) == "function" then
+        rxp.SetElementComplete(el)
+      elseif not el.tag and type(el.text) == "string" then
+        el.completed = true
+      end
+    end
+  end
+  rxp.updateSteps = true
+  queue(ns.E.TASKS_UPDATED)
+end
+
 function Adapter:LoadGuide(group, name)
   if not rxp then return end
   local g = rxp.GetGuideTable(group, name)

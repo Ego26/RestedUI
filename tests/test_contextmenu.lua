@@ -17,9 +17,11 @@ end
 return {
   ["aktueller Schritt: Überspringen statt Springen"] = function()
     local items = load().Items({ stepIndex = 14, isCurrent = true, can = ALL })
-    T.eq(keys(items), "skipStep,reload,otherGuide,options,feedback")
+    -- Spieltest: „Als erledigt markieren“ auch für den ganzen (aktuellen) Schritt
+    T.eq(keys(items), "skipStep,completeStep,reload,otherGuide,options,feedback")
+    T.eq(items[2].text, "Schritt als erledigt markieren")
     T.eq(items[1].text, "Schritt überspringen")
-    T.eq(items[5].text, "Feedback zu Schritt 14")
+    T.eq(items[6].text, "Feedback zu Schritt 14")
   end,
 
   ["anderer Schritt: Springen mit Nummer"] = function()
@@ -32,15 +34,15 @@ return {
     local CM = load()
     -- „Als erledigt markieren“ wie bei Zygor (Spieltest), nur für offene Aufgaben
     T.eq(keys(CM.Items({ stepIndex = 14, isCurrent = true, task = { skipped = false }, can = {} })),
-      "skipStep,completeTask,skipTask,otherGuide")
+      "skipStep,completeStep,completeTask,skipTask,otherGuide")
     T.eq(keys(CM.Items({ stepIndex = 14, isCurrent = true, task = { completed = true }, can = {} })),
-      "skipStep,skipTask,otherGuide")
+      "skipStep,completeStep,skipTask,otherGuide")
     local items = CM.Items({ stepIndex = 14, isCurrent = true, task = {}, can = {} })
-    T.eq(items[2].text, "Als erledigt markieren")
+    T.eq(items[3].text, "Als erledigt markieren")
     T.eq(keys(CM.Items({ stepIndex = 14, isCurrent = true, task = { skipped = true }, can = {} })),
-      "skipStep,unskipTask,otherGuide")
+      "skipStep,completeStep,unskipTask,otherGuide")
     T.eq(keys(CM.Items({ stepIndex = 14, isCurrent = true, task = { info = true }, can = {} })),
-      "skipStep,otherGuide")
+      "skipStep,completeStep,otherGuide")
   end,
 
   ["fehlende Fähigkeit blendet Eintrag aus"] = function()

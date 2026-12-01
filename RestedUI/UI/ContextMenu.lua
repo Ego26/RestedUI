@@ -11,6 +11,7 @@ function CM.Items(ctx)
   local function add(key, text) items[#items + 1] = { key = key, text = text } end
   if ctx.isCurrent then
     add("skipStep", L.MENU_SKIP_STEP)
+    add("completeStep", L.MENU_COMPLETE_STEP)
   else
     add("goto", string.format(L.MENU_GOTO, ctx.stepIndex))
   end
@@ -30,6 +31,7 @@ end
 local ACTIONS = {
   ["goto"] = function(ctx) ns.JumpToStep(ctx.stepIndex); if ns.GuideWindow then ns.GuideWindow:ExitPreview() end end,
   skipStep = function() ns.Adapter:NextStep() end,
+  completeStep = function(ctx) ns.Adapter:CompleteStep(ctx.stepIndex) end,
   completeTask = function(ctx) ns.Adapter:CompleteTask(ctx.task) end,
   skipTask = function(ctx) ns.Adapter:SetTaskSkipped(ctx.task, true) end,
   unskipTask = function(ctx) ns.Adapter:SetTaskSkipped(ctx.task, false) end,
