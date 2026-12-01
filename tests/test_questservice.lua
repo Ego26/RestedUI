@@ -74,6 +74,21 @@ return {
     T.eq(p[1].guided, true, "lohnt sich → gelenkt")
   end,
 
+  -- Spieltest: nach „Hinführen“ gab es keinen Weg zurück
+  ["Unguide: Hinführen abbrechen – auch automatisch gelenkte bleiben aus"] = function()
+    local ns = load()
+    ns.QuestService:SetDeps(world().deps)
+    ns.QuestService:Refresh()
+    T.eq(ns.QuestService.presteps[1].guided, true, "lohnt sich → automatisch gelenkt")
+    ns.QuestService:Unguide(1301)
+    T.eq(ns.QuestService.presteps[1].guided, false)
+    T.eq(ns.QuestService:GetNavTarget(), nil, "Pfeil wieder auf RestedXPs Ziel")
+    ns.QuestService:Refresh()
+    T.eq(ns.QuestService.presteps[1].guided, false, "nicht wieder automatisch")
+    ns.QuestService:Guide(1301)
+    T.eq(ns.QuestService.presteps[1].guided, true, "wieder hinführen geht")
+  end,
+
   ["Navigationsziel des gelenkten Vorschritts"] = function()
     local ns = load()
     ns.QuestService:SetDeps(world().deps)

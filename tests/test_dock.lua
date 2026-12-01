@@ -56,6 +56,24 @@ return {
     teardown()
   end,
 
+  -- Spieltest: „Aktive Ziele kann man nicht verschieben“ → eigener Abstand zum Fenster
+  ["eigener Abstand: Leiste folgt dem Fenster mit Versatz, kein Umklappen"] = function()
+    local ns = setup()
+    local pos, side = ns.Dock.Compute({ left = 100, top = 500, bottom = 30 },
+      { { w = 80, h = 40, shown = true }, { w = 60, h = 40, shown = true } }, 1000, 6, 0, { x = 320, y = 150 })
+    T.eq(side, "custom")
+    T.eq(pos[1].x, 420); T.eq(pos[1].y, 180, "Versatz relativ zur Fensterunterkante")
+    T.eq(pos[2].x, 506); T.eq(pos[2].y, 180)
+    teardown()
+  end,
+
+  ["DragOffset: neue Position minus Fensteranker"] = function()
+    local ns = setup()
+    local o = ns.Dock.DragOffset({ left = 100, bottom = 300 }, 400, 250)
+    T.eq(o.x, 300); T.eq(o.y, -50)
+    teardown()
+  end,
+
   ["verborgenes Panel macht keine Lücke"] = function()
     local ns = setup()
     local pos = ns.Dock.Compute({ left = 100, top = 500, bottom = 300 },

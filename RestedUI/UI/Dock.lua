@@ -11,18 +11,23 @@ ns.Dock = Dock
 -- Reine Berechnung in Bildschirmpixeln. Liefert je sichtbarem Panel die
 -- linke obere Ecke des Rahmens {x, y} (verborgene: nil) und "below"/"above".
 -- overhang = Platz für den Titel-Reiter über dem Rahmen.
-function Dock.Compute(anchor, panels, screenH, gap, overhang)
+-- offset (optional, vom Spieler gezogen): Versatz der ersten Leiste zur linken Unterkante des
+-- Fensters; dann kein automatisches Umklappen (side = "custom")
+function Dock.Compute(anchor, panels, screenH, gap, overhang, offset)
   gap, overhang = gap or Dock.GAP, overhang or 0
   local maxH = 0
   for _, p in ipairs(panels) do
     if p.shown and p.h > maxH then maxH = p.h end
   end
   local side, top = "below", anchor.bottom - gap - overhang
-  if top - maxH < 0 then
+  local left = anchor.left
+  if offset then
+    side, top, left = "custom", anchor.bottom + offset.y, anchor.left + offset.x
+  elseif top - maxH < 0 then
     side = "above"
     top = math.min(anchor.top + gap + maxH, (screenH or math.huge) - overhang)
   end
-  local positions, x = {}, anchor.left
+  local positions, x = {}, left
   for i, p in ipairs(panels) do
     if p.shown then
       positions[i] = { x = x, y = top }
@@ -30,6 +35,11 @@ function Dock.Compute(anchor, panels, screenH, gap, overhang)
     end
   end
   return positions, side
+end
+
+-- Nach dem Ziehen: neue linke obere Ecke der ersten Leiste → Versatz zum Fensteranker
+function Dock.DragOffset(anchor, x, y)
+  return { x = x - anchor.left, y = y - anchor.bottom }
 end
 
 local function inCombat()

@@ -119,7 +119,10 @@ function QSvc:BuildPrestep(m, guideIds)
     p.travelMin, p.questMin, p.questCount, p.rate = r.travelMin, r.questMin, r.questCount, r.rate
   end
   -- einmal automatisch gelenkt bleibt gelenkt (sonst springt der Pfeil hin und her)
-  if p.worth and p.location and not p.otherContinent then self.guided[p.questId] = true end
+  -- einmal automatisch gelenkt bleibt gelenkt; false = Spieler hat „Nicht mehr hinführen“ gewählt
+  if p.worth and p.location and not p.otherContinent and self.guided[p.questId] == nil then
+    self.guided[p.questId] = true
+  end
   p.guided = (p.location ~= nil) and not p.otherContinent and self.guided[p.questId] and true or false
   return p
 end
@@ -217,6 +220,12 @@ end
 
 function QSvc:Guide(questId)
   self.guided[questId] = true
+  self:Refresh()
+end
+
+-- „Nicht mehr hinführen“: Pfeil wieder auf RestedXPs Ziel; auch automatisch nicht erneut
+function QSvc:Unguide(questId)
+  self.guided[questId] = false
   self:Refresh()
 end
 

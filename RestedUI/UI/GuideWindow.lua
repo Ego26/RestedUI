@@ -256,7 +256,8 @@ function GW:Create()
   ps.title:SetWordWrap(true)
   ps.lines = {}
   ps.guide = W.Button(ps, L("PRESTEP_GUIDE"), "primary", function()
-    if ps.questId and ns.QuestService then ns.QuestService:Guide(ps.questId) end
+    if not (ps.questId and ns.QuestService) then return end
+    if ps.guided then ns.QuestService:Unguide(ps.questId) else ns.QuestService:Guide(ps.questId) end
   end)
   ps.skip = W.Button(ps, L("PRESTEP_SKIP"), "secondary", function()
     if ps.questId and ns.QuestService then ns.QuestService:Skip(ps.questId) end
@@ -495,7 +496,11 @@ function GW:LayoutPrestep(p, more, y, width)
   end
   for i = n + 1, #ps.lines do ps.lines[i]:Hide() end
   h = h + 9
-  local showGuide = (not p.guided) and p.location ~= nil
+  -- Hinführen bzw. (schon gelenkt) „Nicht mehr hinführen“ – immer abbrechbar
+  local showGuide = p.location ~= nil
+  ps.guided = p.guided
+  ps.guide:SetLabel(L(p.guided and "PRESTEP_UNGUIDE" or "PRESTEP_GUIDE"))
+  ps.guide:SetStyle(p.guided and "secondary" or "primary")
   ps.guide:SetShown(showGuide)
   ps.guide:ClearAllPoints(); ps.skip:ClearAllPoints()
   if showGuide then
