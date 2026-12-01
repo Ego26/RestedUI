@@ -290,16 +290,26 @@ function MP.Show(f, o)
     t:SetSize(info.tileW * scale, info.tileH * scale)
     t:SetPoint("TOPLEFT", f.holder, "TOPLEFT", col * info.tileW * scale, -row * info.tileH * scale)
   end
-  -- erkundete Gebiete wie auf der Weltkarte (ohne sie ist eine Classic-Zone leeres Pergament)
+  -- ganze Zone aufgedeckt (ohne die Erkundungsgrafiken ist eine Classic-Zone leeres Pergament):
+  -- eigene Tabelle ns.RevealData je Kartengrafik (Data/Reveal.lua, aus Forever-Daten erzeugt);
+  -- fehlt die Grafik dort, wenigstens das bereits Erkundete von der Spiel-API
   f.ov = f.ov or {}
   for _, t in ipairs(f.ov) do t:Hide() end
   local now = GetTime and GetTime() or 0
   if f.ovMap ~= mapID or now - (f.ovAt or 0) > 30 then
-    local okE, list = false, nil
-    if C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures then
-      okE, list = pcall(C_MapExplorationInfo.GetExploredMapTextures, mapID)
+    local list
+    local artID
+    if C_Map and C_Map.GetMapArtID then
+      local okA, a = pcall(C_Map.GetMapArtID, mapID)
+      artID = okA and a or nil
     end
-    f.ovList, f.ovMap, f.ovAt = (okE and type(list) == "table") and list or {}, mapID, now
+    if artID and ns.RevealData and ns.RevealData[artID] then
+      list = VM.RevealInfos(ns.RevealData[artID])
+    elseif C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures then
+      local okE, l = pcall(C_MapExplorationInfo.GetExploredMapTextures, mapID)
+      list = okE and type(l) == "table" and l or nil
+    end
+    f.ovList, f.ovMap, f.ovAt = list or {}, mapID, now
   end
   local n = 0
   for _, e in ipairs(f.ovList) do

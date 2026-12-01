@@ -316,6 +316,19 @@ return {
       fileDataIDs = {}, isShownByMouseOver = true }, 256, 256), 0, "nur bei Mausberührung → nicht zeichnen")
   end,
 
+  -- Spieltest: Karte vollständig aufdecken (eigene Tabelle aus Forever-Daten, ns.RevealData)
+  ["RevealInfos: Tabelleneintrag → Erkundungsgrafiken wie von der Spiel-API"] = function()
+    local VM = load()
+    local infos = VM.RevealInfos({ { 512, 256, 244, 0, 8074091, 8074092 }, { 128, 128, 464, 33, 8074096 } })
+    T.eq(#infos, 2)
+    T.eq(infos[1].textureWidth, 512); T.eq(infos[1].textureHeight, 256)
+    T.eq(infos[1].offsetX, 244); T.eq(infos[1].offsetY, 0)
+    T.eq(#infos[1].fileDataIDs, 2); T.eq(infos[1].fileDataIDs[2], 8074092)
+    local tiles = VM.OverlayTiles(infos[1], 256, 256)
+    T.eq(#tiles, 2); T.eq(tiles[2].x, 500)
+    T.eq(#VM.RevealInfos(nil), 0)
+  end,
+
   -- Spieltest: Popover ragte links aus dem Bildschirm (Fenster am linken Rand)
   ["PopoverSide: rechtsbündig, wenn Platz; sonst linksbündig"] = function()
     local VM = load()

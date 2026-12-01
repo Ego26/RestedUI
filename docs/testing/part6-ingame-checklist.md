@@ -60,7 +60,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Bilddateien). Bei Problemen `/r
   Minimap: Linie endet sauber am Rand, folgt beim Laufen, Zoomen und Drehen, liegt unter dem Zielring.
   Weltkarte: auch Abschnitte über eine Zonengrenze sind in der Zonenansicht zu sehen; Linienbreite bleibt beim
   Zoomen gleich. In einer Instanz keine stehengebliebenen Linien auf der Minimap.
-- [ ] **24. Karte aufgedeckt.** Routenkarte zeigt erkundete Gebiete wie die Weltkarte (unerkundete bleiben Pergament,
-  wie im Spiel ohne Zusatz-Addon); nicht mehr verschwommen.
+- [ ] **24. Karte aufgedeckt.** Routenkarte zeigt die ganze Zone aufgedeckt (eigene Daten aus Forever, auch unerkundet;
+  stimmt mit Leatrix/OpenMap überein); nicht mehr verschwommen.
 - [ ] **25. Im Gebäude.** Im Gasthaus nah am NPC → oben rechts „Im Gebäude · ganz nah“; unter dem NPC-Namen z. B.
   „Gastwirt · Sumpfland“.

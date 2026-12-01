@@ -189,6 +189,18 @@ function VM.OverlayTiles(info, tileW, tileH)
   return out
 end
 
+-- Aufdeck-Tabelle (ns.RevealData, { Breite, Höhe, x, y, Datei-IDs … }) → Einträge im Format
+-- von C_MapExplorationInfo.GetExploredMapTextures
+function VM.RevealInfos(list)
+  local out = {}
+  for _, e in ipairs(list or {}) do
+    local ids = {}
+    for i = 5, #e do ids[#ids + 1] = e[i] end
+    out[#out + 1] = { textureWidth = e[1], textureHeight = e[2], offsetX = e[3], offsetY = e[4], fileDataIDs = ids }
+  end
+  return out
+end
+
 -- Popover am Zahnrad: rechtsbündig darunter, wenn es links genug Platz hat, sonst linksbündig
 function VM.PopoverSide(anchorLeft, anchorRight, width, screenW)
   if anchorRight - width >= 0 then return "right" end
