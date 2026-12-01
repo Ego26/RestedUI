@@ -29,8 +29,9 @@ end
 -- Texte der Vorschritt-Karte (Teil 3). zoneText = Zonenname des Questgebers oder nil.
 function VM.PrestepLines(p, zoneText)
   local L = ns.L
-  local out = { title = string.format(L.PRESTEP_MISSING, p.missingName or (p.quest and p.quest.name) or "?"),
-                lines = {}, worth = p.worth and true or false }
+  local name = p.missingName or (p.quest and p.quest.name) or "?"
+  local out = { title = string.format(p.breadcrumb and L.PRESTEP_BREADCRUMB or L.PRESTEP_MISSING, name),
+                lines = {}, worth = (p.worth and not p.breadcrumb) and true or false }
   local starterName = p.starter and p.starter.name or "?"
   if p.location then
     if p.starter and p.starter.name then
@@ -58,7 +59,12 @@ function VM.PrestepLines(p, zoneText)
     out.lines[#out.lines + 1] = out.chain
   end
   -- Bewertung mit Farbton: lohnt = grün, lieber überspringen = orange, nur Zeit/anderer Kontinent = gedämpft
-  if p.otherContinent then
+  if p.breadcrumb then
+    -- optionale Hinweis-Quest: keine XP-Rechnung, keine Folgequests – sie blockiert nichts
+    out.verdict, out.verdictTone = string.format(L.PRESTEP_BREADCRUMB_NOTE, p.breadcrumbName or name), "muted"
+    out.lines[#out.lines + 1] = out.verdict
+    return out
+  elseif p.otherContinent then
     out.verdict, out.verdictTone = L.NAV_OTHER_CONTINENT, "muted"
   elseif p.minutes then
     local min = math.ceil(p.minutes)
@@ -220,33 +226,46 @@ local function plainText(s)
   return (tostring(s):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|c[%w_]+", ""):gsub("|r", ""))
 end
 local TRANSPORT_TIP = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
+local HINT_KINDS = { fly = "NAV_FLY_TO", ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
 
+-- Art des Weg-Hinweises (fürs Icon): Präfix der Vorlage vor "%s"
+local function hintKind(hint)
+  for kind, key in pairs(HINT_KINDS) do
+    local prefix = ns.L[key] and ns.L[key]:match("^(.-)%%s")
+    if prefix and prefix ~= "" and hint:sub(1, #prefix) == prefix then return kind end
+  end
+  return "goto"
+end
+
+-- Entfernung · Zeit genau wie der Pfeil (Geo)
+local function distFooter(dist, eta, unit)
+  if not dist then return nil end
+  local Geo = ns.Geo
+  local s = Geo.FormatDistance(dist, unit)
+  local t = eta and Geo.FormatTime(eta)
+  return t and (s .. " · " .. t) or s
+end
+
+-- Tooltip-Inhalt eines Kartenpunkts: Titel, Zeilen { text, kind }, Fußzeile (Entfernung · Zeit)
 function VM.PinTip(kind, d)
   local L = ns.L
   d = d or {}
   local lines = {}
   if kind == "target" then
-    -- Schritt-Inhalt wie bei Zygor: offene Aufgaben, dann Weg-Hinweis, dann Entfernung · Zeit
+    -- Schritt-Inhalt wie bei Zygor: offene Aufgaben, dann Weg-Hinweis, unten Entfernung · Zeit
     for _, task in ipairs(d.tasks or {}) do
-      local s = plainText(task)
-      if s ~= "" then lines[#lines + 1] = s end
+      local text = type(task) == "table" and task.text or task
+      local s = plainText(text or "")
+      if s ~= "" then lines[#lines + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
     end
-    if d.hint and d.hint ~= "" then lines[#lines + 1] = d.hint end
-    if d.dist then
-      local yd = math.floor(d.dist + 0.5) .. " yd"
-      if d.eta then
-        local s = math.floor(d.eta + 0.5)
-        yd = yd .. string.format(" · %d:%02d", math.floor(s / 60), s % 60)
-      end
-      lines[#lines + 1] = yd
-    end
+    if d.hint and d.hint ~= "" then lines[#lines + 1] = { text = d.hint, kind = hintKind(d.hint) } end
     local t = plainText(d.title or d.text or "")
-    return (t ~= "" and t or L.MAP_TIP_TARGET), lines
+    return (t ~= "" and t or L.MAP_TIP_TARGET), lines, distFooter(d.dist, d.eta, d.unit)
   elseif kind == "fly" then
-    lines[1] = string.format(L.NAV_FLY_TO, shortPlace(d.to))
+    lines[1] = { text = string.format(L.NAV_FLY_TO, shortPlace(d.to)), kind = "fly" }
     return string.format(L.MAP_TIP_FLIGHTMASTER, shortPlace(d.from)), lines
   elseif TRANSPORT_TIP[kind] then
-    lines[1] = string.format(L[TRANSPORT_TIP[kind]], shortPlace(d.to))
+    lines[1] = { text = string.format(L[TRANSPORT_TIP[kind]], shortPlace(d.to)), kind = kind }
     return string.format(L.MAP_TIP_DOCK, shortPlace(d.from)), lines
   elseif kind == "waypoint" then
     local t = d.text and plainText(d.text) or ""

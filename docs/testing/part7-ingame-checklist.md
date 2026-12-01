@@ -38,3 +38,12 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **15. Folgequests in späteren Guides.** Bei einer fehlenden Quest mit Kette (z. B. „Der vermisste Diplomat“)
   steht „Schaltet N weitere Quests in diesem Guide frei (+M in den nächsten Guides)“, sofern spätere Guides
   Folgequests enthalten (James Hyal hat laut Questie keine Folgequests – dort keine Zeile).
+- [ ] **16. Kartentooltip neu.** Über den goldenen Zielring fahren → dunkle RestedUI-Karte: Titel (NPC), Aufgaben
+  mit Symbol (Sprechblase, „?“ gold …), Weg-Hinweis mit Reise-Symbol, unten „6 m · 1 s“ (deutsches Spiel in
+  Metern, wie der Pfeil) und rechts „Klicken: Schritt öffnen“. Auch bei Schrift „Groß“ nichts abgeschnitten.
+- [ ] **17. Klick auf Kartenpunkt.** Klick auf Zielring/Flugmeister/Fundgebiet → Leitfenster geht auf (auch wenn
+  zu- oder eingeklappt) beim aktuellen Schritt; Klick auf einen goldenen Wegpunkt eines anderen Schritts →
+  Vorschau dieses Schritts mit „Hierhin springen“.
+- [ ] **18. Hinweis-Quest (James Hyal, nicht Magier).** Schritt „Talk to Vincent Hyal / Turn in James Hyal“ ohne
+  die Quest → Karte „Optionale Hinweis-Quest: James Hyal“ mit „Nicht nötig – die Folgequest … gibt es auch ohne
+  sie“; Pfeil führt NICHT nach Sturmwind; „Überspringen“ ist hervorgehoben, „Hinführen“ geht trotzdem.

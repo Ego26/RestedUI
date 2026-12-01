@@ -146,6 +146,21 @@ return {
     teardown()
   end,
 
+  -- Spieltest/Wowhead: 1301 „James Hyal“ ist nur ein optionaler Hinweis auf 1302 (Brotkrumen-Quest)
+  ["Brotkrumen-Quest: breadcrumbFor in Quest und Vorquest-Abfrage"] = function()
+    local db = fakeDB()
+    db.Quest.Get = function(id, key)
+      local q = ({ [1301] = { name = "James Hyal", breadcrumbForQuestId = 1302 },
+                   [1302] = { name = "James Hyal" } })[id]
+      return q and q[key]
+    end
+    local Q = load(db)
+    T.eq(Q:GetQuest(1301).breadcrumbFor, 1302)
+    T.eq(Q:GetPrereqs(1301).breadcrumbFor, 1302)
+    T.eq(Q:GetQuest(1302).breadcrumbFor, nil)
+    teardown()
+  end,
+
   ["leichte Vorquest-Abfrage ohne Questgeber"] = function()
     local db = fakeDB()
     db.Quest.Get = function(id, key)

@@ -15,21 +15,31 @@ local MOVE_REFRESH = 10     -- yd Bewegung bis zur Minimap-Neuberechnung
 -- Rahmen-Pools je Karte (world/mini), damit Entfernen und Neuanlegen billig bleibt
 local pools = { world = { items = {}, used = 0 }, mini = { items = {}, used = 0 } }
 
+-- Tooltip-Karte (ns.MapTip) statt GameTooltip; Inhalt aus ViewModel.PinTip
 local function showTip(self)
   local tip = self.tip
-  if not (tip and GameTooltip) then return end
+  if not (tip and ns.MapTip) then return end
   -- aktuelles Ziel: erst beim Darüberfahren berechnen (Entfernung/Zeit aktuell)
   if tip.fn then
     local okT, t = pcall(tip.fn, ns.Navigator and ns.Navigator:GetState())
-    if not okT then return end
+    if not okT or not t then return end
     tip = t
   end
-  local ok, title, lines = pcall(ns.ViewModel.PinTip, tip.kind, tip.data)
+  local ok, title, lines, footer = pcall(ns.ViewModel.PinTip, tip.kind, tip.data)
   if not ok then return end
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  GameTooltip:SetText(title, 1, 1, 1, 1, true)
-  for _, l in ipairs(lines or {}) do GameTooltip:AddLine(l, 0.8, 0.8, 0.85, true) end
-  GameTooltip:Show()
+  pcall(ns.MapTip.Show, ns.MapTip, self, title, lines, footer, ns.GuideWindow ~= nil)
+end
+
+local function hideTip()
+  if ns.MapTip then ns.MapTip:Hide() end
+end
+
+-- Klick auf einen Punkt: Leitfenster bei diesem Schritt öffnen (Wegpunkte: ihr Schritt,
+-- sonst der aktuelle). RestedXP springt nicht ungefragt – andere Schritte als Vorschau.
+local function clickTip(self, button)
+  if button ~= "LeftButton" or not (self.tip and ns.GuideWindow) then return end
+  hideTip()
+  pcall(ns.GuideWindow.FocusStep, ns.GuideWindow, self.tip.step)
 end
 
 local function acquire(kind, texPath, size, r, g, b, a, tip)
@@ -41,7 +51,8 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
     f.tex = f:CreateTexture(nil, "OVERLAY")
     f.tex:SetAllPoints()
     f:SetScript("OnEnter", showTip)
-    f:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    f:SetScript("OnLeave", hideTip)
+    f:SetScript("OnMouseUp", clickTip)
     p.items[p.used] = f
   end
   f:SetSize(size, size)
@@ -161,13 +172,15 @@ local function miniRadius()
 end
 
 local function targetTip(state)
-  local data = { hint = state and state.hint, dist = state and state.dist, eta = state and state.eta }
+  local data = { hint = state and state.hint, dist = state and state.dist, eta = state and state.eta,
+                 unit = ns.Geo.Unit() }
   -- hingeführter Vorschritt: Questgeber + „Annehmen: Quest“
   local QS = ns.QuestService
   for _, p in ipairs(QS and QS.presteps or {}) do
     if p.guided and p.location then
       data.title = p.starter and p.starter.name
-      data.tasks = { string.format(ns.L.MAP_TIP_ACCEPT, p.missingName or (p.quest and p.quest.name) or "?") }
+      data.tasks = { { text = string.format(ns.L.MAP_TIP_ACCEPT, p.missingName or (p.quest and p.quest.name) or "?"),
+                       kind = "accept" } }
       return { kind = "target", data = data }
     end
   end
@@ -178,7 +191,9 @@ local function targetTip(state)
     data.title = (step.npc and step.npc.name) or step.title
     data.tasks = {}
     for _, t in ipairs(step.tasks or {}) do
-      if not (t.completed or t.skipped) and #data.tasks < 4 then data.tasks[#data.tasks + 1] = t.text end
+      if not (t.completed or t.skipped) and #data.tasks < 4 then
+        data.tasks[#data.tasks + 1] = { text = t.text, kind = t.kind }
+      end
     end
   end
   local p = state and state.point or {}
@@ -346,7 +361,8 @@ function MO:RefreshWorld()
 
   for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do
     if w.active and not w.isTarget then
-      worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy, { kind = "waypoint", data = { text = w.text } })
+      worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy,
+        { kind = "waypoint", data = { text = w.text }, step = w.stepIndex })
     end
   end
 

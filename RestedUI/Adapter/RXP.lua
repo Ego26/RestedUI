@@ -549,6 +549,7 @@ function Adapter:GetMapWaypoints()
         wx = el.wx, wy = el.wy, instance = el.instance, zone = el.zone,
         x = el.x and el.x / 100, y = el.y and el.y / 100,
         isTarget = el == target, active = (type(el.step) == "table" and el.step.active) and true or false,
+        text = el.text, stepIndex = stepIndexOf(el),
       }
     end
   end

@@ -497,7 +497,9 @@ function GW:LayoutPrestep(p, more, y, width)
   local showGuide = p.location ~= nil
   ps.guided = p.guided
   ps.guide:SetLabel(L(p.guided and "PRESTEP_UNGUIDE" or "PRESTEP_GUIDE"))
-  ps.guide:SetStyle(p.guided and "secondary" or "primary")
+  -- optionale Hinweis-Quest: Überspringen ist die Empfehlung
+  ps.guide:SetStyle((p.guided or p.breadcrumb) and "secondary" or "primary")
+  ps.skip:SetStyle(p.breadcrumb and not p.guided and "primary" or "secondary")
   ps.guide:SetShown(showGuide)
   ps.guide:ClearAllPoints(); ps.skip:ClearAllPoints()
   if showGuide then
@@ -706,6 +708,22 @@ function GW:Forward()
   local list = self:HistoryList()
   local c = ns.History.Forward(list, self.previewCursor, ns.Adapter:GetCurrentIndex())
   if c then self:ShowPreview(list[c], c) else self:ExitPreview() end
+end
+
+-- Klick auf einen Kartenpunkt: Fenster zeigen (ausgeklappt), den Schritt als Vorschau
+-- (aktueller Schritt: normale Ansicht)
+function GW:FocusStep(index)
+  if not self.frame then return end
+  if not self.frame:IsShown() then
+    self.frame:Show()
+    ns.db.window.shown = true
+  end
+  ns.db.window.collapsed = false
+  if index and index ~= ns.Adapter:GetCurrentIndex() then
+    self:ShowPreview(index)
+  else
+    self:ExitPreview()
+  end
 end
 
 function GW:JumpToPreview()

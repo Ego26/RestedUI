@@ -442,8 +442,8 @@ function ns.DebugDump()
     local s, loc = p.starter or {}, p.location or {}
     local hasQ = ns.QuestData and ns.QuestData:HasQuestie()
     local fromQuestie = hasQ and ns.QuestieData and ns.QuestieData:GetQuest(p.chain and p.chain[1] or p.questId) ~= nil
-    out(string.format("prestep%d quest=%s first=%s guided=%s src=%s starter=%s npc=%s map=%s x=%s y=%s world=%s/%s/%s loc=%s/%s/%s",
-      i, tostring(p.questId), tostring(p.chain and p.chain[1]), tostring(p.guided),
+    out(string.format("prestep%d quest=%s first=%s guided=%s breadcrumb=%s src=%s starter=%s npc=%s map=%s x=%s y=%s world=%s/%s/%s loc=%s/%s/%s",
+      i, tostring(p.questId), tostring(p.chain and p.chain[1]), tostring(p.guided), tostring(p.breadcrumb),
       fromQuestie and "questie" or "guide", tostring(s.name), tostring(s.id or s.npcId), tostring(s.uiMap),
       num(s.x), num(s.y), num(s.world and s.world.wx), num(s.world and s.world.wy), tostring(s.world and s.world.instance),
       num(loc.wx), num(loc.wy), tostring(loc.instance)))

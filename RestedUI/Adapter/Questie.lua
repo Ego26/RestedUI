@@ -115,6 +115,7 @@ function Q:GetPrereqs(id)
   return {
     id = id, xp = self:GetQuestXP(id),
     preSingle = get("Quest", id, "preQuestSingle") or {}, preGroup = get("Quest", id, "preQuestGroup") or {},
+    breadcrumbFor = get("Quest", id, "breadcrumbForQuestId"),
   }
 end
 
@@ -146,6 +147,8 @@ function Q:GetQuest(id)
     id = id, name = name, level = get("Quest", id, "questLevel"), xp = self:GetQuestXP(id),
     preSingle = get("Quest", id, "preQuestSingle") or {}, preGroup = get("Quest", id, "preQuestGroup") or {},
     starters = starters, objectives = nObj,
+    -- optionale Hinweis-Quest („Brotkrumen“): führt nur zu einer anderen Quest hin
+    breadcrumbFor = get("Quest", id, "breadcrumbForQuestId"),
   }
 end
 

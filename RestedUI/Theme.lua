@@ -102,6 +102,10 @@ Theme.TaskStyle = {
   collect = { texture = icon("collect"), color = "gold" },
   talk = { texture = icon("talk"), color = "text" },
   fly = { texture = icon("fly"), color = "text" },
+  -- Weg-Hinweise im Kartentooltip in der Farbe der Reiseart
+  ship = { texture = icon("goto"), color = "ship" },
+  zeppelin = { texture = icon("goto"), color = "zeppelin" },
+  tram = { texture = icon("goto"), color = "tram" },
   hearth = { texture = icon("hearth"), color = "text" },
   home = { texture = icon("hearth"), color = "text" },
   ["goto"] = { texture = icon("goto"), color = "gold" },

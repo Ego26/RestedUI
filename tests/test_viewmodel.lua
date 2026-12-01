@@ -2,6 +2,7 @@ local function load()
   _G.GetLocale = function() return "deDE" end
   local ns = {}
   T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
   T.loadAddonFile("RestedUI/UI/ViewModel.lua", ns)
   return ns.ViewModel
 end
@@ -176,6 +177,22 @@ return {
     T.eq(r.worth, true)
   end,
 
+  -- Wowhead 1301: optionale Hinweis-Quest → statt XP-Bewertung „nicht nötig“, keine Folgequests
+  ["Vorschritt für Brotkrumen-Quest: optional, nicht nötig"] = function()
+    local VM = load()
+    local r = VM.PrestepLines({
+      missingName = "James Hyal", quest = { name = "James Hyal" }, chainNames = { "James Hyal" },
+      starter = { name = "Connor Rivers" }, location = { wx = 1 }, worth = true, minutes = 2.2, xp = 5450,
+      followCount = 1, breadcrumb = 1302, breadcrumbName = "James Hyal",
+    }, "Sturmwind")
+    T.eq(r.title, "Optionale Hinweis-Quest: James Hyal")
+    T.eq(r.verdict, "Nicht nötig – die Folgequest „James Hyal“ gibt es auch ohne sie")
+    T.eq(r.verdictTone, "muted")
+    T.eq(r.worth, false, "Überspringen ist die Empfehlung")
+    T.eq(r.follow, nil); T.eq(r.basis, nil)
+    T.eq(r.lines[1], "Annehmen bei Connor Rivers (Sturmwind)")
+  end,
+
   ["Vorschritt ohne Ort und mit Kette, zu teuer, nur Zeit"] = function()
     local VM = load()
     local r = VM.PrestepLines({
@@ -320,22 +337,22 @@ return {
   -- Spieltest: Tooltips auf der Karte wie bei Zygor/RestedXP
   ["PinTip: Texte für Ziel, Flugmeister, Anlegestelle, Wegpunkt, Fundgebiet"] = function()
     local VM = load()
-    local t, lines = VM.PinTip("target", { text = "Talk to Vincent Hyal", hint = "Fliege nach Southshore",
-      dist = 120, eta = 90 })
-    T.eq(t, "Talk to Vincent Hyal")
-    T.eq(lines[1], "Fliege nach Southshore"); T.eq(lines[2], "120 yd · 1:30")
-    t = VM.PinTip("target", {})
-    T.eq(t, "Ziel")
-    -- Spieltest „nichtssagend“: Schritt-Inhalt wie bei Zygor – NPC als Titel, offene Aufgaben darunter
-    t, lines = VM.PinTip("target", { title = "Vincent Hyal", tasks = { "Talk to |cFF00FF25Vincent Hyal|r", "Turn in James Hyal" },
-      hint = "Flieg nach Southshore", dist = 7, eta = 1 })
+    -- Ziel wie bei Zygor: NPC als Titel, Aufgaben (mit Art fürs Symbol), Hinweis; Fußzeile in Metern
+    local t, lines, foot = VM.PinTip("target", { title = "Vincent Hyal",
+      tasks = { { text = "Talk to |cFF00FF25Vincent Hyal|r", kind = "talk" }, { text = "Turn in James Hyal", kind = "turnin" } },
+      hint = "Flieg nach Southshore", dist = 7, eta = 1, unit = "m" })
     T.eq(t, "Vincent Hyal")
-    T.eq(lines[1], "Talk to Vincent Hyal"); T.eq(lines[2], "Turn in James Hyal")
-    T.eq(lines[3], "Flieg nach Southshore"); T.eq(lines[4], "7 yd · 0:01")
-    t, lines = VM.PinTip("fly", { from = { name = "Menethil Harbor, Wetlands" }, to = { name = "Southshore, Hillsbrad" } })
-    T.eq(t, "Flugmeister: Menethil Harbor"); T.eq(lines[1], "Flieg nach Southshore")
-    t, lines = VM.PinTip("ship", { from = { name = "Menethil Harbor" }, to = { name = "Theramore Isle" } })
-    T.eq(t, "Anlegestelle: Menethil Harbor"); T.eq(lines[1], "Nimm das Schiff nach Theramore Isle")
+    T.eq(lines[1].text, "Talk to Vincent Hyal"); T.eq(lines[1].kind, "talk")
+    T.eq(lines[2].kind, "turnin")
+    T.eq(lines[3].text, "Flieg nach Southshore"); T.eq(lines[3].kind, "fly")
+    T.eq(foot, "6 m · 1 s", "Meter wie der Pfeil (7 yd ≈ 6 m), Zeit wie der Pfeil")
+    local _, _, foot2 = VM.PinTip("target", { dist = 200, eta = 90, unit = "yd" })
+    T.eq(foot2, "200 yd · 1:30")
+    T.eq((VM.PinTip("target", {})), "Ziel")
+    local ft, fl = VM.PinTip("fly", { from = { name = "Menethil Harbor, Wetlands" }, to = { name = "Southshore, Hillsbrad" } })
+    T.eq(ft, "Flugmeister: Menethil Harbor"); T.eq(fl[1].text, "Flieg nach Southshore")
+    local st, sl = VM.PinTip("ship", { from = { name = "Menethil Harbor" }, to = { name = "Theramore Isle" } })
+    T.eq(st, "Anlegestelle: Menethil Harbor"); T.eq(sl[1].text, "Nimm das Schiff nach Theramore Isle")
     T.eq((VM.PinTip("waypoint", { text = "|cFFFFFFFFZum Gasthaus|r" })), "Zum Gasthaus")
     T.eq((VM.PinTip("area", {})), "Questziele in diesem Gebiet")
   end,

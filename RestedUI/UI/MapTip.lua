@@ -1,0 +1,116 @@
+local ADDON, ns = ...
+
+-- Tooltip-Karte für Kartenpunkte (Spieltest: „besser und moderner“, wie Zygor/RestedXP, aber im
+-- RestedUI-Stil): Titel, Aufgaben mit Symbol, Weg-Hinweis, Fußzeile mit Entfernung · Zeit und
+-- „Klicken: Schritt öffnen“. Eigener Rahmen statt GameTooltip; Inhalt aus ViewModel.PinTip.
+local MapTip = {}
+ns.MapTip = MapTip
+
+local W = ns.W
+local PAD, GAP, BADGE = 12, 6, 18
+local MIN_W, MAX_W = 190, 300
+
+local function create()
+  local f = CreateFrame("Frame", nil, UIParent)
+  f:SetFrameStrata("TOOLTIP")
+  f:SetClampedToScreen(true)
+  f:EnableMouse(false)
+  f:Hide()
+  W.Decorate(f, 10, "bg", "border", 0.97)
+  W.Shadow(f, 12, 0.5)
+  f.title = W.Text(f, 13, "semibold", "text")
+  f.sep = f:CreateTexture(nil, "ARTWORK")
+  f.sep:SetColorTexture(ns.Theme.RGBA("sep"))
+  f.sep:SetHeight(1)
+  f.foot = W.Text(f, 11, "semibold", "muted")
+  f.foot:SetWordWrap(false)
+  f.click = W.Text(f, 11, "semibold", "gold")
+  f.click:SetWordWrap(false)
+  f.click:SetJustifyH("RIGHT")
+  f.rows = {}
+  return f
+end
+
+local function row(f, i)
+  local r = f.rows[i]
+  if not r then
+    r = { badge = W.Badge(f), text = W.Text(f, 12, "regular", "text") }
+    r.badge:SetSize(BADGE, BADGE)
+    f.rows[i] = r
+  end
+  return r
+end
+
+-- natürliche Breite eines Textes (ohne Umbruch)
+local function natural(fs)
+  fs:SetWidth(0)
+  return fs:GetStringWidth() or 0
+end
+
+-- owner: Kartenpunkt; title/lines/footer aus PinTip; clickable → Klick-Hinweis zeigen
+function MapTip:Show(owner, title, lines, footer, clickable)
+  local f = self.frame or create()
+  self.frame = f
+  lines = lines or {}
+
+  f.title:SetText(title or "")
+  local want = natural(f.title)
+  for i, l in ipairs(lines) do
+    local r = row(f, i)
+    r.text:SetText(l.text or "")
+    r.badge:SetKind(l.kind or "goto")
+    want = math.max(want, BADGE + 8 + natural(r.text))
+  end
+  f.foot:SetText(footer or "")
+  f.click:SetText(clickable and ns.L.MAP_TIP_CLICK or "")
+  local footW = (footer and natural(f.foot) or 0) + (clickable and natural(f.click) or 0)
+  want = math.max(want, footW + ((footer and clickable) and 16 or 0))
+  local inner = math.floor(math.min(MAX_W, math.max(MIN_W, want)) + 0.5)
+
+  -- Aufbau von oben: Titel, Zeilen, Trenner + Fußzeile
+  f.title:SetWidth(inner)
+  f.title:ClearAllPoints()
+  f.title:SetPoint("TOPLEFT", PAD, -PAD)
+  local y = PAD + f.title:GetStringHeight()
+  for i, r in ipairs(f.rows) do
+    local l = lines[i]
+    r.badge:SetShown(l ~= nil)
+    r.text:SetShown(l ~= nil)
+    if l then
+      y = y + GAP
+      r.text:SetWidth(inner - BADGE - 8)
+      local h = math.max(BADGE, r.text:GetStringHeight())
+      r.badge:ClearAllPoints()
+      r.badge:SetPoint("TOPLEFT", PAD, -(y + (h - BADGE) / 2))
+      r.text:ClearAllPoints()
+      r.text:SetPoint("LEFT", r.badge, "RIGHT", 8, 0)
+      y = y + h
+    end
+  end
+  local hasFoot = (footer ~= nil and footer ~= "") or clickable
+  f.sep:SetShown(hasFoot)
+  f.foot:SetShown(hasFoot)
+  f.click:SetShown(hasFoot)
+  if hasFoot then
+    y = y + 10
+    f.sep:ClearAllPoints()
+    f.sep:SetPoint("TOPLEFT", PAD, -y)
+    f.sep:SetPoint("TOPRIGHT", -PAD, -y)
+    y = y + 9
+    local fh = math.max(f.foot:GetStringHeight(), f.click:GetStringHeight())
+    f.foot:ClearAllPoints()
+    f.foot:SetPoint("TOPLEFT", PAD, -y)
+    f.click:ClearAllPoints()
+    f.click:SetPoint("TOPRIGHT", -PAD, -y)
+    y = y + fh
+  end
+  f:SetSize(inner + PAD * 2, y + PAD)
+
+  f:ClearAllPoints()
+  f:SetPoint("BOTTOMLEFT", owner, "TOPRIGHT", 6, 4)
+  f:Show()
+end
+
+function MapTip:Hide()
+  if self.frame then self.frame:Hide() end
+end

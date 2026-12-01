@@ -8,9 +8,7 @@ local W, Theme = ns.W, ns.Theme
 local TICK = 0.05 -- höchstens 20 Aktualisierungen pro Sekunde
 local HBD
 
-local function unit()
-  return (GetLocale and GetLocale() == "deDE") and "m" or "yd"
-end
+local function unit() return ns.Geo.Unit() end
 
 -- Navigator mit den echten WoW-Funktionen verbinden
 function Arrow:ConnectNavigator()

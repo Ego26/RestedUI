@@ -725,6 +725,8 @@ return {
     T.eq(w[1].isTarget, true)
     T.eq(w[2].isTarget, false)
     T.eq(w[2].active, false)
+    -- Kartentooltip und Klick → Schritt (Spieltest): Text und Schrittnummer mitgeben
+    T.eq(w[1].text, "Vincent"); T.eq(w[1].stepIndex, 3)
     S.uninstall()
   end,
 

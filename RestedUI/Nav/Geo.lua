@@ -30,6 +30,11 @@ function Geo.ETA(yards, speed)
   return yards / speed
 end
 
+-- Entfernungseinheit nach Spielsprache: deutsches Spiel in Metern, sonst Yards
+function Geo.Unit()
+  return (GetLocale and GetLocale() == "deDE") and "m" or "yd"
+end
+
 function Geo.FormatDistance(yards, unit)
   if unit == "m" then
     return string.format("%d m", math.floor(yards * YARD_TO_M + 0.5))

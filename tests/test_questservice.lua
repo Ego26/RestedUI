@@ -76,6 +76,33 @@ return {
     T.eq(p[1].guided, true, "lohnt sich → gelenkt")
   end,
 
+  -- Spieltest (Wowhead 1301): fehlende Brotkrumen-Quest beim Abgeben ist optional – nie
+  -- automatisch hinführen; der Spieler kann es aber selbst wählen
+  ["fehlende Brotkrumen-Quest: Hinweis statt automatischem Hinführen"] = function()
+    local ns = load()
+    local w = world()
+    local orig = w.deps.questie.GetQuest
+    w.deps.questie.GetQuest = function(s, id)
+      local q = orig(s, id)
+      if id == 1301 then
+        local c = {}
+        for k, v in pairs(q) do c[k] = v end
+        c.breadcrumbFor = 1302
+        return c
+      end
+      return q
+    end
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.questId, 1301)
+    T.eq(p.breadcrumb, 1302); T.eq(p.breadcrumbName, "James Hyal 2")
+    T.eq(p.guided, false, "optional → nicht automatisch hinführen")
+    T.eq(ns.QuestService:GetNavTarget(), nil)
+    ns.QuestService:Guide(1301)
+    T.eq(ns.QuestService.presteps[1].guided, true, "auf Wunsch trotzdem hinführen")
+  end,
+
   -- Spieltest: nach „Hinführen“ gab es keinen Weg zurück
   ["Unguide: Hinführen abbrechen – auch automatisch gelenkte bleiben aus"] = function()
     local ns = load()

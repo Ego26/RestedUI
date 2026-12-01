@@ -46,6 +46,7 @@ UI\GuideWindow.lua
 UI\FocusBar.lua
 UI\Dock.lua
 UI\Arrow.lua
+UI\MapTip.lua
 UI\MapOverlay.lua
 UI\Options\Controls.lua
 UI\Options\Renderer.lua

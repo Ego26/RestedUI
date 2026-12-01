@@ -81,6 +81,12 @@ function QSvc:BuildPrestep(m, guideIds)
   p.noQuestie = (d.questie.HasQuestie ~= nil) and not d.questie:HasQuestie() or false
   local missing = getQuest(m.questId)
   p.missingName = missing and missing.name or quest.name
+  -- optionale Hinweis-Quest (Wowhead 1301): die Folgequest gibt es auch ohne sie
+  if missing and missing.breadcrumbFor then
+    p.breadcrumb = missing.breadcrumbFor
+    local target = getQuest(missing.breadcrumbFor)
+    p.breadcrumbName = target and target.name or nil
+  end
   p.chainNames = {}
   for i, id in ipairs(m.chain) do
     local q = getQuest(id)
@@ -157,7 +163,7 @@ function QSvc:BuildPrestep(m, guideIds)
   end
   -- einmal automatisch gelenkt bleibt gelenkt (sonst springt der Pfeil hin und her)
   -- einmal automatisch gelenkt bleibt gelenkt; false = Spieler hat „Nicht mehr hinführen“ gewählt
-  if p.worth and p.location and not p.otherContinent and self.guided[p.questId] == nil then
+  if p.worth and not p.breadcrumb and p.location and not p.otherContinent and self.guided[p.questId] == nil then
     self.guided[p.questId] = true
   end
   p.guided = (p.location ~= nil) and not p.otherContinent and self.guided[p.questId] and true or false

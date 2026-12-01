@@ -5,6 +5,17 @@ local function load()
 end
 
 return {
+  -- Spieltest: „Yards ist nur englisch?“ – deutsches Spiel zeigt Meter (Pfeil und Kartentooltip)
+  ["Einheit nach Spielsprache"] = function()
+    local G = load()
+    local orig = _G.GetLocale
+    _G.GetLocale = function() return "deDE" end
+    T.eq(G.Unit(), "m")
+    _G.GetLocale = function() return "enUS" end
+    T.eq(G.Unit(), "yd")
+    _G.GetLocale = orig
+  end,
+
   ["Distanz 3-4-5"] = function()
     T.near(load().Distance(0, 0, 3, 4), 5)
   end,
