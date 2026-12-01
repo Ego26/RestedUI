@@ -59,3 +59,5 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **22. Heimat setzen wie Zygor.** Im Schritt „Set your Hearthstone to Southshore“ den Gastwirt ansprechen →
   RestedUI wählt „Macht dieses Gasthaus zu Eurem Heimatort“, der Bestätigungsdialog erscheint sofort, du bestätigst
   selbst. Mit gedrückter Umschalttaste: normales Gespräch. In anderen Schritten: normales Gespräch.
+- [ ] **23. Wegpunkt-Schritte.** 32-33 Hillsbrad/Arathi, Schritt „Head to the Alterac Mountains hill located furthest
+  west“: Karte zeigt diese Zeile mit Wegpunkt-Symbol (nicht leer), der Pfeil darunter denselben Text.

@@ -62,7 +62,8 @@ local function hasText(text)
 end
 
 local function isMarkerOnly(el)
-  if el.tag == "goto" then return true end
+  -- Wegpunkte sind Marker – außer sie tragen Text („.goto … >> Head to …“), den zeigt RestedXP an
+  if el.tag == "goto" then return not hasText(el.text) end
   -- text == nil heißt bei RestedXP „keine Anzeigezeile“ (GuideWindow.lua:1354-1360),
   -- z. B. .isOnQuest, .xp, .itemStat. Nur " " heißt „noch nicht geladen“.
   if el.text == nil then return true end

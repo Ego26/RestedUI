@@ -35,6 +35,22 @@ return {
     T.eq(s.index, 3)
   end,
 
+  -- Spieltest (32-33 Hillsbrad, Schritt „Head to the Alterac Mountains hill …“): ein Schritt nur aus
+  -- „.goto … >> Text“ war leer. Wegpunkte mit Text zeigt RestedXP an – wir auch; ohne Text bleiben sie Marker
+  ["goto mit Text ist eine Aufgabe, ohne Text nur Marker"] = function()
+    local s = load().MapStep({ index = 32, elements = {
+      { tag = "goto", zone = 1416, x = 30, y = 40, radius = 50,
+        text = "Head to the Alterac Mountains hill located furthest west" },
+    } }, deps())
+    T.eq(#s.tasks, 1)
+    T.eq(s.tasks[1].kind, "goto")
+    T.eq(s.tasks[1].text, "F:Head to the Alterac Mountains hill located furthest west")
+    T.eq(s.location.mapID, 1416)
+    local m = load().MapStep({ index = 1, elements = { { tag = "goto", zone = 1437, x = 1, y = 2, textOnly = true } } },
+      deps())
+    T.eq(#m.tasks, 0, "Wegpunkt ohne Text bleibt unsichtbar")
+  end,
+
   ["Aufgabentext wird über formatText aufbereitet, questId übernommen"] = function()
     local s = load().MapStep(mikhailStep(), deps())
     T.eq(s.tasks[1].text, "F:Gebt [The Missing Diplomat] ab")
