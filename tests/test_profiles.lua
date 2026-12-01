@@ -43,7 +43,11 @@ return {
   ["Init mit AceDB: Standardprofil „Standard“, Profilwechsel setzt ns.db um"] = function()
     local created, callbacks = nil, {}
     local db = { profile = { window = {} }, global = { npcs = {} } }
-    function db:RegisterCallback(target, event, method)
+    -- wie CallbackHandler-1.0: Punkt-Aufruf db.RegisterCallback(ziel, "Ereignis", "Methode")
+    -- (Spieltest: Doppelpunkt-Aufruf verschob die Argumente → „'eventname' - string expected“)
+    db.RegisterCallback = function(target, event, method)
+      assert(type(event) == "string", "Usage: RegisterCallback(eventname, method[, arg]): 'eventname' - string expected.")
+      assert(target ~= db, "Ziel darf nicht die Datenbank sein")
       callbacks[event] = function() target[method](target) end
     end
     local AceDB = { New = function(_, name, defaults, defaultProfile)

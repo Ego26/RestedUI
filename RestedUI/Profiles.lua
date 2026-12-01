@@ -77,7 +77,7 @@ function Profiles.Init()
     Profiles.dbObj = obj
     ns.db, ns.gdb = obj.profile, obj.global
     for _, ev in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
-      obj:RegisterCallback(Profiles, ev, ev)
+      obj.RegisterCallback(Profiles, ev, ev) -- CallbackHandler: Punkt-Aufruf mit eigenem Ziel
     end
     return
   end
