@@ -2,7 +2,7 @@ local ADDON, ns = ...
 
 -- Event-Namen des RestedUI-Busses ----------------------------------------
 ns.E = {}
-for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED", "APPEARANCE_CHANGED", "NAV_CHANGED" }) do
+for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED", "APPEARANCE_CHANGED", "NAV_CHANGED", "PRESTEP_CHANGED" }) do
   ns.E[name] = name
 end
 
@@ -89,8 +89,10 @@ ns.DEFAULTS = {
     arrowPoint = { "TOP", "UIParent", "TOP", 0, -120 },
     minSaveSec = 60, minSaveFactor = 0.25, learnRadius = 150, learnMaxDetourSec = 60,
   },
+  -- Quest-Check (Teil 3)
+  quest = { enabled = true, maxTimeOnlySec = 180, fallbackMinPerLevel = 45, guideCheck = true },
 }
-ns.CDEFAULTS = {}
+ns.CDEFAULTS = { skippedQuests = {} }
 
 -- Anpassungswerte (Zahnrad-Menü schaltet zyklisch durch)
 ns.FONT_SIZES = { "small", "normal", "large" }
@@ -106,7 +108,7 @@ function ns.Cycle(list, current)
 end
 
 -- Slash-Befehle ------------------------------------------------------------
-local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true, debug = true }
+local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true, debug = true, unskip = true }
 
 function ns.ParseSlash(msg)
   local cmd = tostring(msg or ""):match("^%s*(%S*)") or ""
@@ -143,6 +145,9 @@ function ns.HandleSlash(msg)
   elseif action == "reset" then
     ns.GuideWindow:ResetPosition()
     ns.FocusBar:ResetPosition()
+  elseif action == "unskip" then
+    local n = ns.QuestService and ns.QuestService.deps and ns.QuestService:Unskip() or 0
+    print(string.format(ns.L.UNSKIPPED, n))
   else
     for line in tostring(ns.L.HELP):gmatch("[^\n]+") do print(line) end
   end
@@ -213,7 +218,73 @@ function ns.Start()
     if not okDock then report(dockErr) end
   end
   ns.StartNavigation()
+  local okQuest, questErr = pcall(ns.StartQuestCheck)
+  if not okQuest then report(questErr) end
   return true
+end
+
+-- Quest-Check (Teil 3): Dienst mit echten WoW-Funktionen verbinden
+function ns.StartQuestCheck()
+  local QS, QD = ns.QuestService, ns.QuestieData
+  if not (QS and QD and ns.QuestState and ns.XPRate) then return end
+  if not QD:IsAvailable() then
+    print(ns.L.QUESTIE_MISSING)
+    return
+  end
+  local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+  local rate = ns.XPRate.New()
+  QS:SetDeps({
+    adapter = ns.Adapter, questie = QD, state = ns.QuestState:Snapshot(),
+    playerPos = function()
+      local x, y, inst = HBD and HBD:GetPlayerWorldPosition()
+      if x then return { wx = x, wy = y, instance = inst } end
+    end,
+    worldOf = function(map, x, y)
+      local wx, wy, inst = HBD and HBD:GetWorldCoordinatesFromZone(x, y, map)
+      if wx then return { wx = wx, wy = wy, instance = inst } end
+    end,
+    travelSec = function(a, b)
+      local _, run = GetUnitSpeed("player")
+      local r = ns.Route.Plan(a, b, ns.Adapter:GetFlightNodes(),
+        function(x, y) return ns.Adapter:GetFlightTime(x, y) end, (run and run > 0) and run or 7, ns.db.nav)
+      return r.total or 0
+    end,
+    xpPerMin = function()
+      return rate:PerMinute((UnitXPMax("player") or 0) / ns.db.quest.fallbackMinPerLevel)
+    end,
+    cdb = function() return ns.cdb end,
+    settings = function() return ns.db.quest end,
+  })
+
+  -- XP-Rate: kumulierte XP über Stufenaufstiege hinweg
+  local total, lastXP, lastMax = 0, UnitXP("player"), UnitXPMax("player")
+  rate:Sample(GetTime(), 0)
+  local function onXP()
+    local xp, max = UnitXP("player"), UnitXPMax("player")
+    local delta = xp - lastXP
+    if delta < 0 then delta = delta + lastMax end
+    total, lastXP, lastMax = total + delta, xp, max
+    rate:Sample(GetTime(), total)
+  end
+
+  local scheduled = false
+  local function schedule()
+    if scheduled then return end
+    scheduled = true
+    C_Timer.After(0.3, function()
+      scheduled = false
+      local ok, err = pcall(QS.Refresh, QS)
+      if not ok then report(err) end
+    end)
+  end
+  for _, e in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED" }) do ns.On(ns.E[e], schedule) end
+  local ev = CreateFrame("Frame")
+  ev:RegisterEvent("QUEST_LOG_UPDATE")
+  ev:RegisterEvent("PLAYER_XP_UPDATE")
+  ev:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_XP_UPDATE" then onXP() else schedule() end
+  end)
+  schedule()
 end
 
 -- Navigation (Teil 2): eigener Pfeil + Karte. RestedXPs Pfeil/Pins werden nur

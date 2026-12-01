@@ -1,0 +1,164 @@
+local function load()
+  _G.GetLocale = function() return "deDE" end
+  local ns = {}
+  T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/Quest/QuestCheck.lua", ns)
+  T.loadAddonFile("RestedUI/Quest/QuestService.lua", ns)
+  return ns
+end
+
+-- Welt: Spieler bei 0, RestedXP-Ziel bei 100, Questgeber von 1301 bei 300 (gleicher Kontinent).
+-- Laufzeit = Entfernung / 10 (Sekunden).
+local QUESTS = {
+  [1301] = { id = 1301, name = "James Hyal", xp = 2450, preSingle = {}, preGroup = {},
+             starters = { { kind = "npc", name = "Connor Rivers", uiMap = 1453, x = 0.3, y = 0 } } },
+  [1302] = { id = 1302, name = "James Hyal 2", xp = 3000, preSingle = { 1301 }, preGroup = {}, starters = {} },
+  [500] = { id = 500, name = "Ohne Ort", xp = 100, preSingle = {}, preGroup = {},
+            starters = { { kind = "item", name = "Brief" } } },
+}
+
+local function world(opts)
+  opts = opts or {}
+  local w = {
+    steps = opts.steps or { { index = 1, tasks = { { kind = "turnin", questId = 1301 }, { kind = "accept", questId = 1302 } } } },
+    inLog = opts.inLog or {}, done = opts.done or {},
+    guideKey = "G1", guideIds = opts.guideIds or { [1301] = true, [1302] = true },
+    applied = {}, reloads = 0,
+    cdb = { skippedQuests = opts.skipped or {} },
+    xpPerMin = opts.xpPerMin or 1000,
+    questie = opts.questie ~= false,
+  }
+  w.deps = {
+    adapter = {
+      GetActiveSteps = function() return w.steps end,
+      GetGuideKey = function() return w.guideKey end,
+      GetGuideQuestIds = function() return w.guideIds end,
+      ApplyQuestSkips = function(_, set) for id in pairs(set) do w.applied[id] = true end return 0 end,
+      GetArrowTarget = function() return { wx = 100, wy = 0, instance = 0 } end,
+      ReloadGuide = function() w.reloads = w.reloads + 1 end,
+    },
+    questie = {
+      IsAvailable = function() return w.questie end,
+      GetQuest = function(_, id) return QUESTS[id] end,
+    },
+    state = { inLog = function(id) return w.inLog[id] == true end, completed = function(id) return w.done[id] == true end },
+    playerPos = function() return { wx = 0, wy = 0, instance = 0 } end,
+    worldOf = function(uiMap, x, y) return { wx = x * 1000, wy = y * 1000, instance = 0 } end,
+    travelSec = function(a, b) return math.abs(b.wx - a.wx) / 10 end,
+    xpPerMin = function() return w.xpPerMin end,
+    cdb = function() return w.cdb end,
+    settings = function() return { enabled = true, maxTimeOnlySec = 180 } end,
+  }
+  return w
+end
+
+return {
+  ["fehlende Quest erzeugt Vorschritt mit Ort und Bewertung"] = function()
+    local ns = load()
+    local w = world()
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps
+    T.eq(#p, 1)
+    T.eq(p[1].questId, 1301); T.eq(p[1].quest.name, "James Hyal")
+    T.eq(p[1].starter.name, "Connor Rivers")
+    T.eq(p[1].location.wx, 300)
+    -- Umweg: 0→300 (30 s) + 300→100 (20 s) − 0→100 (10 s) = 40 s
+    T.near(p[1].minutes, 40 / 60)
+    T.eq(p[1].xp, 2450 + 3000, "Kette + Folgequest 1302")
+    T.eq(p[1].followCount, 1)
+    T.eq(p[1].worth, true)
+    T.eq(p[1].guided, true, "lohnt sich → gelenkt")
+  end,
+
+  ["Navigationsziel des gelenkten Vorschritts"] = function()
+    local ns = load()
+    ns.QuestService:SetDeps(world().deps)
+    ns.QuestService:Refresh()
+    local t = ns.QuestService:GetNavTarget()
+    T.eq(t.wx, 300); T.eq(t.text, "Connor Rivers")
+  end,
+
+  ["lohnt nicht → nicht gelenkt bis Guide()"] = function()
+    local ns = load()
+    local w = world({ xpPerMin = 1e9 })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.worth, false); T.eq(p.guided, false)
+    T.eq(ns.QuestService:GetNavTarget(), nil)
+    ns.QuestService:Guide(1301)
+    T.eq(ns.QuestService.presteps[1].guided, true)
+    T.truthy(ns.QuestService:GetNavTarget(), "jetzt gelenkt")
+  end,
+
+  ["Vorschritt ohne Ort: kein Navigationsziel, kein Fehler"] = function()
+    local ns = load()
+    local w = world({ steps = { { index = 1, tasks = { { kind = "turnin", questId = 500 } } } }, guideIds = { [500] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 1)
+    T.eq(ns.QuestService.presteps[1].location, nil)
+    T.eq(ns.QuestService:GetNavTarget(), nil)
+  end,
+
+  ["Überspringen speichert Kette und Abhängige und wendet sie an"] = function()
+    local ns = load()
+    local w = world()
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    ns.QuestService:Skip(1301)
+    T.eq(w.cdb.skippedQuests[1301], true)
+    T.eq(w.cdb.skippedQuests[1302], true)
+    T.eq(w.applied[1301], true); T.eq(w.applied[1302], true)
+    T.eq(#ns.QuestService.presteps, 0)
+  end,
+
+  ["übersprungene Quest erzeugt keinen Vorschritt"] = function()
+    local ns = load()
+    ns.QuestService:SetDeps(world({ skipped = { [1301] = true } }).deps)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 0)
+  end,
+
+  ["Guide-Wechsel: alte Vorschritte weg, Skips bleiben und werden angewandt"] = function()
+    local ns = load()
+    local w = world({ skipped = { [1301] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    w.guideKey = "G2"
+    w.steps = {}
+    w.applied = {}
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 0)
+    T.eq(w.applied[1301], true)
+    T.eq(w.applied[1302], true, "Abhängige im neuen Guide")
+  end,
+
+  ["Freigeben leert Skips und lädt den Guide neu"] = function()
+    local ns = load()
+    local w = world({ skipped = { [1301] = true, [1302] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    T.eq(ns.QuestService:Unskip(), 2)
+    T.eq(next(w.cdb.skippedQuests), nil)
+    T.eq(w.reloads, 1)
+  end,
+
+  ["ohne Questie aus"] = function()
+    local ns = load()
+    ns.QuestService:SetDeps(world({ questie = false }).deps)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 0)
+  end,
+
+  ["PRESTEP_CHANGED nur bei Änderung"] = function()
+    local ns = load()
+    local n = 0
+    ns.On(ns.E.PRESTEP_CHANGED, function() n = n + 1 end)
+    ns.QuestService:SetDeps(world().deps)
+    ns.QuestService:Refresh()
+    ns.QuestService:Refresh()
+    T.eq(n, 1)
+  end,
+}
