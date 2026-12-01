@@ -619,6 +619,74 @@ function Adapter:FindUpcomingHearth(fromIndex, n)
   return nil
 end
 
+-- Quest-Check (Teil 3) -----------------------------------------------------------
+function Adapter:GetGuideKey()
+  local g = rxp and rxp.currentGuide
+  return g and g.key or nil
+end
+
+function Adapter:GetGuideQuestIds()
+  local out = {}
+  local g = rxp and rxp.currentGuide
+  for _, step in ipairs(g and g.steps or {}) do
+    for _, el in ipairs(step.elements or {}) do
+      if el.questId then out[el.questId] = true end
+    end
+  end
+  return out
+end
+
+-- Dauerhaft übersprungene Quests auf den geladenen Guide anwenden (wie RestedXPs Kästchen)
+function Adapter:ApplyQuestSkips(set)
+  local n = 0
+  local g = rxp and rxp.currentGuide
+  if not (g and g.steps and next(set or {})) then return 0 end
+  for _, step in ipairs(g.steps) do
+    for _, el in ipairs(step.elements or {}) do
+      if el.questId and set[el.questId] and not el.skip then
+        el.skip = true
+        n = n + 1
+      end
+    end
+  end
+  if n > 0 then
+    rxp.updateSteps = true
+    if type(rxp.UpdateMap) == "function" then rxp.UpdateMap() end
+  end
+  return n
+end
+
+-- Quest-IDs aller registrierten Guides. complete = false, wenn ein Guide weder
+-- geparste Schritte noch lesbaren Text hat (dann keine Abbruch-Vorschläge).
+local QUEST_PATTERNS = { "%.accept%s+%-?(%d+)", "%.turnin%s+%-?(%d+)", "%.complete%s+%-?(%d+)" }
+
+function Adapter:ScanAllGuideQuests()
+  local set, complete, seen = {}, true, {}
+  for _, guide in pairs(rxp and rxp.guides or {}) do
+    if type(guide) == "table" and not seen[guide] and not guide.empty then
+      seen[guide] = true
+      if type(guide.steps) == "table" and #guide.steps > 0 then
+        for _, step in ipairs(guide.steps) do
+          for _, el in ipairs(step.elements or {}) do
+            if el.questId then set[el.questId] = true end
+          end
+        end
+      else
+        local text = type(guide.groupOrContent) == "string" and guide.groupOrContent or nil
+        local readable = text and text:find("\nstep", 1, true)
+        if readable then
+          for _, pat in ipairs(QUEST_PATTERNS) do
+            for id in text:gmatch(pat) do set[tonumber(id)] = true end
+          end
+        else
+          complete = false
+        end
+      end
+    end
+  end
+  return set, complete
+end
+
 -- RestedXPs Pfeil/Pins unsichtbar halten, ohne Einstellungen zu ändern
 -- (disableArrow hätte Nebenwirkungen bei Rundwegen, map.lua:1231-1249).
 local rxpNavHidden = false

@@ -869,4 +869,53 @@ return {
     _G.WorldMapFrame = nil
     S.uninstall()
   end,
+
+  ["Quest-IDs des aktuellen Guides"] = function()
+    local ns = setup()
+    ns.Adapter:Init()
+    local ids = ns.Adapter:GetGuideQuestIds()
+    for i = 1, 5 do T.eq(ids[100 + i], true) end
+    T.eq(ns.Adapter:GetGuideKey(), "G|S|N")
+    S.uninstall()
+  end,
+
+  ["Überspringen setzt skip nur für betroffene Quests"] = function()
+    local rxp = S.newRXP()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local n = ns.Adapter:ApplyQuestSkips({ [103] = true, [999] = true })
+    T.eq(n, 1)
+    T.eq(rxp.currentGuide.steps[3].elements[1].skip, true)
+    T.eq(rxp.currentGuide.steps[2].elements[1].skip, nil)
+    T.eq(rxp.updateSteps, true)
+    T.truthy(rxp.calls.UpdateMap > 0, "Karte aktualisiert")
+    T.eq(ns.Adapter:ApplyQuestSkips({}), 0)
+    S.uninstall()
+  end,
+
+  ["Scan liest geparste Guides und Guide-Text"] = function()
+    local rxp = S.newRXP()
+    local parsed = { steps = { { elements = { { tag = "accept", questId = 1 }, { tag = "goto" } } } } }
+    rxp.guides = {
+      parsed,
+      ["G||a"] = parsed,
+      ["G||b"] = { groupOrContent = "#name B\nstep\n.accept 55 >> x\n.turnin -56 >> y\n.complete 57,1\n" },
+    }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local set, complete = ns.Adapter:ScanAllGuideQuests()
+    T.eq(complete, true)
+    for _, id in ipairs({ 1, 55, 56, 57 }) do T.eq(set[id], true, "Quest " .. id) end
+    S.uninstall()
+  end,
+
+  ["unlesbarer Guide: Scan unvollständig"] = function()
+    local rxp = S.newRXP()
+    rxp.guides = { ["G||x"] = { cache = true, groupOrContent = "\1\2\3binär" } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local _, complete = ns.Adapter:ScanAllGuideQuests()
+    T.eq(complete, false)
+    S.uninstall()
+  end,
 }
