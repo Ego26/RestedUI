@@ -119,6 +119,44 @@ function RestedUI_ToggleFocus()
   if ns.FocusBar and ns.db then ns.FocusBar:SetEnabled(not ns.db.focus.enabled) end
 end
 
+-- Start ----------------------------------------------------------------------
+function ns.Start()
+  RestedUIDB = RestedUIDB or {}
+  RestedUICharDB = RestedUICharDB or {}
+  ns.db = ns.ApplyDefaults(RestedUIDB, ns.DEFAULTS)
+  ns.cdb = ns.ApplyDefaults(RestedUICharDB, ns.CDEFAULTS)
+
+  local ok, reason = ns.Adapter:Init()
+  if not ok then
+    local version = ns.Adapter:GetRXPVersion()
+    if ns.db.failNoticeForVersion ~= version then
+      print(string.format(ns.L.FAIL_NOTICE, version) .. " [" .. tostring(reason) .. "]")
+      ns.db.failNoticeForVersion = version
+    end
+    return false
+  end
+
+  local started, err = pcall(function()
+    ns.GuideWindow:Create()
+    if ns.db.focus.enabled then ns.FocusBar:SetEnabled(true) end
+    ns.Adapter:SetRXPWindowVisible(ns.db.showRXPWindow)
+    ns.GuideWindow:Refresh()
+  end)
+  if not started then
+    -- Anti-Ziel 1: niemand soll ohne Guide dastehen
+    pcall(ns.Adapter.SetRXPWindowVisible, ns.Adapter, true)
+    report(err)
+    return false
+  end
+  return true
+end
+
+if CreateFrame then
+  local loader = CreateFrame("Frame")
+  loader:RegisterEvent("PLAYER_LOGIN")
+  loader:SetScript("OnEvent", function() ns.Start() end)
+end
+
 BINDING_HEADER_RESTEDUI = "RestedUI"
 BINDING_NAME_RESTEDUI_FOCUS = ns.L.BINDING_FOCUS
 

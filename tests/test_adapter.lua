@@ -218,6 +218,77 @@ return {
     S.uninstall()
   end,
 
+  ["Start: Selbsttest scheitert -> genau ein Hinweis, kein Fenster, RestedXP bleibt sichtbar"] = function()
+    local rxp = S.newRXP()
+    rxp.RXPFrame.activeSteps = nil
+    local ns = setup({ rxp = rxp })
+    local created, hidden, printed = 0, 0, {}
+    ns.GuideWindow = { Create = function() created = created + 1 end, Refresh = function() end }
+    local orig = ns.Adapter.SetRXPWindowVisible
+    ns.Adapter.SetRXPWindowVisible = function(self, v) if v == false then hidden = hidden + 1 end end
+    _G.RestedUIDB, _G.RestedUICharDB = nil, nil
+    local oldPrint = print
+    print = function(s) printed[#printed + 1] = s end
+    ns.Start()
+    print = oldPrint
+    T.eq(#printed, 1)
+    T.truthy(printed[1]:find("v4.11.40", 1, true), "Hinweis nennt Version")
+    T.eq(_G.RestedUIDB.failNoticeForVersion, "v4.11.40")
+    T.eq(created, 0)
+    T.eq(hidden, 0)
+    ns.Adapter.SetRXPWindowVisible = orig
+    S.uninstall()
+  end,
+
+  ["Start: zweiter Start mit gleicher Version schweigt"] = function()
+    local rxp = S.newRXP()
+    rxp.RXPFrame.activeSteps = nil
+    local ns = setup({ rxp = rxp })
+    ns.GuideWindow = { Create = function() end, Refresh = function() end }
+    _G.RestedUIDB = { failNoticeForVersion = "v4.11.40" }
+    local printed = 0
+    local oldPrint = print
+    print = function() printed = printed + 1 end
+    ns.Start()
+    print = oldPrint
+    T.eq(printed, 0)
+    S.uninstall()
+  end,
+
+  ["Start: Erfolg erstellt Fenster und macht RestedXP unsichtbar"] = function()
+    local ns = setup()
+    local created, hiddenCalls = 0, 0
+    ns.GuideWindow = { Create = function() created = created + 1 end, Refresh = function() end }
+    ns.FocusBar = { SetEnabled = function() end }
+    local orig = ns.Adapter.SetRXPWindowVisible
+    ns.Adapter.SetRXPWindowVisible = function(self, v) if v == false then hiddenCalls = hiddenCalls + 1 end end
+    _G.RestedUIDB, _G.RestedUICharDB = nil, nil
+    local ok = ns.Start()
+    T.eq(ok, true)
+    T.eq(created, 1)
+    T.eq(hiddenCalls, 1)
+    T.eq(_G.RestedUIDB.showRXPWindow, false)
+    ns.Adapter.SetRXPWindowVisible = orig
+    S.uninstall()
+  end,
+
+  ["Start: Fehler beim Aufbau macht RestedXP wieder sichtbar"] = function()
+    local ns = setup()
+    local shown = 0
+    ns.GuideWindow = { Create = function() error("kaputt") end, Refresh = function() end }
+    local orig = ns.Adapter.SetRXPWindowVisible
+    ns.Adapter.SetRXPWindowVisible = function(self, v) if v == true then shown = shown + 1 end end
+    _G.RestedUIDB, _G.RestedUICharDB = nil, nil
+    local oldPrint = print
+    print = function() end
+    local ok = ns.Start()
+    print = oldPrint
+    T.eq(ok, false)
+    T.eq(shown, 1)
+    ns.Adapter.SetRXPWindowVisible = orig
+    S.uninstall()
+  end,
+
   ["GetRXPVersion liefert release"] = function()
     local ns = setup()
     ns.Adapter:Init()
