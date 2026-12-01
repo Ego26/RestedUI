@@ -45,8 +45,11 @@ function readFont(path) {
     for (let i = 0; i < subCount; i++) {
         const rec = cmap + 4 + i * 8;
         const platform = buf.readUInt16BE(rec), encoding = buf.readUInt16BE(rec + 2);
-        if (platform === 3 && (encoding === 1 || encoding === 10)) {
-            sub = cmap + buf.readUInt32BE(rec + 4);
+        // Nur Format 4 nehmen: Inter fuehrt daneben eine Tabelle (3,10) im
+        // Format 12, die hier nicht gelesen wird.
+        const at = cmap + buf.readUInt32BE(rec + 4);
+        if (platform === 3 && (encoding === 1 || encoding === 10) && buf.readUInt16BE(at) === 4) {
+            sub = at;
         }
     }
     if (!sub) throw new Error('Keine Unicode-Zeichentabelle in ' + path);
