@@ -41,7 +41,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **16. Kartentooltip neu.** Über den goldenen Zielring fahren → dunkle RestedUI-Karte: Titel (NPC), Aufgaben
   mit Symbol (Sprechblase, „?“ gold …), Weg-Hinweis mit Reise-Symbol, unten „6 m · 1 s“ (deutsches Spiel in
   Metern, wie der Pfeil) und rechts „Klicken: Schritt öffnen“. Auch bei Schrift „Groß“ nichts abgeschnitten.
-- [ ] **17. Klick auf Kartenpunkt.** Klick auf der Weltkarte auf Zielring/Flugmeister/Fundgebiet → Weltkarte schließt,
+- [x] **17. Klick auf Kartenpunkt.** Klick auf der Weltkarte auf Zielring/Flugmeister/Fundgebiet → Weltkarte schließt,
   Leitfenster ist sichtbar (auch wenn vorher zu- oder eingeklappt) beim aktuellen Schritt und sein Rand leuchtet kurz
   gold auf; auf der Minimap genauso (ohne Karte zu schließen). Klick auf einen goldenen Wegpunkt eines anderen
   Schritts → Vorschau dieses Schritts mit „Hierhin springen“. Passiert nichts: `/rui debug` → Zeile `mapclick`.
