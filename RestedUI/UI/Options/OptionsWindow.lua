@@ -157,6 +157,8 @@ end
 function OW:Select(key)
   local entry = self.entries and self.entries[key]
   if not entry then key, entry = "quick", self.entries and self.entries.quick end
+  -- Neuaufbau derselben Seite: Scroll-Position behalten
+  local keepScroll = (key == self.current and self.page) and self.scroll:GetVerticalScroll() or nil
   self.current = key
   for _, b in ipairs(self.nav.buttons) do
     b.bar:SetShown(b.entry and b.entry.key == key and true or false)
@@ -181,8 +183,9 @@ function OW:Select(key)
   page.onRebuild = function() OW:Select(key) end
   self.page = page
   self.scroll:SetScrollChild(page)
-  self.scroll:SetVerticalScroll(0)
   page:Show()
+  local maxScroll = math.max(0, page:GetHeight() - self.scroll:GetHeight())
+  self.scroll:SetVerticalScroll(math.min(keepScroll or 0, maxScroll))
 end
 
 function OW:Toggle()

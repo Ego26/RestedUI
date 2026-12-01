@@ -83,17 +83,42 @@ local function entriesOf(opts, path, opt)
   return out
 end
 
+-- Struktur einer RestedXP-Seite (sichtbare Elemente + gesperrt-Zustand): nur wenn sie sich
+-- ändert, wird die Seite neu gebaut; sonst nur Werte neu lesen (kein Springen, kein Leck)
+local function structSig(app, opts, path, out)
+  out = out or {}
+  for _, c in ipairs(AM.Children(opts, path, app)) do
+    out[#out + 1] = tostring(c.key) .. (AM.IsDisabled(opts, c.path, c.option) and "-" or "+")
+    if c.option.type == "group" then structSig(app, opts, c.path, out) end
+  end
+  return out
+end
+R.StructSig = function(app, opts, path) return table.concat(structSig(app, opts, path), ",") end
+
+local function rebuildIfNeeded(page)
+  if page.sigFn and page.sigFn() == page.sig then
+    page:RefreshValues()
+  elseif page.Rebuild then
+    page:Rebuild()
+  else
+    page:RefreshValues()
+  end
+end
+
 function R:SetRXP(page, app, opts, path, opt, ...)
   local status, text = AM.Set(app, opts, path, opt, ...)
   local args = { n = select("#", ...), ... }
   if status == "confirm" then
     StaticPopupDialogs["RESTEDUI_CONFIRM"] = {
       text = "%s", button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
+      preferredIndex = 3,
       OnAccept = function()
         AM.Commit(app, opts, path, opt, unpack(args, 1, args.n))
         notify()
-        if page.Rebuild then page:Rebuild() end
+        rebuildIfNeeded(page)
       end,
+      -- abgelehnt: Steuerelement zeigt wieder den echten Wert
+      OnCancel = function() page:RefreshValues() end,
     }
     StaticPopup_Show("RESTEDUI_CONFIRM", tostring(text))
     return
@@ -103,8 +128,8 @@ function R:SetRXP(page, app, opts, path, opt, ...)
     ns.ReportError(text)
   end
   notify()
-  -- set kann Geschwisterwerte, hidden und disabled ändern → Seite neu aufbauen
-  if page.Rebuild then page:Rebuild() else page:RefreshValues() end
+  -- set kann Geschwisterwerte, hidden und disabled ändern
+  rebuildIfNeeded(page)
 end
 
 function R:AddRXPOption(page, app, opts, path, opt)
@@ -136,7 +161,13 @@ function R:AddRXPOption(page, app, opts, path, opt)
   elseif kind == "execute" then
     c = page:Add(C.Button(page, width, name, desc, function() set() end))
   elseif kind == "color" then
-    c = page:Add(C.Color(page, width, name, desc, opt.hasAlpha, get, set))
+    -- beim Ziehen im Farbwähler nur setzen; Benachrichtigen/Neuaufbau einmal beim Schließen
+    local function live(...)
+      AM.Set(app, opts, path, opt, ...)
+      page:RefreshValues()
+    end
+    local function done() notify(); rebuildIfNeeded(page) end
+    c = page:Add(C.Color(page, width, name, desc, opt.hasAlpha, get, live, done))
   elseif kind == "keybinding" then
     c = page:Add(C.Keybind(page, width, name, desc, get, set))
   elseif kind == "group" then
@@ -146,15 +177,17 @@ function R:AddRXPOption(page, app, opts, path, opt)
   else
     c = page:Add(C.Unsupported(page, width, name))
   end
-  if c and AM.Eval(opts, path, opt, "disabled") then c:SetEnabled(false) end
+  if c and AM.IsDisabled(opts, path, opt) then c:SetEnabled(false) end
 end
 
--- Eine Seite für einen RestedXP-Reiter (path = {tabKey}); baut sich bei Änderungen neu
+-- Eine Seite für einen RestedXP-Reiter (path = {tabKey}); baut sich bei Strukturänderung neu
 function R:RenderRXPGroup(parent, width, app, opts, path)
   local page = newPage(parent, width)
   function page.Rebuild()
     if page.onRebuild then page.onRebuild() end
   end
+  page.sigFn = function() return R.StructSig(app, opts, path) end
+  page.sig = page.sigFn()
   for _, child in ipairs(AM.Children(opts, path, app)) do
     local ok, err = pcall(self.AddRXPOption, self, page, app, opts, child.path, child.option)
     if not ok and ns.ReportError then ns.ReportError(err) end
@@ -166,8 +199,19 @@ end
 function R:RenderQuick(parent, width)
   local page = newPage(parent, width)
   function page.Rebuild() if page.onRebuild then page.onRebuild() end end
-  page:Add(C.Header(page, width, ns.L.OPT_QUICK))
   local app, opts = ns.Adapter:GetRXPOptions()
+  -- RestedXPs Aktionen oberhalb der Reiter (Guides importieren, Feedback, Discord …)
+  if opts then
+    local actions = {}
+    for _, c in ipairs(AM.Children(opts, {}, app)) do
+      if c.option.type ~= "group" then actions[#actions + 1] = c end
+    end
+    if #actions > 0 then
+      page:Add(C.Header(page, width, ns.L.OPT_RESTEDXP))
+      for _, c in ipairs(actions) do pcall(self.AddRXPOption, self, page, app, opts, c.path, c.option) end
+    end
+  end
+  page:Add(C.Header(page, width, ns.L.OPT_QUICK))
   for _, q in ipairs(OO.QuickItems()) do
     if q.source == "own" then
       local it = OO.Find(q.key)

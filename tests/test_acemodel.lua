@@ -144,4 +144,28 @@ return {
     T.eq(AM.Kind(ga.custom), "unsupported")
     T.eq(AM.Kind({ type = "weird" }), "unsupported")
   end,
+
+  ["validate wie AceConfigDialog: nil/false ungültig, Wahrheitswert gültig, execute ohne Prüfung"] = function()
+    local AM = load()
+    local profile = {}
+    local opts = { type = "group", get = function(i) return profile[i[#i]] end,
+      set = function(i, v) profile[i[#i]] = v end, args = {
+        a = { type = "input", name = "A", validate = function() return nil end },
+        b = { type = "input", name = "B", validate = function() return 1 end },
+        c = { type = "execute", name = "C", func = function() profile.c = true end, validate = function() return false end },
+      } }
+    T.eq((AM.Set("app", opts, { "a" }, opts.args.a, "x")), "invalid")
+    T.eq(AM.Set("app", opts, { "b" }, opts.args.b, "y"), "ok")
+    T.eq(profile.b, "y")
+    T.eq(AM.Set("app", opts, { "c" }, opts.args.c), "ok")
+    T.eq(profile.c, true)
+  end,
+
+  ["disabled mit Fehler gilt als gesperrt"] = function()
+    local AM = load()
+    local opts = { type = "group", args = { x = { type = "toggle", name = "X", disabled = function() error("boom") end },
+                                            y = { type = "toggle", name = "Y", disabled = function() return false end } } }
+    T.eq(AM.IsDisabled(opts, { "x" }, opts.args.x), true)
+    T.eq(AM.IsDisabled(opts, { "y" }, opts.args.y), false)
+  end,
 }

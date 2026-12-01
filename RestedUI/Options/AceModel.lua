@@ -121,11 +121,19 @@ function AM.Commit(appName, options, path, option, ...)
   return "ok"
 end
 
+-- Gesperrt? Ein Fehler in der disabled-Funktion zählt als gesperrt (lieber nicht bedienbar)
+function AM.IsDisabled(options, path, option)
+  local ok, v = evalRaw(AM.appName, options, path, option, "disabled")
+  if not ok then return true end
+  return v and true or false
+end
+
 function AM.Set(appName, options, path, option, ...)
-  if AM.Member(options, path, "validate") ~= nil then
+  -- wie AceConfigDialog: execute ohne validate; nil/false/String = ungültig, sonst gültig
+  if option.type ~= "execute" and AM.Member(options, path, "validate") ~= nil then
     local ok, res = evalRaw(appName, options, path, option, "validate", ...)
     if not ok then return "invalid", tostring(res) end
-    if res ~= true and res ~= nil then
+    if not res or type(res) == "string" then
       return "invalid", type(res) == "string" and res or "invalid"
     end
   end
