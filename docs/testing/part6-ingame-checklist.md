@@ -10,15 +10,15 @@ Vorbereitung: WoW **komplett neu starten** (neue Bilddateien). Bei Problemen `/r
 - [ ] **2. Gleicher Stand überall.** Im Popover etwas ändern, dann „Alle Einstellungen …“ → gleicher Wert; im
   Optionsfenster ändern (Popover offen) → Popover zeigt es sofort.
 - [ ] **3. Symbole.** Schritte mit Sprechen, Annehmen (!), Abgeben (?), Töten, Sammeln, Fliegen, Ruhestein.
-  → Je ein eigenes, einfarbiges Symbol im Kästchen, keine Doppel-Symbole mehr (früher: grauer Punkt + Sprechblase;
-  „Click on …“ zeigt einen Mauszeiger
-  bei „Talk to …“). Erledigte Aufgaben zeigen einen grünen Haken.
+  → Je ein eigenes, einfarbiges Symbol im Kästchen, keine Doppel-Symbole mehr (früher: grauer Punkt + Sprechblase
+  bei „Talk to …“); „Click on …“ zeigt einen Mauszeiger. Farbe nur bei Annehmen (gelb), Abgeben/erledigt (grün)
+  und Questzielen (gold), sonst neutral. Erledigte Aufgaben zeigen einen grünen Haken.
 - [ ] **4. Scrollen.** Fenster kleiner ziehen, bis es scrollt.
   → Oben/unten weiche Ausblendkante (nur wo noch Inhalt ist), rechts schmaler Scrollbalken. Passt alles hinein:
   weder Kante noch Balken. Optionsfenster: langer RestedXP-Reiter (z. B. Look and Feel) zeigt ebenfalls Balken.
 - [ ] **5. „Quest fehlt“-Karte.** James-Hyal-Fall (Teil 3, Punkt 1).
-  → Dunkle Karte mit orangem Strich links und „!“-Symbol, Titel weiß; Ort grau; Bewertung farbig (grün = lohnt,
-  orange = lieber überspringen); Knöpfe gleich breit.
+  → Dunkle Karte mit orangem Strich links, Titel weiß; Ort grau; Bewertung farbig (grün = lohnt,
+  orange = lieber überspringen); Knöpfe gleich breit über die ganze Breite.
 - [ ] **6. Nebenbei/Danach.** Lange Zeile (z. B. „The Shadowy Assassin attack …“).
   → Bis zu zwei Zeilen, dann „…“; Symbol oben bündig; Zeile nicht höher als nötig (zwei Zeilen, keine Lücke darunter).
 - [ ] **7. Routenkarte, gleiche Zone.** Schritt mit Ziel in deiner Zone.
