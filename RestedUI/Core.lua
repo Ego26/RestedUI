@@ -204,6 +204,9 @@ function ns.Start()
     end
     return false
   end
+  -- RestedUI-Profil immer gleich RestedXPs Profil (Spieltest), vor dem Aufbau der Fenster
+  local okSync, errSync = pcall(ns.Profiles.StartSync)
+  if not okSync then report(errSync) end
 
   if ns.Adapter:IsRXPHiddenByUser() then
     print(ns.L.RXP_HIDDEN_HINT)

@@ -58,6 +58,7 @@ local function call(obj, method, ...)
 end
 
 function Profiles.ApplyAll()
+  if not ns.db then return end
   local GW = ns.GuideWindow
   if GW and GW.frame then
     call(GW, "ApplyPosition")
@@ -106,9 +107,29 @@ function Profiles.Init()
   ns.gdb = ns.ApplyDefaults(RestedUIDB.global, GLOBAL_DEFAULTS)
 end
 
--- Profil-Reiter für das Optionsfenster (AceDBOptions-3.0, wie bei RestedXP) oder nil
-function Profiles.OptionsTable()
-  local Opt = LibStub and LibStub("AceDBOptions-3.0", true)
-  if not (Opt and Profiles.dbObj) then return nil end
-  return Opt:GetOptionsTable(Profiles.dbObj)
+-- Immer synchron mit RestedXP (Spieltest): RestedUI nimmt das gleichnamige Profil. Gibt es das noch
+-- nicht, startet es mit den bisherigen RestedUI-Einstellungen (Fensteranordnung geht nicht verloren).
+function Profiles.SyncTo(name)
+  local obj = Profiles.dbObj
+  if not (obj and name) then return end
+  local prev = obj:GetCurrentProfile()
+  if prev == name then return end
+  local isNew = not (obj.profiles and obj.profiles[name])
+  obj:SetProfile(name)
+  if isNew then
+    obj:CopyProfile(prev, true)
+    Profiles.ApplyAll()
+  end
 end
+
+function Profiles.StartSync()
+  local A, obj = ns.Adapter, Profiles.dbObj
+  if not (A and obj and A.GetRXPProfileName) then return end
+  Profiles.SyncTo(A:GetRXPProfileName())
+  A:HookRXPProfiles({
+    changed = Profiles.SyncTo,
+    copied = function(source) if source and obj.profiles and obj.profiles[source] then obj:CopyProfile(source) end end,
+    reset = function() obj:ResetProfile() end,
+  })
+end
+

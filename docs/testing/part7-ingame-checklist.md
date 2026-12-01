@@ -95,10 +95,10 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **36. Ortsnamen wie im Spiel.** Deutscher Guide: „Bindet euren Ruhestein in Southshore“ (nicht „Süderstade“),
   „Fliegt nach Ironforge“ (nicht „Eisenschmiede“); „Sturmwind“ bleibt (heißt im Client so). Gilt in Fenster, Pfeil,
   Tooltips und Karte. Kein Wort wird mitten im Wort ersetzt.
-- [ ] **37. Profile.** Optionsfenster → „Profile“ (wie bei RestedXP): aktuelles Profil „Standard“ (deine bisherigen
-  Einstellungen sind übernommen). Neues Profil anlegen bzw. „Name – Realm“ wählen, Deckkraft/Schrift/Position ändern,
-  zurück zu „Standard“ → Fenster, Deckkraft, Schrift, Position, Pfeil, Fokus-Leiste und Zahnrad-Menü zeigen sofort die
-  Werte des gewählten Profils (ohne /reload). Kopieren und Zurücksetzen ebenso. Gelernte NPCs („Im Gebäude“, Titel)
-  bleiben in allen Profilen erhalten.
+- [ ] **37. Profile synchron mit RestedXP.** Optionsfenster → RestedXP → „Profile“ (Hinweis oben: gilt für beide;
+  keine eigene RestedUI-Profilseite mehr). In RestedXP ein anderes/neues Profil wählen → RestedUI wechselt sofort mit
+  (neues Profil startet mit deinen bisherigen RestedUI-Einstellungen); Deckkraft/Schrift/Position ändern, zurück
+  wechseln → RestedUI zeigt sofort die Werte des jeweiligen Profils. Kopieren/Zurücksetzen in RestedXP ebenso.
+  Gelernte NPCs bleiben in allen Profilen.
 - [ ] **38. Deckkraft bis 0 %.** Zahnrad → Deckkraft lässt sich bis 0 % (nur Text) stellen; unter 50 % haben die Texte im
   Fenster einen Schatten und bleiben vor hellem Hintergrund lesbar; Pfeil-Text unverändert.

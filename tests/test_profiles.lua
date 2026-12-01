@@ -47,6 +47,30 @@ return {
     teardown()
   end,
 
+  -- Spieltest: RestedUI- und RestedXP-Profil sollen immer synchron sein → RestedUI folgt RestedXPs
+  -- Profilnamen; neues Profil startet mit den bisherigen RestedUI-Einstellungen (nichts geht verloren)
+  ["SyncTo: gleiches Profil wie RestedXP, neues mit bisherigen Einstellungen"] = function()
+    local ns = load()
+    local calls = {}
+    local obj = { current = "Default", profiles = { Default = {}, PvE = {} } }
+    function obj:GetCurrentProfile() return self.current end
+    function obj:SetProfile(n) calls[#calls + 1] = "set:" .. n; self.current = n; self.profiles[n] = self.profiles[n] or {} end
+    function obj:CopyProfile(n, silent) calls[#calls + 1] = "copy:" .. n .. ":" .. tostring(silent) end
+    function obj:ResetProfile() calls[#calls + 1] = "reset" end
+    ns.Profiles.dbObj = obj
+    ns.Profiles.SyncTo("PvE")
+    T.eq(table.concat(calls, ","), "set:PvE", "vorhandenes Profil: nur wechseln")
+    calls = {}
+    ns.Profiles.SyncTo("Ego - Twosix")
+    T.eq(table.concat(calls, ","), "set:Ego - Twosix,copy:PvE:true", "neues: bisherige Einstellungen mitnehmen")
+    calls = {}
+    ns.Profiles.SyncTo("Ego - Twosix")
+    T.eq(#calls, 0, "schon aktiv: nichts")
+    ns.Profiles.SyncTo(nil)
+    T.eq(#calls, 0)
+    teardown()
+  end,
+
   ["Init ohne AceDB: Profil Standard mit Standardwerten, global mit NPCs"] = function()
     local ns = load()
     _G.RestedUIDB = { window = { scale = 1.3 } }
