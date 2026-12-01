@@ -54,6 +54,17 @@ function Geo.PointSegmentDistance(px, py, ax, ay, bx, by)
   return Geo.Distance(px, py, ax + t * dx, ay + t * dy)
 end
 
+-- Weltpunkt → Versatz zur Minimap-Mitte in Pixeln (gleiche Rechnung wie HereBeDragons-Pins:
+-- Abstand Spieler−Punkt, bei drehender Minimap um die Blickrichtung gedreht, durch den Radius)
+function Geo.MinimapOffset(px, py, wx, wy, radius, halfW, halfH, rotate, facing)
+  local xd, yd = px - wx, py - wy
+  if rotate then
+    local s, c = math.sin(facing or 0), math.cos(facing or 0)
+    xd, yd = xd * c - yd * s, xd * s + yd * c
+  end
+  return xd / radius * halfW, -(yd / radius) * halfH
+end
+
 -- Strecke A–B auf den Kreis (Mitte c, Radius r) kürzen; nil, wenn sie ihn nicht berührt
 function Geo.ClipSegment(ax, ay, bx, by, cx, cy, r)
   local dx, dy = bx - ax, by - ay

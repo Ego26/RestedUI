@@ -148,6 +148,11 @@ return {
     T.eq(r.rate, 600)
     T.eq(r.worth, false)
     T.eq(QC.PER_QUEST_SEC, 180)
+    -- Review: ohne XP-Daten zählt nur der Weg gegen die Grenze (sonst lohnte sich nie etwas)
+    local t = QC.Evaluate({ detourSec = 120, questCount = 1, chainXP = nil, followXP = 0, xpPerMin = 1000,
+      maxTimeOnlySec = 180 })
+    T.eq(t.timeOnly, true); T.eq(t.worth, true)
+    T.near(t.minutes, 2, nil, "Anzeige „Umweg ~N min (ohne XP-Daten)“ = nur Weg")
     -- ohne Anzahl wie bisher nur der Weg
     local o = QC.Evaluate({ detourSec = 120, chainXP = 2000, followXP = 0, xpPerMin = 1000 })
     T.near(o.minutes, 2); T.near(o.questMin, 0)

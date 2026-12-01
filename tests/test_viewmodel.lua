@@ -294,6 +294,11 @@ return {
       starter = { name = "N" }, location = {}, followCount = 0 }, "Z")
     T.eq(m.chain, "Vorher nötig: A (2 Teile), B")
     T.eq(m.basis, nil, "ohne Bewertung keine Grundlage")
+    -- häufigster Fall: eine fehlende Quest – Einzahl (Review: „+ 1 Quests“)
+    local one = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
+      starter = { name = "N" }, location = {}, worth = true, minutes = 5, travelMin = 2, questMin = 3,
+      questCount = 1, rate = 100, xp = 1000, followCount = 0 }, "Z")
+    T.eq(one.basis, "Weg ~2 min + 1 Quest ~3 min · ≈ 200 XP/min, dein Tempo ≈ 100 XP/min")
   end,
 
   -- Spieltest: Karte ohne Erkundungsgrafik = leeres Pergament. Kacheln wie die Weltkarte:

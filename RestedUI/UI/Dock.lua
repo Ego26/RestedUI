@@ -73,40 +73,54 @@ end
 -- Versatz zum Fenster gespeichert, die Leiste folgt dem Fenster weiter. Rechtsklick: andocken.
 function Dock:MakeDraggable(frame)
   local h = CreateFrame("Frame", nil, frame)
+  -- nur der Titel-Reiter über dem Rahmen (+4 px), damit keine Zielknöpfe verdeckt werden
   h:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, Dock.OVERHANG)
   h:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, Dock.OVERHANG)
-  h:SetHeight(Dock.OVERHANG + 14)
+  h:SetHeight(Dock.OVERHANG + 4)
   h:SetFrameLevel(frame:GetFrameLevel() + 5)
   h:EnableMouse(true)
   h:RegisterForDrag("LeftButton")
+
+  -- Ziehen beenden: Position übernehmen (save) oder verwerfen; nie im Kampf an geschützten Rahmen
+  local function finish(save)
+    if Dock.dragging ~= frame then return end
+    Dock.dragging = nil
+    if not (inCombat() and frame.IsProtected and frame:IsProtected()) then
+      frame:StopMovingOrSizing()
+      if frame.SetUserPlaced then pcall(frame.SetUserPlaced, frame, false) end
+    end
+    if save then
+      local ps = frame:GetEffectiveScale()
+      local left, top = frame:GetLeft(), frame:GetTop()
+      local anchor, pos = Dock.lastAnchor, Dock.lastPositions
+      -- Verschiebung dieses Rahmens auf die ganze Leiste übertragen (erste Leiste = Bezug)
+      local mine, first
+      for i, p in ipairs(ns.Adapter:GetDockPanels()) do
+        if pos and pos[i] then
+          first = first or pos[i]
+          if p.frame == frame then mine = pos[i] end
+        end
+      end
+      if left and top and anchor and mine and first then
+        local dx, dy = left * ps - mine.x, top * ps - mine.y
+        ns.db.dock = ns.db.dock or {}
+        ns.db.dock.offset = Dock.DragOffset(anchor, first.x + dx, first.y + dy)
+      end
+    end
+    Dock:Schedule()
+  end
+
   h:SetScript("OnDragStart", function()
     if inCombat() then return end
     frame:SetMovable(true)
     frame:StartMoving()
     Dock.dragging = frame
   end)
-  h:SetScript("OnDragStop", function()
-    if Dock.dragging ~= frame then return end
-    Dock.dragging = nil
-    frame:StopMovingOrSizing()
-    local ps = frame:GetEffectiveScale()
-    local left, top = frame:GetLeft(), frame:GetTop()
-    local anchor, pos = Dock.lastAnchor, Dock.lastPositions
-    -- Verschiebung dieses Rahmens auf die ganze Leiste übertragen (erste Leiste = Bezug)
-    local mine, first
-    for i, p in ipairs(ns.Adapter:GetDockPanels()) do
-      if pos and pos[i] then
-        first = first or pos[i]
-        if p.frame == frame then mine = pos[i] end
-      end
-    end
-    if left and top and anchor and mine and first then
-      local dx, dy = left * ps - mine.x, top * ps - mine.y
-      ns.db.dock = ns.db.dock or {}
-      ns.db.dock.offset = Dock.DragOffset(anchor, first.x + dx, first.y + dy)
-    end
-    Dock:Schedule()
-  end)
+  h:SetScript("OnDragStop", function() finish(true) end)
+  -- RestedXP blendet die Leiste aus (z. B. Ziel tot) oder Kampf beginnt: Ziehen sauber abbrechen
+  h:SetScript("OnHide", function() finish(false) end)
+  h:RegisterEvent("PLAYER_REGEN_DISABLED")
+  h:SetScript("OnEvent", function() finish(true) end)
   h:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" and ns.db.dock then
       ns.db.dock.offset = nil

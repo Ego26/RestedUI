@@ -61,6 +61,18 @@ return {
     T.eq(G.Relative({ wx = 1, wy = 1, instance = 0 }, nil), "none")
   end,
 
+  -- Review Teil 6: Minimap-Linien selbst projizieren (wie HereBeDragons-Pins drawMinimapPin)
+  ["MinimapOffset: Versatz zur Minimap-Mitte wie HereBeDragons, mit Drehung"] = function()
+    local G = load()
+    local x, y = G.MinimapOffset(0, 0, -50, 0, 100, 70, 70, false, 0)
+    T.near(x, 35); T.near(y, 0)
+    x, y = G.MinimapOffset(0, 0, 0, -50, 100, 70, 70, false, 0)
+    T.near(x, 0); T.near(y, -35)
+    -- drehende Minimap, Blickrichtung 90°
+    x, y = G.MinimapOffset(0, 0, -50, 0, 100, 70, 70, true, math.pi / 2)
+    T.near(x, 0); T.near(y, -35)
+  end,
+
   -- Teil 6: durchgehende Linie auf der Minimap – Strecke auf den sichtbaren Kreis kürzen
   ["ClipSegment: Strecke auf Kreis gekürzt, außerhalb nil"] = function()
     local G = load()

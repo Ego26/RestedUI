@@ -170,7 +170,7 @@ local function buildTiles(f, mapID)
       f.tiles[i] = t
     end
     -- fehlende Bilddatei (Client ohne diese Karte): lieber gar keine Vorschau als ein leerer Kasten
-    if t:SetTexture(fileID) == false then
+    if t:SetTexture(fileID, nil, nil, "TRILINEAR") == false then
       for j = 1, #f.tiles do f.tiles[j]:Hide() end
       return nil
     end
@@ -310,7 +310,7 @@ function MP.Show(f, o)
         t = f.holder:CreateTexture(nil, "ARTWORK", nil, 1)
         f.ov[n] = t
       end
-      t:SetTexture(tile.file)
+      t:SetTexture(tile.file, nil, nil, "TRILINEAR")
       t:SetTexCoord(0, tile.right, 0, tile.bottom)
       t:ClearAllPoints()
       t:SetSize(tile.w * scale, tile.h * scale)
@@ -341,7 +341,8 @@ function MP.Show(f, o)
     f.lines.used = f.lines.used + 1
     local ln = f.lines[f.lines.used]
     if not ln then
-      ln = f.overlay:CreateLine(nil, "OVERLAY")
+      -- ungerade = dunkle Kante, gerade = Farblinie; beide unter Ringen und Spielerpfeil
+      ln = f.overlay:CreateLine(nil, "OVERLAY", nil, (f.lines.used % 2 == 1) and -2 or -1)
       f.lines[f.lines.used] = ln
     end
     ln:SetColorTexture(r, g, bl, alpha)

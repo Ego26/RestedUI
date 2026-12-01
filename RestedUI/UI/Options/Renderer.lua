@@ -237,6 +237,7 @@ function R:RenderQuick(parent, width)
             name = AM.Eval(opts, path, opt, "name") or tostring(c.key),
             desc = AM.Eval(opts, path, opt, "desc"),
             onClick = function() self:SetRXP(page, app, opts, path, opt) end,
+            disabled = AM.IsDisabled(opts, path, opt),
           }
         else
           other[#other + 1] = c

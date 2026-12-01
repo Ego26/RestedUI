@@ -71,7 +71,9 @@ function VM.PrestepLines(p, zoneText)
   if not p.timeOnly and not p.otherContinent and p.minutes and p.minutes > 0 and p.rate and p.rate > 0 and p.xp then
     local perMin = math.floor(p.xp / p.minutes + 0.5)
     local rate = math.floor(p.rate + 0.5)
-    if (p.questCount or 0) > 0 then
+    if p.questCount == 1 then
+      out.basis = string.format(L.PRESTEP_BASIS_ONE, math.ceil(p.travelMin or 0), math.ceil(p.questMin or 0), perMin, rate)
+    elseif (p.questCount or 0) > 1 then
       out.basis = string.format(L.PRESTEP_BASIS, math.ceil(p.travelMin or 0), p.questCount,
         math.ceil(p.questMin or 0), perMin, rate)
     else

@@ -146,9 +146,11 @@ function QC.Evaluate(o)
               rate = o.xpPerMin }
   -- ohne XP-Daten oder ohne XP-Rate (Höchststufe) nur nach Zeit bewerten
   if o.chainXP == nil or not (o.xpPerMin and o.xpPerMin > 0) then
+    -- nur der Weg zählt gegen die Grenze (Einstellung „Ohne XP-Daten: max. Umweg“)
     r.timeOnly = true
     r.xp = nil
-    r.worth = minutes * 60 <= (o.maxTimeOnlySec or QC.MAX_TIME_ONLY_SEC)
+    r.minutes, r.questMin = travel, 0
+    r.worth = (o.detourSec or 0) <= (o.maxTimeOnlySec or QC.MAX_TIME_ONLY_SEC)
     return r
   end
   r.xp = o.chainXP + (o.followXP or 0)

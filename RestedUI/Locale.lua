@@ -63,6 +63,7 @@ ns.LOCALES = {
     PRESTEP_CHAIN = "Needed first: %s",
     PRESTEP_PARTS = "%s (%d parts)",
     PRESTEP_BASIS = "Travel ~%d min + %d quests ~%d min · ≈ %d XP/min, your pace ≈ %d XP/min",
+    PRESTEP_BASIS_ONE = "Travel ~%d min + 1 quest ~%d min · ≈ %d XP/min, your pace ≈ %d XP/min",
     PRESTEP_BASIS_TRAVEL = "Travel ~%d min · ≈ %d XP/min, your pace ≈ %d XP/min",
     -- Erklärtexte (Tooltips) der Einstellungen
     FOCUS_MODE_DESC = "Collapses the window to a slim bar with only the current task.",
@@ -177,13 +178,14 @@ ns.LOCALES = {
     PRESTEP_TIME_ONLY = "Umweg ~%d min (ohne XP-Daten)",
     PRESTEP_FOLLOW = "Schaltet %d weitere Quests in diesem Guide frei",
     PRESTEP_GUIDE = "Hinführen",
-    PRESTEP_UNGUIDE = "Nicht mehr hinführen",
+    PRESTEP_UNGUIDE = "Hinführen beenden",
     DOCK_TIP = "Ziehen zum Verschieben. Rechtsklick: wieder unter das Fenster.",
     MAP_INDOORS = "Im Gebäude · ganz nah",
     PRESTEP_SKIP = "Überspringen",
     PRESTEP_CHAIN = "Vorher nötig: %s",
     PRESTEP_PARTS = "%s (%d Teile)",
     PRESTEP_BASIS = "Weg ~%d min + %d Quests ~%d min · ≈ %d XP/min, dein Tempo ≈ %d XP/min",
+    PRESTEP_BASIS_ONE = "Weg ~%d min + 1 Quest ~%d min · ≈ %d XP/min, dein Tempo ≈ %d XP/min",
     PRESTEP_BASIS_TRAVEL = "Weg ~%d min · ≈ %d XP/min, dein Tempo ≈ %d XP/min",
     -- Erklärtexte (Tooltips) der Einstellungen
     FOCUS_MODE_DESC = "Klappt das Fenster zu einer schmalen Leiste mit nur der aktuellen Aufgabe zusammen.",

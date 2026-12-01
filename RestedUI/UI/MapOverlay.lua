@@ -32,11 +32,15 @@ local function acquire(kind, texPath, size, r, g, b, a)
   return f
 end
 
--- Linien (Teil 6): dünne durchgehende Linien zwischen unsichtbaren Ankerpunkten. Die Anker
--- sind normale Pins – HereBeDragons schiebt sie bei Zoom, Verschieben und Minimap-Drehung mit,
--- die Linien folgen ihnen von selbst.
+-- Linien (Teil 6, nach Review): dünne durchgehende Linien, selbst projiziert. Abschnitte werden in
+-- Weltkoordinaten gemerkt und je Karte neu gezeichnet:
+--  * Weltkarte: auf die gerade gezeigte Karte umgerechnet (auch über den Zonenrand hinaus – der
+--    Kartenausschnitt schneidet ab), Breite unabhängig vom Kartenzoom.
+--  * Minimap: laufend (≈30×/s) auf den sichtbaren Kreis gekürzt und wie HereBeDragons-Pins
+--    projiziert (auch drehende Minimap). Keine Anker-Pins, die ausgeblendet werden können.
 local lineHosts = {}
 local linePools = { world = { items = {}, used = 0 }, mini = { items = {}, used = 0 } }
+local segs = { world = {}, mini = {} }
 
 local function lineHost(kind)
   if lineHosts[kind] ~= nil then return lineHosts[kind] or nil end
@@ -51,20 +55,9 @@ local function lineHost(kind)
   local h = CreateFrame("Frame", nil, parent)
   if not h.CreateLine then lineHosts[kind] = false; return nil end
   h:SetAllPoints(parent)
-  h:SetFrameLevel(parent:GetFrameLevel() + 2)
+  h:SetFrameLevel(parent:GetFrameLevel() + 1)
   lineHosts[kind] = h
   return h
-end
-
--- Weltkarte: Linien direkt unter den Pins (AREA_POI), über Karte und Erkundungsgrafik
-local function placeWorldLines()
-  local h = lineHosts.world
-  local wm = _G.WorldMapFrame
-  if not (h and wm and wm.GetPinFrameLevelsManager) then return end
-  local ok, lvl = pcall(function()
-    return wm:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_AREA_POI")
-  end)
-  if ok and lvl then h:SetFrameLevel(math.max(h:GetParent():GetFrameLevel() + 1, lvl - 1)) end
 end
 
 local function releaseLines(kind)
@@ -73,66 +66,60 @@ local function releaseLines(kind)
   p.used = 0
 end
 
-local function drawLine(kind, a, b, r, g, bl, alpha, thick)
-  local host = lineHost(kind)
-  if not host then return end
+-- ein Linienstück: dunkle Kante (Unterebene 0) + Farblinie (Unterebene 1)
+local function drawSeg(kind, anchor, rel, x1, y1, x2, y2, s, thickMul)
+  local host = lineHosts[kind]
   local p = linePools[kind]
-  p.used = p.used + 1
-  local l = p.items[p.used]
-  if not l then
-    l = host:CreateLine(nil, "ARTWORK")
-    p.items[p.used] = l
-  end
-  l:SetColorTexture(r, g, bl, alpha)
-  l:SetThickness(thick)
-  l:ClearAllPoints()
-  l:SetStartPoint("CENTER", a, 0, 0)
-  l:SetEndPoint("CENTER", b, 0, 0)
-  l:Show()
-end
-
-local function release(kind)
-  local p = pools[kind]
-  for i = 1, p.used do p.items[i]:Hide() end
-  p.used = 0
-  releaseLines(kind)
-  if kind == "world" then Pins:RemoveAllWorldMapIcons(MO.world) else Pins:RemoveAllMinimapIcons(MO.mini) end
-end
-
-local function color(token, alpha)
-  local r, g, b = Theme.RGBA(token)
-  return r, g, b, alpha
-end
-
-local SHOW = function() return _G.HBD_PINS_WORLDMAP_SHOW_CONTINENT or 2 end
-
-local function worldPin(texPath, size, token, alpha, instance, wx, wy)
-  local f = acquire("world", texPath, size, color(token, alpha))
-  Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, SHOW())
-end
-
-local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdge)
-  local f = acquire("mini", texPath, size, color(token, alpha))
-  Pins:AddMinimapIconWorld(MO.mini, f, instance, wx, wy, floatOnEdge and true or false)
-end
-
--- Linienstück A→B in der Farbe der Reiseart: dezente dunkle Kante + dünne Farblinie
-local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick)
-  if not lineHost(kind) then return false end
-  local function addPin(x, y)
-    local f = acquire(kind, Theme.TEX.dot, 1, 0, 0, 0, 0)
-    if kind == "world" then
-      Pins:AddWorldMapIconWorld(MO.world, f, inst, x, y, SHOW())
-    else
-      Pins:AddMinimapIconWorld(MO.mini, f, inst, x, y, false)
+  for layer = 0, 1 do
+    p.used = p.used + 1
+    local l = p.items[p.used]
+    if not l then
+      l = host:CreateLine(nil, "ARTWORK", nil, layer)
+      p.items[p.used] = l
     end
-    return f
+    if layer == 0 then
+      l:SetColorTexture(0, 0, 0, 0.22 * s.a)
+      l:SetThickness((s.thick + 2) * thickMul)
+    else
+      l:SetColorTexture(s.r, s.g, s.b, s.a)
+      l:SetThickness(s.thick * thickMul)
+    end
+    l:ClearAllPoints()
+    l:SetStartPoint(anchor, rel, x1, y1)
+    l:SetEndPoint(anchor, rel, x2, y2)
+    l:Show()
   end
-  local a, b = addPin(ax, ay), addPin(bx, by)
-  local r, g, bl = Theme.RGBA(token)
-  drawLine(kind, a, b, 0, 0, 0, 0.22 * alpha, thick + 2)
-  drawLine(kind, a, b, r, g, bl, alpha, thick)
-  return true
+end
+
+-- Weltkarte: alle Abschnitte auf die gezeigte Karte; Linien direkt unter den Pins (AREA_POI)
+local function renderWorld()
+  local h = lineHosts.world
+  local wm = _G.WorldMapFrame
+  releaseLines("world")
+  if not (h and wm and wm:IsShown() and wm.GetMapID and HBD) then return end
+  local mapID = wm:GetMapID()
+  if not mapID then return end
+  local okI, _, _, mapInst = pcall(HBD.GetWorldCoordinatesFromZone, HBD, 0.5, 0.5, mapID)
+  if not (okI and mapInst) then return end
+  local canvas = h:GetParent()
+  local W, H = canvas:GetWidth(), canvas:GetHeight()
+  local scale = canvas:GetScale() or 1
+  h.lastScale = scale
+  for _, s in ipairs(segs.world) do
+    if s.inst == mapInst then
+      local ax, ay = HBD:GetZoneCoordinatesFromWorld(s.ax, s.ay, mapID, true)
+      local bx, by = HBD:GetZoneCoordinatesFromWorld(s.bx, s.by, mapID, true)
+      if ax and ay and bx and by then
+        drawSeg("world", "TOPLEFT", canvas, ax * W, -ay * H, bx * W, -by * H, s, 1 / scale)
+      end
+    end
+  end
+  if wm.GetPinFrameLevelsManager then
+    local ok, lvl = pcall(function()
+      return wm:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_AREA_POI")
+    end)
+    if ok and lvl then h:SetFrameLevel(math.max(canvas:GetFrameLevel() + 1, lvl - 1)) end
+  end
 end
 
 -- sichtbarer Radius der Minimap in Yards (Werte wie HereBeDragons-Pins)
@@ -154,6 +141,66 @@ end
 local function player()
   local x, y, inst = HBD:GetPlayerWorldPosition()
   if x then return { wx = x, wy = y, instance = inst } end
+end
+
+-- Minimap: auf den Kreis kürzen und projizieren (läuft im OnUpdate, solange es Abschnitte gibt)
+local function renderMini()
+  releaseLines("mini")
+  local mm = _G.Minimap
+  if not (lineHosts.mini and mm and segs.mini[1]) then return end
+  local pl = player()
+  if not pl then return end -- Instanz o. Ä.: keine Position → keine Linien
+  local R = miniRadius()
+  local hw, hh = mm:GetWidth() / 2, mm:GetHeight() / 2
+  local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
+  local facing = rotate and GetPlayerFacing and GetPlayerFacing() or 0
+  for _, s in ipairs(segs.mini) do
+    if s.inst == pl.instance then
+      local x1, y1, x2, y2 = ns.Geo.ClipSegment(s.ax, s.ay, s.bx, s.by, pl.wx, pl.wy, R * 0.96)
+      if x1 then
+        local ox1, oy1 = ns.Geo.MinimapOffset(pl.wx, pl.wy, x1, y1, R, hw, hh, rotate, facing)
+        local ox2, oy2 = ns.Geo.MinimapOffset(pl.wx, pl.wy, x2, y2, R, hw, hh, rotate, facing)
+        drawSeg("mini", "CENTER", mm, ox1, oy1, ox2, oy2, s, 1)
+      end
+    end
+  end
+end
+
+local function release(kind)
+  local p = pools[kind]
+  for i = 1, p.used do p.items[i]:Hide() end
+  p.used = 0
+  segs[kind] = {}
+  releaseLines(kind)
+  if kind == "world" then Pins:RemoveAllWorldMapIcons(MO.world) else Pins:RemoveAllMinimapIcons(MO.mini) end
+end
+
+local function color(token, alpha)
+  local r, g, b = Theme.RGBA(token)
+  return r, g, b, alpha
+end
+
+local SHOW = function() return _G.HBD_PINS_WORLDMAP_SHOW_CONTINENT or 2 end
+
+local function worldPin(texPath, size, token, alpha, instance, wx, wy)
+  local f = acquire("world", texPath, size, color(token, alpha))
+  Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, SHOW())
+end
+
+local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdge)
+  local f = acquire("mini", texPath, size, color(token, alpha))
+  Pins:AddMinimapIconWorld(MO.mini, f, instance, wx, wy, floatOnEdge and true or false)
+  -- Ringe/Flecken über den Linien
+  if _G.Minimap then f:SetFrameLevel(_G.Minimap:GetFrameLevel() + 5) end
+end
+
+-- Linienstück A→B (Weltkoordinaten) für Welt- oder Minimap merken; false ohne Linien-API
+local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick)
+  if not lineHost(kind) then return false end
+  local r, g, b = Theme.RGBA(token)
+  local list = segs[kind]
+  list[#list + 1] = { inst = inst, ax = ax, ay = ay, bx = bx, by = by, r = r, g = g, b = b, a = alpha, thick = thick }
+  return true
 end
 
 -- Abschnitte der aktuellen Route als Liste {from, to, kind}
@@ -290,7 +337,7 @@ function MO:RefreshWorld()
     end
   end
 
-  placeWorldLines()
+  renderWorld()
   if state and state.point and state.point.wx then
     worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy)
   end
@@ -324,33 +371,24 @@ function MO:RefreshMini()
   end
 
   if db.mapLine then
-    -- aktuelle und folgende Abschnitte, soweit im Umkreis sichtbar (Farbe je Reiseart)
+    -- aktuelle und folgende Abschnitte (Farbe je Reiseart); gekürzt und projiziert wird laufend
+    -- in renderMini, damit die Linie beim Laufen, Zoomen und Drehen sauber am Rand endet
     for _, leg in ipairs(routeLegs(state, pl)) do
       local inst = leg.from.instance or pl.instance
       if inst ~= pl.instance or inst ~= (leg.to.instance or inst) then break end
       local token = Theme.TravelColor(leg.kind)
-      local any = false
-      if lineHost("mini") then
-        -- Rand mit Abstand, damit die Enden beim Laufen (Neuberechnung alle 10 yd) im Kreis bleiben
-        local r = miniRadius()
-        r = math.max(10, math.min(r * 0.92, r - MOVE_REFRESH - 2))
-        local x1, y1, x2, y2 = ns.Geo.ClipSegment(leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, pl.wx, pl.wy, r)
-        if x1 then
-          routeLine("mini", inst, x1, y1, x2, y2, token, 0.95, 2)
-          any = true
-        end
-      else
+      if not routeLine("mini", inst, leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, token, 0.95, 2) then
+        local any = false
         for _, d in ipairs(dotsBetween(leg.from, leg.to, MINI_SPACING, 200)) do
           if ns.Geo.Distance(pl.wx, pl.wy, d.x, d.y) <= MINI_RADIUS then
             miniPin(Theme.TEX.dot, 6, token, 0.9, inst, d.x, d.y)
             any = true
           end
         end
+        if not any then break end
       end
-      if not any then break end
     end
   end
-
   if state and state.point and state.point.wx then
     miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true)
   end
@@ -384,10 +422,37 @@ function MO:Start()
   -- Karte geöffnet: aufgeschobenen Neuaufbau nachholen
   local wm = _G.WorldMapFrame
   if wm and wm.HookScript then wm:HookScript("OnShow", schedule) end
+  -- Weltkarte: Linien bei Kartenwechsel neu umrechnen, bei Zoom (Maßstab) Breite nachführen
+  if wm and lineHost("world") then
+    if wm.OnMapChanged then
+      hooksecurefunc(wm, "OnMapChanged", function() pcall(renderWorld) end)
+    end
+    local h = lineHosts.world
+    h:GetParent():HookScript("OnSizeChanged", function() pcall(renderWorld) end)
+    local acc = 0
+    h:SetScript("OnUpdate", function(self, elapsed)
+      acc = acc + elapsed
+      if acc < 0.2 then return end
+      acc = 0
+      local s = self:GetParent():GetScale()
+      if s ~= self.lastScale then pcall(renderWorld) end
+    end)
+  end
+  -- Minimap: Linien ≈30×/s kürzen und projizieren (Laufen, Zoomen, Drehen)
+  if lineHost("mini") then
+    local acc = 0
+    lineHosts.mini:SetScript("OnUpdate", function(_, elapsed)
+      acc = acc + elapsed
+      if acc < 0.033 then return end
+      acc = 0
+      if not MO.disabled then pcall(renderMini) end
+    end)
+  end
   -- Minimap-Punkte folgen dem Spieler
   C_Timer.NewTicker(1, function()
     if MO.disabled then return end
     local pl = player()
+    if not pl then release("mini") return end -- Instanz o. Ä.: nichts Veraltetes stehen lassen
     local last = MO.lastMini
     local zoom = _G.Minimap and _G.Minimap:GetZoom()
     if pl and (not last or last.instance ~= pl.instance or zoom ~= MO.lastZoom

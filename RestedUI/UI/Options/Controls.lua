@@ -421,9 +421,23 @@ function C.ActionGrid(parent, width, items)
       c.name:SetPoint("LEFT", 20, 0)
       c.name:SetPoint("RIGHT", -12, 0)
     end
-    c:SetScript("OnEnter", function(self) self.bg:SetBorder("gold", 0.6); self.bg:SetFill("surface", 1) end)
-    c:SetScript("OnLeave", function(self) self.bg:SetBorder("border"); self.bg:SetFill("surface") end)
-    c:SetScript("OnClick", function() if f.enabled and it.onClick then it.onClick() end end)
+    -- gesperrte Aktion (RestedXP disabled): blass, kein Klick; Tooltip mit voller Beschreibung
+    if it.disabled then c:SetAlpha(0.45) end
+    c:SetScript("OnEnter", function(self)
+      if it.disabled then return end
+      self.bg:SetBorder("gold", 0.6); self.bg:SetFill("surface", 1)
+      if it.desc and it.desc ~= "" then
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(it.name or "", 1, 1, 1)
+        GameTooltip:AddLine(it.desc, nil, nil, nil, true)
+        GameTooltip:Show()
+      end
+    end)
+    c:SetScript("OnLeave", function(self)
+      self.bg:SetBorder("border"); self.bg:SetFill("surface")
+      GameTooltip:Hide()
+    end)
+    c:SetScript("OnClick", function() if f.enabled and not it.disabled and it.onClick then it.onClick() end end)
     f.cards[i] = c
   end
   return f
