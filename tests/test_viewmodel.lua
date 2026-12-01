@@ -385,6 +385,21 @@ return {
     T.eq(VM.ArrowGoal(nil, nil), nil)
   end,
 
+  -- Spieltest: am Pfeil stand ein angehefteter Nebenbei-Hinweis („… ist ein zufälliges Ereignis“) statt
+  -- des Hauptschritts. Schritt des Pfeilziels, sonst der aktuelle, sonst der erste nicht angeheftete
+  ["TargetStep: Schritt des Pfeilziels vor aktuellem, nie zuerst der angeheftete"] = function()
+    local VM = load()
+    local sticky = { index = 5, sticky = true }
+    local main = { index = 18 }
+    local other = { index = 19 }
+    local steps = { sticky, main, other }
+    T.eq(VM.TargetStep(steps, 19, 18), other, "Pfeil zeigt auf Schritt 19")
+    T.eq(VM.TargetStep(steps, nil, 18), main, "sonst der aktuelle")
+    T.eq(VM.TargetStep(steps, nil, nil), main, "sonst der erste nicht angeheftete")
+    T.eq(VM.TargetStep({ sticky }, nil, nil), sticky, "nur angeheftete → der")
+    T.eq(VM.TargetStep({}, 1, 1), nil)
+  end,
+
   -- Spieltest: Schritt ohne NPC (nur Zone) hatte oben eine Porträt-hohe Lücke
   ["HeaderHeight: Porträt nur mit Modell, sonst so hoch wie die Texte"] = function()
     local VM = load()

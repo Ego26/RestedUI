@@ -74,3 +74,10 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   lesbar; noch längere zeigen beim Darüberfahren den ganzen Text.
 - [ ] **29. Umlaute.** Aufgaben „Töten …“ statt „Toeten …“; RestedXP-Optionen im Optionsfenster mit Umlauten
   („Schriftgröße“, „für“, „überspringen“). Namen wie „Raene“ unverändert.
+- [ ] **30. Pfeil/Tooltip zeigen den Hauptschritt.** In Süderstade (angehefteter Hinweis „Der Angriff des Shadowy
+  Assassin … zufälliges Ereignis“ aktiv): unter dem Pfeil und im Ziel-Tooltip steht der Hauptschritt
+  („Sprecht mit Innkeeper Anderson“ bzw. Titel „Innkeeper Anderson“), nicht der Hinweis.
+- [ ] **31. Rechtsklick-Menü.** Klick daneben schließt es; bei offenen Aufgaben steht „Als erledigt markieren“ (hakt
+  die Aufgabe wie RestedXP ab).
+- [ ] **32. Ruhestein schon gebunden.** Ist der Ruhestein schon in Süderstade, hakt sich „Bindet euren Ruhestein in
+  Süderstade“ beim Erreichen des Schritts selbst ab.

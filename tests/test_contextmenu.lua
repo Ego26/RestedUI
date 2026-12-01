@@ -30,8 +30,13 @@ return {
 
   ["Aufgabe: überspringen bzw. zurücknehmen, Info-Zeile ohne"] = function()
     local CM = load()
+    -- „Als erledigt markieren“ wie bei Zygor (Spieltest), nur für offene Aufgaben
     T.eq(keys(CM.Items({ stepIndex = 14, isCurrent = true, task = { skipped = false }, can = {} })),
+      "skipStep,completeTask,skipTask,otherGuide")
+    T.eq(keys(CM.Items({ stepIndex = 14, isCurrent = true, task = { completed = true }, can = {} })),
       "skipStep,skipTask,otherGuide")
+    local items = CM.Items({ stepIndex = 14, isCurrent = true, task = {}, can = {} })
+    T.eq(items[2].text, "Als erledigt markieren")
     T.eq(keys(CM.Items({ stepIndex = 14, isCurrent = true, task = { skipped = true }, can = {} })),
       "skipStep,unskipTask,otherGuide")
     T.eq(keys(CM.Items({ stepIndex = 14, isCurrent = true, task = { info = true }, can = {} })),

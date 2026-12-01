@@ -21,6 +21,17 @@ return {
     T.eq(G.BinderIndex(nil), nil)
   end,
 
+  -- Spieltest: Guide gewechselt, Ruhestein schon in Süderstade – „.home >> Text“ ohne Ortsnummer
+  -- hakt RestedXP nie ab. Steht der gebundene Ort im Aufgabentext, ist sie erledigt.
+  ["AlreadyBound: gebundener Ort steht im Aufgabentext"] = function()
+    local G = load()
+    T.eq(G.AlreadyBound("Bindet euren Ruhestein in |cRXP_PICK_Süderstade|r", "Süderstade"), true)
+    T.eq(G.AlreadyBound("Set your Hearthstone to Southshore", "Süderstade"), false)
+    T.eq(G.AlreadyBound("Bindet euren Ruhestein in Menethil", "Süderstade"), false)
+    T.eq(G.AlreadyBound("x", nil), false)
+    T.eq(G.AlreadyBound(nil, "Süderstade"), false)
+  end,
+
   ["WantsHome: nur mit offener Heimat-Aufgabe im aktiven Schritt"] = function()
     local G = load()
     T.eq(G.WantsHome({ { tasks = { { kind = "talk" }, { kind = "home" } } } }), true)

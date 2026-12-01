@@ -27,6 +27,27 @@ function G.WantsHome(steps)
   return false
 end
 
+-- „.home >> Text“ ohne Ortsnummer hakt RestedXP nur beim Binden ab. Steht der schon gebundene Ort im
+-- Aufgabentext (Spieltest: Guide gewechselt, „Bindet euren Ruhestein in Süderstade“), ist sie erledigt.
+function G.AlreadyBound(text, bindLocation)
+  if type(text) ~= "string" or type(bindLocation) ~= "string" or bindLocation == "" then return false end
+  local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cRXP_%u+_", ""):gsub("|r", "")
+  return plain:find(bindLocation, 1, true) ~= nil
+end
+
+function G.CheckBound()
+  local bind = GetBindLocation and GetBindLocation()
+  if not bind then return end
+  for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
+    for _, t in ipairs(step.tasks or {}) do
+      if t.kind == "home" and not (t.completed or t.skipped) and not (t.ref and t.ref.location)
+         and G.AlreadyBound(t.text, bind) then
+        ns.Adapter:CompleteTask(t)
+      end
+    end
+  end
+end
+
 -- Gesprächsoptionen beider Schnittstellen in einer Form
 local function gossipOptions()
   if C_GossipInfo and C_GossipInfo.GetOptions then
@@ -61,6 +82,13 @@ function G.OnGossipShow()
 end
 
 function G.Start()
+  local function check()
+    local ok, err = pcall(G.CheckBound)
+    if not ok and ns.ReportError then ns.ReportError(err) end
+  end
+  ns.On(ns.E.STEP_CHANGED, check)
+  ns.On(ns.E.GUIDE_CHANGED, check)
+  check()
   local f = CreateFrame("Frame")
   f:RegisterEvent("GOSSIP_SHOW")
   f:SetScript("OnEvent", function()

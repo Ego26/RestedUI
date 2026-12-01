@@ -283,6 +283,13 @@ function Adapter:SetTaskSkipped(task, value)
   queue(ns.E.TASKS_UPDATED)
 end
 
+-- „Als erledigt markieren“ (wie Zygor): RestedXPs eigenes Abhaken
+function Adapter:CompleteTask(task)
+  if not (rxp and task and task.ref and type(rxp.SetElementComplete) == "function") then return end
+  rxp.SetElementComplete(task.ref)
+  queue(ns.E.TASKS_UPDATED)
+end
+
 function Adapter:LoadGuide(group, name)
   if not rxp then return end
   local g = rxp.GetGuideTable(group, name)

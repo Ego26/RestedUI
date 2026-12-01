@@ -223,7 +223,7 @@ local function shortPlace(node)
   return name:match("^([^,]+)") or name
 end
 local function plainText(s)
-  return (tostring(s):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|c[%w_]+", ""):gsub("|r", ""))
+  return (tostring(s):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cRXP_%u+_", ""):gsub("|r", ""))
 end
 local TRANSPORT_TIP = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
 local HINT_KINDS = { fly = "NAV_FLY_TO", ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
@@ -311,6 +311,21 @@ function VM.IsInn(step, npcSub)
     end
   end
   return false
+end
+
+-- Schritt, um den es am Ziel geht: der des Pfeilziels, sonst der aktuelle, sonst der erste nicht
+-- angeheftete (angeheftete „Nebenbei“-Hinweise stehen bei RestedXP vorn in der Liste)
+function VM.TargetStep(steps, targetIndex, currentIndex)
+  steps = steps or {}
+  for _, want in ipairs({ targetIndex, currentIndex }) do
+    for _, s in ipairs(steps) do
+      if want and s.index == want then return s end
+    end
+  end
+  for _, s in ipairs(steps) do
+    if not s.sticky then return s end
+  end
+  return steps[1]
 end
 
 -- Was am Ziel zu tun ist (Pfeil und Kartentooltip): hingeführter Vorschritt (Questgeber +

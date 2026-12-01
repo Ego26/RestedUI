@@ -16,6 +16,8 @@ function CM.Items(ctx)
   end
   local task = ctx.task
   if task and not task.info then
+    -- „Als erledigt markieren“ wie bei Zygor
+    if not (task.completed or task.skipped) then add("completeTask", L.MENU_COMPLETE_TASK) end
     if task.skipped then add("unskipTask", L.MENU_UNSKIP_TASK) else add("skipTask", L.MENU_SKIP_TASK) end
   end
   if can.reload then add("reload", L.MENU_RELOAD) end
@@ -28,6 +30,7 @@ end
 local ACTIONS = {
   ["goto"] = function(ctx) ns.JumpToStep(ctx.stepIndex); if ns.GuideWindow then ns.GuideWindow:ExitPreview() end end,
   skipStep = function() ns.Adapter:NextStep() end,
+  completeTask = function(ctx) ns.Adapter:CompleteTask(ctx.task) end,
   skipTask = function(ctx) ns.Adapter:SetTaskSkipped(ctx.task, true) end,
   unskipTask = function(ctx) ns.Adapter:SetTaskSkipped(ctx.task, false) end,
   reload = function() ns.Adapter:ReloadGuide() end,
@@ -52,6 +55,11 @@ local function getPopup()
   popup.rows = {}
   _G.RestedUIContextMenu = popup
   tinsert(UISpecialFrames, "RestedUIContextMenu")
+  -- Klick daneben schließt (Spieltest); wie das Einstellungs-Popover
+  pcall(popup.RegisterEvent, popup, "GLOBAL_MOUSE_DOWN")
+  popup:SetScript("OnEvent", function(self)
+    if self:IsShown() and not (MouseIsOver and MouseIsOver(self)) then self:Hide() end
+  end)
   popup:Hide()
   return popup
 end

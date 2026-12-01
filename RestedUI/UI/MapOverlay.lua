@@ -189,7 +189,10 @@ local function targetTip(state)
   -- gleiche Quelle wie der Pfeil: hingeführter Vorschritt, sonst aktiver Schritt
   local QS = ns.QuestService
   local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
-  data.title, data.tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, ok and steps and steps[1] or nil)
+  local nav = ns.Navigator and ns.Navigator:GetState()
+  local step = ok and ns.ViewModel.TargetStep(steps, nav and nav.point and nav.point.stepIndex,
+    ns.Adapter:GetCurrentIndex()) or nil
+  data.title, data.tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, step)
   local p = state and state.point or {}
   data.text = p.text or p.name
   return { kind = "target", data = data }

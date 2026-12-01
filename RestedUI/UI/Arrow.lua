@@ -146,7 +146,10 @@ function Arrow:UpdateGoal()
   self.goalAt = now
   local QS = ns.QuestService
   local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
-  local title, tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, ok and steps and steps[1] or nil)
+  local nav = ns.Navigator and ns.Navigator:GetState()
+  local step = ok and ns.ViewModel.TargetStep(steps, nav and nav.point and nav.point.stepIndex,
+    ns.Adapter:GetCurrentIndex()) or nil
+  local title, tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, step)
   self.frame.goal:SetText(ns.ViewModel.ArrowGoal(title, tasks) or "")
 end
 
