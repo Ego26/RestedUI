@@ -54,7 +54,7 @@ local function formatText(raw)
   local ok, text = pcall(function()
     return rxp.ReplaceNpcIds(rxp.locale.Get(raw))
   end)
-  if ok and type(text) == "string" then return text end
+  if ok and type(text) == "string" then return ns.Umlaut and ns.Umlaut.Fix(text) or text end
   return raw
 end
 

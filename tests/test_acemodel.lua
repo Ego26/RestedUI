@@ -4,6 +4,18 @@ local function load()
   return ns.AceModel
 end
 
+-- Spieltest Umlaute: RestedXPs deutsche Optionsnamen („Schriftgroesse“) mit Umlaut anzeigen
+local function testUmlautNames()
+  _G.GetLocale = function() return "deDE" end
+  local ns = {}
+  T.loadAddonFile("RestedUI/Umlaut.lua", ns)
+  T.loadAddonFile("RestedUI/Options/AceModel.lua", ns)
+  local AM = ns.AceModel
+  local opt = { type = "toggle", name = "Schriftgroesse", desc = function() return "Fenster fuer Items" end }
+  T.eq(AM.Eval({ args = { a = opt } }, { "a" }, opt, "name"), "Schriftgröße")
+  T.eq(AM.Eval({ args = { a = opt } }, { "a" }, opt, "desc"), "Fenster für Items")
+end
+
 -- Optionstabelle im RestedXP-Stil (SettingsPanel.lua:536-590)
 local function makeOptions()
   local profile = { lockFrames = true, groupMode = "a", partner = "x", scale = 1, dungeons = { dm = true } }
@@ -50,6 +62,8 @@ local function keys(list)
 end
 
 return {
+  ["Optionsnamen und -beschreibungen mit Umlauten (deDE)"] = testUmlautNames,
+
   ["Kinder sortiert nach order, ohne versteckte und fehlerhafte"] = function()
     local AM = load()
     local opts = makeOptions()

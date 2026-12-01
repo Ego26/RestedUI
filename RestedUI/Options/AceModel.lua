@@ -64,8 +64,15 @@ local function pack(ok, ...)
   return ...
 end
 
+-- Name/Beschreibung: RestedXPs deutsche Texte mit Umlauten (ns.Umlaut, Spieltest)
+local TEXT_KEYS = { name = true, desc = true }
+local function umlaut(key, v, ...)
+  if TEXT_KEYS[key] and type(v) == "string" and ns.Umlaut then return ns.Umlaut.Fix(v), ... end
+  return v, ...
+end
+
 function AM.Eval(options, path, option, key, ...)
-  return pack(evalRaw(AM.appName, options, path, option, key, ...))
+  return umlaut(key, pack(evalRaw(AM.appName, options, path, option, key, ...)))
 end
 
 local function evalHidden(appName, options, path, option)
@@ -103,7 +110,7 @@ function AM.Groups(options, appName)
   local out = {}
   for _, c in ipairs(AM.Children(options, {}, appName)) do
     if c.option.type == "group" then
-      local name = pack(evalRaw(appName or AM.appName, options, c.path, c.option, "name"))
+      local name = umlaut("name", pack(evalRaw(appName or AM.appName, options, c.path, c.option, "name")))
       out[#out + 1] = { key = c.key, name = name or c.key, path = c.path, option = c.option }
     end
   end

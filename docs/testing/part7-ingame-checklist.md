@@ -72,3 +72,5 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   (z. B. „Toeten Mountain Lions and Hulking Mountain Lions“) mit Symbol; Klick öffnet den Schritt.
 - [ ] **28. „Nebenbei“/„Danach“ ohne „…“.** Lange Zeilen (z. B. „Check the westernmost hill …“) bis drei Zeilen voll
   lesbar; noch längere zeigen beim Darüberfahren den ganzen Text.
+- [ ] **29. Umlaute.** Aufgaben „Töten …“ statt „Toeten …“; RestedXP-Optionen im Optionsfenster mit Umlauten
+  („Schriftgröße“, „für“, „überspringen“). Namen wie „Raene“ unverändert.
