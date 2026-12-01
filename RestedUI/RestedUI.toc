@@ -21,6 +21,7 @@ Theme.lua
 Adapter\Mapping.lua
 Adapter\RXP.lua
 Nav\Geo.lua
+Nav\Route.lua
 UI\Widgets.lua
 UI\ViewModel.lua
 UI\History.lua
