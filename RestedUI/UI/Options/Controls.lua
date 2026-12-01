@@ -7,12 +7,14 @@ ns.OptionControls = C
 
 local W, Theme = ns.W, ns.Theme
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local ROW_H = 32
-local CONTROL_W = 200
+-- Maße wachsen mit der Schriftgröße (Spieltest: bei „Groß“ Überlappungen)
+local function S(v) return math.floor(v * W.FontScale() + 0.5) end
+local function ROW() return S(32) end
+local function CW() return S(200) end
 
 local function base(parent, width, height)
   local f = CreateFrame("Frame", nil, parent)
-  f:SetSize(width, height or parent.rowH or ROW_H) -- Popover: kompaktere Zeilen (parent.rowH)
+  f:SetSize(width, height or parent.rowH or ROW()) -- Popover: kompaktere Zeilen (parent.rowH)
   f.enabled = true
   function f:Refresh() end
   function f:SetEnabled(on)
@@ -29,7 +31,7 @@ end
 local function label(f, text, desc, reserve)
   f.label = W.Text(f, 12, "regular", "text")
   f.label:SetPoint("LEFT", 0, 0)
-  f.label:SetPoint("RIGHT", f, "RIGHT", -(reserve or (CONTROL_W + 12)), 0)
+  f.label:SetPoint("RIGHT", f, "RIGHT", -(reserve or (CW() + 12)), 0)
   f.label:SetWordWrap(true)
   f.label:SetText(text or "")
   if desc and desc ~= "" then
@@ -84,7 +86,7 @@ end
 -- Schalter (Pille mit Knopf)
 function C.Toggle(parent, width, text, desc, get, set)
   local f = base(parent, width)
-  label(f, text, desc, 52) -- Schalter ist nur 36 px breit
+  label(f, text, desc, S(52)) -- Schalter ist nur 36 px breit
   local sw = CreateFrame("Button", nil, f)
   sw:SetSize(36, 20)
   sw:SetPoint("RIGHT", 0, 0)
@@ -119,7 +121,7 @@ function C.Range(parent, width, text, desc, min, max, step, get, set, format)
   local s = CreateFrame("Slider", nil, f)
   s:SetOrientation("HORIZONTAL")
   s:EnableMouse(true) -- ohne Vorlage ist ein Slider sonst nicht greifbar
-  s:SetSize(CONTROL_W - 60, 16)
+  s:SetSize(CW() - 60, 16)
   s:SetPoint("RIGHT", f.valueText, "LEFT", -8, 0)
   s:SetMinMaxValues(min, max)
   s:SetValueStep(step or 0.01)
@@ -231,7 +233,7 @@ function C.Select(parent, width, text, desc, entries, get, set)
   local b = W.Button(f, "", "secondary", function(btn)
     if f.enabled then openList(btn, entries(), function(v) set(v) end) end
   end)
-  b:SetSize(CONTROL_W, 24)
+  b:SetSize(CW(), 24)
   b:SetPoint("RIGHT", 0, 0)
   f.input = b
   bindTip(f, b)
@@ -250,7 +252,7 @@ function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
   local f = base(parent, width)
   label(f, text, desc)
   local list = entries()
-  local cw = controlW or CONTROL_W
+  local cw = S(controlW or 200)
   local track = W.Panel(f, Theme.RADIUS.button, "surface", "border")
   track:SetSize(cw, 24)
   track:SetPoint("RIGHT", 0, 0)
@@ -294,7 +296,7 @@ end
 function C.Stepper(parent, width, text, desc, step, display, get, set, controlW)
   local f = base(parent, width)
   label(f, text, desc)
-  local cw = controlW or 120
+  local cw = S(controlW or 120)
   f.label:SetPoint("RIGHT", f, "RIGHT", -(cw + 12), 0)
   local plus = W.Button(f, "+", "icon", function() if f.enabled then set(step(get(), 1)) end end)
   plus:SetPoint("RIGHT", 0, 0)
@@ -321,7 +323,7 @@ end
 -- Mehrfachauswahl: Überschrift + ein Schalter je Wert
 function C.Multi(parent, width, text, desc, entries, get, set)
   local list = entries()
-  local f = base(parent, width, 24 + #list * ROW_H)
+  local f = base(parent, width, 24 + #list * ROW())
   f.title = W.Text(f, 12, "semibold", "text")
   f.title:SetPoint("TOPLEFT", 0, -4)
   f.title:SetText(text or "")
@@ -329,7 +331,7 @@ function C.Multi(parent, width, text, desc, entries, get, set)
   for i, e in ipairs(list) do
     local t = C.Toggle(f, width - 16, e.text, nil, function() return get(e.value) end,
       function(v) set(e.value, v) end)
-    t:SetPoint("TOPLEFT", 16, -24 - (i - 1) * ROW_H)
+    t:SetPoint("TOPLEFT", 16, -24 - (i - 1) * ROW())
     f.items[i] = t
   end
   function f:Refresh() for _, t in ipairs(self.items) do t:Refresh() end end
@@ -343,7 +345,7 @@ end
 
 -- Eingabefeld; Enter übernimmt
 function C.Input(parent, width, text, desc, get, set, multiline)
-  local h = multiline and 90 or ROW_H
+  local h = multiline and 90 or ROW()
   local f = base(parent, width, h)
   label(f, text, desc)
   if multiline then
@@ -351,7 +353,7 @@ function C.Input(parent, width, text, desc, get, set, multiline)
     f.label:SetPoint("TOPLEFT", 0, -4)
   end
   local bg = W.Panel(f, Theme.RADIUS.button, "surface", "border")
-  bg:SetSize(CONTROL_W, multiline and 64 or 24)
+  bg:SetSize(CW(), multiline and 64 or 24)
   bg:SetPoint(multiline and "BOTTOMRIGHT" or "RIGHT", 0, multiline and 2 or 0)
   local e = CreateFrame("EditBox", nil, bg)
   e:SetPoint("TOPLEFT", 6, -4)
@@ -388,7 +390,7 @@ end
 -- Aktionskacheln (Teil 6): Raster aus Karten mit Name und kurzer Beschreibung, zwei Spalten.
 -- items: { name, desc, onClick }
 function C.ActionGrid(parent, width, items)
-  local GAP, CARD_H, COLS = 8, 58, 2
+  local GAP, CARD_H, COLS = 8, S(58), 2
   local rows = math.ceil(#items / COLS)
   local f = base(parent, width, rows * CARD_H + math.max(0, rows - 1) * GAP + 4)
   local cardW = (width - GAP * (COLS - 1)) / COLS
@@ -542,7 +544,7 @@ function C.Keybind(parent, width, text, desc, get, set)
   local f = base(parent, width)
   label(f, text, desc)
   local b = W.Button(f, "", "secondary", nil)
-  b:SetSize(CONTROL_W, 24)
+  b:SetSize(CW(), 24)
   b:SetPoint("RIGHT", 0, 0)
   f.input = b
   bindTip(f, b)
@@ -575,7 +577,7 @@ function C.Unsupported(parent, width, text)
   local f = base(parent, width)
   label(f, text)
   local b = W.Button(f, ns.L.OPT_OPEN_RXP, "secondary", function() ns.Adapter:OpenOptions() end)
-  b:SetSize(CONTROL_W, 24)
+  b:SetSize(CW(), 24)
   b:SetPoint("RIGHT", 0, 0)
   return f
 end

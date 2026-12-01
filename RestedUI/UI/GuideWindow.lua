@@ -780,6 +780,18 @@ function GW:ApplyAppearance()
   self.card:SetFill("card", a)
   if self.prestep then self.prestep:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
+  -- neue Schriftgröße: Popover und offene Optionsseite mit passenden Maßen neu aufbauen
+  if self.lastFontScale and self.lastFontScale ~= W.FontScale() then
+    if self.settings then
+      local shown = self.settings:IsShown()
+      self.settings:Hide()
+      self.settings = nil
+      if shown and self.gearButton then self:OpenSettings(self.gearButton) end
+    end
+    local OW = ns.OptionsWindow
+    if OW and OW.frame and OW.frame:IsShown() and OW.current then OW:Select(OW.current) end
+  end
+  self.lastFontScale = W.FontScale()
   ns.Fire(ns.E.APPEARANCE_CHANGED)
   self:Refresh()
 end
@@ -828,7 +840,9 @@ function GW:BuildSettings()
   W.Shadow(p, 14)
   p:SetFrameStrata("DIALOG")
   p:SetClampedToScreen(true)
-  p:SetWidth(POP_W)
+  -- Breite wächst mit der Schriftgröße (Spieltest: bei „Groß“ Überlappungen)
+  local popW = math.floor(POP_W * W.FontScale() + 0.5)
+  p:SetWidth(popW)
   p:EnableMouse(true)
   p:Hide()
   _G.RestedUISettingsPopup = p
@@ -844,9 +858,9 @@ function GW:BuildSettings()
   tinsert(UISpecialFrames, "RestedUISettingsPopup")
 
   local R, OO = ns.OptionRenderer, ns.OwnOptions
-  local inner = POP_W - 2 * POP_PAD
+  local inner = popW - 2 * POP_PAD
   local page = R.NewPage(p, inner)
-  page.rowH = 28 -- kompakter als im Optionsfenster (32)
+  page.rowH = math.floor(28 * W.FontScale() + 0.5) -- kompakter als im Optionsfenster (32), wächst mit der Schrift
   page:SetPoint("TOPLEFT", POP_PAD, -8)
   for gi, g in ipairs(OO.PopoverGroups()) do
     if gi > 1 then page:Add(separator(page, inner)) end

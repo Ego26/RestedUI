@@ -30,3 +30,11 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   „Fenster fuer aktive Items ausblenden“ – dort umgekehrt).
 - [ ] **12. Forever-eigene Quests mit Questie.** Fehlt eine Quest, die Questie nicht kennt (Forever-neu), erscheint
   die „Quest fehlt“-Karte trotzdem mit Questgeber/Ort aus den Guides.
+- [ ] **13. Karten-Tooltips.** Auf Welt- und Minimap über den goldenen Zielring fahren → was zu tun ist, Hinweis
+  (z. B. „Flieg nach Southshore“) und Entfernung · Zeit; über Flugmeister-/Anlegestellen-Ring → wohin es geht;
+  über Guide-Wegpunkte → deren Text; über orange Fundgebiete → „Questziele in diesem Gebiet“.
+- [ ] **14. Schrift „Groß“.** Im Popover auf „Groß“ → Popover baut sich breiter neu auf, nichts überlappt
+  (Segmente, −/+, Fuß-Knöpfe); offenes Optionsfenster ebenso.
+- [ ] **15. Folgequests in späteren Guides.** Bei einer fehlenden Quest mit Kette (z. B. „Der vermisste Diplomat“)
+  steht „Schaltet N weitere Quests in diesem Guide frei (+M in den nächsten Guides)“, sofern spätere Guides
+  Folgequests enthalten (James Hyal hat laut Questie keine Folgequests – dort keine Zeile).
