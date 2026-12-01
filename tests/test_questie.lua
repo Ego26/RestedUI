@@ -173,4 +173,19 @@ return {
     T.eq(Q:GetTaskNpc({ kind = "accept" }), nil)
     teardown()
   end,
+
+  ["fehlgeschlagene NPC-Abfrage wird nicht dauerhaft gemerkt"] = function()
+    local db = fakeDB()
+    local ready = false
+    db.Quest.Get = function(id, key)
+      if not ready then return nil end
+      local q = ({ [7] = { name = "Q", startedBy = { [1] = { 10 } } } })[id]
+      return q and q[key]
+    end
+    local Q = load(db)
+    T.eq(Q:GetTaskNpc({ kind = "accept", questId = 7 }), nil)
+    ready = true
+    T.eq((Q:GetTaskNpc({ kind = "accept", questId = 7 })), 10)
+    teardown()
+  end,
 }

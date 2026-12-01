@@ -161,4 +161,51 @@ return {
     T.eq(s.point.wx, 5000)
     T.eq(s.hint, nil)
   end,
+
+  ["Unterwegs endet nach Zeitüberschreitung (Schiff verpasst) und plant neu"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 5000, wy = 0, instance = 1 } })
+    local ship = { kind = "ship", sec = 240, from = { wx = 100, wy = 0, instance = 0, name = "Menethil" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Theramore" } }
+    w.deps.edges = function() return { ship } end
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    w.player = { wx = 98, wy = 0, instance = 0 }
+    ns.Navigator:Compute(1)
+    w.player = { wx = 900, wy = 0, instance = 0 } -- ins Landesinnere gelaufen
+    T.eq(ns.Navigator:Compute(10).status, "transit")
+    local s = ns.Navigator:Compute(1000)
+    T.eq(s.status, "ok", "nach Zeitüberschreitung wieder navigieren")
+    T.eq(s.point.wx, 100, "zurück zur Anlegestelle")
+  end,
+
+  ["Anlegestelle gilt schon mit 20 yd Abstand als erreicht"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 5000, wy = 0, instance = 1 } })
+    local ship = { kind = "ship", sec = 240, from = { wx = 100, wy = 0, instance = 0, name = "Menethil" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Theramore" } }
+    w.deps.edges = function() return { ship } end
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    w.player = { wx = 80, wy = 0, instance = 0 }
+    ns.Navigator:Compute(1)
+    w.player = { wx = 600, wy = 0, instance = 0 }
+    T.eq(ns.Navigator:Compute(2).status, "transit")
+  end,
+
+  ["Zieländerung auf dem Schiff hält den Unterwegs-Zustand"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 5000, wy = 0, instance = 1 } })
+    local ship = { kind = "ship", sec = 240, from = { wx = 100, wy = 0, instance = 0, name = "Menethil" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Theramore" } }
+    w.deps.edges = function() return { ship } end
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    w.player = { wx = 98, wy = 0, instance = 0 }
+    ns.Navigator:Compute(1)
+    w.player = { wx = 600, wy = 0, instance = 0 }
+    ns.Navigator:Compute(2)
+    w.target = { wx = 5200, wy = 0, instance = 1 }
+    T.eq(ns.Navigator:Compute(3).status, "transit")
+  end,
 }

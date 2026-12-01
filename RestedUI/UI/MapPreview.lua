@@ -68,7 +68,11 @@ local function buildTiles(f, mapID)
       t = f.holder:CreateTexture(nil, "ARTWORK")
       f.tiles[i] = t
     end
-    t:SetTexture(fileID)
+    -- fehlende Bilddatei (Client ohne diese Karte): lieber gar keine Vorschau als ein leerer Kasten
+    if t:SetTexture(fileID) == false then
+      for j = 1, #f.tiles do f.tiles[j]:Hide() end
+      return nil
+    end
     t:SetTexCoord(0, 1, 0, 1)
     t:Show()
   end

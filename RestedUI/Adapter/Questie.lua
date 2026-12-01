@@ -164,7 +164,8 @@ function Q:GetTaskNpc(task)
     local o = get("Quest", task.questId, "objectives")
     id = o and o[1] and o[1][1] and o[1][1][1]
   end
-  if not id then npcCache[key] = false return nil end
+  -- Fehlschlag nicht merken (Questie-Datenbank evtl. noch nicht geladen)
+  if not id then return nil end
   local name = self:GetNpcName(id)
   npcCache[key] = { id, name }
   return id, name

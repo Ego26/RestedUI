@@ -11,6 +11,7 @@ Nav.FM_LEFT = 50        -- yd: vom Flugmeister wieder weggegangen
 Nav.BOARD_RADIUS = 30   -- yd: an der Anlegestelle
 Nav.ARRIVE_RADIUS = 300 -- yd: am Zielhafen angekommen
 Nav.REPLAN_SEC = 15     -- im ersten Abschnitt regelmäßig neu planen
+Nav.TRANSIT_GRACE = 120 -- s über die Fahrtzeit hinaus, danach gilt das Schiff als verpasst
 Nav.DEFAULT_RADIUS = 5
 
 local TRANSPORT_HINT = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
@@ -51,7 +52,8 @@ function Nav:Compute(now)
     local k = key(target)
     local landed = self.wasOnTaxi
     self.wasOnTaxi = false
-    if k ~= self.targetKey or landed or not self.route
+    -- unterwegs auf Schiff/Zeppelin/Tram nicht vom offenen Meer aus neu planen
+    if (k ~= self.targetKey and not self.inTransit) or landed or not self.route
       or (self.leg == 1 and not self.boarded and now - (self.planned or 0) > Nav.REPLAN_SEC) then
       self.targetKey = k
       self:Plan(player, target, now)
@@ -59,7 +61,7 @@ function Nav:Compute(now)
     if self.route.mode ~= "transport" and target.instance ~= player.instance then
       state = { status = "otherContinent", hint = L.NAV_OTHER_CONTINENT, point = target }
     else
-      state = self:Describe(player, target, false)
+      state = self:Describe(player, target, false, now)
     end
   end
 
@@ -83,24 +85,33 @@ local function legTime(l, speed)
 end
 
 -- Aktueller Abschnitt → Punkt, Entfernung, Restzeit, Hinweis
-function Nav:Describe(player, target, replanned)
+function Nav:Describe(player, target, replanned, now)
   local r, speed, L = self.route, self.deps.speed() or 0, ns.L
   local legs = r.legs
+  now = now or 0
+  self.inTransit = false
 
   -- erledigte Abschnitte überspringen
   while self.leg <= #legs do
     local leg, last = legs[self.leg], self.leg == #legs
+    local nextLeg = legs[self.leg + 1]
     if leg.kind == "walk" then
-      if not last and player.instance == leg.to.instance and dist(player, leg.to) <= Nav.FM_REACHED then
+      local toDock = nextLeg and TRANSPORT_HINT[nextLeg.kind]
+      -- Anlegestellen großzügiger erkennen (Koordinaten aus eigener Tabelle, nicht exakt)
+      local radius = toDock and Nav.BOARD_RADIUS or Nav.FM_REACHED
+      if not last and player.instance == leg.to.instance and dist(player, leg.to) <= radius then
         self.leg = self.leg + 1
+      elseif toDock and player.instance ~= leg.to.instance then
+        -- Kontinent/Instanz gewechselt auf dem Weg zur Anlegestelle: schon eingestiegen
+        self.leg, self.boarded, self.boardedAt = self.leg + 1, true, now
       else
         break
       end
     elseif leg.kind == "fly" then
       if not replanned and player.instance == leg.from.instance and dist(player, leg.from) > Nav.FM_LEFT then
         -- nicht geflogen, sondern weggegangen: neu planen
-        self:Plan(player, target, self.planned or 0)
-        return self:Describe(player, target, true)
+        self:Plan(player, target, now)
+        return self:Describe(player, target, true, now)
       end
       break
     else
@@ -108,7 +119,12 @@ function Nav:Describe(player, target, replanned)
         self.leg, self.boarded = self.leg + 1, false
       else
         if player.instance == leg.from.instance and dist(player, leg.from) <= Nav.BOARD_RADIUS then
-          self.boarded = true
+          -- an der Anlegestelle (wartet ggf. auf das Schiff): Zeit ab hier zählen
+          self.boarded, self.boardedAt = true, now
+        elseif self.boarded and not replanned and now - (self.boardedAt or now) > (leg.sec or 0) + Nav.TRANSIT_GRACE then
+          -- Schiff verpasst oder weggegangen: neu planen
+          self:Plan(player, target, now)
+          return self:Describe(player, target, true, now)
         end
         break
       end
@@ -134,6 +150,7 @@ function Nav:Describe(player, target, replanned)
     state.hint = string.format(L.NAV_FLY_TO, shortName(leg.to))
   else
     if self.boarded and (player.instance ~= leg.from.instance or dist(player, leg.from) > Nav.BOARD_RADIUS) then
+      self.inTransit = true
       return { status = "transit", hint = string.format(L.NAV_TRANSIT, shortName(leg.to)), route = r }
     end
     state.point = leg.from

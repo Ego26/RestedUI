@@ -44,8 +44,22 @@ return {
   ["mitgelieferte Tabelle ist vollständig beschriftet"] = function()
     for _, t in ipairs(load().LIST) do
       T.truthy(t.kind == "ship" or t.kind == "zeppelin" or t.kind == "tram", "Art")
-      T.truthy(t.a.name and t.b.name and t.a.map and t.b.map and t.sec > 0, "Daten")
+      T.truthy(t.a.name and t.b.name and (t.a.map or t.a.world) and (t.b.map or t.b.world) and t.sec > 0, "Daten")
     end
     T.truthy(#load().LIST >= 8, "alle Verbindungen")
+  end,
+
+  ["Anlegestellen auch in Weltkoordinaten; Sturmwind-Hafen ↔ Auberdine vorhanden"] = function()
+    local TR = load()
+    local found = false
+    for _, t in ipairs(TR.LIST) do
+      if (t.a.name == "Stormwind Harbor" and t.b.name == "Auberdine") then found = true end
+    end
+    T.truthy(found, "Forever-Schiff Sturmwind–Auberdine")
+    TR.LIST = { { kind = "ship", sec = 200, a = { world = { wx = 1, wy = 2, instance = 0 }, name = "A" },
+                  b = { map = 2, x = 0.1, y = 0.1, name = "B" } } }
+    local e = TR.Edges("Alliance", worldOf)
+    T.eq(#e, 2)
+    T.eq(e[1].from.wx, 1); T.eq(e[1].from.instance, 0); T.eq(e[1].from.name, "A")
   end,
 }
