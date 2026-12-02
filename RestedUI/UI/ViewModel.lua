@@ -434,12 +434,19 @@ function VM.PopoverSide(anchorLeft, anchorRight, width, screenW)
 end
 
 -- Kartenvorschau mit Route (Spieler + Linie) nur nah oder im Zielgebiet, sonst nur der Zielort
--- (Spieltest). Puffer gegen Hin- und Herspringen: rein ≤ 500 yd, raus erst > 600 yd.
-VM.PREVIEW_NEAR_IN, VM.PREVIEW_NEAR_OUT = 500, 600
+-- (Spieltest). Nachbargebiet in ein paar Minuten Fußweg zählt als nah (Southshore → Alterac ~850 yd).
+-- Puffer gegen Hin- und Herspringen: rein ≤ 1500 yd, raus erst > 1700 yd.
+VM.PREVIEW_NEAR_IN, VM.PREVIEW_NEAR_OUT = 1500, 1700
 function VM.PreviewNear(wasNear, sameZone, dist)
   if sameZone then return true end
   if not dist then return false end
   return dist <= (wasNear and VM.PREVIEW_NEAR_OUT or VM.PREVIEW_NEAR_IN)
+end
+
+-- Zielkoordinaten (0–1) wie auf der Weltkarte: „42.3, 67.1“
+function VM.Coords(x, y)
+  if not (x and y) then return nil end
+  return string.format("%.1f, %.1f", x * 100, y * 100)
 end
 
 -- Welche Karte die Routenkarte zeigt: kurze Wege über eine Zonengrenze bleiben auf einer

@@ -446,15 +446,24 @@ return {
   end,
 
   -- Spieltest: weit weg zeigt die Vorschau nur den Zielort; nah oder im selben Gebiet mit Route.
-  -- Grenze mit Puffer (rein ≤ 500 yd, raus > 600 yd), damit es nicht hin- und herspringt
+  -- Southshore → Alteracgebirge (~850 yd, 2:41) galt bei 500 yd als „weit“ – Grenze jetzt 1500 yd,
+  -- mit Puffer (raus erst > 1700 yd), damit es nicht hin- und herspringt
   ["PreviewNear: Route nur nah oder im Zielgebiet, mit Puffer"] = function()
     local VM = load()
     T.eq(VM.PreviewNear(false, true, 3000), true, "im Zielgebiet")
-    T.eq(VM.PreviewNear(false, false, 300), true, "nah, anderes Gebiet")
-    T.eq(VM.PreviewNear(false, false, 550), false, "noch nicht nah genug")
-    T.eq(VM.PreviewNear(true, false, 550), true, "schon nah: Puffer bis 600")
-    T.eq(VM.PreviewNear(true, false, 700), false)
+    T.eq(VM.PreviewNear(false, false, 850), true, "Nachbargebiet, 2–3 min Weg")
+    T.eq(VM.PreviewNear(false, false, 1600), false, "noch nicht nah genug")
+    T.eq(VM.PreviewNear(true, false, 1600), true, "schon nah: Puffer bis 1700")
+    T.eq(VM.PreviewNear(true, false, 1800), false)
     T.eq(VM.PreviewNear(false, false, nil), false, "anderer Kontinent/unbekannt")
+  end,
+
+  -- Spieltest: Koordinaten des Ziels in der Kartenvorschau (wie TomTom/Karte: eine Nachkommastelle)
+  ["Coords: Zielkoordinaten 0–1 → „42.3, 67.1“"] = function()
+    local VM = load()
+    T.eq(VM.Coords(0.4234, 0.6709), "42.3, 67.1")
+    T.eq(VM.Coords(0.05, 1), "5.0, 100.0")
+    T.eq(VM.Coords(nil, 0.5), nil)
   end,
 
   -- Spieltest: Schritt ohne NPC (nur Zone) hatte oben eine Porträt-hohe Lücke
