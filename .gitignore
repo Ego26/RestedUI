@@ -1,7 +1,19 @@
-
-# Generator-Build
+# Build-Ausgaben der Generatoren
 tools/reveal/bin/
 tools/reveal/obj/
 tools/placenames/bin/
 tools/placenames/obj/
 dist/
+*.zip
+
+# Node
+node_modules/
+
+# Editor und Betriebssystem
+.vscode/
+.idea/
+*.swp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

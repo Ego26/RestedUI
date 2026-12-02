@@ -2,7 +2,7 @@ local ADDON, ns = ...
 
 -- Schiffe, Zeppeline und Tram (eigene Tabelle, keine Fremddaten).
 -- ACHTUNG: Anlegestellen aus Classic-Erfahrungswerten (Zonenkoordinaten 0–1, Karten-IDs des
--- modernen Clients) – im Spiel prüfen (docs/testing/part5-ingame-checklist.md) und hier korrigieren.
+-- modernen Clients) – im Spiel prüfen und hier korrigieren.
 -- Eine Anlegestelle hat entweder map/x/y (Zone) oder world = {wx, wy, instance} (Welt, HBD-Reihenfolge).
 -- sec = Fahrt inkl. durchschnittlicher Wartezeit.
 local TR = {}
