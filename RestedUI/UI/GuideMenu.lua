@@ -150,7 +150,6 @@ local function getRow(p, i, depth)
   local b = p.rows[i]
   if b then return b end
   b = CreateFrame("Button", nil, p)
-  b:SetPoint("RIGHT", -6, 0)
   b.hl = b:CreateTexture(nil, "HIGHLIGHT")
   b.hl:SetAllPoints()
   b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -176,7 +175,8 @@ local function getRow(p, i, depth)
       M:OpenLevel(depth + 1, node.children, self)
     elseif node.run then
       M:Close()
-      pcall(node.run)
+      local ok, err = pcall(node.run)
+      if not ok and ns.ReportError then ns.ReportError(err) end
     else
       M:Close()
       ns.Adapter:LoadGuide(node.group, node.name)
@@ -237,8 +237,10 @@ function M:RenderLevel(depth)
       local h = styleRow(b, node)
       b:SetHeight(h)
       b:ClearAllPoints()
+      -- nur oben verankern: „RIGHT“ legt auch die senkrechte Mitte fest, dann überdecken sich
+      -- die Zeilen und Klicks landen auf der falschen (Spieltest: Import/Einstellungen ohne Wirkung)
       b:SetPoint("TOPLEFT", 6, -y)
-      b:SetPoint("RIGHT", -6, 0)
+      b:SetPoint("TOPRIGHT", -6, -y)
       y = y + h
       if not node.separator then
         local extra = (node.icon and 22 or 0) + (node.children and 18 or 0) + 36

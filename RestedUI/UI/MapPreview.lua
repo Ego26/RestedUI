@@ -165,15 +165,7 @@ function MP:Create(parent)
   f:SetScript("OnDragStop", function(self)
     self.drag = nil
   end)
-  f:SetScript("OnEnter", function(self)
-    if not GameTooltip then return end
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(ns.L.MAP_PREVIEW_HELP, 1, 1, 1, 1, true)
-    GameTooltip:Show()
-  end)
-  f:SetScript("OnLeave", function(self)
-    if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-  end)
+  -- kein Hilfe-Tooltip (Spieltest: störte über dem Schritt)
 
   f:SetScript("OnClick", function(self, button)
     -- nach dem Ziehen kein Klick; Rechtsklick: zurück zur automatischen Ansicht

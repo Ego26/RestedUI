@@ -258,7 +258,7 @@ function GW:Create()
   pv.jump:SetPoint("RIGHT", pv, "CENTER", -4, 0)
   pv.back = W.Button(pv, L("BACK_TO_CURRENT"), "secondary", function() GW:ExitPreview() end)
   pv.back:SetPoint("TOPLEFT", pv, "TOP", 4, -22)
-  pv.back:SetPoint("RIGHT", -10, 0)
+  pv.back:SetPoint("TOPRIGHT", -10, -22)
   pv:Hide()
   self.previewBar = pv
 

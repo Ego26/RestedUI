@@ -43,13 +43,29 @@ return {
       CanImport = function() return true end,
       OpenImport = function() imported = true end,
     }
+    -- Klick-Handler und Anker der Zeilen mitschreiben
+    _G.CreateFrame = function()
+      local o = anyObject()
+      local scripts, points = {}, {}
+      rawset(o, "scripts", scripts); rawset(o, "points", points)
+      rawset(o, "SetScript", function(_, name, fn) scripts[name] = fn end)
+      rawset(o, "SetPoint", function(_, p) points[#points + 1] = p end)
+      rawset(o, "ClearAllPoints", function() for k in pairs(points) do points[k] = nil end end)
+      return o
+    end
     local ok, err = pcall(ns.GuideMenu.Open, ns.GuideMenu, anyObject())
-    restore()
     T.truthy(ok, tostring(err))
-    local nodes = ns.GuideMenu and _G.RestedUIGuideMenu and _G.RestedUIGuideMenu.nodes
+    local p = _G.RestedUIGuideMenu
+    local nodes = p.nodes
     T.eq(nodes[1].header, true)
     T.eq(nodes[#nodes - 1].label, "Guide importieren")
-    nodes[#nodes - 1].run()
+    -- Spieltest: Klick auf „Guide importieren“ tat nichts → über den echten Klick-Handler der Zeile
+    local row = p.rows[#nodes - 1]
+    T.eq(row.node, nodes[#nodes - 1])
+    -- Zeilen nur oben verankert: ein „RIGHT“-Anker legt auch die senkrechte Mitte fest
+    T.eq(table.concat(row.points, ","), "TOPLEFT,TOPRIGHT")
+    row.scripts.OnClick(row, "LeftButton")
+    restore()
     T.eq(imported, true)
   end,
 

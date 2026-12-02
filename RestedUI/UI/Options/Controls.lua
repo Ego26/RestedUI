@@ -192,7 +192,7 @@ local function openList(anchor, entries, onPick)
         b = CreateFrame("Button", nil, p)
         b:SetHeight(22)
         b:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 22)
-        b:SetPoint("RIGHT", -6, 0)
+        b:SetPoint("TOPRIGHT", -6, -6 - (i - 1) * 22) -- nicht „RIGHT“: das setzt auch die senkrechte Mitte
         b.hl = b:CreateTexture(nil, "HIGHLIGHT")
         b.hl:SetAllPoints()
         b.hl:SetTexture(WHITE)

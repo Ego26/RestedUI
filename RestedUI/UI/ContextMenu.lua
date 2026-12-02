@@ -73,7 +73,7 @@ local function getRow(p, i)
   b = CreateFrame("Button", nil, p)
   b:SetHeight(ROW_H)
   b:SetPoint("TOPLEFT", 6, -6 - (i - 1) * ROW_H)
-  b:SetPoint("RIGHT", -6, 0)
+  b:SetPoint("TOPRIGHT", -6, -6 - (i - 1) * ROW_H) -- nicht „RIGHT“: das setzt auch die senkrechte Mitte
   b.hl = b:CreateTexture(nil, "HIGHLIGHT")
   b.hl:SetAllPoints()
   b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
