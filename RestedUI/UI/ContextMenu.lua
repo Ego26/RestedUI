@@ -60,7 +60,8 @@ local function getPopup()
   -- Klick daneben schließt (Spieltest); wie das Einstellungs-Popover
   pcall(popup.RegisterEvent, popup, "GLOBAL_MOUSE_DOWN")
   popup:SetScript("OnEvent", function(self)
-    if self:IsShown() and not (MouseIsOver and MouseIsOver(self)) then self:Hide() end
+    -- Methode statt globalem MouseIsOver (gibt es im Forever-Client nicht mehr)
+    if self:IsShown() and not self:IsMouseOver() then self:Hide() end
   end)
   popup:Hide()
   return popup

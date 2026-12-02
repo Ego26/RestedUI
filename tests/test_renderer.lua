@@ -59,6 +59,21 @@ return {
     local nodes = p.nodes
     T.eq(nodes[1].header, true)
     T.eq(nodes[#nodes - 1].label, "Guide importieren")
+    -- Spieltest (/rui debug: „down over=false“): der Forever-Client hat kein globales MouseIsOver mehr →
+    -- jeder Klick galt als „daneben“ und schloss das Menü vor dem Klick. Maus über dem Menü: offen lassen.
+    local savedMIO = _G.MouseIsOver
+    _G.MouseIsOver = nil
+    local hidden = false
+    rawset(p, "IsShown", function() return true end)
+    rawset(p, "IsVisible", function() return true end)
+    rawset(p, "IsMouseOver", function() return true end)
+    rawset(p, "Hide", function() hidden = true end)
+    p.scripts.OnEvent(p, "GLOBAL_MOUSE_DOWN")
+    T.eq(hidden, false, "Klick im Menü darf es nicht schließen")
+    rawset(p, "IsMouseOver", function() return false end)
+    p.scripts.OnEvent(p, "GLOBAL_MOUSE_DOWN")
+    T.eq(hidden, true, "Klick daneben schließt")
+    _G.MouseIsOver = savedMIO
     -- Spieltest: Klick auf „Guide importieren“ tat nichts → über den echten Klick-Handler der Zeile
     local row = p.rows[#nodes - 1]
     T.eq(row.node, nodes[#nodes - 1])

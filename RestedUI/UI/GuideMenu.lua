@@ -113,12 +113,17 @@ end
 
 function M:Close() closeFrom(1) end
 
+-- Methode IsMouseOver statt des globalen MouseIsOver: das gibt es im Forever-Client nicht mehr
+-- (Spieltest: jeder Klick galt als „daneben“ und schloss das Menü, bevor er die Zeile erreichte)
+local function over(f)
+  return f and f.IsMouseOver and f:IsShown() and f:IsMouseOver() and true or false
+end
+
 local function overMenu()
-  if not MouseIsOver then return false end
   for _, p in ipairs(levels) do
-    if p:IsShown() and MouseIsOver(p) then return true end
+    if over(p) then return true end
   end
-  return M.anchor and M.anchor.IsShown and M.anchor:IsShown() and MouseIsOver(M.anchor) or false
+  return over(M.anchor)
 end
 
 local function getLevel(depth)
