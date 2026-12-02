@@ -121,3 +121,5 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **45. Vorschau wie die Weltkarte.** Ziel im Nachbargebiet (z. B. Southshore → Alteracgebirge): Vorschau zeigt deine
   Karte mit dir, Linie und Ziel – wie die Weltkarte. Hineinzoomen höchstens 1,5× (nicht verwaschen). Fundgebiete in der
   Vorschau in der Questfarbe (Syndikat pink, Berglöwen orange – wie Liste und große Karte). Koordinaten hell lesbar.
+- [ ] **46. Fundgebiete auch im Nachbargebiet.** In Hillsbrad stehen, aktive Quests im Alteracgebirge (Berglöwen, Syndikat):
+  Weltkarte zeigt die farbigen Fundgebiete auch dort (wie vorher nur, wenn man selbst im Alteracgebirge stand).

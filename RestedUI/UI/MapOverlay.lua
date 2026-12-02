@@ -294,26 +294,32 @@ end
 function MO:CollectAreas()
   local out = {}
   if not (ns.db.nav.areas and ns.QuestieData and ns.QuestieData:IsAvailable()) then return out end
-  local mapID = HBD:GetPlayerZone()
-  if not mapID then return out end
   -- Fundorte kommen je Quest (Questie): je Quest eine Farbe und jeder Fleck nur einmal; das Tooltip
   -- nennt alle offenen Aufgaben dieser Quest (Spieltest: zwei Ziele unterscheiden)
   local byQuest, count = {}, 0
   local steps = ns.Adapter:GetActiveSteps()
   local colors = ns.ViewModel.QuestColors(steps) -- dieselben Farben wie im Fenster („Nebenbei“)
+  -- nicht nur die Zone des Spielers: auch die Zonen der aktiven Schritte (Spieltest: Alterac-Quests
+  -- fehlten auf der Karte, solange man in Hillsbrad stand)
+  local maps = ns.ViewModel.AreaMaps(HBD:GetPlayerZone(), steps)
   for _, step in ipairs(steps) do
     for _, task in ipairs(step.tasks) do
       if not (task.completed or task.skipped) and task.questId then
         local q = byQuest[task.questId]
-        local pts = q and {} or ns.QuestieData:GetAreaPoints(task, mapID)
-        if not q and #pts > 0 then
-          count = count + 1
-          q = { color = colors[task.questId] or ns.ViewModel.AreaColor(count), tasks = {}, step = step.index }
-          byQuest[task.questId] = q
-          for _, p in ipairs(pts) do
-            local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, mapID)
-            if wx then
-              out[#out + 1] = { wx = wx, wy = wy, instance = inst, x = wx, y = wy, color = q.color,
+        if not q then
+          local found = {}
+          for _, mapID in ipairs(maps) do
+            for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, mapID)) do
+              local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, mapID)
+              if wx then found[#found + 1] = { wx = wx, wy = wy, instance = inst } end
+            end
+          end
+          if #found > 0 then
+            count = count + 1
+            q = { color = colors[task.questId] or ns.ViewModel.AreaColor(count), tasks = {}, step = step.index }
+            byQuest[task.questId] = q
+            for _, w in ipairs(found) do
+              out[#out + 1] = { wx = w.wx, wy = w.wy, instance = w.instance, x = w.wx, y = w.wy, color = q.color,
                                 tasks = q.tasks, step = q.step }
             end
           end

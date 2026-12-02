@@ -328,6 +328,16 @@ function VM.TargetStep(steps, targetIndex, currentIndex)
   return steps[1]
 end
 
+-- Zonen, in denen Fundgebiete gesucht werden: die des Spielers und die der aktiven Schritte (Spieltest:
+-- Quests im Nachbargebiet fehlten auf der Karte), jede einmal
+function VM.AreaMaps(playerMap, steps)
+  local out, seen = {}, {}
+  local function add(id) if id and not seen[id] then seen[id] = true; out[#out + 1] = id end end
+  add(playerMap)
+  for _, s in ipairs(steps or {}) do add(s.location and s.location.mapID) end
+  return out
+end
+
 -- Fundgebiete: je Aufgabe eine eigene Farbe (Spieltest: zwei Ziele unterscheiden), reihum
 local AREA_COLORS = { "warn", "areaPink", "areaCyan", "areaLime", "areaViolet" }
 function VM.AreaColor(i)

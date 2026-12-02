@@ -395,6 +395,16 @@ return {
     T.eq(g[3].title, nil, "ohne Quest: keine Überschrift"); T.eq(g[3].items[1].text, "Ereignis")
   end,
 
+  -- Spieltest: in Hillsbrad fehlten die Fundgebiete der Alterac-Quests (nur die eigene Zone wurde
+  -- gesammelt). Zonen: die des Spielers und die der aktiven Schritte, jede einmal
+  ["AreaMaps: Spielerzone und Zonen der aktiven Schritte, ohne Doppelte"] = function()
+    local VM = load()
+    local maps = VM.AreaMaps(1424, { { location = { mapID = 1416 } }, { location = { mapID = 1424 } }, {},
+                                     { location = { mapID = 1416 } } })
+    T.eq(table.concat(maps, ","), "1424,1416")
+    T.eq(table.concat(VM.AreaMaps(nil, { { location = { mapID = 1416 } } }), ","), "1416")
+  end,
+
   ["AreaColor: je Aufgabe eine eigene Farbe, reihum"] = function()
     local VM = load()
     local seen = {}
