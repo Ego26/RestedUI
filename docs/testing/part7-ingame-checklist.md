@@ -125,11 +125,14 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   Weltkarte zeigt die farbigen Fundgebiete auch dort (wie vorher nur, wenn man selbst im Alteracgebirge stand).
 - [ ] **47. Fundgebiete gut sichtbar.** Auf Welt-, Minimap und Vorschau heben sich die Flecken deutlich von der Karte ab
   (kräftiger; Farben aus der Addon-Palette: Rot, Blau, Violett, dann Orange).
-- [ ] **48. Im Questgebiet angekommen.** Zwischen den Gegnern eines Töte-/Sammel-Schritts (z. B. Syndikat im
-  Alteracgebirge, ≤ ~70 yd von einem farbigen Fleck dieses Schritts): Pfeil grün mit „Im Questgebiet“, keine Linie auf
-  Mini- und Weltkarte, Zielring nicht am Minimap-Rand. Läuft man weg, führt der Pfeil wieder normal zum Guide-Punkt.
+- [ ] **48. Im Questgebiet: Hinweis, Linie bleibt.** Zwischen den Gegnern eines Töte-/Sammel-Schritts (≤ ~70 yd
+  von einem farbigen Fleck dieses Schritts): über dem Pfeil steht „Im Questgebiet“. Pfeil, Linie und Zielring führen
+  weiter zum Guide-Punkt (nicht grün, bis man dort ist). Außerhalb kein Hinweis.
 - [ ] **49. Kein falsches „Im Gebäude“.** Bei Töte-/Sammel-Schritten erscheint in der Vorschau kein „Im Gebäude“, auch
   wenn man vorher drinnen mit einem NPC gesprochen hat. Gastwirt/Questgeber drinnen zeigen es weiter.
 - [ ] **50. Linie über den Flecken, Grün wirklich grün.** Auf Welt- und Minimap liegt die Wegelinie über den farbigen
   Fundflecken, Zielring und Wegpunkte darüber; Tooltip und Klick auf Flecken funktionieren weiter (auch nach Zoomen und
   Kartenwechsel). Fleckenfarben Rot/Blau/Violett (kein Rosa/Türkis). Pfeil „erreicht“ in klarem Grün statt Türkis.
+- [ ] **51. Wegpunkte verständlich.** Über einem kleinen goldenen Punkt auf der Weltkarte: Titel des Schritts, seine
+  offenen Aufgaben mit Symbol und unten „Wegpunkt 2 von 3 dieses Schritts“ (bei nur einem Punkt ohne Nummer). Klick
+  öffnet weiter den Schritt.

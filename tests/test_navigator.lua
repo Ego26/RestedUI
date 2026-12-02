@@ -59,17 +59,20 @@ return {
     T.eq(ns.Navigator:Compute(0).arrived, true)
   end,
 
-  -- Spieltest: zwischen den Gegnern des Schritts gilt das Ziel als erreicht (kein Pfeil zu festem Punkt)
-  ["Im Questgebiet: als erreicht, mit Hinweis"] = function()
+  -- Spieltest: im Questgebiet nur ein Hinweis; Linie/Pfeil führen weiter zum Guide-Punkt (der ist oft
+  -- sinnvoll, weil der nächste Schritt in der Nähe liegt)
+  ["Im Questgebiet: Hinweis, aber weiter zum Guide-Punkt"] = function()
     local ns = load()
     local w = world({ target = { wx = 500, wy = 0, instance = 0, radius = 5 } })
     w.deps.inArea = function(player, target) return player.wx < 100 and target.wx == 500 end
     ns.Navigator:SetDeps(w.deps)
     local s = ns.Navigator:Compute(0)
-    T.eq(s.arrived, true); T.eq(s.inArea, true); T.eq(s.hint, "Im Questgebiet")
+    T.eq(s.inArea, true); T.eq(s.hint, "Im Questgebiet")
+    T.eq(s.arrived, false, "nicht grün, solange man nicht am Punkt ist")
+    T.eq(s.point.wx, 500); T.truthy(s.route, "Route bleibt (Linie auf den Karten)")
     w.player = { wx = 300, wy = 0, instance = 0 }
     s = ns.Navigator:Compute(1)
-    T.eq(s.arrived, false); T.eq(s.inArea, nil, "außerhalb normal führen")
+    T.eq(s.inArea, nil); T.eq(s.hint, nil)
   end,
 
   ["Flugroute: erst Flugmeister, dann Flieg nach, nach Landung zum Ziel"] = function()

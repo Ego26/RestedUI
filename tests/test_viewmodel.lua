@@ -354,6 +354,14 @@ return {
     local st, sl = VM.PinTip("ship", { from = { name = "Menethil Harbor" }, to = { name = "Theramore Isle" } })
     T.eq(st, "Anlegestelle: Menethil Harbor"); T.eq(sl[1].text, "Nimm das Schiff nach Theramore Isle")
     T.eq((VM.PinTip("waypoint", { text = "|cFFFFFFFFZum Gasthaus|r" })), "Zum Gasthaus")
+    -- Spieltest: „Wegpunkt“ ohne Inhalt war unverständlich → Schritt, offene Aufgaben, Nummer
+    local wt, wl, wf = VM.PinTip("waypoint", { title = "Syndikat", n = 2, total = 3,
+      tasks = { { text = "Tötet |cFFFF5722Syndicate Thieves|r", kind = "kill" } } })
+    T.eq(wt, "Syndikat"); T.eq(wl[1].text, "Tötet Syndicate Thieves"); T.eq(wl[1].kind, "kill")
+    T.eq(wf, "Wegpunkt 2 von 3 dieses Schritts")
+    local _, _, wf1 = VM.PinTip("waypoint", { title = "X", n = 1, total = 1 })
+    T.eq(wf1, nil, "einzelner Punkt: keine Nummer")
+    T.eq((VM.PinTip("waypoint", {})), "Wegpunkt")
     T.eq((VM.PinTip("area", {})), "Questziele in diesem Gebiet")
     -- Spieltest: Fundgebiet nannte nicht, was dort zu tun ist → Aufgaben des Gebiets mit Symbol
     local at, al = VM.PinTip("area", { tasks = {

@@ -268,8 +268,15 @@ function VM.PinTip(kind, d)
     lines[1] = { text = string.format(L[TRANSPORT_TIP[kind]], shortPlace(d.to)), kind = kind }
     return string.format(L.MAP_TIP_DOCK, shortPlace(d.from)), lines
   elseif kind == "waypoint" then
-    local t = d.text and plainText(d.text) or ""
-    return (t ~= "" and t or L.MAP_TIP_WAYPOINT), lines
+    -- Spieltest: nur „Wegpunkt“ war unverständlich → Schritt, seine offenen Aufgaben, Nummer
+    for _, task in ipairs(d.tasks or {}) do
+      local s = plainText(type(task) == "table" and task.text or task or "")
+      if s ~= "" then lines[#lines + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
+    end
+    local t = plainText(d.text or "")
+    if t == "" then t = plainText(d.title or "") end
+    local foot = (d.total and d.total > 1) and string.format(L.MAP_TIP_WAYPOINT_N, d.n or 1, d.total) or nil
+    return (t ~= "" and t or L.MAP_TIP_WAYPOINT), lines, foot
   end
   -- Fundgebiet: welche Aufgaben hier zu erledigen sind
   for _, task in ipairs(d.tasks or {}) do

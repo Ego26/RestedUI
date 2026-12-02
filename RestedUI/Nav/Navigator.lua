@@ -48,10 +48,6 @@ function Nav:Compute(now)
     state = { status = "taxi", hint = L.NAV_ON_TAXI }
   elseif not (player and target and player.wx and target.wx) then
     state = { status = "none" }
-  elseif d.inArea and target.instance == player.instance and d.inArea(player, target) then
-    -- mitten im Questgebiet des Schritts: nicht zum festen Guide-Punkt führen (Spieltest)
-    state = { status = "ok", arrived = true, inArea = true, hint = L.NAV_IN_AREA,
-              point = target, dist = dist(player, target), eta = 0 }
   else
     local k = key(target)
     local landed = self.wasOnTaxi
@@ -66,6 +62,11 @@ function Nav:Compute(now)
       state = { status = "otherContinent", hint = L.NAV_OTHER_CONTINENT, point = target }
     else
       state = self:Describe(player, target, false, now)
+      -- im Questgebiet des Schritts: nur ein Hinweis; Linie und Pfeil führen weiter zum Guide-Punkt
+      -- (Spieltest: der ist oft sinnvoll, weil der nächste Schritt dort in der Nähe liegt)
+      if state.status == "ok" and not state.hint and d.inArea and d.inArea(player, target) then
+        state.inArea, state.hint = true, L.NAV_IN_AREA
+      end
     end
   end
 

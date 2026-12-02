@@ -444,10 +444,25 @@ function MO:RefreshWorld()
   if not db.arrow then return end
   if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
 
-  for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do
+  -- Wegpunkte: Nummer je Schritt („2 von 3“), Inhalt des Schritts erst beim Darüberfahren
+  local wps = ns.Adapter:GetMapWaypoints()
+  local total, seen = {}, {}
+  for _, w in ipairs(wps) do
+    if w.stepIndex then total[w.stepIndex] = (total[w.stepIndex] or 0) + 1 end
+  end
+  for _, w in ipairs(wps) do
+    local si = w.stepIndex
+    if si then seen[si] = (seen[si] or 0) + 1 end
     if w.active and not w.isTarget then
-      worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy,
-        { kind = "waypoint", data = { text = w.text }, step = w.stepIndex })
+      local n, text = si and seen[si], w.text
+      local tip = { step = si }
+      tip.fn = function()
+        local step = si and ns.Adapter:GetStepAt(si)
+        local title, tasks = ns.ViewModel.TargetInfo(nil, step)
+        return { kind = "waypoint", step = si,
+                 data = { text = text, title = title, tasks = tasks, n = n, total = si and total[si] } }
+      end
+      worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy, tip)
     end
   end
 
@@ -555,8 +570,7 @@ function MO:RefreshMini()
     end
   end
   if state and state.point and state.point.wx then
-    -- im Questgebiet nicht am Minimap-Rand in Richtung des Guide-Punkts zeigen
-    miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, not state.inArea,
+    miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true,
       { fn = targetTip })
   end
 end
