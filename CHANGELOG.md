@@ -4,6 +4,17 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The arrow pointed at a side quest instead of the current step.** RestedXP
+  hands the arrow to the first open waypoint of all active steps, side steps
+  included, and drops a waypoint once you reach it. So while the step said
+  "kill the mercenaries here", the arrow led 1200 m away to a courier from the
+  side list. The arrow now belongs to the current step: its next open
+  waypoint, or, once you are there, its area. Side quests keep their pins on
+  the map; only a step without any waypoint of its own still leaves the arrow
+  to RestedXP's choice.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added

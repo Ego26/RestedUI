@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Der Pfeil zeigte auf eine Nebenbei-Quest statt auf den aktuellen
+  Schritt.** RestedXP gibt den Pfeil dem ersten offenen Wegpunkt aller aktiven
+  Schritte, Nebenbei-Schritte eingeschlossen, und streicht einen Wegpunkt,
+  sobald man ihn erreicht. Während der Schritt „Töte die Söldner hier“ hieß,
+  führte der Pfeil deshalb 1200 m weit zu einem Kurier aus der
+  Nebenbei-Liste. Jetzt gehört der Pfeil dem aktuellen Schritt: sein nächster
+  offener Wegpunkt oder, wenn man schon dort ist, sein Gebiet. Nebenbei-Quests
+  behalten ihre Punkte auf der Karte; nur bei einem Schritt ganz ohne eigenen
+  Wegpunkt bleibt es bei RestedXPs Wahl.
+
 ## [1.0.0] - 2026-12-02
 
 ### Neu
