@@ -332,7 +332,8 @@ function MP.Show(f, o)
   local v = m and m.view or f.view
   local keep = m ~= nil or (v and v.key == key and not f.forceRefit)
   if keep and f.playerOn and not m then
-    local pp = toMap(player, mapID, mapInst)
+    -- Spieler ggf. außerhalb der Zielkarte: wie gezeichnet am Rand (Spieltest: nil-Zugriff ließ die Vorschau verschwinden)
+    local pp = VM.ClampUnit(toMap(player, mapID, mapInst, true))
     local px, py = pp.x * v.mapW + v.offX, pp.y * v.mapH - v.offY
     keep = px >= 12 and px <= o.width - 12 and py >= MP.PAD_TOP and py <= MP.HEIGHT - 12
   end
