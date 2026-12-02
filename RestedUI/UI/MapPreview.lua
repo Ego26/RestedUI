@@ -219,6 +219,18 @@ function MP.Show(f, o)
   local targetW = H and ns.Geo.ZonePoint(H, o.mapID, o.x, o.y)
   local player = (o.live and H) and ns.Geo.PlayerPoint(H) or nil
 
+  -- Weit weg: nur der Zielort, nah herangezoomt (Spieltest). Nah oder im Zielgebiet: mit Spieler und
+  -- Route. VM.PreviewNear hat einen Puffer, damit die Ansicht an der Grenze nicht hin- und herspringt.
+  local farPlayer
+  if player and targetW then
+    local same = player.instance == targetW.instance
+    local p = same and toMap(player, o.mapID, targetW.instance) or nil
+    local inZone = p ~= nil and p.x >= 0 and p.x <= 1 and p.y >= 0 and p.y <= 1
+    local dist = same and ns.Geo.Distance(player.wx, player.wy, targetW.wx, targetW.wy) or nil
+    f.nearMode = VM.PreviewNear(f.nearMode, inZone, dist)
+    if not f.nearMode then farPlayer, player = player, nil end
+  end
+
   -- Karte wählen: kurze Wege über Zonengrenzen bleiben auf einer Zone, sonst gemeinsame Karte
   local mapID = o.mapID
   if player and targetW and player.instance == targetW.instance and C_Map and C_Map.GetBestMapForUnit then
@@ -251,6 +263,10 @@ function MP.Show(f, o)
     pts[#pts + 1] = toMap(player, mapID, mapInst)
     legs, eta = routeLegs(player, targetW, mapID, mapInst)
     for _, l in ipairs(legs) do pts[#pts + 1] = l.a; pts[#pts + 1] = l.b end
+  elseif farPlayer then
+    -- nur Zielort: Wegzeit trotzdem oben rechts zeigen
+    local _, e = routeLegs(farPlayer, targetW, mapID, mapInst)
+    eta = e
   end
 
   -- Ausschnitt ruhig halten: gleiche Karte, gleiches Ziel, gleiche Route und der Spieler noch

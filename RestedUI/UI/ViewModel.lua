@@ -433,6 +433,15 @@ function VM.PopoverSide(anchorLeft, anchorRight, width, screenW)
   return "left"
 end
 
+-- Kartenvorschau mit Route (Spieler + Linie) nur nah oder im Zielgebiet, sonst nur der Zielort
+-- (Spieltest). Puffer gegen Hin- und Herspringen: rein ≤ 500 yd, raus erst > 600 yd.
+VM.PREVIEW_NEAR_IN, VM.PREVIEW_NEAR_OUT = 500, 600
+function VM.PreviewNear(wasNear, sameZone, dist)
+  if sameZone then return true end
+  if not dist then return false end
+  return dist <= (wasNear and VM.PREVIEW_NEAR_OUT or VM.PREVIEW_NEAR_IN)
+end
+
 -- Welche Karte die Routenkarte zeigt: kurze Wege über eine Zonengrenze bleiben auf einer
 -- Zone (Zonenrechtecke überlappen); erst sonst die gemeinsame Karte (Kontinent)
 function VM.ChooseMap(o)

@@ -445,6 +445,18 @@ return {
     T.eq(VM.TargetStep({}, 1, 1), nil)
   end,
 
+  -- Spieltest: weit weg zeigt die Vorschau nur den Zielort; nah oder im selben Gebiet mit Route.
+  -- Grenze mit Puffer (rein ≤ 500 yd, raus > 600 yd), damit es nicht hin- und herspringt
+  ["PreviewNear: Route nur nah oder im Zielgebiet, mit Puffer"] = function()
+    local VM = load()
+    T.eq(VM.PreviewNear(false, true, 3000), true, "im Zielgebiet")
+    T.eq(VM.PreviewNear(false, false, 300), true, "nah, anderes Gebiet")
+    T.eq(VM.PreviewNear(false, false, 550), false, "noch nicht nah genug")
+    T.eq(VM.PreviewNear(true, false, 550), true, "schon nah: Puffer bis 600")
+    T.eq(VM.PreviewNear(true, false, 700), false)
+    T.eq(VM.PreviewNear(false, false, nil), false, "anderer Kontinent/unbekannt")
+  end,
+
   -- Spieltest: Schritt ohne NPC (nur Zone) hatte oben eine Porträt-hohe Lücke
   ["HeaderHeight: Porträt nur mit Modell, sonst so hoch wie die Texte"] = function()
     local VM = load()

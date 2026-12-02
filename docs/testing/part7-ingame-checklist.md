@@ -108,3 +108,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   sich laufend neu an; nach dem Loslassen ist alles aktuell (Karte, Nebenbei, Danach).
 - [ ] **41. Info und Urheber.** Optionsfenster: oben rechts im Kopf „v1.0.0 · Created by ego26“; Eintrag „Info“ zeigt
   Logo, „RestedUI“, „Version 1.0.0“, „Created by ego26“ (gold), Beschreibung, Voraussetzungen, Danksagungen, Lizenz.
+- [ ] **42. Kartenvorschau: weit weg nur der Zielort.** In einem anderen Gebiet und weiter als ~500 yd vom Ziel: Vorschau
+  zeigt nah herangezoomt nur den Zielort (Ring, Fundgebiete), ohne Linie und Spielerpfeil; oben rechts weiter die
+  Wegzeit. Näher als ~500 yd oder im selben Gebiet: Spielerpfeil und Linie wie bisher. An der Grenze kein Hin- und
+  Herspringen (raus erst ab ~600 yd).
