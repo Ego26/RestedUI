@@ -605,6 +605,14 @@ return {
   end,
 
   -- Spieltest: Popover ragte links aus dem Bildschirm (Fenster am linken Rand)
+  -- Spieltest: Schnell-Einstellungen standardmäßig rechts am RestedUI-Fenster angeheftet
+  ["DockSide: rechts neben dem Fenster, wenn Platz; sonst links"] = function()
+    local VM = load()
+    T.eq(VM.DockSide(400, 740, 300, 1920), "right")
+    T.eq(VM.DockSide(1500, 1880, 300, 1920), "left", "Fenster am rechten Rand (Standardposition)")
+    T.eq(VM.DockSide(100, 1700, 300, 1920), "right", "nirgends Platz: rechts, am Bildschirm festgeklemmt")
+  end,
+
   ["PopoverSide: rechtsbündig, wenn Platz; sonst linksbündig"] = function()
     local VM = load()
     T.eq(VM.PopoverSide(600, 624, 300, 1920), "right", "genug Platz links vom Zahnrad")

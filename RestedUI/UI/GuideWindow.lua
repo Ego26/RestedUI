@@ -1119,7 +1119,22 @@ function GW:OpenSettings(anchor)
     return
   end
   p:ClearAllPoints()
-  -- nie über den Bildschirmrand: am linken Rand linksbündig unter dem Zahnrad öffnen
+  -- Standard: oben bündig rechts am RestedUI-Fenster angeheftet (wandert mit), am rechten
+  -- Bildschirmrand links daneben (Spieltest)
+  local win = self.frame
+  if win and win:IsShown() and win:GetLeft() then
+    local r = win:GetEffectiveScale() / p:GetEffectiveScale()
+    local side = VM.DockSide(win:GetLeft() * r, win:GetRight() * r, p:GetWidth(), UIParent:GetWidth())
+    if side == "right" then
+      p:SetPoint("TOPLEFT", win, "TOPRIGHT", VM.DOCK_GAP, 0)
+    else
+      p:SetPoint("TOPRIGHT", win, "TOPLEFT", -VM.DOCK_GAP, 0)
+    end
+    self:UpdateSettings()
+    p:Show()
+    return
+  end
+  -- Rückfall ohne Fenster: unter dem Zahnrad, nie über den Bildschirmrand
   local ratio = anchor:GetEffectiveScale() / p:GetEffectiveScale()
   local side = VM.PopoverSide((anchor:GetLeft() or 0) * ratio, (anchor:GetRight() or 0) * ratio, p:GetWidth(),
     UIParent:GetWidth())

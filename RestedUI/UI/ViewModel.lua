@@ -459,6 +459,16 @@ function VM.TaxiDestination(nodes, want, fpdbNames)
 end
 
 -- Popover am Zahnrad: rechtsbündig darunter, wenn es links genug Platz hat, sonst linksbündig
+-- Angeheftetes Seitenfenster (Schnell-Einstellungen): rechts neben dem Fenster, wenn es dort auf den
+-- Bildschirm passt, sonst links; passt es nirgends, rechts (der Bildschirmrand klemmt es fest)
+local DOCK_GAP = 8
+VM.DOCK_GAP = DOCK_GAP
+function VM.DockSide(winLeft, winRight, width, screenW)
+  if winRight + DOCK_GAP + width <= screenW then return "right" end
+  if winLeft - DOCK_GAP - width >= 0 then return "left" end
+  return "right"
+end
+
 function VM.PopoverSide(anchorLeft, anchorRight, width, screenW)
   if anchorRight - width >= 0 then return "right" end
   return "left"
