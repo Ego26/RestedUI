@@ -51,6 +51,7 @@ UI\StepList.lua
 UI\GuideWindow.lua
 UI\FocusBar.lua
 UI\Dock.lua
+UI\NpcMarker.lua
 UI\Arrow.lua
 UI\MapTip.lua
 UI\MapOverlay.lua

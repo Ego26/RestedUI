@@ -429,7 +429,13 @@ function GW:LayoutCard(main, y)
     local left = hasModel and (CARD_PAD + PORTRAIT + 11) or CARD_PAD
     self.npcName:ClearAllPoints()
     self.npcName:SetPoint("TOPLEFT", card, "TOPLEFT", left, -(CARD_PAD + 6))
-    self.npcName:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD, 0)
+    -- Stern rechts im Kopf: NPC des Schritts auswählen und markieren (Taste wie Zygors Aktionsleiste)
+    local starW = 0
+    if ns.NpcMarker then
+      local okS, w = pcall(ns.NpcMarker.Update, ns.NpcMarker, card, main, -CARD_PAD, -(CARD_PAD + 4))
+      starW = okS and w or 0
+    end
+    self.npcName:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD - starW, 0)
     self.npcName:SetText(npc and npc.name or "")
     self.npcName:SetShown(npc and npc.name and true or false)
     self.chip:ClearAllPoints()
@@ -451,6 +457,7 @@ function GW:LayoutCard(main, y)
     inner = inner + VM.HeaderHeight(hasModel, nameH, chipH, PORTRAIT) + 10
   else
     self.portrait:Hide(); self.npcName:Hide(); self.chip:Hide()
+    if ns.NpcMarker then pcall(ns.NpcMarker.Update, ns.NpcMarker, card, nil) end
   end
 
   releaseAll(self.taskRows)

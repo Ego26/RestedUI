@@ -1,0 +1,151 @@
+local ADDON, ns = ...
+
+-- Stern auf dem NPC des Schritts (Spieltest: „wie Zygor“). Forever erlaubt Raidmarker nur auf einen
+-- echten Tastendruck/Klick (Zygor: Aktionsleiste mit „/target Name“ + „/tm 1“, RestedXP: Ziel-Knöpfe).
+-- Ein sicherer Knopf führt „/targetexact Name“ + „/tm N“ aus: als Stern im Kopf der Guide-Karte und
+-- als Taste („NPC des Schritts markieren“). Zeichen wie Zygor: Stern zum Ansprechen, Totenkopf für Gegner.
+-- Kampf: sichere Knöpfe dürfen dann nicht geändert werden → Stern im Kampf aus, Änderungen danach.
+local M = {}
+ns.NpcMarker = M
+
+M.STAR, M.SKULL = 1, 8
+M.KEY_BUTTON = "RestedUIMarkNpc"
+local ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
+local SIZE = 20
+
+local TALK = { accept = true, turnin = true, talk = true, home = true, vendor = true, train = true, fly = true }
+local FIELD = { kill = true, complete = true }
+
+-- Wen markieren? Offene Ansprech-Aufgabe → erster freundlicher NPC (Stern), sonst offene
+-- Kampf-Aufgabe → erster Gegner (Totenkopf). Namen aus RestedXPs Ziel-Listen (Mapping: step.units).
+function M.Pick(step)
+  if not step then return nil end
+  local talk, field = false, false
+  for _, t in ipairs(step.tasks or {}) do
+    if not (t.completed or t.skipped) then
+      if TALK[t.kind] then talk = true end
+      if FIELD[t.kind] then field = true end
+    end
+  end
+  local function first(enemy)
+    for _, u in ipairs(step.units or {}) do
+      if u.name and (u.enemy and true or false) == enemy then return u.name end
+    end
+  end
+  local name = talk and first(false)
+  if name then return { name = name, marker = M.STAR } end
+  name = field and first(true)
+  if name then return { name = name, marker = M.SKULL } end
+  return nil
+end
+
+function M.Macro(pick)
+  if not (pick and pick.name) then return "" end
+  local name = pick.name:gsub("[\r\n]+", " ")
+  return "/cleartarget\n/targetexact " .. name .. "\n/tm " .. pick.marker
+end
+
+local function inCombat() return InCombatLockdown and InCombatLockdown() end
+
+local function secureButton(name, parent)
+  local b = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
+  b:RegisterForClicks("AnyUp", "AnyDown") -- wie RestedXP/Zygor: beachtet „Aktion bei Tastendruck“
+  b:SetAttribute("type", "macro")
+  return b
+end
+
+local function keyText()
+  local key = GetBindingKey and GetBindingKey("CLICK " .. M.KEY_BUTTON .. ":LeftButton")
+  local L = ns.L
+  if key then return string.format(L.NPC_MARK_KEY, (GetBindingText and GetBindingText(key)) or key) end
+  return L.NPC_MARK_NOKEY
+end
+
+local function createStar()
+  local b = secureButton(nil, UIParent)
+  b:SetSize(SIZE, SIZE)
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetAllPoints()
+  b:SetHighlightTexture(ICON .. "1", "ADD")
+  b:HookScript("OnEnter", function(self)
+    if not (GameTooltip and M.pick) then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(string.format(ns.L.NPC_MARK_TIP, M.pick.name), 1, 1, 1, 1, true)
+    GameTooltip:AddLine(keyText(), 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  b:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  b:Hide()
+  return b
+end
+
+-- Guide-Karte gezeichnet: Ziel merken und (außerhalb des Kampfes) Stern/Taste anpassen.
+-- Rückgabe: Platz rechts im Kartenkopf, den der Stern braucht (0 ohne Stern)
+function M:Update(card, step, x, y)
+  self.card, self.x, self.y = card, x or 0, y or 0
+  self.pick = M.Pick(step)
+  if not CreateFrame then return 0 end
+  if inCombat() then
+    self.pending = true
+    return 0
+  end
+  self:Apply()
+  return self.pick and (SIZE + 6) or 0
+end
+
+function M:Apply()
+  self.pending = false
+  local pick, text = self.pick, M.Macro(self.pick)
+  if not self.key then
+    self.key = secureButton(M.KEY_BUTTON, UIParent)
+    self.key:SetSize(1, 1)
+    self.key:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -10, 10)
+    self.key:SetAlpha(0)
+    self.key:EnableMouse(false)
+  end
+  self.key:SetAttribute("macrotext", text)
+  local b = self.star
+  if pick and not b then b = createStar(); self.star = b end
+  if not b then return end
+  if pick and self.card then
+    b:SetParent(self.card)
+    b:SetFrameLevel(self.card:GetFrameLevel() + 5)
+    b:ClearAllPoints()
+    b:SetPoint("TOPRIGHT", self.card, "TOPRIGHT", self.x, self.y)
+    b:SetAttribute("macrotext", text)
+    b.icon:SetTexture(ICON .. pick.marker)
+    b:Show()
+  else
+    b:Hide()
+  end
+end
+
+-- Kampfbeginn: Stern vom Fenster lösen (sonst dürfte das Guide-Fenster im Kampf nicht mehr
+-- bewegt/ausgeblendet werden); die Taste bleibt mit dem letzten Ziel aktiv
+function M:Detach()
+  local b = self.star
+  if b and not inCombat() then
+    b:Hide()
+    b:ClearAllPoints()
+    b:SetParent(UIParent)
+  end
+  self.pending = true
+end
+
+function M:Start()
+  if self.started or not CreateFrame then return end
+  self.started = true
+  local ev = CreateFrame("Frame")
+  ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+  ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+  ev:SetScript("OnEvent", function(_, event)
+    local ok, err
+    if event == "PLAYER_REGEN_DISABLED" then ok, err = pcall(M.Detach, M)
+    elseif M.pending then ok, err = pcall(M.Apply, M)
+      -- Platz im Kartenkopf neu verteilen
+      if ok and ns.GuideWindow and ns.GuideWindow.Refresh then pcall(ns.GuideWindow.Refresh, ns.GuideWindow) end
+    else ok = true end
+    if not ok and ns.ReportError then ns.ReportError(err) end
+  end)
+  if inCombat() then self.pending = true else pcall(M.Apply, M) end
+end

@@ -371,6 +371,11 @@ function ns.StartNavigation()
     local ok, err = pcall(ns.Gossip.Start)
     if not ok then report(err) end
   end
+  -- Stern auf dem NPC des Schritts (Taste und Knopf im Guide-Fenster)
+  if ns.NpcMarker then
+    local ok, err = pcall(ns.NpcMarker.Start, ns.NpcMarker)
+    if not ok then report(err) end
+  end
   -- Flugziel auf der Flugkarte markieren
   if ns.TaxiHint then
     local ok, err = pcall(ns.TaxiHint.Start, ns.TaxiHint)
@@ -387,6 +392,7 @@ end
 
 BINDING_HEADER_RESTEDUI = "RestedUI"
 BINDING_NAME_RESTEDUI_FOCUS = ns.L.BINDING_FOCUS
+_G["BINDING_NAME_CLICK RestedUIMarkNpc:LeftButton"] = ns.L.BINDING_MARK_NPC
 
 if SlashCmdList then
   SLASH_RESTEDUI1 = "/rui"

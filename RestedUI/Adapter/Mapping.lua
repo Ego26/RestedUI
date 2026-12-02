@@ -129,6 +129,24 @@ local function toNpc(entry, deps)
   return { name = name, id = deps.npcIdByName and deps.npcIdByName(name) or nil }
 end
 
+-- Namen aus RestedXPs Ziel-Listen (für den Stern auf dem NPC): targets/unitscan freundlich, mobs Gegner
+local UNIT_ENEMY = { targets = false, unitscan = false, mobs = true }
+local function collectUnits(out, el, deps, seen)
+  for _, key in ipairs(UNIT_LISTS) do
+    local list = el[key]
+    if type(list) == "table" then
+      for _, entry in ipairs(list) do
+        local name = tonumber(entry) and (deps.npcName and deps.npcName(tonumber(entry))) or nil
+        if not tonumber(entry) then name = tostring(entry) end
+        if name and name ~= "" and not seen[name] then
+          seen[name] = true
+          out[#out + 1] = { name = name, enemy = UNIT_ENEMY[key] }
+        end
+      end
+    end
+  end
+end
+
 function Mapping.MapStep(step, deps)
   local out = {
     index = step.index,
@@ -138,11 +156,14 @@ function Mapping.MapStep(step, deps)
     tasks = {},
     npc = nil,
     location = nil,
+    units = {},
   }
+  local seenUnits = {}
   local elements = step.elements or {}
   for i = 1, #elements do
     local el = elements[i]
     if type(el) == "table" then
+      collectUnits(out.units, el, deps, seenUnits)
       if not out.npc then
         local unit = firstUnit(el)
         if unit ~= nil then out.npc = toNpc(unit, deps) end

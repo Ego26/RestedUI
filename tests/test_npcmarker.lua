@@ -1,0 +1,78 @@
+-- Stern auf dem NPC (wie Zygors Aktionsleiste auf Forever): ein Tastendruck/Klick wählt den NPC des
+-- Schritts als Ziel und setzt das Zeichen. Forever erlaubt Raidmarker nur auf Tastendruck/Klick.
+local function load()
+  local ns = {}
+  T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/UI/NpcMarker.lua", ns)
+  return ns.NpcMarker
+end
+
+local function step(tasks, units) return { tasks = tasks, units = units } end
+local NIALS = { name = "Captain Nials", enemy = false }
+local KURIER = { name = "Kurier der Verlassenen", enemy = true }
+
+return {
+  ["Ansprechen: Stern auf dem freundlichen NPC"] = function()
+    local M = load()
+    local p = M.Pick(step({ { kind = "talk" }, { kind = "accept" } }, { KURIER, NIALS }))
+    T.eq(p.name, "Captain Nials"); T.eq(p.marker, 1)
+  end,
+
+  ["Töten: Totenkopf auf dem Gegner"] = function()
+    local M = load()
+    local p = M.Pick(step({ { kind = "kill" } }, { NIALS, KURIER }))
+    T.eq(p.name, "Kurier der Verlassenen"); T.eq(p.marker, 8)
+  end,
+
+  ["Erledigte Aufgaben zählen nicht, ohne Namen nichts"] = function()
+    local M = load()
+    T.eq(M.Pick(step({ { kind = "talk", completed = true }, { kind = "kill" } }, { NIALS })), nil)
+    T.eq(M.Pick(step({ { kind = "talk" } }, {})), nil)
+    T.eq(M.Pick(nil), nil)
+  end,
+
+  ["Makro: Ziel löschen, genau diesen NPC wählen, Zeichen setzen"] = function()
+    local M = load()
+    T.eq(M.Macro({ name = "Captain Nials", marker = 1 }), "/cleartarget\n/targetexact Captain Nials\n/tm 1")
+    T.eq(M.Macro({ name = "Böse\nZeile", marker = 8 }), "/cleartarget\n/targetexact Böse Zeile\n/tm 8")
+    T.eq(M.Macro(nil), "")
+  end,
+  ["Knöpfe: Taste und Stern bekommen das Makro, im Kampf bleibt alles bis danach"] = function()
+    local M = load()
+    local made, combat = {}, true
+    local function fakeFrame(name)
+      local o = { attrs = {}, shown = false, name = name }
+      setmetatable(o, { __index = function(_, k)
+        if k:find("^Get") then return function() return 0 end end
+        if k:find("^Create") then return function() return fakeFrame() end end
+        return function() end
+      end })
+      o.SetAttribute = function(self, k, v) self.attrs[k] = v end
+      o.Show = function(self) self.shown = true end
+      o.Hide = function(self) self.shown = false end
+      return o
+    end
+    local old = { CreateFrame = _G.CreateFrame, UIParent = _G.UIParent, InCombatLockdown = _G.InCombatLockdown }
+    _G.CreateFrame = function(_, name) local o = fakeFrame(name); made[#made + 1] = o; return o end
+    _G.UIParent = fakeFrame()
+    _G.InCombatLockdown = function() return combat end
+    local card = fakeFrame()
+    local st = step({ { kind = "talk" } }, { { name = "Captain Nials", enemy = false } })
+    local ok, err = pcall(function()
+      T.eq(M:Update(card, st, -12, -16), 0, "im Kampf kein Platz/keine Änderung")
+      T.eq(M.pending, true)
+      combat = false
+      T.truthy(M:Update(card, st, -12, -16) > 0)
+      T.eq(M.key.name, "RestedUIMarkNpc")
+      T.eq(M.key.attrs.type, "macro")
+      T.eq(M.key.attrs.macrotext, "/cleartarget\n/targetexact Captain Nials\n/tm 1")
+      T.eq(M.star.attrs.macrotext, M.key.attrs.macrotext)
+      T.eq(M.star.shown, true)
+      M:Update(card, step({ { kind = "talk", completed = true } }, {}))
+      T.eq(M.star.shown, false); T.eq(M.key.attrs.macrotext, "")
+    end)
+    for k, v in pairs(old) do _G[k] = v end
+    T.truthy(ok, tostring(err))
+  end,
+}

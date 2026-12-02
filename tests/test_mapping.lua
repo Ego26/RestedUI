@@ -25,6 +25,20 @@ local function mikhailStep()
 end
 
 return {
+  -- Stern auf dem NPC: alle Namen aus RestedXPs Ziel-Listen (auch Zeilen ohne Text), Freund oder Gegner
+  ["MapStep sammelt Ziel-Namen: targets/unitscan freundlich, mobs Gegner"] = function()
+    local s = load().MapStep({ index = 5, elements = {
+      { tag = "accept", text = "Accept X", questId = 1 },
+      { tag = "target", targets = { "Captain Nials", "Captain Nials" } },
+      { tag = "mob", mobs = { "Kurier der Verlassenen" }, text = "Kill" },
+      { tag = "unitscan", unitscan = { 1234 } },
+    } }, deps({ npcName = function(id) return id == 1234 and "Scout" or nil end }))
+    T.eq(#s.units, 3, "doppelte Namen nur einmal")
+    T.eq(s.units[1].name, "Captain Nials"); T.eq(s.units[1].enemy, false)
+    T.eq(s.units[2].name, "Kurier der Verlassenen"); T.eq(s.units[2].enemy, true)
+    T.eq(s.units[3].name, "Scout"); T.eq(s.units[3].enemy, false)
+  end,
+
   ["MapStep liefert nur sichtbare Aufgaben in Reihenfolge"] = function()
     local s = load().MapStep(mikhailStep(), deps())
     T.eq(#s.tasks, 4)
