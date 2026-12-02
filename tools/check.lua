@@ -2,7 +2,10 @@
 -- Aufruf aus dem Repo-Root:  luajit tools/check.lua
 local errors, count = 0, 0
 for _, dir in ipairs({ "RestedUI", "tests", "tools" }) do
-  local p = io.popen('dir /b /s "' .. dir .. '\\*.lua" 2>nul')
+  -- Windows (lokal) oder Linux (GitHub Action)
+  local windows = package.config:sub(1, 1) == "\\"
+  local p = io.popen(windows and ('dir /b /s "' .. dir .. '\\*.lua" 2>nul')
+    or ('find "' .. dir .. '" -name "*.lua" -type f 2>/dev/null'))
   if p then
     for path in p:lines() do
       count = count + 1
@@ -16,4 +19,4 @@ for _, dir in ipairs({ "RestedUI", "tests", "tools" }) do
   end
 end
 print(string.format("%d files checked, %d syntax errors", count, errors))
-if errors > 0 then os.exit(1) end
+if errors > 0 or count == 0 then os.exit(1) end

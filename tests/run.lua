@@ -38,9 +38,13 @@ end
 
 local function listTests()
   local files = {}
-  local p = io.popen('dir /b "tests\\test_*.lua" 2>nul')
+  -- Windows (lokal) oder Linux (GitHub Action)
+  local windows = package.config:sub(1, 1) == "\\"
+  local p = io.popen(windows and 'dir /b "tests\\test_*.lua" 2>nul' or 'ls tests/ 2>/dev/null')
   if p then
-    for line in p:lines() do files[#files + 1] = "tests/" .. line end
+    for line in p:lines() do
+      if line:match("^test_.*%.lua$") then files[#files + 1] = "tests/" .. line end
+    end
     p:close()
   end
   table.sort(files)
@@ -82,3 +86,5 @@ end
 
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end
+-- keine Tests gefunden zählt als Fehler (sonst wäre ein kaputter Dateiaufruf still grün)
+if passed == 0 and not filter then print("no tests found"); os.exit(1) end

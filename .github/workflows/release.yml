@@ -1,0 +1,93 @@
+name: Release
+
+# Neue Version: „## Version“ in RestedUI/RestedUI.toc erhöhen, Abschnitt in CHANGELOG.md
+# schreiben, committen, dann Tag pushen:  git tag -a v1.2.3 -m "RestedUI 1.2.3" && git push origin v1.2.3
+# Braucht das Repo-Secret CF_API_TOKEN (CurseForge → Account → API Tokens).
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install LuaJIT
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+
+      - name: Tests
+        run: |
+          luajit tests/run.lua
+          luajit tools/check.lua
+
+      - name: Version, game version and project from the TOC
+        id: meta
+        run: |
+          toc=RestedUI/RestedUI.toc
+          field() { grep -m1 "^## $1:" "$toc" | sed "s/^## $1:[[:space:]]*//" | tr -d '\r'; }
+          version="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$(field Version)" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match ## Version $(field Version) in the TOC"; exit 1
+          fi
+          iface="$(field Interface)"
+          game="$((iface / 10000)).$(((iface / 100) % 100)).$((iface % 100))"
+          project="$(field X-Curse-Project-ID)"
+          if [ -z "$project" ]; then echo "::error::## X-Curse-Project-ID missing in the TOC"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "game=$game" >> "$GITHUB_OUTPUT"
+          echo "project=$project" >> "$GITHUB_OUTPUT"
+
+      - name: Changelog section
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          awk -v v="## $VERSION" '
+            $0 == v { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md | sed '/./,$!d' > notes.md
+          if [ ! -s notes.md ]; then echo "::error::No section '## $VERSION' in CHANGELOG.md"; exit 1; fi
+          cat notes.md
+
+      - name: Build ZIP
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          mkdir -p dist
+          git archive --format=zip -o "dist/RestedUI-$VERSION.zip" HEAD RestedUI
+          unzip -l "dist/RestedUI-$VERSION.zip" | tail -1
+
+      - name: Upload to CurseForge
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          GAME: ${{ steps.meta.outputs.game }}
+          PROJECT: ${{ steps.meta.outputs.project }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ]; then echo "::error::Secret CF_API_TOKEN missing"; exit 1; fi
+          api=https://wow.curseforge.com/api
+          ids=$(curl -sSf -H "X-Api-Token: $CF_API_TOKEN" "$api/game/versions" \
+            | jq -c --arg n "$GAME" '[.[] | select(.name == $n) | .id]')
+          if [ "$(echo "$ids" | jq length)" != "1" ]; then
+            echo "::error::CurseForge game version $GAME not found exactly once: $ids"; exit 1
+          fi
+          meta=$(jq -n --rawfile cl notes.md --arg dn "RestedUI $VERSION" --argjson gv "$ids" \
+            '{changelog: $cl, changelogType: "markdown", displayName: $dn, gameVersions: $gv, releaseType: "release"}')
+          curl -sSf -H "X-Api-Token: $CF_API_TOKEN" \
+            --form-string "metadata=$meta" \
+            -F "file=@dist/RestedUI-$VERSION.zip" \
+            "$api/projects/$PROJECT/upload-file"
+          echo
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/RestedUI-$VERSION.zip" \
+            --title "RestedUI $VERSION" --notes-file notes.md
