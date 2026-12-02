@@ -32,6 +32,8 @@ end
 -- Name aus einem Töten-Ziel („%s getötet: %d/%d“, QUEST_MONSTERS_KILLED) oder nil
 function N.ObjectiveName(text, fmt)
   if type(text) ~= "string" or type(fmt) ~= "string" then return nil end
+  -- nummerierte Platzhalter des deutschen Clients („%1$s getötet: %2$d/%3$d“) → einfache
+  fmt = fmt:gsub("%%%d+%$", "%%")
   local pat = "^" .. fmt:gsub("[%(%)%.%+%-%*%?%[%]%^%$]", "%%%0"):gsub("%%s", "(.+)"):gsub("%%d", "%%d+") .. "$"
   return text:match(pat)
 end
@@ -81,7 +83,7 @@ function N.Refresh()
     for _, t in ipairs(s.tasks or {}) do
       if t.questId and not seen[t.questId] and (t.kind == "complete" or t.kind == "kill") then
         seen[t.questId] = true
-        N.LearnQuest(t.questId, deps)
+        pcall(N.LearnQuest, t.questId, deps) -- eine fehlerhafte Quest bremst die anderen nicht
       end
     end
   end

@@ -55,6 +55,8 @@ return {
     T.eq(N.ObjectiveName("Titanischer Berglöwe getötet: 2/10", "%s getötet: %d/%d"), "Titanischer Berglöwe")
     T.eq(N.ObjectiveName("Hulking Mountain Lion slain: 2/10", "%s slain: %d/%d"), "Hulking Mountain Lion")
     T.eq(N.ObjectiveName("Löwenfleisch: 2/8", "%s getötet: %d/%d"), nil, "kein Töten-Ziel")
+    -- Spieltest: deutscher Client nutzt nummerierte Platzhalter („invalid capture index“)
+    T.eq(N.ObjectiveName("Titanischer Berglöwe getötet: 2/10", "%1$s getötet: %2$d/%3$d"), "Titanischer Berglöwe")
   end,
 
   ["LearnQuest: Töten-Ziele des Spiels in Reihenfolge den Questie-NPCs zuordnen"] = function()
