@@ -18,6 +18,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   beginnt jetzt mit „Nebenbei:“, und im Guide-Fenster ist diese Aufgabe mit
   einem kleinen Pfeil markiert und hebt sich vom Rest der Nebenbei-Liste ab.
 
+### Behoben
+
+- **Der Pfeil schickt dich zum Flugmeister, wenn Fliegen schneller ist.** Wer
+  in Eisenschmiede beim Greifenmeister stand und zum Hafen von Menethil wollte,
+  sollte laufen, weil der Pfeil den Flug mit der Luftlinie über die Berge
+  verglich. Die Laufzeit rechnet jetzt mit dem echten Umweg, und wer schon am
+  Flugmeister steht, fliegt, sobald der Flug überhaupt Zeit spart.
+
 ## [1.0.0] - 2026-12-02
 
 ### Neu

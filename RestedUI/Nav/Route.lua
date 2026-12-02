@@ -11,6 +11,8 @@ Route.DEFAULTS = {
   learnRadius = 150,     -- yd Abstand des unbekannten Flugpunkts zur Laufstrecke
   learnMaxDetourSec = 60,
   flyOverheadSec = 20,   -- Ansprechen, Aufsteigen, Landen
+  walkFactor = 1.3,      -- Fußwege sind länger als die Luftlinie (Berge, Tore, Brücken)
+  atFlightMasterRadius = 40, -- yd: steht schon am Flugmeister → jede Ersparnis zählt
 }
 
 local function opt(opts, key)
@@ -59,21 +61,30 @@ local function planLand(player, target, nodes, flightTime, speed, opts)
     end
   end
 
+  -- Vergleich mit geschätzten echten Fußwegen (Luftlinie × walkFactor); total bleibt die Luftlinien-Zeit
+  local walkF = opt(opts, "walkFactor")
   local best
   if origin then
     for _, n in ipairs(nodes) do
       if n.known and n ~= origin and n.instance == target.instance then
         local fly = flightTime(origin.id, n.id)
         if fly then
-          local total = originD / speed + opt(opts, "flyOverheadSec") + fly + dist(n, target) / speed
-          if not best or total < best.total then best = { node = n, fly = fly, total = total } end
+          local walk = (originD + dist(n, target)) / speed
+          local cost = walk * walkF + opt(opts, "flyOverheadSec") + fly
+          if not best or cost < best.cost then
+            best = { node = n, fly = fly, cost = cost, total = walk + opt(opts, "flyOverheadSec") + fly }
+          end
         end
       end
     end
   end
 
-  local saved = best and (direct - best.total) or 0
-  if best and saved >= opt(opts, "minSaveSec") and saved >= direct * opt(opts, "minSaveFactor") then
+  -- Schwellen gegen Umwege zum Flugmeister; wer schon dort steht, fliegt, sobald es schneller ist
+  local walkCost = direct * walkF
+  local saved = best and (walkCost - best.cost) or 0
+  local atOrigin = origin and originD <= opt(opts, "atFlightMasterRadius")
+  if best and saved > 0 and (atOrigin
+      or (saved >= opt(opts, "minSaveSec") and saved >= walkCost * opt(opts, "minSaveFactor"))) then
     return {
       mode = "fly", total = best.total, direct = direct,
       legs = {

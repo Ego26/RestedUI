@@ -32,9 +32,29 @@ return {
   end,
 
   ["Ersparnis unter 60 s: laufen"] = function()
-    -- Ziel 1000 yd: laufen 143 s; fliegen 100/7 + 20 + 60 + 0 ≈ 94 s → 49 s gespart < 60
+    -- Ziel 1000 yd: laufen 143 s × 1,3 Umweg ≈ 186 s; fliegen 100/7 × 1,3 + 20 + 100 ≈ 139 s → 47 s gespart < 60
     local nearB = { id = 2, wx = 1000, wy = 0, instance = 0, known = true }
-    local r = load().Plan(player, { wx = 1000, wy = 0, instance = 0 }, { A, nearB }, flight, 7)
+    local slow = function(a, b) if a == 1 and b == 2 then return 100 end end
+    local r = load().Plan(player, { wx = 1000, wy = 0, instance = 0 }, { A, nearB }, slow, 7)
+    T.eq(r.mode, "walk")
+  end,
+
+  ["am Flugmeister: fliegen, sobald es schneller ist (Eisenschmiede → Menethil)"] = function()
+    -- Spieltest: am Greifenmeister stehend, Ziel 1060 yd Luftlinie (2:31), Flug 128 s.
+    -- Der echte Fußweg ist viel länger als die Luftlinie; fliegen spart hier keinen Umweg zum Flugmeister.
+    local IF = { id = 6, wx = 10, wy = 0, instance = 0, known = true, name = "Ironforge" }
+    local MH = { id = 7, wx = 1050, wy = 140, instance = 0, known = true, name = "Menethil Harbor" }
+    local fly = function(a, b) if a == 6 and b == 7 then return 128 end end
+    local r = load().Plan(player, { wx = 1060, wy = 0, instance = 0 }, { IF, MH }, fly, 7)
+    T.eq(r.mode, "fly")
+    T.eq(r.legs[2].from.id, 6); T.eq(r.legs[2].to.id, 7)
+  end,
+
+  ["am Flugmeister, aber Flug langsamer: laufen"] = function()
+    local IF = { id = 6, wx = 10, wy = 0, instance = 0, known = true }
+    local MH = { id = 7, wx = 1050, wy = 140, instance = 0, known = true }
+    local fly = function(a, b) if a == 6 and b == 7 then return 400 end end
+    local r = load().Plan(player, { wx = 1060, wy = 0, instance = 0 }, { IF, MH }, fly, 7)
     T.eq(r.mode, "walk")
   end,
 

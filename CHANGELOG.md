@@ -18,6 +18,15 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   and in the guide window that task is marked with a small arrow and stands
   out from the rest of the side list.
 
+### Fixed
+
+- **The arrow sends you to the flight master when flying is faster.** Standing
+  next to the gryphon master in Ironforge with Menethil Harbor as your target,
+  the arrow told you to walk, because it compared the flight with a straight
+  line across the mountains. Walking time now allows for the real way round,
+  and when you are already at a flight master, any time the flight saves is
+  reason enough to take it.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added
