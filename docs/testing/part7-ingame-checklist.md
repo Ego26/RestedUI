@@ -119,5 +119,6 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   automatische Ansicht zurück, ebenso ein neues Ziel. Hilfe-Tooltip beim Darüberfahren. Koordinaten klein unten links
   auf dunklem Feld (nicht mehr oben neben der Zone).
 - [ ] **45. Vorschau wie die Weltkarte.** Ziel im Nachbargebiet (z. B. Southshore → Alteracgebirge): Vorschau zeigt deine
-  Karte mit dir, Linie und Ziel – wie die Weltkarte. Hineinzoomen höchstens 1,5× (nicht verwaschen). Fundgebiete in der
+  Karte mit dir, Linie und Ziel – wie die Weltkarte; der Nachbarzonen-Teil am Rand (Alterac oben) ist farbig aufgedeckt,
+  nicht mehr Pergament. Hineinzoomen höchstens 1,5× (nicht verwaschen). Fundgebiete in der
   Vorschau in der Questfarbe (Syndikat pink, Berglöwen orange – wie Liste und große Karte). Koordinaten hell lesbar.

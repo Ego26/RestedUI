@@ -251,6 +251,52 @@ local function buildTiles(f, mapID)
   return info
 end
 
+-- Weltpunkt → 0–1 auf der Karte, beliebig weit außerhalb (für Ecken von Nachbarkarten)
+local function toMapRaw(w, mapID, mapInst)
+  local H = hbd()
+  if not (H and w and w.wx and w.instance == mapInst) then return nil end
+  local ok, x, y = pcall(H.GetZoneCoordinatesFromWorld, H, w.wx, w.wy, mapID, true)
+  if ok and x and y then return { x = x, y = y } end
+end
+
+-- Nachbarzonen (Spieltest: Randbereich blieb Pergament, die Weltkarte mit OpenMap zeigt ihn farbig):
+-- Erkundungsgrafiken aller Zonen desselben Kontinents, die in diese Karte hineinragen, umgerechnet
+-- auf 0–1 dieser Karte. Fest je Karte → einmal berechnen.
+local ZONE_TYPE = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+local function neighborTiles(f, mapID, mapInst)
+  f.nbCache = f.nbCache or {}
+  if f.nbCache[mapID] then return f.nbCache[mapID] end
+  local out, H = {}, hbd()
+  local okI, mi = pcall(C_Map.GetMapInfo, mapID)
+  local parent = okI and mi and mi.parentMapID
+  local okC, kids = false, nil
+  if parent and C_Map.GetMapChildrenInfo then okC, kids = pcall(C_Map.GetMapChildrenInfo, parent) end
+  for _, k in ipairs(okC and type(kids) == "table" and kids or {}) do
+    if k.mapID ~= mapID and k.mapType == ZONE_TYPE and H then
+      local a = toMapRaw(ns.Geo.ZonePoint(H, k.mapID, 0, 0), mapID, mapInst)
+      local b = toMapRaw(ns.Geo.ZonePoint(H, k.mapID, 1, 1), mapID, mapInst)
+      if a and b and a.x < 1 and a.y < 1 and b.x > 0 and b.y > 0 then
+        local okA, art = pcall(C_Map.GetMapArtID, k.mapID)
+        local data = okA and art and ns.RevealData and ns.RevealData[art]
+        local okL, layers = pcall(C_Map.GetMapArtLayers, k.mapID)
+        local layer = okL and type(layers) == "table" and layers[1]
+        if data and layer then
+          local tiles = {}
+          for _, e in ipairs(VM.RevealInfos(data)) do
+            for _, t in ipairs(VM.OverlayTiles(e, layer.tileWidth, layer.tileHeight)) do tiles[#tiles + 1] = t end
+          end
+          for _, t in ipairs(VM.NeighborTiles(tiles, layer.layerWidth, layer.layerHeight,
+                                              { x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y })) do
+            out[#out + 1] = t
+          end
+        end
+      end
+    end
+  end
+  f.nbCache[mapID] = out
+  return out
+end
+
 local function tilesFor(f, mapID)
   if mapID ~= f.tileMap then
     f.info, f.tileMap = buildTiles(f, mapID), mapID
@@ -408,7 +454,8 @@ function MP.Show(f, o)
       n = n + 1
       local t = f.ov[n]
       if not t then
-        t = f.holder:CreateTexture(nil, "ARTWORK", nil, 1)
+        -- über den Grafiken der Nachbarzonen (Ebene 1): am Rand gewinnt die eigene Zone
+        t = f.holder:CreateTexture(nil, "ARTWORK", nil, 2)
         f.ov[n] = t
       end
       t:SetTexture(tile.file, nil, nil, "TRILINEAR")
@@ -418,6 +465,22 @@ function MP.Show(f, o)
       t:SetPoint("TOPLEFT", f.holder, "TOPLEFT", tile.x * scale, -tile.y * scale)
       t:Show()
     end
+  end
+  -- Nachbarzonen im Randbereich (wie die Weltkarte mit OpenMap), unter den eigenen Grafiken
+  f.nb = f.nb or {}
+  for _, t in ipairs(f.nb) do t:Hide() end
+  for i, tile in ipairs(neighborTiles(f, mapID, mapInst)) do
+    local t = f.nb[i]
+    if not t then
+      t = f.holder:CreateTexture(nil, "ARTWORK", nil, 1)
+      f.nb[i] = t
+    end
+    t:SetTexture(tile.file, nil, nil, "TRILINEAR")
+    t:SetTexCoord(0, tile.right, 0, tile.bottom)
+    t:ClearAllPoints()
+    t:SetSize(tile.w * mapW, tile.h * mapH)
+    t:SetPoint("TOPLEFT", f.holder, "TOPLEFT", tile.x * mapW, -tile.y * mapH)
+    t:Show()
   end
   local function place(t, p) t:SetPoint("CENTER", f.holder, "TOPLEFT", p.x * mapW, -p.y * mapH) end
 
