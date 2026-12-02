@@ -282,15 +282,6 @@ return {
   end,
 
   -- Teil 6: Routenkarte
-  ["CommonMap: kleinste gemeinsame Karte von Spieler und Ziel"] = function()
-    local VM = load()
-    T.eq(VM.CommonMap({ 1437, 1415, 947 }, { 1424, 1415, 947 }), 1415)
-    T.eq(VM.CommonMap({ 1437, 1415, 947 }, { 1437, 1415, 947 }), 1437)
-    T.eq(VM.CommonMap({ 1437, 1415, 947 }, { 1439, 1414, 947 }), 947)
-    T.eq(VM.CommonMap({ 1 }, { 2 }), nil)
-    T.eq(VM.CommonMap(nil, { 2 }), nil)
-  end,
-
   ["FitViewport: alle Punkte mit Rand im Bild, Mitte zwischen den Punkten"] = function()
     local VM = load()
     local pts = { { x = 0.2, y = 0.5 }, { x = 0.6, y = 0.5 } }
@@ -603,15 +594,25 @@ return {
     end
   end,
 
-  ["ChooseMap: kurze Wege über Zonengrenzen bleiben auf der Zone"] = function()
+  -- Spieltest: Vorschau zeigte die Spielerkarte, das Ziel lag in deren unbemaltem Randbereich. Jetzt immer
+  -- die Zielkarte; Spieler außerhalb → Pfeil am Kartenrand, Linie am Rand abgeschnitten
+  ["ClampUnit: Punkt an den Kartenrand, mit Kennzeichen „außerhalb“"] = function()
     local VM = load()
-    -- Spieler liegt im Rechteck der Zielzone → Zielzone
-    T.eq(VM.ChooseMap({ targetMap = 1429, playerMap = 1436, playerOnTarget = true, common = 1415 }), 1429)
-    -- Ziel liegt im Rechteck der Spielerzone → Spielerzone
-    T.eq(VM.ChooseMap({ targetMap = 1429, playerMap = 1436, targetOnPlayer = true, common = 1415 }), 1436)
-    -- sonst gemeinsame Karte, ohne die Zielzone
-    T.eq(VM.ChooseMap({ targetMap = 1429, playerMap = 1437, common = 1415 }), 1415)
-    T.eq(VM.ChooseMap({ targetMap = 1429 }), 1429)
+    local p, out = VM.ClampUnit({ x = 0.5, y = 1.8 })
+    T.eq(p.x, 0.5); T.eq(p.y, 1); T.eq(out, true)
+    local q, inside = VM.ClampUnit({ x = 0.2, y = 0.3 })
+    T.eq(q.x, 0.2); T.eq(q.y, 0.3); T.eq(inside, false)
+  end,
+
+  ["ClipToUnit: Linie am Kartenrand abschneiden"] = function()
+    local VM = load()
+    local a, b = VM.ClipToUnit({ x = 0.5, y = 0.5 }, { x = 0.5, y = 2 })
+    T.near(a.y, 0.5); T.near(b.y, 1); T.near(b.x, 0.5)
+    a, b = VM.ClipToUnit({ x = -1, y = 0.5 }, { x = 2, y = 0.5 })
+    T.near(a.x, 0); T.near(b.x, 1)
+    a, b = VM.ClipToUnit({ x = 0.2, y = 0.2 }, { x = 0.8, y = 0.6 })
+    T.near(a.x, 0.2); T.near(b.y, 0.6)
+    T.eq(VM.ClipToUnit({ x = 2, y = 2 }, { x = 3, y = 3 }), nil, "ganz außerhalb")
   end,
 
   ["ZoomFrac: Zoom in Yards begrenzt, nicht als Kartenanteil"] = function()

@@ -16,16 +16,6 @@ local function hbd()
   return HBD
 end
 
--- Karte und ihre Eltern (Zone → Kontinent → Welt)
-local function chainOf(mapID)
-  local out, seen, id = {}, {}, mapID
-  while id and id ~= 0 and not seen[id] and C_Map and C_Map.GetMapInfo do
-    out[#out + 1], seen[id] = id, true
-    local ok, info = pcall(C_Map.GetMapInfo, id)
-    id = ok and info and info.parentMapID or nil
-  end
-  return out
-end
 
 local function instanceOf(mapID)
   local H = hbd()
@@ -34,12 +24,14 @@ local function instanceOf(mapID)
   return ok and inst or nil
 end
 
--- Weltpunkt → 0–1 auf der Karte (nur gleicher Kontinent, leicht außerhalb erlaubt)
-local function toMap(w, mapID, mapInst)
+-- Weltpunkt → 0–1 auf der Karte (nur gleicher Kontinent). Normal nur leicht außerhalb erlaubt;
+-- raw: beliebig weit außerhalb (Spieler/Route jenseits des Kartenrands, wird dann am Rand gezeigt)
+local function toMap(w, mapID, mapInst, raw)
   local H = hbd()
   if not (H and w and w.wx and w.instance == mapInst) then return nil end
   local ok, x, y = pcall(H.GetZoneCoordinatesFromWorld, H, w.wx, w.wy, mapID, true)
-  if ok and x and y and x > -0.1 and x < 1.1 and y > -0.1 and y < 1.1 then return { x = x, y = y } end
+  if not (ok and x and y) then return nil end
+  if raw or (x > -0.1 and x < 1.1 and y > -0.1 and y < 1.1) then return { x = x, y = y } end
 end
 
 local function zoneName(mapID)
@@ -130,8 +122,8 @@ function MP:Create(parent)
   coord:SetHeight(16)
   coord:SetPoint("BOTTOMLEFT", 6, 6)
   coord:SetFrameLevel(top:GetFrameLevel())
-  W.Decorate(coord, 6, "bg", nil, 0.55)
-  coord.text = W.Text(coord, 10, "regular", "muted")
+  W.Decorate(coord, 6, "bg", nil, 0.7)
+  coord.text = W.Text(coord, 10, "semibold", "text") -- Spieltest: grau war schwer lesbar
   coord.text:SetPoint("CENTER")
   coord.text:SetWordWrap(false)
   f.coord = coord
@@ -272,8 +264,14 @@ local function routeLegs(player, targetW, mapID, mapInst)
   for i = (ns.Navigator.leg or 1), #r.legs do
     local leg = r.legs[i]
     local start = (leg.kind == "walk") and cur or (leg.from or cur)
-    local a, b = toMap(start, mapID, mapInst), toMap(leg.to, mapID, mapInst)
-    if a and b then out[#out + 1] = { a = a, b = b, kind = leg.kind } end
+    local a, b = toMap(start, mapID, mapInst, true), toMap(leg.to, mapID, mapInst, true)
+    -- am Kartenrand abschneiden (Spieler kann außerhalb der Zielkarte stehen)
+    local ca, cb = nil, nil
+    if a and b then ca, cb = VM.ClipToUnit(a, b) end
+    if ca then
+      out[#out + 1] = { a = ca, b = cb, kind = leg.kind,
+                        aEdge = ca.x ~= a.x or ca.y ~= a.y, bEdge = cb.x ~= b.x or cb.y ~= b.y }
+    end
     cur = leg.to
   end
   return out, state.eta
@@ -300,36 +298,21 @@ function MP.Show(f, o)
     if not f.nearMode then farPlayer, player = player, nil end
   end
 
-  -- Karte wählen: kurze Wege über Zonengrenzen bleiben auf einer Zone, sonst gemeinsame Karte
+  -- Immer die Karte des Ziels (Spieltest): dort ist die Zielgegend aufgedeckt. Auf der Karte des Spielers
+  -- lag ein Ziel im Nachbargebiet in deren unbemaltem Randbereich. Spieler außerhalb → am Kartenrand.
   local mapID = o.mapID
-  if player and targetW and player.instance == targetW.instance and C_Map and C_Map.GetBestMapForUnit then
-    local ok, pm = pcall(C_Map.GetBestMapForUnit, "player")
-    if ok and pm and pm ~= o.mapID then
-      local function inside(p) return p and p.x >= 0 and p.x <= 1 and p.y >= 0 and p.y <= 1 end
-      mapID = VM.ChooseMap({
-        targetMap = o.mapID, playerMap = pm,
-        playerOnTarget = inside(toMap(player, o.mapID, targetW.instance)),
-        targetOnPlayer = inside(toMap(targetW, pm, player.instance)),
-        common = VM.CommonMap(chainOf(pm), chainOf(o.mapID)),
-      })
-    end
-  end
   local info = tilesFor(f, mapID)
   local mapInst = instanceOf(mapID)
-  local target = (mapID == o.mapID) and { x = o.x, y = o.y } or toMap(targetW, mapID, mapInst)
-  if not (info and target) and mapID ~= o.mapID then
-    mapID = o.mapID
-    info, mapInst, target = tilesFor(f, mapID), instanceOf(mapID), { x = o.x, y = o.y }
-  end
+  local target = { x = o.x, y = o.y }
   if not info then f:Hide(); return false end
   f.mapID, f.mapInst = mapID, mapInst
 
   -- Punkte, die ins Bild müssen
   local pts = { target }
   local legs, eta = {}, nil
-  f.playerOn = player and player.instance == mapInst and toMap(player, mapID, mapInst) ~= nil
+  f.playerOn = player and player.instance == mapInst and toMap(player, mapID, mapInst, true) ~= nil
   if f.playerOn then
-    pts[#pts + 1] = toMap(player, mapID, mapInst)
+    pts[#pts + 1] = (VM.ClampUnit(toMap(player, mapID, mapInst, true)))
     legs, eta = routeLegs(player, targetW, mapID, mapInst)
     for _, l in ipairs(legs) do pts[#pts + 1] = l.a; pts[#pts + 1] = l.b end
   elseif farPlayer then
@@ -466,8 +449,9 @@ function MP.Show(f, o)
       end
     end
     if l.kind ~= "walk" then
-      place(dot(Theme.TEX.ring, 10, r, g, b, 1), l.a)
-      place(dot(Theme.TEX.ring, 10, r, g, b, 1), l.b)
+      -- Flugmeister/Anlegestelle nur, wenn sie wirklich auf der Karte liegen (nicht am Rand abgeschnitten)
+      if not l.aEdge then place(dot(Theme.TEX.ring, 10, r, g, b, 1), l.a) end
+      if not l.bEdge then place(dot(Theme.TEX.ring, 10, r, g, b, 1), l.b) end
     end
   end
   place(dot(Theme.TEX.ring, 16, Theme.RGBA("gold")), target)
@@ -495,8 +479,11 @@ end
 function MP.UpdatePlayer(f)
   local H = hbd()
   if not (f.playerOn and f.mapID and f.mapW and H) then f.player:Hide() return end
-  local p = toMap(ns.Geo.PlayerPoint(H), f.mapID, f.mapInst)
-  if not p then f.player:Hide() return end
+  local raw = toMap(ns.Geo.PlayerPoint(H), f.mapID, f.mapInst, true)
+  if not raw then f.player:Hide() return end
+  -- außerhalb der Zielkarte: Pfeil am Rand, etwas blasser
+  local p, outside = VM.ClampUnit(raw)
+  f.player:SetAlpha(outside and 0.6 or 1)
   local px, py = p.x * f.mapW + f.offX, p.y * f.mapH - f.offY
   local w, h = f:GetWidth() or 0, MP.HEIGHT
   -- aus dem Ausschnitt gelaufen: neu einpassen – nur wenn der Ausschnitt vorher alles zeigen
