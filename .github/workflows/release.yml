@@ -1,14 +1,22 @@
+# A release: push a tag v1.2.3, done.
+#
+# Before the tag: raise "## Version" in RestedUI/RestedUI.toc, write the
+# section "## v1.2.3 — ..." at the top of RELEASE-NOTES.md (what players read
+# on CurseForge and GitHub) and "## [1.2.3]" in CHANGELOG.md and
+# CHANGELOG.de.md (the full history in the repository). Then
+#   git tag -a v1.2.3 -m "RestedUI 1.2.3" && git push origin v1.2.3
+#
+# The job tests the code of that tag, packs the RestedUI folder with the
+# licence, uploads it to CurseForge and creates the GitHub release with the
+# same zip and the same notes.
+#
+# "Run workflow" by hand is a dry run: everything except the upload and the
+# release, including the token and the game version at CurseForge.
 name: Release
-
-# Neue Version: „## Version“ in RestedUI/RestedUI.toc erhöhen, Abschnitt in CHANGELOG.md
-# schreiben, committen, dann Tag pushen:  git tag -a v1.2.3 -m "RestedUI 1.2.3" && git push origin v1.2.3
-# Braucht das Repo-Secret CF_API_KEY (CurseForge → Account → API Tokens).
-# Probelauf: Actions → Release → „Run workflow“: alles außer Hochladen und GitHub-Release
-# (prüft Tests, Changelog, Token und Spielversion bei CurseForge).
 
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -28,15 +36,17 @@ jobs:
           luajit tests/run.lua
           luajit tools/check.lua
 
-      - name: Version, game version and project from the TOC
+      # Version, CurseForge game version and project all come from the TOC,
+      # so there is one place to change them. Interface 16001 is game
+      # version 1.60.1.
+      - name: Read the TOC
         id: meta
         run: |
           toc=RestedUI/RestedUI.toc
           field() { grep -m1 "^## $1:" "$toc" | sed "s/^## $1:[[:space:]]*//" | tr -d '\r'; }
-          version="${GITHUB_REF_NAME#v}"
-          if [ "$GITHUB_EVENT_NAME" != "push" ]; then version="$(field Version)"; fi
-          if [ "$version" != "$(field Version)" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match ## Version $(field Version) in the TOC"; exit 1
+          version="$(field Version)"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match ## Version $version in the TOC"; exit 1
           fi
           iface="$(field Interface)"
           game="$((iface / 10000)).$(((iface / 100) % 100)).$((iface % 100))"
@@ -46,36 +56,53 @@ jobs:
           echo "game=$game" >> "$GITHUB_OUTPUT"
           echo "project=$project" >> "$GITHUB_OUTPUT"
 
-      - name: Changelog section
+      # The notes are written by hand, never built from commit messages:
+      # what stands on CurseForge should be written on purpose. A release
+      # without its section in RELEASE-NOTES.md and both changelogs does not
+      # go out.
+      - name: Release notes
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          awk -v v="## $VERSION" '
-            $0 == v { on = 1; next }
+          awk -v v="## v$VERSION" '
+            index($0, v) == 1 && (length($0) == length(v) || substr($0, length(v) + 1, 1) == " ") { on = 1; print; next }
             on && /^## / { exit }
             on { print }
-          ' CHANGELOG.md | sed '/./,$!d' > notes.md
-          if [ ! -s notes.md ]; then echo "::error::No section '## $VERSION' in CHANGELOG.md"; exit 1; fi
+          ' RELEASE-NOTES.md > notes.md
+          if [ ! -s notes.md ]; then echo "::error::No section '## v$VERSION' in RELEASE-NOTES.md"; exit 1; fi
+          for f in CHANGELOG.md CHANGELOG.de.md; do
+            grep -q "^## \[$VERSION\]" "$f" || { echo "::error::No section '## [$VERSION]' in $f"; exit 1; }
+          done
+          # The notes speak about the addon, never about how it was made.
+          if grep -inE 'claude|anthropic|openai|chatgpt|co-authored|generated with|\bKI\b|\bAI\b' notes.md; then
+            echo "::error::The release notes mention a tool that has no place there"; exit 1
+          fi
           cat notes.md
 
-      - name: Build ZIP
+      # Only what git knows of the RestedUI folder, plus the licence: whoever
+      # downloads the addon should find it inside.
+      - name: Build the zip
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          mkdir -p dist
-          git archive --format=zip -o "dist/RestedUI-$VERSION.zip" HEAD RestedUI
+          mkdir -p build dist
+          git archive --format=tar HEAD RestedUI | tar -x -C build
+          cp LICENSE build/RestedUI/LICENSE
+          (cd build && zip -qr "../dist/RestedUI-$VERSION.zip" RestedUI)
           unzip -l "dist/RestedUI-$VERSION.zip" | tail -1
 
+      # RestedXP (required) and Questie (optional) come from the project's
+      # Default Relations on CurseForge.
       - name: Upload to CurseForge
         env:
-          CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
           VERSION: ${{ steps.meta.outputs.version }}
           GAME: ${{ steps.meta.outputs.game }}
           PROJECT: ${{ steps.meta.outputs.project }}
         run: |
-          if [ -z "$CF_API_TOKEN" ]; then echo "::error::Secret CF_API_KEY missing"; exit 1; fi
+          if [ -z "$CF_API_KEY" ]; then echo "::error::Secret CF_API_KEY missing"; exit 1; fi
           api=https://wow.curseforge.com/api
-          ids=$(curl -sSf -H "X-Api-Token: $CF_API_TOKEN" "$api/game/versions" \
+          ids=$(curl -sSf -H "X-Api-Token: $CF_API_KEY" "$api/game/versions" \
             | jq -c --arg n "$GAME" '[.[] | select(.name == $n) | .id]')
           if [ "$(echo "$ids" | jq length)" != "1" ]; then
             echo "::error::CurseForge game version $GAME not found exactly once: $ids"; exit 1
@@ -85,7 +112,7 @@ jobs:
           fi
           meta=$(jq -n --rawfile cl notes.md --arg dn "RestedUI $VERSION" --argjson gv "$ids" \
             '{changelog: $cl, changelogType: "markdown", displayName: $dn, gameVersions: $gv, releaseType: "release"}')
-          curl -sSf -H "X-Api-Token: $CF_API_TOKEN" \
+          curl -sSf -H "X-Api-Token: $CF_API_KEY" \
             --form-string "metadata=$meta" \
             -F "file=@dist/RestedUI-$VERSION.zip" \
             "$api/projects/$PROJECT/upload-file"
