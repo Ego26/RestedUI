@@ -8,19 +8,19 @@ end
 
 local function accept(id, text) return { tag = "accept", questId = id, text = text } end
 local function target(...) return { tag = "target", targets = { ... }, textOnly = true } end
-local function goto(zone, x, y, wx, wy, inst)
+local function gotoEl(zone, x, y, wx, wy, inst)
   return { tag = "goto", zone = zone, x = x, y = y, wx = wx, wy = wy, instance = inst, arrow = true }
 end
 
 local GUIDE = { steps = {
   -- ein Questgeber
-  { elements = { goto(1453, 49.2, 30.4, 834.75, -9102.3, 0), { text = "Sprecht mit Connor" },
+  { elements = { gotoEl(1453, 49.2, 30.4, 834.75, -9102.3, 0), { text = "Sprecht mit Connor" },
                  accept(1301, "Annehmen: James Hyal"), target("Connor Rivers") } },
   -- zwei Questgeber in einem Schritt: je accept das folgende target/goto
-  { elements = { accept(279, "Accept Krazek's Cookery"), target("Karl Boran"), goto(1434, 20, 30, 1, 2, 0),
-                 accept(280, "Accept Something"), target("James Halloran"), goto(1434, 40, 50, 3, 4, 0) } },
+  { elements = { accept(279, "Accept Krazek's Cookery"), target("Karl Boran"), gotoEl(1434, 20, 30, 1, 2, 0),
+                 accept(280, "Accept Something"), target("James Halloran"), gotoEl(1434, 40, 50, 3, 4, 0) } },
   -- deutscher Client: „Name::733“ wird bei RestedXP zur Nummer
-  { elements = { accept(600, "Annehmt Ein alter Groll"), target("733"), goto(1437, 10, 60, 5, 6, 0) } },
+  { elements = { accept(600, "Annehmt Ein alter Groll"), target("733"), gotoEl(1437, 10, 60, 5, 6, 0) } },
   -- ohne Ort
   { elements = { accept(500, "Accept Ohne Ort") } },
 } }
