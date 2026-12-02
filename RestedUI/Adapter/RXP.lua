@@ -746,6 +746,18 @@ function Adapter:GetFlightNodes()
   return out
 end
 
+-- Laufender/letzter Flug aus RestedXPs flightInfo (Timers.lua:122ff): beim Abflug (Kontrolle weg
+-- binnen 1,5 s nach TakeTaxiNode) setzt RestedXP lastFlightDest/-Src; dest = zuletzt gewählter Knoten,
+-- timer = Flugzeit in s, startFlight = GetTime() beim Abflug. Daraus baut RestedXP seine Flugleiste.
+function Adapter:GetFlightInfo()
+  local fi = rxp and rxp.flightInfo
+  if type(fi) ~= "table" then return nil end
+  local started = tonumber(fi.startFlight) or 0
+  local dest = fi.lastFlightDest or fi.dest
+  if started <= 0 or not dest then return nil end
+  return { dest = dest, src = fi.lastFlightSrc or fi.currentFP, sec = tonumber(fi.timer), started = started }
+end
+
 function Adapter:GetFlightTime(fromId, toId)
   local faction = UnitFactionGroup and UnitFactionGroup("player")
   local fpdb = rxp and rxp.FPDB and rxp.FPDB[faction]

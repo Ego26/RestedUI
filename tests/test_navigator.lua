@@ -144,6 +144,19 @@ return {
     T.eq(s.point, nil); T.eq(s.hint, "Im Flug")
   end,
 
+  ["Im Flug: Restzeit bis zur Landung"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B }, flightTime = fly })
+    w.deps.taxiDest = function() return B end
+    w.deps.taxiLeft = function() return 42 end
+    ns.Navigator:SetDeps(w.deps)
+    w.onTaxi = true
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.flightLeft, 42)
+    w.deps.taxiLeft = function() return nil end
+    T.eq(ns.Navigator:Compute(1).flightLeft, nil)
+  end,
+
   ["anderer Kontinent"] = function()
     local ns = load()
     local w = world({ target = { wx = 1, wy = 1, instance = 1 } })

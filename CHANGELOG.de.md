@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Geändert
 
+- **Der Pfeil im Flug.** Statt nur „Im Flug“ wird der Pfeil zu einem
+  Flugsymbol, nennt das Flugziel und zählt bis zur Landung herunter, neben der
+  Entfernung zu deinem Ziel. Flugziel und Flugzeit kommen von RestedXP, aus
+  denselben Daten wie seine Flugleiste.
+
 - **Man sieht, wenn der Pfeil zu einer Nebenbei-Quest führt.** Der Guide
   schickt den Pfeil oft zuerst zu einem Nebenbei-Schritt, etwa zu einem
   Kurier, der seinen Weg nur alle paar Minuten abläuft, während die Karte den

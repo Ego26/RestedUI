@@ -778,6 +778,24 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest: im Flug nur „Im Flug“, kein Ziel. RestedXP merkt sich jeden Flug (Timers.lua:122ff,
+  -- flightInfo: Ziel, Start, Flugzeit) und zeigt daraus seine Leiste „Southshore 0:23“
+  ["GetFlightInfo: Ziel und Flugzeit aus RestedXPs flightInfo"] = function()
+    local rxp = S.newRXPWithNav()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:GetFlightInfo(), nil, "kein flightInfo")
+    rxp.flightInfo = { startFlight = 0 }
+    T.eq(ns.Adapter:GetFlightInfo(), nil, "noch nie geflogen")
+    rxp.flightInfo = { startFlight = 100, lastFlightDest = 7, lastFlightSrc = 2, dest = 9, timer = 125 }
+    local fi = ns.Adapter:GetFlightInfo()
+    T.eq(fi.dest, 7, "Ziel des begonnenen Flugs vor dem zuletzt angesehenen Knoten")
+    T.eq(fi.src, 2); T.eq(fi.sec, 125); T.eq(fi.started, 100)
+    rxp.flightInfo = { startFlight = 100, dest = 9 }
+    T.eq(ns.Adapter:GetFlightInfo().dest, 9); T.eq(ns.Adapter:GetFlightInfo().sec, nil)
+    S.uninstall()
+  end,
+
   ["kein Pfeilziel ohne Weltkoordinaten"] = function()
     local rxp = S.newRXPWithNav()
     rxp.arrowFrame.element = { text = "nur Text" }

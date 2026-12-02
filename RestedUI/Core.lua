@@ -487,6 +487,11 @@ function ns.DebugDump()
     out(string.format("nav status=%s point=%s/%s/%s text=%s", tostring(nav.status), num(nav.point.wx), num(nav.point.wy),
       tostring(nav.point.instance), tostring(nav.point.text or nav.point.name)))
   end
+  -- Flug laut RestedXP (Ziel, Flugzeit, Sekunden seit Abflug) und eigener Haken als Rückfall
+  local okF, fi = pcall(ns.Adapter.GetFlightInfo, ns.Adapter)
+  out(string.format("flight dest=%s sec=%s age=%s own=%s", tostring(okF and fi and fi.dest),
+    tostring(okF and fi and fi.sec), okF and fi and string.format("%.0f", GetTime() - fi.started) or "-",
+    tostring(ns.TaxiHint and ns.TaxiHint:DestId())))
   local gm = ns.GuideMenu and ns.GuideMenu.trace
   out("guidemenu " .. (gm and #gm > 0 and table.concat(gm, " | ") or "none"))
   local mc = ns.MapOverlay and ns.MapOverlay.lastClick

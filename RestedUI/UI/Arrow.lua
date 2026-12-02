@@ -10,6 +10,16 @@ local HBD
 
 local function unit() return ns.Geo.Unit() end
 
+-- Der Flug, in dem wir gerade sitzen, laut RestedXP – nicht ein alter Eintrag eines früheren Flugs
+-- (RestedXP vergisst lastFlightDest nie): Flugzeit + 30 s Spielraum, ohne Flugzeit höchstens 30 min
+local function currentFlight()
+  local fi = ns.Adapter:GetFlightInfo()
+  if not fi then return nil end
+  local age = GetTime() - fi.started
+  if age < 0 or age > (fi.sec and fi.sec + 30 or 1800) then return nil end
+  return fi
+end
+
 -- Navigator mit den echten WoW-Funktionen verbinden
 function Arrow:ConnectNavigator()
   HBD = LibStub("HereBeDragons-2.0", true)
@@ -31,12 +41,20 @@ function Arrow:ConnectNavigator()
     flightTime = function(a, b) return ns.Adapter:GetFlightTime(a, b) end,
     -- im Flug: tatsächlich gewählter Landeplatz (von der Flugkarte), für Linie und „Im Flug nach …“
     taxiDest = function()
-      local id = ns.TaxiHint and ns.TaxiHint:DestId()
+      -- RestedXP merkt sich jeden Flug (Ziel, Start, Flugzeit); eigener Haken auf TakeTaxiNode als Rückfall
+      local fi = currentFlight()
+      local id = (fi and fi.dest) or (ns.TaxiHint and ns.TaxiHint:DestId())
       if not id then return nil end
       local now = GetTime()
       if now - nodesAt > 30 then nodes, nodesAt = ns.Adapter:GetFlightNodes(), now end
       for _, n in ipairs(nodes) do if n.id == id then return n end end
       return nil
+    end,
+    -- Restflugzeit (RestedXPs Flugzeit minus vergangene Zeit seit dem Abflug)
+    taxiLeft = function()
+      local fi = currentFlight()
+      if not (fi and fi.sec) then return nil end
+      return math.max(0, fi.sec - (GetTime() - fi.started))
     end,
     -- Schiffe/Zeppeline/Tram (Teil 5), einmal in Weltkoordinaten umgerechnet
     edges = function()
@@ -132,6 +150,26 @@ function Arrow:Update()
   f.hint:SetText(s.hint or "")
   self:UpdateGoal()
 
+  -- im Flug: Flugsymbol statt Pfeil, darunter Entfernung zum Ziel und Restflugzeit
+  if s.status == "taxi" and s.point then
+    f.tex:SetTexture(Theme.Icon("fly"))
+    f.tex:SetRotation(0)
+    f.tex:SetVertexColor(Theme.RGBA("turnin"))
+    f.tex:Show()
+    local text = s.dist and ns.Geo.FormatDistance(s.dist, unit()) or ""
+    local left = ns.Geo.FormatTime(s.flightLeft)
+    if left then
+      local landing = string.format(ns.L.NAV_LANDING_IN, left)
+      text = text ~= "" and (text .. "  ·  " .. landing) or landing
+    end
+    f.info:SetText(text)
+    self.flying = true
+    return
+  end
+  if self.flying then
+    self.flying = false
+    f.tex:SetTexture(Theme.TEX.arrow)
+  end
   if s.status ~= "ok" then
     f.tex:Hide()
     f.info:SetText("")

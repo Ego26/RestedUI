@@ -113,6 +113,7 @@ function Nav:DescribeTaxi(player, target)
     state.hint = string.format(L.NAV_ON_TAXI_TO, shortName(landing))
   end
   if player and player.wx and player.instance == target.instance then state.dist = dist(player, target) end
+  state.flightLeft = self.deps.taxiLeft and self.deps.taxiLeft() or nil
   return state
 end
 
