@@ -50,14 +50,6 @@ local function queue(event)
 end
 
 -- Text wie RestedXP selbst aufbereiten (GuideWindow.lua:1323)
--- Farben für Gegner/Freunde im Guide-Text (in RestedXP einstellbar): daran erkennt RestedUI NPC-Namen
-local NPC_COLOR_DEFAULTS = { "FFFF5722", "FF00FF25" }
-local function npcTextColors()
-  local gtc = rxp and rxp.guideTextColors
-  if type(gtc) ~= "table" then return NPC_COLOR_DEFAULTS end
-  return { gtc["RXP_ENEMY_"] or NPC_COLOR_DEFAULTS[1], gtc["RXP_FRIENDLY_"] or NPC_COLOR_DEFAULTS[2] }
-end
-
 local function formatText(raw)
   local ok, text = pcall(function()
     return rxp.ReplaceNpcIds(rxp.locale.Get(raw))
@@ -66,8 +58,6 @@ local function formatText(raw)
     -- deutsche Texte: Umlaute (RestedXPs Übersetzung) und Ortsnamen wie der Client („Southshore“)
     if ns.Umlaut then text = ns.Umlaut.Fix(text) end
     if ns.PlaceNames then text = ns.PlaceNames.Fix(text) end
-    -- NPC-Namen wie im Spiel (Gemini-Übersetzung des Guides schreibt sie uneinheitlich)
-    if ns.NpcNames then text = ns.NpcNames.Fix(text, npcTextColors()) end
     return text
   end
   return raw
@@ -655,35 +645,6 @@ function Adapter:HookRXPProfiles(cb)
     hooksecurefunc(s, "ResetProfile", function() safe(cb.reset) end)
   end
   return true
-end
-
-function Adapter:GetNpcTextColors() return npcTextColors() end
-
--- Gegner zu Questzielen der aktiven Schritte: „.mob +Name“ direkt nach „.complete Quest,Ziel“ (RestedXP
--- setzt dafür parent = true). → { { name (englisch, wie im Guide), questId, obj } }
-function Adapter:GetMobObjectives()
-  local out = {}
-  local list = rxp and rxp.RXPFrame and rxp.RXPFrame.activeSteps
-  if type(list) ~= "table" then return out end
-  for _, step in ipairs(list) do
-    local last
-    for _, el in ipairs(step.elements or {}) do
-      if el.tag == "complete" and el.questId and el.obj then
-        last = el
-      elseif el.tag == "mob" then
-        if el.parent and last then
-          for _, n in ipairs(el.mobs or {}) do
-            if type(n) == "string" and n ~= "" and not tonumber(n) then
-              out[#out + 1] = { name = n, questId = last.questId, obj = last.obj }
-            end
-          end
-        end
-      else
-        last = nil
-      end
-    end
-  end
-  return out
 end
 
 -- RestedXPs Schalter „Ruhestein automatisch binden“ (Standard an, SettingsPanel.lua)

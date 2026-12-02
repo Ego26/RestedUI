@@ -366,11 +366,6 @@ function ns.StartNavigation()
   if arrowOk then
     pcall(A.SetRXPNavigationVisible, A, not ns.db.nav.arrow)
   end
-  -- NPC-Namen im Guide-Text wie im Spiel (lernt aus Questzielen und gesehenen NPCs)
-  if ns.NpcNames then
-    local ok, err = pcall(ns.NpcNames.Start)
-    if not ok then report(err) end
-  end
   -- Heimat setzen wie Zygor: Gastwirt ansprechen → Bestätigungsdialog
   if ns.Gossip then
     local ok, err = pcall(ns.Gossip.Start)
@@ -485,10 +480,6 @@ function ns.DebugDump()
   if nav and nav.point then
     out(string.format("nav status=%s point=%s/%s/%s text=%s", tostring(nav.status), num(nav.point.wx), num(nav.point.wy),
       tostring(nav.point.instance), tostring(nav.point.text or nav.point.name)))
-  end
-  if ns.NpcNames and ns.NpcNames.DebugLines then
-    local okN, lines = pcall(ns.NpcNames.DebugLines)
-    for _, l in ipairs(okN and lines or { "npcnames error " .. tostring(lines) }) do out(l) end
   end
   local mc = ns.MapOverlay and ns.MapOverlay.lastClick
   out(mc and string.format("mapclick button=%s map=%s step=%s ok=%s err=%s", mc.button, tostring(mc.map),

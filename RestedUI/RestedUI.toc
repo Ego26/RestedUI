@@ -19,7 +19,6 @@ Libs\HereBeDragons\HereBeDragons-Pins-2.0.lua
 Locale.lua
 Umlaut.lua
 Data\PlaceNames.lua
-Data\NpcNames.lua
 PlaceNames.lua
 Core.lua
 Profiles.lua
@@ -37,7 +36,6 @@ Quest\QuestCheck.lua
 Quest\XPRate.lua
 Quest\GuideQuests.lua
 Quest\NpcBook.lua
-Quest\NpcNames.lua
 Quest\Gossip.lua
 Quest\QuestData.lua
 Quest\QuestService.lua
