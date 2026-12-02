@@ -1004,6 +1004,7 @@ end
 function GW:ResetPosition()
   if not self.frame then return end
   ns.db.window.point = nil
+  ns.db.window.popPoint = nil -- Schnell-Einstellungen wieder am Zahnrad
   ns.ApplyDefaults(ns.db, ns.DEFAULTS)
   applyPoint(self.frame, ns.db.window.point)
   ns.Fire(ns.E.WINDOW_MOVED)
@@ -1044,6 +1045,16 @@ function GW:BuildSettings()
   local popW = math.floor(POP_W * W.FontScale() + 0.5)
   p:SetWidth(popW)
   p:EnableMouse(true)
+  -- verschiebbar an jeder freien Stelle (Spieltest); Position bleibt, /rui reset holt es zurück
+  p:SetMovable(true)
+  p:RegisterForDrag("LeftButton")
+  p:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  p:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local t = {}
+    savePoint(self, t)
+    ns.db.window.popPoint = t.point
+  end)
   p:Hide()
   _G.RestedUISettingsPopup = p
   -- Klick außerhalb schließt (wie ein App-Popover); Auswahllisten zählen als „innen“
@@ -1101,6 +1112,12 @@ function GW:OpenSettings(anchor)
     self.settings = p
   end
   if p:IsShown() then p:Hide(); return end
+  if ns.db.window.popPoint then
+    applyPoint(p, ns.db.window.popPoint) -- vom Spieler verschoben
+    self:UpdateSettings()
+    p:Show()
+    return
+  end
   p:ClearAllPoints()
   -- nie über den Bildschirmrand: am linken Rand linksbündig unter dem Zahnrad öffnen
   local ratio = anchor:GetEffectiveScale() / p:GetEffectiveScale()
