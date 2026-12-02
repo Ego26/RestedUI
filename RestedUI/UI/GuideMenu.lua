@@ -44,14 +44,24 @@ local function groupNode(label, guides)
   return node
 end
 
-function M.BuildTree(list)
+-- „RestedXP “ steht vor jedem Gruppennamen und schnitt die Namen im Menü ab
+local function groupLabel(display)
+  return (display:gsub("^RestedXP%s+", ""))
+end
+
+-- Menübaum wie bei RestedXP: „Verfügbare Guides“, „Ungenutzte Guides“ (*-Gruppen, nur mit RestedXPs
+-- Option showUnused), darunter Aktionen (Guide importieren, Einstellungen) nach einem Trenner.
+-- Knoten: { header = true, label } | { separator = true } | { label, children } | { label, group, name }
+-- | { label, icon, run }
+function M.BuildTree(list, opts)
+  opts = opts or {}
   local main, more = {}, {}
   for _, grp in ipairs(list or {}) do
     local display = tostring(grp.display or "")
     if display:sub(1, 1) == "*" then
-      more[#more + 1] = { grp = grp, label = display:sub(2) }
+      more[#more + 1] = { grp = grp, label = groupLabel(display:sub(2)) }
     else
-      main[#main + 1] = { grp = grp, label = display }
+      main[#main + 1] = { grp = grp, label = groupLabel(display) }
     end
   end
   local function sortGroups(t)
@@ -65,17 +75,26 @@ function M.BuildTree(list)
   sortGroups(more)
 
   local tree = {}
-  for _, e in ipairs(main) do tree[#tree + 1] = groupNode(e.label, e.grp.guides or {}) end
-  if #more > 0 then
-    local node = { label = ns.L.MORE_GUIDES, children = {} }
-    for _, e in ipairs(more) do node.children[#node.children + 1] = groupNode(e.label, e.grp.guides or {}) end
-    tree[#tree + 1] = node
+  if #main > 0 then
+    tree[#tree + 1] = { header = true, label = ns.L.GUIDES_AVAILABLE }
+    for _, e in ipairs(main) do tree[#tree + 1] = groupNode(e.label, e.grp.guides or {}) end
+  end
+  if opts.showUnused and #more > 0 then
+    tree[#tree + 1] = { header = true, label = ns.L.GUIDES_UNUSED }
+    for _, e in ipairs(more) do tree[#tree + 1] = groupNode(e.label, e.grp.guides or {}) end
+  end
+  local actions = opts.actions or {}
+  if #actions > 0 and #tree > 0 then tree[#tree + 1] = { separator = true } end
+  for _, a in ipairs(actions) do
+    tree[#tree + 1] = { label = a.label, icon = a.icon, run = a.run }
   end
   return tree
 end
 
 -- Popup-UI ----------------------------------------------------------------------
-local ROW_H, WIDTH, MAX_ROWS = 26, 240, 18
+-- Zeilenarten: Überschrift (klein, gedämpft), Trenner (feine Linie), Eintrag (mit Pfeil oder Symbol)
+local ROW_H, HEADER_H, SEP_H, MAX_ROWS = 26, 22, 11, 18
+local MIN_W, MAX_W = 200, 340
 local levels = {}
 
 local function closeFrom(depth)
@@ -86,6 +105,14 @@ end
 
 function M:Close() closeFrom(1) end
 
+local function overMenu()
+  if not MouseIsOver then return false end
+  for _, p in ipairs(levels) do
+    if p:IsShown() and MouseIsOver(p) then return true end
+  end
+  return M.anchor and M.anchor.IsShown and M.anchor:IsShown() and MouseIsOver(M.anchor) or false
+end
+
 local function getLevel(depth)
   local W, Theme = ns.W, ns.Theme
   local p = levels[depth]
@@ -95,7 +122,7 @@ local function getLevel(depth)
   p:SetFrameStrata("DIALOG")
   p:SetFrameLevel(10 + depth * 5)
   p:SetClampedToScreen(true)
-  p:SetWidth(WIDTH)
+  p:SetWidth(MIN_W)
   p:EnableMouse(true)
   p:EnableMouseWheel(true)
   p.rows, p.offset = {}, 0
@@ -108,6 +135,11 @@ local function getLevel(depth)
     _G.RestedUIGuideMenu = p
     tinsert(UISpecialFrames, "RestedUIGuideMenu")
     p:SetScript("OnHide", function() closeFrom(2) end)
+    -- Klick daneben schließt (wie Kontextmenü und Einstellungs-Popover)
+    pcall(p.RegisterEvent, p, "GLOBAL_MOUSE_DOWN")
+    p:SetScript("OnEvent", function(self)
+      if self:IsShown() and not overMenu() then M:Close() end
+    end)
   end
   levels[depth] = p
   return p
@@ -118,24 +150,33 @@ local function getRow(p, i, depth)
   local b = p.rows[i]
   if b then return b end
   b = CreateFrame("Button", nil, p)
-  b:SetHeight(ROW_H)
-  b:SetPoint("TOPLEFT", 6, -6 - (i - 1) * ROW_H)
   b:SetPoint("RIGHT", -6, 0)
   b.hl = b:CreateTexture(nil, "HIGHLIGHT")
   b.hl:SetAllPoints()
   b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
   b.hl:SetVertexColor(Theme.RGBA("gold", 0.10))
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetSize(14, 14)
+  b.icon:SetPoint("LEFT", 8, 0)
   b.text = W.Text(b, 12, "regular", "text")
-  b.text:SetPoint("LEFT", 8, 0)
-  b.text:SetPoint("RIGHT", -18, 0)
   b.text:SetWordWrap(false)
   b.arrow = W.Text(b, 12, "semibold", "muted")
   b.arrow:SetPoint("RIGHT", -6, 0)
   b.arrow:SetText("›")
+  b.line = b:CreateTexture(nil, "ARTWORK")
+  b.line:SetTexture("Interface\\Buttons\\WHITE8X8")
+  b.line:SetVertexColor(Theme.RGBA("border"))
+  b.line:SetHeight(1)
+  b.line:SetPoint("LEFT", 8, 0)
+  b.line:SetPoint("RIGHT", -8, 0)
   b:SetScript("OnClick", function(self)
     local node = self.node
+    if not node or node.header or node.separator then return end
     if node.children then
       M:OpenLevel(depth + 1, node.children, self)
+    elseif node.run then
+      M:Close()
+      pcall(node.run)
     else
       M:Close()
       ns.Adapter:LoadGuide(node.group, node.name)
@@ -152,23 +193,65 @@ local function getRow(p, i, depth)
   return b
 end
 
+local function styleRow(b, node)
+  local Theme = ns.Theme
+  local plainRow = not (node.header or node.separator)
+  b.line:SetShown(node.separator == true)
+  b.arrow:SetShown(node.children ~= nil)
+  b.icon:SetShown(node.icon ~= nil)
+  b.hl:SetShown(plainRow)
+  b:EnableMouse(plainRow)
+  b.text:ClearAllPoints()
+  b.text:SetPoint("RIGHT", -18, 0)
+  if node.separator then
+    b.text:SetText("")
+    return SEP_H
+  elseif node.header then
+    b.text:SetPoint("LEFT", 8, -2)
+    b.text:SetText(node.label)
+    b.text:SetTextColor(Theme.RGBA("gold"))
+    return HEADER_H
+  end
+  if node.icon then
+    b.icon:SetTexture(Theme.Icon(node.icon))
+    b.icon:SetVertexColor(Theme.RGBA("muted"))
+    b.text:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
+  else
+    b.text:SetPoint("LEFT", 8, 0)
+  end
+  b.text:SetText(node.label)
+  b.text:SetTextColor(Theme.RGBA("text"))
+  return ROW_H
+end
+
 function M:RenderLevel(depth)
   local p = levels[depth]
   local nodes = p.nodes or {}
   local count = math.min(#nodes, MAX_ROWS)
+  local y, width = 6, MIN_W
   for i = 1, math.max(count, #p.rows) do
     local b = getRow(p, i, depth)
     local node = nodes[i + p.offset]
     if i <= count and node then
       b.node = node
-      b.text:SetText(node.label)
-      b.arrow:SetShown(node.children ~= nil)
+      local h = styleRow(b, node)
+      b:SetHeight(h)
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", 6, -y)
+      b:SetPoint("RIGHT", -6, 0)
+      y = y + h
+      if not node.separator then
+        local extra = (node.icon and 22 or 0) + (node.children and 18 or 0) + 36
+        local tw = b.text.GetUnboundedStringWidth and b.text:GetUnboundedStringWidth() or b.text:GetStringWidth()
+        width = math.max(width, math.ceil(tw + extra))
+      end
       b:Show()
     else
       b:Hide()
     end
   end
-  p:SetHeight(12 + math.max(1, count) * ROW_H)
+  p:SetWidth(math.min(MAX_W, width))
+  p:SetHeight(y + 6)
 end
 
 -- Passt ein Untermenü rechts neben `anchor` noch auf den Bildschirm?
@@ -178,7 +261,7 @@ local function fitsRight(anchor)
   local ui = UIParent:GetEffectiveScale()
   local rightPx = r * anchor:GetEffectiveScale()
   local screenPx = UIParent:GetRight() * ui
-  return rightPx + (WIDTH + 8) * ui <= screenPx
+  return rightPx + (MAX_W + 8) * ui <= screenPx
 end
 
 function M:OpenLevel(depth, nodes, anchor)
@@ -204,6 +287,14 @@ end
 
 function M:Open(anchor)
   if levels[1] and levels[1]:IsShown() then self:Close(); return end
-  local tree = M.BuildTree(ns.Adapter:GetGuideList())
+  local A, L = ns.Adapter, ns.L
+  local actions = {}
+  if A:CanImport() then
+    actions[#actions + 1] = { label = L.GUIDE_IMPORT, icon = "import", run = function() A:OpenImport() end }
+  end
+  actions[#actions + 1] = { label = L.GUIDE_MENU_SETTINGS, icon = "gear",
+    run = function() if ns.OptionsWindow then ns.OptionsWindow:Open() end end }
+  local tree = M.BuildTree(A:GetGuideList(), { showUnused = A:ShowUnusedGuides(), actions = actions })
+  self.anchor = anchor
   self:OpenLevel(1, tree, anchor)
 end

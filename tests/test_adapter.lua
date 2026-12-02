@@ -269,6 +269,25 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest: im Guide-Menü fehlte „Guide importieren“ wie bei RestedXP
+  ["Guide-Import und RestedXP-Option „Ungenutzte Guides“"] = function()
+    local rxp = S.newRXP()
+    local opened = 0
+    rxp.guideImporter = { Open = function() opened = opened + 1 end }
+    rxp.settings.profile.showUnusedGuides = true
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:CanImport(), true)
+    ns.Adapter:OpenImport()
+    T.eq(opened, 1)
+    T.eq(ns.Adapter:ShowUnusedGuides(), true)
+    rxp.settings.profile.showUnusedGuides = false
+    T.eq(ns.Adapter:ShowUnusedGuides(), false)
+    rxp.guideImporter = nil
+    T.eq(ns.Adapter:CanImport(), false)
+    S.uninstall()
+  end,
+
   ["GetGuideList lässt inaktive Guides weg"] = function()
     local ns = setup()
     ns.Adapter:Init()

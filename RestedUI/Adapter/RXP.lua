@@ -226,6 +226,22 @@ function Adapter:GetGuideList()
   return out
 end
 
+-- Guide-Import von RestedXP (wie dessen Menüpunkt „Import guide“)
+function Adapter:CanImport()
+  local gi = rxp and rxp.guideImporter
+  return type(gi) == "table" and type(gi.Open) == "function"
+end
+
+function Adapter:OpenImport()
+  if self:CanImport() then rxp.guideImporter:Open() end
+end
+
+-- RestedXP-Option: ungenutzte Guides (*-Gruppen) im Menü zeigen
+function Adapter:ShowUnusedGuides()
+  local p = rxp and rxp.settings and rxp.settings.profile
+  return p and p.showUnusedGuides == true or false
+end
+
 -- Aktionen ------------------------------------------------------------------
 function Adapter:NextStep()
   if rxp then rxp.NextStep() end

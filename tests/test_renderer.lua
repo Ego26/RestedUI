@@ -29,6 +29,30 @@ local function load()
 end
 
 return {
+  -- Guide-Menü: Überschriften, Trenner und Aktionen bauen sich ohne fehlende Variablen auf
+  ["Guide-Menü baut sich mit Überschrift, Trenner und Import auf"] = function()
+    local ns, restore = load()
+    T.loadAddonFile("RestedUI/UI/GuideMenu.lua", ns)
+    _G.UISpecialFrames = {}
+    _G.tinsert = _G.tinsert or table.insert
+    local imported = false
+    ns.Adapter = {
+      GetGuideList = function() return { { display = "RestedXP Forever Route (A)", weight = 1,
+        guides = { { name = "1-10", group = "RestedXP Forever Route (A)", displayName = "1-10" } } } } end,
+      ShowUnusedGuides = function() return false end,
+      CanImport = function() return true end,
+      OpenImport = function() imported = true end,
+    }
+    local ok, err = pcall(ns.GuideMenu.Open, ns.GuideMenu, anyObject())
+    restore()
+    T.truthy(ok, tostring(err))
+    local nodes = ns.GuideMenu and _G.RestedUIGuideMenu and _G.RestedUIGuideMenu.nodes
+    T.eq(nodes[1].header, true)
+    T.eq(nodes[#nodes - 1].label, "Guide importieren")
+    nodes[#nodes - 1].run()
+    T.eq(imported, true)
+  end,
+
   -- Kartenvorschau: Aufbau samt Maus-Handlern (Zoom, Ziehen, Rechtsklick) ohne fehlende Variablen
   ["Kartenvorschau baut sich auf, Mausrad ohne Ansicht tut nichts"] = function()
     local ns, restore = load()
