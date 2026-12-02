@@ -582,6 +582,28 @@ local function isLive(el)
   return UnitIsGhost and UnitIsGhost("player") and true or false
 end
 
+-- Restliche Wegpunkte desselben Schritts nach dem Pfeilziel, in Guide-Reihenfolge (RestedXP springt
+-- nach Erreichen eines Zwischenpunkts zum nächsten). Rundgänge (loop) und „nächster aus mehreren“
+-- (dynamic) sind keine Wege → leer.
+function Adapter:GetArrowChain()
+  local out = {}
+  local el = rxp and rxp.arrowFrame and rxp.arrowFrame.element
+  local step = type(el) == "table" and el.step
+  if type(step) ~= "table" or step.loop then return out end
+  local after = false
+  for _, w in ipairs(rxp.activeWaypoints or {}) do
+    if type(w) == "table" and w.step == step then
+      if w.dynamic then return {} end
+      if w == el then
+        after = true
+      elseif after and w.arrow and w.wx and w.wy and not (w.skip or w.hidden or w.lowPrio) then
+        out[#out + 1] = { wx = w.wx, wy = w.wy, instance = w.instance }
+      end
+    end
+  end
+  return out
+end
+
 function Adapter:GetArrowTarget()
   local af = rxp and rxp.arrowFrame
   local el = af and af.element

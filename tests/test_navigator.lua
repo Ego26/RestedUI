@@ -75,6 +75,24 @@ return {
     T.eq(s.inArea, nil); T.eq(s.hint, nil)
   end,
 
+  -- Guide-Kette (.goto-Zwischenpunkte): Pfeil zum nächsten Punkt, Restzeit über den ganzen Weg,
+  -- Kette im Zustand für die Kartenlinie
+  ["Wegkette des Guides: Restzeit über alle Punkte, Kette im Zustand"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 70, wy = 0, instance = 0, radius = 5 } })
+    w.deps.chain = function() return { { wx = 70, wy = 70, instance = 0 }, { wx = 140, wy = 70, instance = 0 } } end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.point.wx, 70, "Pfeil zum nächsten Punkt")
+    T.near(s.dist, 70)
+    T.near(s.eta, (70 + 70 + 70) / 7, 0.01)
+    T.eq(#s.chain, 2)
+    -- Kette auf anderem Kontinent zählt nicht
+    w.deps.chain = function() return { { wx = 70, wy = 70, instance = 1 } } end
+    s = ns.Navigator:Compute(1)
+    T.near(s.eta, 10); T.eq(s.chain, nil)
+  end,
+
   ["Flugroute: erst Flugmeister, dann Flieg nach, nach Landung zum Ziel"] = function()
     local ns = load()
     local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B }, flightTime = fly })

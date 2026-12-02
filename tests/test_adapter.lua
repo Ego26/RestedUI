@@ -745,6 +745,39 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest: Linie ging gerade zum nächsten Punkt; der Guide hat aber eine Kette von Zwischenpunkten
+  -- (.goto mit Radius). Die restlichen Punkte desselben Schritts in Reihenfolge, erreichte ohne.
+  ["GetArrowChain: restliche Wegpunkte des Schritts nach dem Pfeilziel"] = function()
+    local rxp = S.newRXPWithNav()
+    local step = { index = 3, active = true }
+    local function wp(wx, extra)
+      local e = { arrow = true, wx = wx, wy = 0, instance = 0, step = step }
+      for k, v in pairs(extra or {}) do e[k] = v end
+      return e
+    end
+    local a, b, c, d = wp(10), wp(20, { hidePin = true }), wp(30, { skip = true }), wp(40)
+    local other = { arrow = true, wx = 99, wy = 0, instance = 0, step = { index = 4, active = true } }
+    rxp.activeWaypoints = { a, b, c, d, other }
+    rxp.arrowFrame.element = a
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local chain = ns.Adapter:GetArrowChain()
+    T.eq(#chain, 2, "b (Zwischenpunkt) und d; c schon erreicht, other anderer Schritt")
+    T.eq(chain[1].wx, 20); T.eq(chain[2].wx, 40); T.eq(chain[1].instance, 0)
+    -- Rundgang (loop) und „nächster Punkt“ (dynamic) sind keine Wege
+    step.loop = true
+    T.eq(#ns.Adapter:GetArrowChain(), 0)
+    step.loop = nil
+    d.dynamic = true
+    T.eq(#ns.Adapter:GetArrowChain(), 0)
+    d.dynamic = nil
+    rxp.arrowFrame.element = d
+    T.eq(#ns.Adapter:GetArrowChain(), 0, "letzter Punkt: keine Kette")
+    rxp.arrowFrame.element = nil
+    T.eq(#ns.Adapter:GetArrowChain(), 0)
+    S.uninstall()
+  end,
+
   ["kein Pfeilziel ohne Weltkoordinaten"] = function()
     local rxp = S.newRXPWithNav()
     rxp.arrowFrame.element = { text = "nur Text" }

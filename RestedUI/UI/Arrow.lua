@@ -38,6 +38,11 @@ function Arrow:ConnectNavigator()
       return edgesCache
     end,
     speed = function() return ns.Geo.PlayerSpeed() end,
+    -- Guide-Kette (.goto-Zwischenpunkte) nur, wenn der Pfeil RestedXPs Ziel folgt
+    chain = function()
+      if ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget() then return {} end
+      return ns.Adapter:GetArrowChain()
+    end,
     -- im Questgebiet des Schritts gilt das Ziel als erreicht (Fundorte aus Questie)
     inArea = function(player, target)
       return ns.MapOverlay and ns.QuestieData and ns.MapOverlay:InTargetArea(player, target) or false

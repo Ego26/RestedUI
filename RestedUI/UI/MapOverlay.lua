@@ -409,6 +409,23 @@ end
 
 -- Signatur dessen, was die Weltkarte zeigt: nur bei Änderung neu aufbauen
 -- (TASKS_UPDATED kommt von RestedXP etwa alle 2 s, Anti-Ziel Ruckler).
+-- Guide-Kette (.goto-Zwischenpunkte nach dem Ziel): Linie vom Ziel durch alle Punkte, Farbe „zu Fuß“
+local function chainLines(kind, state)
+  local chain = state and state.chain
+  local prev = state and state.point
+  if not (chain and prev and prev.wx) then return end
+  local token = Theme.TravelColor("walk")
+  for _, p in ipairs(chain) do
+    if not routeLine(kind, p.instance, prev.wx, prev.wy, p.wx, p.wy, token, 0.8, kind == "mini" and 2 or 2.5) then
+      for _, d in ipairs(dotsBetween(prev, p, kind == "mini" and MINI_SPACING or 25, kind == "mini" and 200 or WORLD_MAX_DOTS)) do
+        if kind == "mini" then miniPin(Theme.TEX.dot, 6, token, 0.8, p.instance, d.x, d.y)
+        else worldPin(Theme.TEX.dot, 9, token, 0.8, p.instance, d.x, d.y) end
+      end
+    end
+    prev = p
+  end
+end
+
 local function worldSignature(state)
   local parts = { tostring(ns.db.nav.arrow), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
     state and state.status or "", tostring(HBD:GetPlayerZone()) }
@@ -416,6 +433,7 @@ local function worldSignature(state)
   if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
   local r = state and state.route
   if r then parts[#parts + 1] = r.mode .. #(r.legs or {}) .. ":" .. tostring(ns.Navigator.leg or 1) end
+  for _, c in ipairs(state and state.chain or {}) do parts[#parts + 1] = string.format("c%.0f:%.0f", c.wx, c.wy) end
   for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
     parts[#parts + 1] = tostring(step.index)
     for _, t in ipairs(step.tasks) do parts[#parts + 1] = (t.completed or t.skipped) and "1" or "0" end
@@ -515,7 +533,13 @@ function MO:RefreshWorld()
     end
   end
 
+  if db.mapLine then chainLines("world", state) end
   renderWorld()
+  -- Kettenpunkte: kleine Ringe, der letzte (Ende des Wegs) etwas größer
+  local chain = state and state.chain or {}
+  for i, c in ipairs(chain) do
+    worldPin(Theme.TEX.ring, i == #chain and 15 or 11, "gold", 0.9, c.instance, c.wx, c.wy)
+  end
   if state and state.point and state.point.wx then
     worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy, { fn = targetTip })
   end
@@ -567,6 +591,12 @@ function MO:RefreshMini()
         end
         if not any then break end
       end
+    end
+  end
+  if db.mapLine then chainLines("mini", state) end
+  for _, c in ipairs(state and state.chain or {}) do
+    if ns.Geo.Distance(pl.wx, pl.wy, c.wx, c.wy) <= MINI_RADIUS + 100 then
+      miniPin(Theme.TEX.ring, 9, "gold", 0.9, c.instance, c.wx, c.wy, false)
     end
   end
   if state and state.point and state.point.wx then

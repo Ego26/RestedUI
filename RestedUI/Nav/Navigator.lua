@@ -67,6 +67,21 @@ function Nav:Compute(now)
       if state.status == "ok" and not state.hint and d.inArea and d.inArea(player, target) then
         state.inArea, state.hint = true, L.NAV_IN_AREA
       end
+      -- Guide-Kette (.goto-Zwischenpunkte nach dem Ziel): für die Kartenlinie und die Restzeit
+      if state.status == "ok" and d.chain then
+        local chain, prev, len = {}, target, 0
+        for _, p in ipairs(d.chain() or {}) do
+          if not (p.wx and p.instance == target.instance) then break end
+          len = len + dist(prev, p)
+          chain[#chain + 1] = p
+          prev = p
+        end
+        if #chain > 0 then
+          state.chain = chain
+          local speed = d.speed() or 0
+          if state.eta and speed > 0 then state.eta = state.eta + len / speed end
+        end
+      end
     end
   end
 
