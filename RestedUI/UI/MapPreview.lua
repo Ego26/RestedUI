@@ -428,7 +428,7 @@ function MP.Show(f, o)
     local q = p
     if mapID ~= o.mapID then q = H and toMap(ns.Geo.ZonePoint(H, o.mapID, p.x, p.y), mapID, mapInst) end
     -- Farbe der Quest wie in „Nebenbei“ und auf der großen Karte (Spieltest: hier war alles orange)
-    if q then place(area(Theme.TEX.dot, 18, Theme.RGBA(p.color or "warn", 0.35)), q) end
+    if q then place(area(Theme.TEX.dot, 18, Theme.RGBA(p.color or "areaPink", 0.5)), q) end
   end
 
   -- Route: dünne durchgehende Linie je Abschnitt in der Farbe der Reiseart (mit dezenter

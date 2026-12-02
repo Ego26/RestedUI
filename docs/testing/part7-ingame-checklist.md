@@ -88,7 +88,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   Ziele: Gegner → Schwert, Gegenstand → Rucksack, Objekt → Hand. Optionsfenster-Kacheln mit den neuen Symbolen; Discord-
   Logo unverändert scharf.
 - [x] **34. Fundgebiete farbig je Quest.** Zwei Quests mit Fundgebieten (z. B. Syndikat + Berglöwen) → verschiedene
-  Farben (orange, pink, …); Tooltip-Symbol in derselben Farbe, listet alle offenen Ziele dieser Quest; keine doppelten
+  Farben (pink, cyan, …); Tooltip-Symbol in derselben Farbe, listet alle offenen Ziele dieser Quest; keine doppelten
   Flecken mehr.
 - [ ] **35. Schritt als erledigt markieren.** Rechtsklick auf den aktuellen Schritt (auch auf „Sprecht mit …“) →
   „Schritt als erledigt markieren“ hakt alle offenen Aufgaben ab, RestedXP geht zum nächsten Schritt.
@@ -120,6 +120,8 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   auf dunklem Feld (nicht mehr oben neben der Zone).
 - [ ] **45. Vorschau wie die Weltkarte.** Ziel im Nachbargebiet (z. B. Southshore → Alteracgebirge): Vorschau zeigt deine
   Karte mit dir, Linie und Ziel – wie die Weltkarte. Hineinzoomen höchstens 1,5× (nicht verwaschen). Fundgebiete in der
-  Vorschau in der Questfarbe (Syndikat pink, Berglöwen orange – wie Liste und große Karte). Koordinaten hell lesbar.
+  Vorschau in der Questfarbe (je Quest eine eigene Farbe – wie Liste und große Karte). Koordinaten hell lesbar.
 - [ ] **46. Fundgebiete auch im Nachbargebiet.** In Hillsbrad stehen, aktive Quests im Alteracgebirge (Berglöwen, Syndikat):
   Weltkarte zeigt die farbigen Fundgebiete auch dort (wie vorher nur, wenn man selbst im Alteracgebirge stand).
+- [ ] **47. Fundgebiete gut sichtbar.** Auf Welt-, Minimap und Vorschau heben sich die Flecken deutlich von der Karte ab
+  (kräftiger, erste Farben Pink/Cyan/Violett statt Orange).

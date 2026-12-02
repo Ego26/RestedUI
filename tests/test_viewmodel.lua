@@ -374,7 +374,7 @@ return {
       { tasks = { { kind = "turnin", questId = 9 } } },
       { tasks = { { kind = "complete", questId = 505 } } },
     })
-    T.eq(c[564], "warn"); T.eq(c[505], "areaPink"); T.eq(c[9], nil, "Abgabe: keine Gebietsfarbe")
+    T.eq(c[564], "areaPink"); T.eq(c[505], "areaCyan"); T.eq(c[9], nil, "Abgabe: keine Gebietsfarbe")
   end,
 
   ["SideGroups: Schritte derselben Quest unter einem Questnamen"] = function()
@@ -413,7 +413,7 @@ return {
       T.truthy(c and not seen[c], "Farbe " .. i .. " eindeutig")
       seen[c] = true
     end
-    T.eq(VM.AreaColor(1), "warn", "erste Aufgabe wie bisher orange")
+    T.eq(VM.AreaColor(1), "areaPink", "Spieltest: Orange verschwand auf der Karte – kontrastreiche Farben zuerst")
     T.eq(VM.AreaColor(6), VM.AreaColor(1), "danach von vorn")
   end,
 
