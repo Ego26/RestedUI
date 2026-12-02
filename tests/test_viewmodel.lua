@@ -458,23 +458,6 @@ return {
     T.eq(VM.PreviewNear(false, false, nil), false, "anderer Kontinent/unbekannt")
   end,
 
-  -- Spieltest: Nachbarzone am Kartenrand blieb Pergament (Weltkarte mit OpenMap zeigt sie farbig).
-  -- Erkundungs-Kacheln der Nachbarkarte (Pixel ihrer Ebene) → 0–1 der gezeigten Karte über deren Ecken
-  ["NeighborTiles: Kacheln der Nachbarkarte umrechnen, nur was hineinragt"] = function()
-    local VM = load()
-    -- Nachbarkarte liegt oben: ihre Ecke (0,0) bei (−0.2, −0.8), (1,1) bei (0.8, 0.2) der gezeigten Karte
-    local rect = { x0 = -0.2, y0 = -0.8, x1 = 0.8, y1 = 0.2 }
-    local tiles = {
-      { file = 1, x = 500, y = 600, w = 256, h = 68, right = 1, bottom = 0.5 },  -- ragt unten hinein
-      { file = 2, x = 0, y = 0, w = 100, h = 100, right = 1, bottom = 1 },       -- ganz außerhalb
-    }
-    local out = VM.NeighborTiles(tiles, 1000, 680, rect)
-    T.eq(#out, 1)
-    T.near(out[1].x, -0.2 + 0.5 * 1.0); T.near(out[1].y, -0.8 + (600 / 680) * 1.0)
-    T.near(out[1].w, 0.256); T.near(out[1].h, 68 / 680)
-    T.eq(out[1].file, 1); T.eq(out[1].bottom, 0.5)
-  end,
-
   -- Spieltest: Vorschau selbst zoomen (Mausrad) und verschieben (Ziehen). Ansicht v = { scale, offX, offY }
   -- wie MP.Show sie nutzt: Bildpunkt = (lx·scale + offX, ly·scale − offY); Karte füllt immer den Ausschnitt
   ["ZoomView: Punkt unter der Maus bleibt stehen, Grenzen eingehalten"] = function()

@@ -205,22 +205,6 @@ function VM.OverlayTiles(info, tileW, tileH)
   return out
 end
 
--- Erkundungs-Kacheln einer Nachbarkarte (Pixel ihrer Ebene, layerW × layerH) auf die gezeigte Karte
--- umrechnen. rect = Ecken der Nachbarkarte in 0–1 der gezeigten Karte: (0,0) → x0,y0; (1,1) → x1,y1.
--- Nur Kacheln, die in die gezeigte Karte hineinragen. Ergebnis: x, y, w, h in 0–1 der gezeigten Karte.
-function VM.NeighborTiles(tiles, layerW, layerH, rect)
-  local out = {}
-  local sx, sy = rect.x1 - rect.x0, rect.y1 - rect.y0
-  for _, t in ipairs(tiles or {}) do
-    local x, y = rect.x0 + (t.x / layerW) * sx, rect.y0 + (t.y / layerH) * sy
-    local w, h = (t.w / layerW) * sx, (t.h / layerH) * sy
-    if x < 1 and y < 1 and x + w > 0 and y + h > 0 then
-      out[#out + 1] = { file = t.file, x = x, y = y, w = w, h = h, right = t.right, bottom = t.bottom }
-    end
-  end
-  return out
-end
-
 -- Aufdeck-Tabelle (ns.RevealData, { Breite, Höhe, x, y, Datei-IDs … }) → Einträge im Format
 -- von C_MapExplorationInfo.GetExploredMapTextures
 function VM.RevealInfos(list)
