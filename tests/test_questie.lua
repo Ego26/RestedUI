@@ -161,6 +161,20 @@ return {
     teardown()
   end,
 
+  -- NPC-Namen wie im Spiel: Töten-Ziele der Quest in Reihenfolge (objectives[1] = { { npcId, … }, … })
+  ["GetKillNpcIds: NPC-Nummern der Töten-Ziele in Reihenfolge"] = function()
+    local db = fakeDB()
+    db.Quest.Get = function(id, key)
+      local q = ({ [564] = { objectives = { [1] = { { 1196 }, { 1197 } }, [3] = { { 723 } } } } })[id]
+      return q and q[key]
+    end
+    local Q = load(db)
+    local ids = Q:GetKillNpcIds(564)
+    T.eq(#ids, 2); T.eq(ids[1], 1196); T.eq(ids[2], 1197)
+    T.eq(#Q:GetKillNpcIds(999), 0)
+    teardown()
+  end,
+
   ["IsAreaTask: nur Töten/Erledigen/Sammeln mit Quest"] = function()
     local Q = load(fakeDB())
     T.eq(Q:IsAreaTask({ kind = "complete", questId = 5 }), true)

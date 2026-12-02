@@ -62,6 +62,17 @@ local function addSpawns(out, spawns, uiMapID)
 end
 
 -- Fundorte einer Töten/Sammeln/Erledigen-Aufgabe auf einer Karte (0–1)
+-- NPC-Nummern der Töten-Ziele einer Quest in Reihenfolge (für Spielnamen aus den Questzielen)
+function Q:GetKillNpcIds(questId)
+  local out = {}
+  if not (self:IsAvailable() and questId) then return out end
+  local objectives = get("Quest", questId, "objectives")
+  for _, o in ipairs(type(objectives) == "table" and objectives[1] or {}) do
+    if type(o) == "table" and o[1] then out[#out + 1] = o[1] end
+  end
+  return out
+end
+
 -- Aufgabe mit Fundgebieten (Töten/Erledigen/Sammeln)
 function Q:IsAreaTask(task)
   return task ~= nil and AREA_KINDS[task.kind] == true and task.questId ~= nil

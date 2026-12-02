@@ -750,6 +750,20 @@ return {
     S.uninstall()
   end,
 
+  -- NPC-Namen im Guide-Text erkennt RestedUI an RestedXPs Farben (einstellbar → zur Laufzeit lesen)
+  ["NPC-Textfarben: aktuelle Farben von RestedXP, sonst Standard"] = function()
+    local rxp = S.newRXPWithNav()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    rxp.guideTextColors = { ["RXP_ENEMY_"] = "FFAA0000", ["RXP_FRIENDLY_"] = "FF00AA00" }
+    local c = ns.Adapter:GetNpcTextColors()
+    T.eq(c[1], "FFAA0000"); T.eq(c[2], "FF00AA00")
+    rxp.guideTextColors = nil
+    c = ns.Adapter:GetNpcTextColors()
+    T.eq(c[1], "FFFF5722"); T.eq(c[2], "FF00FF25")
+    S.uninstall()
+  end,
+
   -- Profile synchron mit RestedXP: aktueller Profilname und Wechsel/Kopie/Reset von RestedXP mitbekommen
   ["RestedXP-Profil: Name lesen, Wechsel/Kopie/Reset melden"] = function()
     local rxp = S.newRXPWithNav()

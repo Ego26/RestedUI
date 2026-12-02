@@ -50,6 +50,14 @@ local function queue(event)
 end
 
 -- Text wie RestedXP selbst aufbereiten (GuideWindow.lua:1323)
+-- Farben für Gegner/Freunde im Guide-Text (in RestedXP einstellbar): daran erkennt RestedUI NPC-Namen
+local NPC_COLOR_DEFAULTS = { "FFFF5722", "FF00FF25" }
+local function npcTextColors()
+  local gtc = rxp and rxp.guideTextColors
+  if type(gtc) ~= "table" then return NPC_COLOR_DEFAULTS end
+  return { gtc["RXP_ENEMY_"] or NPC_COLOR_DEFAULTS[1], gtc["RXP_FRIENDLY_"] or NPC_COLOR_DEFAULTS[2] }
+end
+
 local function formatText(raw)
   local ok, text = pcall(function()
     return rxp.ReplaceNpcIds(rxp.locale.Get(raw))
@@ -58,6 +66,8 @@ local function formatText(raw)
     -- deutsche Texte: Umlaute (RestedXPs Übersetzung) und Ortsnamen wie der Client („Southshore“)
     if ns.Umlaut then text = ns.Umlaut.Fix(text) end
     if ns.PlaceNames then text = ns.PlaceNames.Fix(text) end
+    -- NPC-Namen wie im Spiel (Gemini-Übersetzung des Guides schreibt sie uneinheitlich)
+    if ns.NpcNames then text = ns.NpcNames.Fix(text, npcTextColors()) end
     return text
   end
   return raw
@@ -646,6 +656,8 @@ function Adapter:HookRXPProfiles(cb)
   end
   return true
 end
+
+function Adapter:GetNpcTextColors() return npcTextColors() end
 
 -- RestedXPs Schalter „Ruhestein automatisch binden“ (Standard an, SettingsPanel.lua)
 function Adapter:IsBindAutomationEnabled()

@@ -121,3 +121,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
 - [ ] **45. Vorschau wie die Weltkarte.** Ziel im Nachbargebiet (z. B. Southshore → Alteracgebirge): Vorschau zeigt deine
   Karte mit dir, Linie und Ziel – wie die Weltkarte. Hineinzoomen höchstens 1,5× (nicht verwaschen). Fundgebiete in der
   Vorschau in der Questfarbe (Syndikat pink, Berglöwen orange – wie Liste und große Karte). Koordinaten hell lesbar.
+- [ ] **46. NPC-Namen wie im Spiel.** 32-33 Hillsbrad (Berglöwen-Quest im Log): unter „Nebenbei“ steht „Tötet Berglöwe und
+  Titanischer Berglöwe“ und „… tötet jeden Titanischer Berglöwe …“ statt „Mountain Lions/Hulking Mountain Lions/Klobige
+  Berglöwe“. Nach /reload bleibt es so. NPCs, die man anvisiert hat, erscheinen ebenfalls mit Spielnamen. Englisches
+  Spiel/englischer Guide: Texte unverändert.

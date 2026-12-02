@@ -366,6 +366,11 @@ function ns.StartNavigation()
   if arrowOk then
     pcall(A.SetRXPNavigationVisible, A, not ns.db.nav.arrow)
   end
+  -- NPC-Namen im Guide-Text wie im Spiel (lernt aus Questzielen und gesehenen NPCs)
+  if ns.NpcNames then
+    local ok, err = pcall(ns.NpcNames.Start)
+    if not ok then report(err) end
+  end
   -- Heimat setzen wie Zygor: Gastwirt ansprechen → Bestätigungsdialog
   if ns.Gossip then
     local ok, err = pcall(ns.Gossip.Start)
