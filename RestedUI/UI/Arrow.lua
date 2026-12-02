@@ -168,7 +168,12 @@ function Arrow:UpdateGoal()
   local step = ok and ns.ViewModel.TargetStep(steps, nav and nav.point and nav.point.stepIndex,
     ns.Adapter:GetCurrentIndex()) or nil
   local title, tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, step)
-  self.frame.goal:SetText(ns.ViewModel.ArrowGoal(title, tasks) or "")
+  -- Ziel aus einem Nebenbei-Schritt (RestedXP stellt sie vor den aktuellen): „Nebenbei:“ davor, in Gold
+  local side = ok and ns.ViewModel.SideTarget(steps, nav and nav.point and nav.point.stepIndex,
+    ns.Adapter:GetCurrentIndex())
+  local goal = ns.ViewModel.ArrowGoal(title, tasks, side ~= nil) or ""
+  if side then goal = (goal:gsub("^(.-:)", "|c" .. Theme.Hex("gold") .. "%1|r", 1)) end
+  self.frame.goal:SetText(goal)
 end
 
 -- Dauerfehler: einmal melden, eigenen Pfeil stoppen, RestedXPs Pfeil zurückgeben

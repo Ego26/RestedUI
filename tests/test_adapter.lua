@@ -778,39 +778,6 @@ return {
     S.uninstall()
   end,
 
-  -- Spieltest: Pfeil zeigte auf einen Nebenbei-Schritt (Kurier), während der aktuelle Schritt „Töte … am
-  -- Northfold-Anwesen“ war. RestedXP nimmt den ersten offenen Wegpunkt aller aktiven Schritte; erreichte
-  -- Punkte fallen aus activeWaypoints. Wie Zygor: der Pfeil gehört dem aktuellen Schritt.
-  ["Pfeil bleibt beim aktuellen Schritt, nicht beim Nebenbei-Schritt"] = function()
-    local rxp = S.newRXPWithNav()
-    local side, main = rxp.currentGuide.steps[2], rxp.currentGuide.steps[3]
-    local courier = { arrow = true, wx = 900, wy = 0, instance = 0, step = side, text = "Kurier" }
-    local area1 = { arrow = true, wx = 100, wy = 0, instance = 0, step = main, radius = 30 }
-    local area2 = { arrow = true, wx = 120, wy = 0, instance = 0, step = main, radius = 30 }
-    side.elements = { courier }
-    main.elements = { { tag = "accept", questId = 103 }, area1, area2 }
-    rxp.activeWaypoints = { courier, area1, area2 }
-    rxp.arrowFrame.element = courier
-    local ns = setup({ rxp = rxp })
-    ns.Adapter:Init()
-    local t = ns.Adapter:GetArrowTarget()
-    T.eq(t.wx, 100, "erster offener Punkt des aktuellen Schritts"); T.eq(t.stepIndex, 3)
-    T.eq(ns.Adapter:GetArrowChain()[1].wx, 120, "Kette ab dem gewählten Punkt")
-    -- beide erreicht: RestedXP nimmt sie aus der Liste und springt zum Kurier → beim letzten bleiben
-    area1.skip, area2.skip = true, true
-    rxp.activeWaypoints = { courier }
-    t = ns.Adapter:GetArrowTarget()
-    T.eq(t.wx, 120, "im Gebiet des Schritts bleiben"); T.eq(t.stepIndex, 3)
-    T.eq(#ns.Adapter:GetArrowChain(), 0)
-    local isTarget = {}
-    for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do isTarget[w.wx] = w.isTarget end
-    T.eq(isTarget[900], false, "Kurier bleibt als Wegpunkt auf der Karte")
-    -- aktueller Schritt ohne eigenen Wegpunkt: RestedXPs Wahl bleibt
-    main.elements = { { tag = "accept", questId = 103 } }
-    T.eq(ns.Adapter:GetArrowTarget().wx, 900)
-    S.uninstall()
-  end,
-
   ["kein Pfeilziel ohne Weltkoordinaten"] = function()
     local rxp = S.newRXPWithNav()
     rxp.arrowFrame.element = { text = "nur Text" }

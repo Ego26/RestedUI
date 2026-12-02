@@ -428,11 +428,24 @@ function VM.TargetInfo(presteps, step)
 end
 
 -- eine Zeile unter dem Pfeil: erste offene Aufgabe (ohne Farbcodes), sonst der Titel
-function VM.ArrowGoal(title, tasks)
+function VM.ArrowGoal(title, tasks, side)
   local first = tasks and tasks[1]
   local s = first and plainText(first.text or "") or ""
   if s == "" then s = title and plainText(title) or "" end
-  return s ~= "" and s or nil
+  if s == "" then return nil end
+  return side and string.format(ns.L.ARROW_SIDE, s) or s
+end
+
+-- Pfeilziel in einem Nebenbei-Schritt? RestedXP stellt Nebenbei-Schritte vor den aktuellen und gibt
+-- dem ersten offenen Wegpunkt den Pfeil (GuideWindow.lua:855ff, map.lua:1112ff) – so will es der
+-- Guide (der Autor kann Wegpunkte mit Radius 0 nachrangig machen). RestedUI folgt dem und sagt es nur
+-- dazu. Rückgabe: Schrittnummer des Nebenbei-Schritts oder nil
+function VM.SideTarget(steps, targetIndex, currentIndex)
+  if not targetIndex or targetIndex == currentIndex then return nil end
+  for _, s in ipairs(steps or {}) do
+    if s.index == targetIndex then return s.sticky and targetIndex or nil end
+  end
+  return nil
 end
 
 -- Flugziel auf der Flugkarte. nodes = { slot, id, name (Spielname), reachable }; want = { nodeId

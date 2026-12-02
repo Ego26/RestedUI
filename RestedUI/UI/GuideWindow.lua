@@ -143,6 +143,13 @@ local function createSmallRow(parent)
   -- bis zu drei Zeilen (Spieltest: zwei schnitten zu oft ab); noch länger → voller Text beim Darüberfahren
   row.text = W.Text(row, 12, "regular", "muted")
   row.text:SetPoint("TOPLEFT", 27, -5)
+  -- „Hierhin zeigt der Pfeil“ (Nebenbei-Schritt mit dem Pfeilziel)
+  row.mark = row:CreateTexture(nil, "OVERLAY")
+  row.mark:SetTexture(Theme.TEX.arrow)
+  row.mark:SetSize(12, 12)
+  row.mark:SetPoint("TOPRIGHT", 0, -5)
+  row.mark:SetVertexColor(Theme.RGBA("gold"))
+  row.mark:Hide()
   row.text:SetJustifyV("TOP")
   row.text:SetWordWrap(true)
   if row.text.SetMaxLines then pcall(row.text.SetMaxLines, row.text, 3) end
@@ -369,6 +376,10 @@ function GW:Create()
   ns.On(ns.E.STEP_CHANGED, function() GW:Refresh() end)
   ns.On(ns.E.TASKS_UPDATED, function() GW:Refresh() end)
   ns.On(ns.E.PRESTEP_CHANGED, function() GW:Refresh() end)
+  -- Pfeil wechselt auf/von einem Nebenbei-Schritt: Markierung in der Liste nachziehen
+  ns.On(ns.E.NAV_CHANGED, function()
+    if GW.vm and GW:ArrowSideStep() ~= GW.arrowSide then GW:Refresh() end
+  end)
 
   f:SetShown(db.shown ~= false)
   self:ApplyAppearance() -- ruft Refresh
@@ -584,9 +595,17 @@ function GW:LayoutPrestep(p, more, y, width)
   return h
 end
 
+-- Schritt des Pfeilziels, wenn es ein Nebenbei-Schritt ist (nur Vorschau: keiner)
+function GW:ArrowSideStep()
+  local vm = self.vm
+  if not vm or vm.isPreview then return nil end
+  local nav = ns.Navigator and ns.Navigator:GetState()
+  return VM.SideTarget(vm.side, nav and nav.point and nav.point.stepIndex, vm.main and vm.main.index)
+end
+
 -- „Nebenbei“ in Gruppen je Quest: Überschrift (Punkt + Name in Questfarbe), Aufgaben eingerückt mit Linie
 local GROUP_HEAD, GROUP_INDENT = 22, 12
-local function layoutSideGroups(self, groups, y)
+local function layoutSideGroups(self, groups, y, arrowStep)
   releaseAll(self.sideRows); releaseAll(self.groupHeads); releaseAll(self.groupLines)
   if #groups == 0 then self.sideTitle:Hide(); return y end
   local titleFS = self.sideTitle
@@ -614,7 +633,12 @@ local function layoutSideGroups(self, groups, y)
       row:ClearAllPoints()
       row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14 + indent, -y)
       row.badge:SetKind(it.icon or it.kind)
-      row.text:SetWidth(rowW - indent - 27)
+      -- erste Aufgabe des Nebenbei-Schritts, auf den der Pfeil zeigt: Pfeilsymbol und helle Schrift
+      local marked = arrowStep ~= nil and it.stepIndex == arrowStep
+      arrowStep = (not marked) and arrowStep or nil
+      row.mark:SetShown(marked)
+      row.text:SetTextColor(Theme.RGBA(marked and "text" or "muted"))
+      row.text:SetWidth(rowW - indent - 27 - (marked and 16 or 0))
       row.text:SetText(it.text)
       local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 10)
       row:SetSize(rowW - indent, h)
@@ -647,6 +671,8 @@ local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
     row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
     local rowW = self:GetWidth() - 28
     row.badge:SetKind(item.icon or item.kind)
+    row.mark:Hide()
+    row.text:SetTextColor(Theme.RGBA("muted"))
     -- „Danach“: Symbol in der Questfarbe – zeigt, zu welcher Quest der Schritt gehört
     if item.color then
       row.badge:SetFill(item.color, 0.2)
@@ -766,7 +792,8 @@ function GW:Refresh()
 
   -- Farbe je Quest wie auf der Karte; „Nebenbei“ nach Quest gruppiert (Spieltest)
   local colors = self.questColors or {}
-  y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors), y)
+  self.arrowSide = self:ArrowSideStep()
+  y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors), y, self.arrowSide)
 
   local nextItems = {}
   for _, s in ipairs(vm.next) do

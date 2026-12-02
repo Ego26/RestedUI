@@ -582,47 +582,12 @@ local function isLive(el)
   return UnitIsGhost and UnitIsGhost("player") and true or false
 end
 
-local function inList(el)
-  for _, w in ipairs(rxp.activeWaypoints or {}) do
-    if w == el then return true end
-  end
-  return false
-end
-
--- Pfeilziel. RestedXP nimmt den ersten offenen Wegpunkt ALLER aktiven Schritte (map.lua:1112ff), auch
--- eines Nebenbei-Schritts; erreichte Punkte fallen aus activeWaypoints (map.lua:680). Spieltest: der
--- Pfeil zeigte auf den Kurier einer Nebenbei-Quest, während der Schritt „Töte … hier“ war. Wie Zygor
--- gehört der Pfeil dem aktuellen Schritt: sein erster offener Punkt, sonst (alle erreicht: man ist im
--- Gebiet) sein letzter. Hat der aktuelle Schritt keinen Punkt, bleibt RestedXPs Wahl (auch als Geist).
--- Rückgabe: Element, true wenn es ein erreichter Punkt ist (nicht mehr in activeWaypoints)
-local function arrowElement()
-  local el = rxp and rxp.arrowFrame and rxp.arrowFrame.element
-  if type(el) ~= "table" then el = nil end
-  if UnitIsGhost and UnitIsGhost("player") then return el end
-  local g, idx = rxp and rxp.currentGuide, Adapter:GetCurrentIndex()
-  local main = g and g.steps and idx and g.steps[idx]
-  if type(main) ~= "table" or (el and el.step == main) then return el end
-  local open, last
-  for _, w in ipairs(main.elements or {}) do
-    if type(w) == "table" and w.arrow and w.wx and w.wy and not w.hidden then
-      local parent = w.parent
-      if not (type(parent) == "table" and (parent.completed or parent.skip)) then
-        last = w
-        if not open and not w.skip and inList(w) then open = w end
-      end
-    end
-  end
-  if open then return open end
-  if last then return last, true end
-  return el
-end
-
 -- Restliche Wegpunkte desselben Schritts nach dem Pfeilziel, in Guide-Reihenfolge (RestedXP springt
 -- nach Erreichen eines Zwischenpunkts zum nächsten). Rundgänge (loop) und „nächster aus mehreren“
 -- (dynamic) sind keine Wege → leer.
 function Adapter:GetArrowChain()
   local out = {}
-  local el = arrowElement()
+  local el = rxp and rxp.arrowFrame and rxp.arrowFrame.element
   local step = type(el) == "table" and el.step
   if type(step) ~= "table" or step.loop then return out end
   local after = false
@@ -640,8 +605,9 @@ function Adapter:GetArrowChain()
 end
 
 function Adapter:GetArrowTarget()
-  local el, reached = arrowElement()
-  if type(el) ~= "table" or not (el.wx and el.wy) or not (reached or isLive(el)) then return nil end
+  local af = rxp and rxp.arrowFrame
+  local el = af and af.element
+  if type(el) ~= "table" or not (el.wx and el.wy) or not isLive(el) then return nil end
   return {
     wx = el.wx, wy = el.wy, instance = el.instance, zone = el.zone,
     x = el.x and el.x / 100, y = el.y and el.y / 100,
@@ -653,7 +619,7 @@ function Adapter:GetMapWaypoints()
   local out = {}
   local list = rxp and rxp.activeWaypoints
   if type(list) ~= "table" then return out end
-  local target = arrowElement()
+  local target = rxp.arrowFrame and rxp.arrowFrame.element
   for _, el in ipairs(list) do
     if type(el) == "table" and el.wx and not el.hidden and not el.hidePin then
       out[#out + 1] = {

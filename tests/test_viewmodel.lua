@@ -441,6 +441,19 @@ return {
 
   -- Spieltest: am Pfeil fehlte, was zu tun ist (RestedXP/Zygor zeigen es). Gemeinsame Quelle für
   -- Pfeil und Kartentooltip: hingeführter Vorschritt vor dem aktiven Schritt
+  -- Spieltest: der Pfeil folgt RestedXP und zeigt oft auf einen Nebenbei-Schritt (der Guide stellt sie
+  -- vor den aktuellen) – das muss man sehen: „Nebenbei:“ über dem Pfeil, Markierung in der Liste
+  ["SideTarget: Pfeilziel gehört zu einem Nebenbei-Schritt"] = function()
+    local VM = load()
+    local steps = { { index = 2, sticky = true }, { index = 5 } }
+    T.eq(VM.SideTarget(steps, 2, 5), 2)
+    T.eq(VM.SideTarget(steps, 5, 5), nil, "aktueller Schritt")
+    T.eq(VM.SideTarget(steps, nil, 5), nil)
+    T.eq(VM.SideTarget({ { index = 3 } }, 3, 5), nil, "kein Nebenbei-Schritt (z. B. Vorschritt)")
+    T.eq(VM.ArrowGoal(nil, { { text = "Töte die Kurierin" } }, true), "Nebenbei: Töte die Kurierin")
+    T.eq(VM.ArrowGoal(nil, {}, true), nil)
+  end,
+
   ["TargetInfo und ArrowGoal: Ziel für Pfeil und Kartentooltip"] = function()
     local VM = load()
     local step = { title = "Schritt", npc = { name = "Vincent Hyal" }, tasks = {
