@@ -97,6 +97,14 @@ local ROW_H, HEADER_H, SEP_H, MAX_ROWS = 26, 22, 11, 18
 local MIN_W, MAX_W = 200, 340
 local levels = {}
 
+-- Ablauf-Spur für /rui debug (Spieltest: Klick auf „Guide importieren“ schloss nur das Menü)
+M.trace = {}
+local function trace(s)
+  M.trace[#M.trace + 1] = tostring(s)
+  if #M.trace > 8 then table.remove(M.trace, 1) end
+end
+M.Trace = trace
+
 local function closeFrom(depth)
   for i = depth, #levels do
     if levels[i] then levels[i]:Hide() end
@@ -138,7 +146,10 @@ local function getLevel(depth)
     -- Klick daneben schließt (wie Kontextmenü und Einstellungs-Popover)
     pcall(p.RegisterEvent, p, "GLOBAL_MOUSE_DOWN")
     p:SetScript("OnEvent", function(self)
-      if self:IsShown() and not overMenu() then M:Close() end
+      if not self:IsShown() then return end
+      local over = overMenu()
+      trace("down over=" .. tostring(over))
+      if not over then M:Close() end
     end)
   end
   levels[depth] = p
@@ -168,14 +179,16 @@ local function getRow(p, i, depth)
   b.line:SetHeight(1)
   b.line:SetPoint("LEFT", 8, 0)
   b.line:SetPoint("RIGHT", -8, 0)
-  b:SetScript("OnClick", function(self)
+  b:SetScript("OnClick", function(self, button)
     local node = self.node
+    trace("click " .. tostring(button) .. " " .. tostring(node and node.label))
     if not node or node.header or node.separator then return end
     if node.children then
       M:OpenLevel(depth + 1, node.children, self)
     elseif node.run then
       M:Close()
       local ok, err = pcall(node.run)
+      trace("run ok=" .. tostring(ok) .. (ok and "" or (" " .. tostring(err))))
       if not ok and ns.ReportError then ns.ReportError(err) end
     else
       M:Close()
@@ -298,5 +311,6 @@ function M:Open(anchor)
     run = function() if ns.OptionsWindow then ns.OptionsWindow:Open() end end }
   local tree = M.BuildTree(A:GetGuideList(), { showUnused = A:ShowUnusedGuides(), actions = actions })
   self.anchor = anchor
+  trace("open import=" .. tostring(A:CanImport()))
   self:OpenLevel(1, tree, anchor)
 end

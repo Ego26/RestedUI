@@ -67,6 +67,9 @@ return {
     row.scripts.OnClick(row, "LeftButton")
     restore()
     T.eq(imported, true)
+    -- Ablauf-Spur für /rui debug
+    local tr = table.concat(ns.GuideMenu.trace, " | ")
+    T.truthy(tr:find("click LeftButton Guide importieren", 1, true) and tr:find("run ok=true", 1, true), tr)
   end,
 
   -- Spieltest: „Wegpunkt 3 von 5 dieses Schritts“ lief in „Klicken: Schritt öffnen“

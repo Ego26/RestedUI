@@ -481,6 +481,8 @@ function ns.DebugDump()
     out(string.format("nav status=%s point=%s/%s/%s text=%s", tostring(nav.status), num(nav.point.wx), num(nav.point.wy),
       tostring(nav.point.instance), tostring(nav.point.text or nav.point.name)))
   end
+  local gm = ns.GuideMenu and ns.GuideMenu.trace
+  out("guidemenu " .. (gm and #gm > 0 and table.concat(gm, " | ") or "none"))
   local mc = ns.MapOverlay and ns.MapOverlay.lastClick
   out(mc and string.format("mapclick button=%s map=%s step=%s ok=%s err=%s", mc.button, tostring(mc.map),
     tostring(mc.step), tostring(mc.ok), tostring(mc.err)) or "mapclick none")
