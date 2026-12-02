@@ -15,10 +15,59 @@ local MOVE_REFRESH = 10     -- yd Bewegung bis zur Minimap-Neuberechnung
 -- Rahmen-Pools je Karte (world/mini), damit Entfernen und Neuanlegen billig bleibt
 local pools = { world = { items = {}, used = 0 }, mini = { items = {}, used = 0 } }
 
+-- Fremdes Kartensymbol (Questie-„?“, Flugmeister …) unter der Maus, das unser Punkt verdeckt?
+-- Spieltest: der Zielring liegt oben und verdeckte die Quest darunter. Eigene Punkte/Flecken, reine
+-- Grafiken und großflächige Kartenrahmen (Hervorhebung, Erkundung) zählen nicht.
+local MAX_ICON = 64
+local function mouseOn(f)
+  return (f.IsMouseMotionEnabled and f:IsMouseMotionEnabled()) or (f.IsMouseEnabled and f:IsMouseEnabled())
+end
+local function foreignIcon(f, self)
+  if f == self or f.mapKind or not (f.IsVisible and f:IsVisible()) then return false end
+  if not mouseOn(f) or not f:IsMouseOver() then return false end
+  return (f:GetWidth() or 0) <= MAX_ICON and (f:GetHeight() or 0) <= MAX_ICON
+end
+function MO.CoveredBy(self, container)
+  if not (container and container.GetChildren) then return nil end
+  for _, c in ipairs({ container:GetChildren() }) do
+    if foreignIcon(c, self) then return c end
+    if c ~= self and not c.mapKind and c.GetChildren and c:IsVisible() then
+      local kids = { c:GetChildren() }
+      local ours = false
+      for _, k in ipairs(kids) do if k == self then ours = true end end
+      if not ours then
+        for _, k in ipairs(kids) do
+          if foreignIcon(k, self) then return k end
+        end
+      end
+    end
+  end
+  return nil
+end
+
+-- Maus an das Symbol darunter abgeben, bis der Zeiger unseren Punkt verlässt
+local function yieldMouse(self)
+  self:EnableMouse(false)
+  self:SetScript("OnUpdate", function(f)
+    if not f:IsMouseOver() then
+      f:SetScript("OnUpdate", nil)
+      f:EnableMouse(f.tip ~= nil)
+    end
+  end)
+end
+
+local function container(kind)
+  if kind == "mini" then return _G.Minimap end
+  local wm = _G.WorldMapFrame
+  return wm and ((wm.ScrollContainer and wm.ScrollContainer.Child) or (wm.GetCanvas and wm:GetCanvas()))
+end
+
 -- Tooltip-Karte (ns.MapTip) statt GameTooltip; Inhalt aus ViewModel.PinTip
 local function showTip(self)
   local tip = self.tip
   if not (tip and ns.MapTip) then return end
+  local okC, under = pcall(MO.CoveredBy, self, container(self.mapKind))
+  if okC and under then return yieldMouse(self) end
   -- aktuelles Ziel: erst beim Darüberfahren berechnen (Entfernung/Zeit aktuell)
   if tip.fn then
     local okT, t = pcall(tip.fn, ns.Navigator and ns.Navigator:GetState())
@@ -72,6 +121,7 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f.tex:SetVertexColor(r, g, b, a)
   -- nur Punkte mit Tooltip fangen die Maus (Linien-Anker und Punktlinien nicht)
   f.tip = tip
+  f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
   f:EnableMouse(tip ~= nil)
   f:Show()
   return f
