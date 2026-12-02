@@ -2,11 +2,14 @@ name: Release
 
 # Neue Version: „## Version“ in RestedUI/RestedUI.toc erhöhen, Abschnitt in CHANGELOG.md
 # schreiben, committen, dann Tag pushen:  git tag -a v1.2.3 -m "RestedUI 1.2.3" && git push origin v1.2.3
-# Braucht das Repo-Secret CF_API_TOKEN (CurseForge → Account → API Tokens).
+# Braucht das Repo-Secret CF_API_KEY (CurseForge → Account → API Tokens).
+# Probelauf: Actions → Release → „Run workflow“: alles außer Hochladen und GitHub-Release
+# (prüft Tests, Changelog, Token und Spielversion bei CurseForge).
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -31,6 +34,7 @@ jobs:
           toc=RestedUI/RestedUI.toc
           field() { grep -m1 "^## $1:" "$toc" | sed "s/^## $1:[[:space:]]*//" | tr -d '\r'; }
           version="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then version="$(field Version)"; fi
           if [ "$version" != "$(field Version)" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match ## Version $(field Version) in the TOC"; exit 1
           fi
@@ -64,17 +68,20 @@ jobs:
 
       - name: Upload to CurseForge
         env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
           VERSION: ${{ steps.meta.outputs.version }}
           GAME: ${{ steps.meta.outputs.game }}
           PROJECT: ${{ steps.meta.outputs.project }}
         run: |
-          if [ -z "$CF_API_TOKEN" ]; then echo "::error::Secret CF_API_TOKEN missing"; exit 1; fi
+          if [ -z "$CF_API_TOKEN" ]; then echo "::error::Secret CF_API_KEY missing"; exit 1; fi
           api=https://wow.curseforge.com/api
           ids=$(curl -sSf -H "X-Api-Token: $CF_API_TOKEN" "$api/game/versions" \
             | jq -c --arg n "$GAME" '[.[] | select(.name == $n) | .id]')
           if [ "$(echo "$ids" | jq length)" != "1" ]; then
             echo "::error::CurseForge game version $GAME not found exactly once: $ids"; exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then
+            echo "Dry run OK: token works, game version $GAME = $ids, project $PROJECT"; exit 0
           fi
           meta=$(jq -n --rawfile cl notes.md --arg dn "RestedUI $VERSION" --argjson gv "$ids" \
             '{changelog: $cl, changelogType: "markdown", displayName: $dn, gameVersions: $gv, releaseType: "release"}')
@@ -85,6 +92,7 @@ jobs:
           echo
 
       - name: GitHub release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.meta.outputs.version }}

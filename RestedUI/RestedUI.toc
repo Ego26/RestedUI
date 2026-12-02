@@ -5,6 +5,8 @@
 ## Author: ego26
 ## Version: 1.0.0
 ## X-License: GPL-3.0
+## X-Curse-Project-ID: 1847436
+## X-Website: https://github.com/Ego26/RestedUI
 ## Dependencies: RXPGuides
 ## OptionalDeps: Questie, QuestieDB
 ## SavedVariables: RestedUIDB
