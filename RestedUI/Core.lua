@@ -486,6 +486,10 @@ function ns.DebugDump()
     out(string.format("nav status=%s point=%s/%s/%s text=%s", tostring(nav.status), num(nav.point.wx), num(nav.point.wy),
       tostring(nav.point.instance), tostring(nav.point.text or nav.point.name)))
   end
+  if ns.NpcNames and ns.NpcNames.DebugLines then
+    local okN, lines = pcall(ns.NpcNames.DebugLines)
+    for _, l in ipairs(okN and lines or { "npcnames error " .. tostring(lines) }) do out(l) end
+  end
   local mc = ns.MapOverlay and ns.MapOverlay.lastClick
   out(mc and string.format("mapclick button=%s map=%s step=%s ok=%s err=%s", mc.button, tostring(mc.map),
     tostring(mc.step), tostring(mc.ok), tostring(mc.err)) or "mapclick none")

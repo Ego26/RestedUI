@@ -89,6 +89,38 @@ function N.Refresh()
   return changes ~= before
 end
 
+-- Diagnose für /rui debug: jeder Schritt der Kette für die Quests der aktiven Schritte
+function N.DebugLines()
+  local out = {}
+  local Q = ns.QuestieData
+  local count = 0
+  for _ in pairs(known) do count = count + 1 end
+  out[#out + 1] = string.format("npcnames known=%d questie=%s fmt=%s variants=%s", count,
+    tostring(Q and Q:IsAvailable()), tostring(QUEST_MONSTERS_KILLED), tostring(ns.NpcNameVariants ~= nil))
+  local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
+  local seen = {}
+  for _, s in ipairs(ok and steps or {}) do
+    for _, t in ipairs(s.tasks or {}) do
+      if t.questId and not seen[t.questId] and (t.kind == "complete" or t.kind == "kill") then
+        seen[t.questId] = true
+        local ids = Q and Q:IsAvailable() and Q:GetKillNpcIds(t.questId) or {}
+        local okO, objs = false, nil
+        if C_QuestLog and C_QuestLog.GetQuestObjectives then okO, objs = pcall(C_QuestLog.GetQuestObjectives, t.questId) end
+        local parts = {}
+        for i, o in ipairs(okO and type(objs) == "table" and objs or {}) do
+          parts[#parts + 1] = string.format("[%d %s '%s' -> %s]", i, tostring(o.type), tostring(o.text),
+            tostring(N.ObjectiveName(o.text, QUEST_MONSTERS_KILLED or "%s slain: %d/%d")))
+        end
+        local names = {}
+        for _, id in ipairs(ids) do names[#names + 1] = id .. "=" .. tostring(Q:GetNpcName(id)) end
+        out[#out + 1] = string.format("  quest %d kill=%s obj=%s", t.questId, table.concat(names, ","),
+          table.concat(parts, " "))
+      end
+    end
+  end
+  return out
+end
+
 -- Lernen bei Schritt-/Aufgabenwechsel (höchstens alle 3 s); Neues → Fenster neu aufbauen
 local THROTTLE = 3
 function N.Start()
