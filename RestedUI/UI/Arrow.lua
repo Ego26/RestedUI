@@ -29,6 +29,15 @@ function Arrow:ConnectNavigator()
       return nodes
     end,
     flightTime = function(a, b) return ns.Adapter:GetFlightTime(a, b) end,
+    -- im Flug: tatsächlich gewählter Landeplatz (von der Flugkarte), für Linie und „Im Flug nach …“
+    taxiDest = function()
+      local id = ns.TaxiHint and ns.TaxiHint:DestId()
+      if not id then return nil end
+      local now = GetTime()
+      if now - nodesAt > 30 then nodes, nodesAt = ns.Adapter:GetFlightNodes(), now end
+      for _, n in ipairs(nodes) do if n.id == id then return n end end
+      return nil
+    end,
     -- Schiffe/Zeppeline/Tram (Teil 5), einmal in Weltkoordinaten umgerechnet
     edges = function()
       if not edgesCache and ns.Transports and HBD then

@@ -315,6 +315,18 @@ end
 -- Noch offene Abschnitte der Route ab dem aktuellen; der erste beginnt beim Spieler
 local function routeLegs(state, from)
   local legs = {}
+  -- im Flug: Flugstrecke bis zum Landeplatz (ohne Ring am Spieler), von dort zu Fuß zum Ziel
+  local t = state and state.status == "taxi" and state.point
+  if t and t.wx and from then
+    local land = state.landing
+    if land and land.wx then
+      legs[1] = { from = from, to = land, kind = "fly", fromPlayer = true }
+      legs[2] = { from = land, to = t, kind = "walk" }
+    else
+      legs[1] = { from = from, to = t, kind = "walk" }
+    end
+    return legs
+  end
   local r = state and state.route
   if not (r and from) then return legs end
   local cur = from
@@ -433,6 +445,13 @@ local function worldSignature(state)
   if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
   local r = state and state.route
   if r then parts[#parts + 1] = r.mode .. #(r.legs or {}) .. ":" .. tostring(ns.Navigator.leg or 1) end
+  local land = state and state.landing
+  if land and land.wx then parts[#parts + 1] = string.format("l%.0f:%.0f", land.wx, land.wy) end
+  -- im Flug beginnt die Linie beim Spieler: bei offener Karte alle 100 yd nachziehen
+  if state and state.status == "taxi" then
+    local pl = player()
+    if pl then parts[#parts + 1] = string.format("t%.0f:%.0f", pl.wx / 100, pl.wy / 100) end
+  end
   for _, c in ipairs(state and state.chain or {}) do parts[#parts + 1] = string.format("c%.0f:%.0f", c.wx, c.wy) end
   for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
     parts[#parts + 1] = tostring(step.index)
@@ -527,7 +546,7 @@ function MO:RefreshWorld()
       if leg.kind ~= "walk" then
         -- Flugmeister und Anlegestellen als kleine Ringe in der Farbe der Reiseart
         local tip = { kind = leg.kind, data = { from = leg.from, to = leg.to } }
-        worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip)
+        if not leg.fromPlayer then worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip) end
         worldPin(Theme.TEX.ring, 12, token, 1, leg.to.instance or fromInst, leg.to.wx, leg.to.wy)
       end
     end

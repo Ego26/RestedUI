@@ -83,11 +83,25 @@ function TaxiHint:Hide()
   if self.frame then self.frame:Hide() end
 end
 
+-- tatsächliches Flugziel (Knotennummer) für Linie und Hinweis im Flug; nach der Landung vergessen
+function TaxiHint:DestId() return self.destId end
+
 function TaxiHint:Start()
+  if hooksecurefunc and _G.TakeTaxiNode then
+    hooksecurefunc("TakeTaxiNode", function(slot)
+      TaxiHint.destId = nil
+      local ok, list = pcall(taxiNodes)
+      for _, n in ipairs(ok and list or {}) do
+        if n.slot == slot then TaxiHint.destId = n.id end
+      end
+    end)
+  end
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("TAXIMAP_OPENED")
   ev:RegisterEvent("TAXIMAP_CLOSED")
+  ev:RegisterEvent("PLAYER_CONTROL_GAINED")
   ev:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_CONTROL_GAINED" then TaxiHint.destId = nil; return end
     if event == "TAXIMAP_CLOSED" then return TaxiHint:Hide() end
     -- erst nach Blizzards Aufbau der Knoten-Knöpfe (gleiches Ereignis)
     local function show()

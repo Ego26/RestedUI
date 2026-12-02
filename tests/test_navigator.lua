@@ -112,6 +112,38 @@ return {
     T.eq(s.hint, nil)
   end,
 
+  -- Spieltest: im Flug keine Linie. Ziel bleibt im Zustand (Linie, Zielring), Landeplatz aus der Route
+  ["Im Flug: Ziel und Landeplatz der geplanten Route bleiben"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B }, flightTime = fly })
+    ns.Navigator:SetDeps(w.deps)
+    w.player = { wx = 95, wy = 0, instance = 0 }
+    ns.Navigator:Compute(0)
+    w.onTaxi = true
+    w.player = { wx = 3000, wy = 0, instance = 0 }
+    local s = ns.Navigator:Compute(1)
+    T.eq(s.status, "taxi")
+    T.eq(s.point and s.point.wx, 10000, "Ziel bleibt")
+    T.eq(s.landing and s.landing.id, 2, "Landeplatz Southshore")
+    T.eq(s.hint, "Im Flug nach Southshore")
+    T.near(s.dist, 7000)
+  end,
+
+  ["Im Flug: tatsächliches Flugziel vor der Route, ohne Ziel kein Punkt"] = function()
+    local ns = load()
+    local C = { id = 3, wx = 5000, wy = 0, instance = 0, name = "Refuge Pointe, Arathi" }
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B, C }, flightTime = fly })
+    w.deps.taxiDest = function() return C end
+    ns.Navigator:SetDeps(w.deps)
+    w.onTaxi = true
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.landing and s.landing.id, 3)
+    T.eq(s.hint, "Im Flug nach Refuge Pointe")
+    w.target = nil
+    s = ns.Navigator:Compute(1)
+    T.eq(s.point, nil); T.eq(s.hint, "Im Flug")
+  end,
+
   ["anderer Kontinent"] = function()
     local ns = load()
     local w = world({ target = { wx = 1, wy = 1, instance = 1 } })

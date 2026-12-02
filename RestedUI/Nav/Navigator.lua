@@ -45,7 +45,7 @@ function Nav:Compute(now)
 
   if d.onTaxi() then
     self.wasOnTaxi = true
-    state = { status = "taxi", hint = L.NAV_ON_TAXI }
+    state = self:DescribeTaxi(player, target)
   elseif not (player and target and player.wx and target.wx) then
     state = { status = "none" }
   else
@@ -91,6 +91,28 @@ function Nav:Compute(now)
     self.lastKey = changeKey
     ns.Fire(ns.E.NAV_CHANGED)
   end
+  return state
+end
+
+-- Im Flug: kein Pfeil, aber das Ziel bleibt (Linie und Zielring auf den Karten).
+-- Landeplatz: tatsächliches Flugziel (taxiDest), sonst der Flug-Abschnitt der geplanten Route.
+function Nav:DescribeTaxi(player, target)
+  local L = ns.L
+  local state = { status = "taxi", hint = L.NAV_ON_TAXI }
+  if not (target and target.wx) then return state end
+  state.point = target
+  local landing = self.deps.taxiDest and self.deps.taxiDest()
+  if not landing and self.route then
+    local legs = self.route.legs or {}
+    for i = self.leg or 1, #legs do
+      if legs[i].kind == "fly" then landing = legs[i].to; break end
+    end
+  end
+  if landing and landing.wx and landing.instance == target.instance then
+    state.landing = landing
+    state.hint = string.format(L.NAV_ON_TAXI_TO, shortName(landing))
+  end
+  if player and player.wx and player.instance == target.instance then state.dist = dist(player, target) end
   return state
 end
 
