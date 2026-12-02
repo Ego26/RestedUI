@@ -13,7 +13,7 @@ local HEX = {
   muted = "8b8b98",
   gold = "e6b24c",
   onGold = "1d1405",
-  turnin = "34d399",
+  turnin = "4ade80", -- Spieltest: 34d399 wirkte am Pfeil türkis
   accept = "f5c451",
   warn = "fb923c",
   warnBg = "1f1410",
@@ -25,11 +25,12 @@ local HEX = {
   -- Aktionskacheln im Optionsfenster (Discord nur in Markenfarben: Blurple, Weiß)
   discord = "5865f2",
   teal = "2dd4bf",
-  -- Fundgebiete je Aufgabe (erste: warn/orange)
-  areaPink = "f472b6",
-  areaCyan = "22d3ee",
+  -- Fundgebiete je Quest, aus der Addon-Palette (Spieltest: Rosa/Türkis passten nicht zum Design,
+  -- Orange verschwand auf der Karte)
+  areaRed = "ef5a4a",
+  areaBlue = "60a5fa",
+  areaViolet = "a78bfa",
   areaLime = "a3e635",
-  areaViolet = "c084fc",
   white = "ffffff",
 }
 

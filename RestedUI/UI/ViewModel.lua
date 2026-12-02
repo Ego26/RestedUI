@@ -353,7 +353,7 @@ end
 
 -- Fundgebiete: je Aufgabe eine eigene Farbe (Spieltest: zwei Ziele unterscheiden), reihum
 -- kontrastreiche Farben zuerst (Spieltest: Orange verschwand auf den braun-orangen Karten)
-local AREA_COLORS = { "areaPink", "areaCyan", "areaViolet", "warn", "areaLime" }
+local AREA_COLORS = { "areaRed", "areaBlue", "areaViolet", "warn", "areaLime" }
 function VM.AreaColor(i)
   return AREA_COLORS[((i - 1) % #AREA_COLORS) + 1]
 end

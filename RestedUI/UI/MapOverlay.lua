@@ -100,7 +100,7 @@ local function lineHost(kind)
   local h = CreateFrame("Frame", nil, parent)
   if not h.CreateLine then lineHosts[kind] = false; return nil end
   h:SetAllPoints(parent)
-  h:SetFrameLevel(parent:GetFrameLevel() + 1)
+  h:SetFrameLevel(parent:GetFrameLevel() + (kind == "mini" and 2 or 1))
   lineHosts[kind] = h
   return h
 end
@@ -136,11 +136,45 @@ local function drawSeg(kind, anchor, rel, x1, y1, x2, y2, s, thickMul)
   end
 end
 
--- Weltkarte: alle Abschnitte auf die gezeigte Karte; Linien direkt unter den Pins (AREA_POI)
+-- Fundflecken der Weltkarte: selbst gezeichnet (wie die Linien), damit sie UNTER der Linie liegen
+-- (Spieltest: als Karten-Pins lagen sie über der Linie). Ringe/Wegpunkte bleiben Pins darüber.
+local blobs = {}
+local blobPool = { items = {}, used = 0 }
+local function releaseBlobs()
+  for i = 1, blobPool.used do blobPool.items[i]:Hide() end
+  blobPool.used = 0
+end
+
+local function drawBlob(canvas, level, b, x, y, scale)
+  blobPool.used = blobPool.used + 1
+  local f = blobPool.items[blobPool.used]
+  if not f then
+    f = CreateFrame("Frame", nil, canvas)
+    f.tex = f:CreateTexture(nil, "ARTWORK")
+    f.tex:SetAllPoints()
+    f.tex:SetTexture(Theme.TEX.dot)
+    f:SetScript("OnEnter", showTip)
+    f:SetScript("OnLeave", hideTip)
+    f:SetScript("OnMouseUp", clickTip)
+    f.mapKind = "world"
+    blobPool.items[blobPool.used] = f
+  end
+  f:SetFrameLevel(level)
+  f:SetSize(b.size / scale, b.size / scale)
+  f.tex:SetVertexColor(b.r, b.g, b.b, b.a)
+  f.tip = b.tip
+  f:EnableMouse(b.tip ~= nil)
+  f:ClearAllPoints()
+  f:SetPoint("CENTER", canvas, "TOPLEFT", x, y)
+  f:Show()
+end
+
+-- Weltkarte: alle Abschnitte auf die gezeigte Karte. Ebenen: Flecken < Linien < Pins (AREA_POI)
 local function renderWorld()
   local h = lineHosts.world
   local wm = _G.WorldMapFrame
   releaseLines("world")
+  releaseBlobs()
   if not (h and wm and wm:IsShown() and wm.GetMapID and HBD) then return end
   local mapID = wm:GetMapID()
   if not mapID then return end
@@ -150,6 +184,23 @@ local function renderWorld()
   local W, H = canvas:GetWidth(), canvas:GetHeight()
   local scale = canvas:GetScale() or 1
   h.lastScale = scale
+  local base = canvas:GetFrameLevel() + 1
+  local blobLevel = base
+  if wm.GetPinFrameLevelsManager then
+    local ok, lvl = pcall(function()
+      return wm:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_AREA_POI")
+    end)
+    if ok and lvl then blobLevel = math.max(base, lvl - 2) end
+  end
+  h:SetFrameLevel(blobLevel + 1)
+  for _, b in ipairs(blobs) do
+    if b.inst == mapInst then
+      local x, y = HBD:GetZoneCoordinatesFromWorld(b.wx, b.wy, mapID, true)
+      if x and y and x > -0.05 and x < 1.05 and y > -0.05 and y < 1.05 then
+        drawBlob(canvas, blobLevel, b, x * W, -y * H, scale)
+      end
+    end
+  end
   for _, s in ipairs(segs.world) do
     if s.inst == mapInst then
       local ax, ay = HBD:GetZoneCoordinatesFromWorld(s.ax, s.ay, mapID, true)
@@ -158,12 +209,6 @@ local function renderWorld()
         drawSeg("world", "TOPLEFT", canvas, ax * W, -ay * H, bx * W, -by * H, s, 1 / scale)
       end
     end
-  end
-  if wm.GetPinFrameLevelsManager then
-    local ok, lvl = pcall(function()
-      return wm:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_AREA_POI")
-    end)
-    if ok and lvl then h:SetFrameLevel(math.max(canvas:GetFrameLevel() + 1, lvl - 1)) end
   end
 end
 
@@ -232,6 +277,7 @@ local function release(kind)
   p.used = 0
   segs[kind] = {}
   releaseLines(kind)
+  if kind == "world" then blobs = {}; releaseBlobs() end
   if kind == "world" then Pins:RemoveAllWorldMapIcons(MO.world) else Pins:RemoveAllMinimapIcons(MO.mini) end
 end
 
@@ -248,12 +294,12 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip)
   Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, SHOW())
 end
 
-local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdge, tip)
+-- Ebenen auf der Minimap: Flecken (+1) < Linien (+2) < Ringe/Punkte (+5)
+local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdge, tip, under)
   local r, g, b, a = color(token, alpha)
   local f = acquire("mini", texPath, size, r, g, b, a, tip)
   Pins:AddMinimapIconWorld(MO.mini, f, instance, wx, wy, floatOnEdge and true or false)
-  -- Ringe/Flecken über den Linien
-  if _G.Minimap then f:SetFrameLevel(_G.Minimap:GetFrameLevel() + 5) end
+  if _G.Minimap then f:SetFrameLevel(_G.Minimap:GetFrameLevel() + (under and 1 or 5)) end
 end
 
 -- Linienstück A→B (Weltkoordinaten) für Welt- oder Minimap merken; false ohne Linien-API
@@ -405,9 +451,15 @@ function MO:RefreshWorld()
     end
   end
 
+  local ownBlobs = lineHost("world") ~= nil
   for _, a in ipairs(self.areas or {}) do
-    worldPin(Theme.TEX.dot, 36, a.color or "areaPink", 0.45, a.instance, a.wx, a.wy,
-      { kind = "area", data = { tasks = a.tasks }, step = a.step })
+    local tip = { kind = "area", data = { tasks = a.tasks }, step = a.step }
+    if ownBlobs then
+      local r, g, b = Theme.RGBA(a.color or "areaRed")
+      blobs[#blobs + 1] = { inst = a.instance, wx = a.wx, wy = a.wy, size = 36, r = r, g = g, b = b, a = 0.45, tip = tip }
+    else
+      worldPin(Theme.TEX.dot, 36, a.color or "areaRed", 0.45, a.instance, a.wx, a.wy, tip)
+    end
   end
 
   if db.mapLine then
@@ -478,8 +530,8 @@ function MO:RefreshMini()
 
   for _, a in ipairs(self.areas or {}) do
     if ns.Geo.Distance(pl.wx, pl.wy, a.wx, a.wy) <= MINI_RADIUS + 100 then
-      miniPin(Theme.TEX.dot, 22, a.color or "areaPink", 0.45, a.instance, a.wx, a.wy, false,
-        { kind = "area", data = { tasks = a.tasks }, step = a.step })
+      miniPin(Theme.TEX.dot, 22, a.color or "areaRed", 0.45, a.instance, a.wx, a.wy, false,
+        { kind = "area", data = { tasks = a.tasks }, step = a.step }, true)
     end
   end
 
