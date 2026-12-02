@@ -112,8 +112,8 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   Ziel: Vorschau zeigt nah herangezoomt nur den Zielort (Ring, Fundgebiete), ohne Linie und Spielerpfeil; oben rechts
   weiter die Wegzeit. Näher als ~1500 yd (z. B. Southshore → Alteracgebirge) oder im selben Gebiet: Spielerpfeil und
   Linie wie bisher. An der Grenze kein Hin- und Herspringen (raus erst ab ~1700 yd).
-- [ ] **43. Koordinaten in der Vorschau.** Oben links neben dem Zonennamen die Zielkoordinaten („42.3, 67.1“, gedämpft);
-  bei Hinweis „Im Gasthaus …“ nur die Koordinaten. Stimmen mit der Weltkarte überein.
+- [ ] **43. Koordinaten in der Vorschau.** Unten links die Zielkoordinaten („42.3, 67.1“, hell auf dunklem Feld), auch
+  bei Hinweis „Im Gasthaus …“. Stimmen mit der Weltkarte überein.
 - [ ] **44. Vorschau zoomen und verschieben.** Über der Kartenvorschau: Mausrad zoomt (Stelle unter der Maus bleibt),
   Ziehen verschiebt, Karte füllt immer den Ausschnitt; kurzer Klick öffnet weiter die Weltkarte, Rechtsklick holt die
   automatische Ansicht zurück, ebenso ein neues Ziel. Hilfe-Tooltip beim Darüberfahren. Koordinaten klein unten links
