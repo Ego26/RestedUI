@@ -60,6 +60,17 @@ return {
     T.truthy(b.scripts.OnEnter, "OnEnter")
   end,
 
+  -- wie RestedXPs Minimap-Knopf: Linksklick Guide-Fenster, Rechtsklick Einstellungen (Spieltest)
+  ["Linksklick: Guide-Fenster, Rechtsklick: Einstellungen"] = function()
+    local b, ns = createButton()
+    local calls = {}
+    ns.GuideWindow = { Toggle = function() calls[#calls + 1] = "guide" end }
+    ns.OptionsWindow = { Toggle = function() calls[#calls + 1] = "options" end }
+    b.scripts.OnClick(b, "LeftButton")
+    b.scripts.OnClick(b, "RightButton")
+    T.eq(table.concat(calls, ","), "guide,options")
+  end,
+
   ["Position auf dem Kreis: 0° rechts, 90° oben, 180° links"] = function()
     local MB = load()
     local x, y = MB.Position(0, 80)

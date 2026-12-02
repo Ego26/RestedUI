@@ -48,11 +48,12 @@ function MB:Create()
   b.logo:SetTexture(Theme.TEX.logoSmall)
   b.logo:SetSize(22, 22)
   b.logo:SetPoint("CENTER", 0, 0)
+  -- wie RestedXPs Minimap-Knopf: Linksklick Guide-Fenster, Rechtsklick Einstellungen
   b:SetScript("OnClick", function(_, button)
     if button == "RightButton" then
-      if ns.GuideWindow then ns.GuideWindow:Toggle() end
-    elseif ns.OptionsWindow then
-      ns.OptionsWindow:Toggle()
+      if ns.OptionsWindow then ns.OptionsWindow:Toggle() end
+    elseif ns.GuideWindow then
+      ns.GuideWindow:Toggle()
     end
   end)
   b:SetScript("OnDragStart", function(self)
