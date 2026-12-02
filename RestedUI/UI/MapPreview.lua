@@ -4,7 +4,8 @@ local ADDON, ns = ...
 -- Reiseart und Ziel. Karte = kleinste gemeinsame Karte von Spieler und Ziel (Zone → Kontinent),
 -- Ausschnitt so, dass alles hineinpasst. Klick öffnet die Weltkarte dort.
 local MP = { HEIGHT = 128, ZOOM = 0.35, PAD = 18, PAD_TOP = 32, CORNER = 10,
-             MIN_YARDS = 800, MAX_SCALE = 1.25, REFIT_SEC = 2, INDOOR_NEAR = 60 }
+             MIN_YARDS = 800, MAX_SCALE = 1.25, REFIT_SEC = 2, INDOOR_NEAR = 60,
+             MANUAL_MAX_SCALE = 2 } -- selbst hineinzoomen bis 2× (danach wird die Kartengrafik zu unscharf)
 ns.MapPreview = MP
 
 local W, Theme, VM = ns.W, ns.Theme, ns.ViewModel
@@ -124,7 +125,65 @@ function MP:Create(parent)
     f.corners[#f.corners + 1] = t
   end
 
-  f:SetScript("OnClick", function(self)
+  -- Zielkoordinaten dezent unten links: kleines, leicht abgedunkeltes Feld (lesbar auf heller Karte)
+  local coord = CreateFrame("Frame", nil, f)
+  coord:SetHeight(16)
+  coord:SetPoint("BOTTOMLEFT", 6, 6)
+  coord:SetFrameLevel(top:GetFrameLevel())
+  W.Decorate(coord, 6, "bg", nil, 0.55)
+  coord.text = W.Text(coord, 10, "regular", "muted")
+  coord.text:SetPoint("CENTER")
+  coord.text:SetWordWrap(false)
+  f.coord = coord
+
+  -- Selbst zoomen (Mausrad) und verschieben (Ziehen), Rechtsklick = automatische Ansicht (Spieltest)
+  local function setManual(self, view)
+    self.manual = { view = view, mapID = self.mapID, targetKey = self.targetKey,
+                    width = self.lastOpts and self.lastOpts.width }
+    if self.lastOpts then pcall(MP.Show, self, self.lastOpts) end
+  end
+  local function cursorIn(self)
+    local x, y = GetCursorPosition()
+    local s = self:GetEffectiveScale()
+    return x / s - (self:GetLeft() or 0), (self:GetTop() or 0) - y / s
+  end
+  f:EnableMouseWheel(true)
+  f:SetScript("OnMouseWheel", function(self, delta)
+    if not (self.view and self.layerW) then return end
+    local cx, cy = cursorIn(self)
+    setManual(self, VM.ZoomView(self.view, delta > 0 and 1.25 or 0.8, cx, cy, self:GetWidth(), MP.HEIGHT,
+      self.layerW, self.layerH, MP.MANUAL_MAX_SCALE))
+  end)
+  f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", function(self)
+    if not self.view then return end
+    local cx, cy = cursorIn(self)
+    self.drag = { x = cx, y = cy, view = self.view, at = 0 }
+    self.dragged = true
+  end)
+  f:SetScript("OnDragStop", function(self)
+    self.drag = nil
+  end)
+  f:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(ns.L.MAP_PREVIEW_HELP, 1, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  f:SetScript("OnLeave", function(self)
+    if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+  end)
+
+  f:SetScript("OnClick", function(self, button)
+    -- nach dem Ziehen kein Klick; Rechtsklick: zurück zur automatischen Ansicht
+    if self.dragged then self.dragged = false; return end
+    if button == "RightButton" then
+      self.manual = nil
+      self.forceRefit = true
+      if self.lastOpts then pcall(MP.Show, self, self.lastOpts) end
+      return
+    end
     local id = self.mapID
     if not id then return end
     if OpenWorldMap then
@@ -143,6 +202,16 @@ function MP:Create(parent)
   -- Spielerpfeil flüssig (~25 Hz) nachführen; läuft nur, solange die Karte sichtbar ist
   local acc = 0
   f:SetScript("OnUpdate", function(self, elapsed)
+    -- Ziehen: Ausschnitt folgt der Maus (höchstens ~30×/s neu aufbauen)
+    local d = self.drag
+    if d then
+      d.at = d.at + elapsed
+      if d.at >= 1 / 30 then
+        d.at = 0
+        local cx, cy = cursorIn(self)
+        setManual(self, VM.PanView(d.view, cx - d.x, cy - d.y, self:GetWidth(), MP.HEIGHT))
+      end
+    end
     acc = acc + elapsed
     if acc < 0.04 then return end
     acc = 0
@@ -272,9 +341,14 @@ function MP.Show(f, o)
   -- Ausschnitt ruhig halten: gleiche Karte, gleiches Ziel, gleiche Route und der Spieler noch
   -- gut im Bild → nicht neu einpassen (sonst springt die Karte bei jeder Aktualisierung)
   local key = string.format("%s:%.4f:%.4f:%d:%d", mapID, target.x, target.y, #legs, o.width)
-  local v = f.view
-  local keep = v and v.key == key and not f.forceRefit
-  if keep and f.playerOn then
+  -- selbst gezoomt/verschoben (Spieltest): diese Ansicht behalten, bis das Ziel, die Karte oder die
+  -- Breite wechselt oder der Spieler per Rechtsklick zurücksetzt
+  f.targetKey, f.layerW, f.layerH = string.format("%s:%.4f:%.4f", o.mapID, o.x, o.y), info.layerW, info.layerH
+  local m = f.manual
+  if m and (m.targetKey ~= f.targetKey or m.mapID ~= mapID or m.width ~= o.width) then f.manual, m = nil, nil end
+  local v = m and m.view or f.view
+  local keep = m ~= nil or (v and v.key == key and not f.forceRefit)
+  if keep and f.playerOn and not m then
     local pp = toMap(player, mapID, mapInst)
     local px, py = pp.x * v.mapW + v.offX, pp.y * v.mapH - v.offY
     keep = px >= 12 and px <= o.width - 12 and py >= MP.PAD_TOP and py <= MP.HEIGHT - 12
@@ -293,6 +367,7 @@ function MP.Show(f, o)
     f.view, f.refitAt = v, GetTime and GetTime() or 0
   end
   f.forceRefit = false
+  if m then f.view = v end
   local scale, offX, offY = v.scale, v.offX, v.offY
   local mapW, mapH = v.mapW, v.mapH
   f.mapW, f.mapH, f.offX, f.offY = mapW, mapH, offX, offY
@@ -398,19 +473,19 @@ function MP.Show(f, o)
   place(dot(Theme.TEX.ring, 16, Theme.RGBA("gold")), target)
 
   -- Kopfzeile
-  -- Zone und Zielkoordinaten (Spieltest), Koordinaten gedämpft
+  f.zoneText:SetText(zoneName(o.mapID) or "")
+  -- Zielkoordinaten dezent unten links (Spieltest)
   local coords = VM.Coords(o.x, o.y)
-  local zone = zoneName(o.mapID) or ""
-  f.zoneText:SetText(coords and (zone .. "  |c" .. Theme.Hex("muted") .. coords .. "|r") or zone)
+  f.coord.text:SetText(coords or "")
+  f.coord:SetWidth(math.ceil(f.coord.text:GetStringWidth() or 0) + 12)
+  f.coord:SetShown(coords ~= nil)
   -- drinnen und nah am Ziel: die Karte hilft dort kaum – sagen, wo es ist (wie Zygor)
   local nearInside = player and targetW and player.instance == targetW.instance and IsIndoors
     and ns.Geo.Readable(IsIndoors()) and ns.Geo.Distance(player.wx, player.wy, targetW.wx, targetW.wy) <= MP.INDOOR_NEAR
   -- Gasthaus/gelernt drinnen (Spieltest): Hinweis statt Zone – die steht schon unter dem NPC-Namen,
   -- und so wird nichts mit „…“ abgeschnitten
   local label = ns.ViewModel.IndoorLabel({ inn = o.inn, indoor = o.indoor, nearInside = nearInside and true, eta = eta })
-  -- mit Hinweis („Im Gasthaus …“) statt Zone nur die Koordinaten links
-  if label then f.zoneText:SetText(coords and ("|c" .. Theme.Hex("muted") .. coords .. "|r") or "") end
-  f.zoneText:SetShown(label == nil or coords ~= nil)
+  f.zoneText:SetShown(label == nil)
   f.etaText:SetText(label or (eta and ns.Geo.FormatTime(eta) or ""))
   MP.UpdatePlayer(f)
   f:Show()
@@ -428,7 +503,7 @@ function MP.UpdatePlayer(f)
   -- konnte (sonst ergäbe es dasselbe Bild) und höchstens alle REFIT_SEC Sekunden
   local now = GetTime and GetTime() or 0
   local out = px < 4 or px > w - 4 or py < MP.PAD_TOP - 8 or py > h - 4
-  if out and f.view and f.view.fits and f.lastOpts and not f.refitting
+  if out and not f.manual and f.view and f.view.fits and f.lastOpts and not f.refitting
      and now - (f.refitAt or 0) >= MP.REFIT_SEC then
     f.refitting, f.forceRefit = true, true
     pcall(MP.Show, f, f.lastOpts)

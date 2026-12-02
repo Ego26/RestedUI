@@ -114,3 +114,7 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   Linie wie bisher. An der Grenze kein Hin- und Herspringen (raus erst ab ~1700 yd).
 - [ ] **43. Koordinaten in der Vorschau.** Oben links neben dem Zonennamen die Zielkoordinaten („42.3, 67.1“, gedämpft);
   bei Hinweis „Im Gasthaus …“ nur die Koordinaten. Stimmen mit der Weltkarte überein.
+- [ ] **44. Vorschau zoomen und verschieben.** Über der Kartenvorschau: Mausrad zoomt (Stelle unter der Maus bleibt),
+  Ziehen verschiebt, Karte füllt immer den Ausschnitt; kurzer Klick öffnet weiter die Weltkarte, Rechtsklick holt die
+  automatische Ansicht zurück, ebenso ein neues Ziel. Hilfe-Tooltip beim Darüberfahren. Koordinaten klein unten links
+  auf dunklem Feld (nicht mehr oben neben der Zone).

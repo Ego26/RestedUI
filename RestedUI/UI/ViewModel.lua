@@ -443,6 +443,31 @@ function VM.PreviewNear(wasNear, sameZone, dist)
   return dist <= (wasNear and VM.PREVIEW_NEAR_OUT or VM.PREVIEW_NEAR_IN)
 end
 
+-- Vorschau selbst zoomen/verschieben (Spieltest). v = { scale, offX, offY } wie in MP.Show:
+-- Bildpunkt = (lx·scale + offX, ly·scale − offY). Die Karte füllt immer den Ausschnitt.
+local function clampView(scale, offX, offY, viewW, viewH, layerW, layerH)
+  local mapW, mapH = layerW * scale, layerH * scale
+  offX = math.max(viewW - mapW, math.min(0, offX))
+  offY = math.max(0, math.min(mapH - viewH, offY))
+  return { scale = scale, offX = offX, offY = offY, mapW = mapW, mapH = mapH }
+end
+
+-- Mausrad: factor > 1 hinein; der Kartenpunkt unter (cx, cy) bleibt stehen
+function VM.ZoomView(v, factor, cx, cy, viewW, viewH, layerW, layerH, maxScale)
+  local minScale = math.max(viewW / layerW, viewH / layerH)
+  local scale = math.max(minScale, math.min(maxScale, v.scale * factor))
+  local lx, ly = (cx - v.offX) / v.scale, (cy + v.offY) / v.scale
+  return clampView(scale, cx - lx * scale, ly * scale - cy, viewW, viewH, layerW, layerH)
+end
+
+-- Ziehen: dx nach rechts, dy nach unten (Bildpunkte); die Karte folgt der Maus
+function VM.PanView(v, dx, dy, viewW, viewH)
+  local mapW, mapH = v.mapW, v.mapH
+  local offX = math.max(viewW - mapW, math.min(0, v.offX + dx))
+  local offY = math.max(0, math.min(mapH - viewH, v.offY - dy))
+  return { scale = v.scale, offX = offX, offY = offY, mapW = mapW, mapH = mapH }
+end
+
 -- Zielkoordinaten (0–1) wie auf der Weltkarte: „42.3, 67.1“
 function VM.Coords(x, y)
   if not (x and y) then return nil end

@@ -29,6 +29,26 @@ local function load()
 end
 
 return {
+  -- Kartenvorschau: Aufbau samt Maus-Handlern (Zoom, Ziehen, Rechtsklick) ohne fehlende Variablen
+  ["Kartenvorschau baut sich auf, Mausrad ohne Ansicht tut nichts"] = function()
+    local ns, restore = load()
+    T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+    T.loadAddonFile("RestedUI/UI/ViewModel.lua", ns)
+    local scripts = {}
+    _G.CreateFrame = function()
+      local o = anyObject()
+      rawset(o, "SetScript", function(_, name, fn) scripts[name] = fn end)
+      return o
+    end
+    T.loadAddonFile("RestedUI/UI/MapPreview.lua", ns)
+    local ok, err = pcall(ns.MapPreview.Create, ns.MapPreview, anyObject())
+    T.truthy(ok, tostring(err))
+    T.truthy(scripts.OnMouseWheel and scripts.OnDragStart and scripts.OnClick, "Maus-Handler gesetzt")
+    local okW, errW = pcall(scripts.OnMouseWheel, {}, 1) -- Vorschau noch ohne Ansicht
+    restore()
+    T.truthy(okW, tostring(errW))
+  end,
+
   ["Info-Seite baut sich auf (Version, Created by ego26)"] = function()
     local ns, restore = load()
     local ok, err = pcall(ns.OptionRenderer.RenderInfo, ns.OptionRenderer, anyObject(), 400)

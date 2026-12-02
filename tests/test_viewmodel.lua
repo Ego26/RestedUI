@@ -458,6 +458,32 @@ return {
     T.eq(VM.PreviewNear(false, false, nil), false, "anderer Kontinent/unbekannt")
   end,
 
+  -- Spieltest: Vorschau selbst zoomen (Mausrad) und verschieben (Ziehen). Ansicht v = { scale, offX, offY }
+  -- wie MP.Show sie nutzt: Bildpunkt = (lx·scale + offX, ly·scale − offY); Karte füllt immer den Ausschnitt
+  ["ZoomView: Punkt unter der Maus bleibt stehen, Grenzen eingehalten"] = function()
+    local VM = load()
+    local v = { scale = 0.5, offX = -100, offY = 50 }
+    local z = VM.ZoomView(v, 1.25, 140, 64, 280, 128, 1002, 668, 2)
+    T.near(z.scale, 0.625)
+    -- Kartenpunkt unter (140, 64) vorher: lx = (140+100)/0.5 = 480, ly = (64+50)/0.5 = 228
+    T.near(480 * z.scale + z.offX, 140, 0.01, "x bleibt unter der Maus")
+    T.near(228 * z.scale - z.offY, 64, 0.01, "y bleibt unter der Maus")
+    T.near(z.mapW, 1002 * 0.625)
+    local out = VM.ZoomView(v, 0.01, 140, 64, 280, 128, 1002, 668, 2)
+    T.near(out.scale, math.max(280 / 1002, 128 / 668), 1e-6, "nicht kleiner als ganze Karte")
+    T.near(out.offX, 0, 1e-6); T.near(out.offY, 0, 1e-6)
+    T.near(VM.ZoomView(v, 100, 140, 64, 280, 128, 1002, 668, 2).scale, 2, 1e-6, "höchstens maxScale")
+  end,
+
+  ["PanView: verschiebt mit der Maus, Karte bleibt im Ausschnitt"] = function()
+    local VM = load()
+    local v = { scale = 0.5, offX = -100, offY = 50, mapW = 501, mapH = 334 }
+    local p = VM.PanView(v, 30, 20, 280, 128)
+    T.eq(p.offX, -70, "nach rechts gezogen"); T.eq(p.offY, 30, "nach unten gezogen")
+    local edge = VM.PanView(v, 500, -1000, 280, 128)
+    T.eq(edge.offX, 0, "linker Rand"); T.eq(edge.offY, 334 - 128, "unterer Rand")
+  end,
+
   -- Spieltest: Koordinaten des Ziels in der Kartenvorschau (wie TomTom/Karte: eine Nachkommastelle)
   ["Coords: Zielkoordinaten 0–1 → „42.3, 67.1“"] = function()
     local VM = load()
