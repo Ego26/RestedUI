@@ -18,11 +18,14 @@ replaces what you see and click.
 - Step list and right-click menu: skip a step, mark it as done or go to any step
 - NPC portrait with title and a small route map for the step
 - Focus mode: a slim bar with nothing but the current task
+- Guide menu like RestedXP's: pick a guide, import new ones, open the settings
 
 **Navigation**
 - Its own arrow with distance and time left, on foot or mounted
 - Routes over flight masters, boats, zeppelins and the tram, so you see whether walking or flying is faster
 - One route line on the world map and the minimap, coloured by how you travel
+- Follows the guide's waypoints: the line runs through all points of a step, also on to the target while in flight
+- Star on the NPC: one click or key targets the NPC you need and marks it (a skull for enemies)
 
 **Quest check**
 - Notices when a step wants you to turn in a quest you never picked up
@@ -104,9 +107,11 @@ Guides, Import, Schrittlogik und Quest-Automatik kommen weiter von RestedXP; Res
 und anklickst.
 
 - **Guide-Fenster:** klare Karte für den aktuellen Schritt, Vorschau der nächsten Schritte, Schrittliste mit
-  Rechtsklick-Menü (überspringen, als erledigt markieren, springen), NPC-Porträt, Routenkarte, Fokus-Modus
+  Rechtsklick-Menü (überspringen, als erledigt markieren, springen), NPC-Porträt, Routenkarte, Fokus-Modus,
+  Guide-Menü mit Import
 - **Navigation:** eigener Pfeil mit Entfernung und Restzeit, Routen über Flugmeister, Schiffe, Zeppeline und Tram,
-  Routenlinie auf Welt- und Minimap
+  Routenlinie auf Welt- und Minimap (durch alle Wegpunkte des Schritts, auch im Flug), Stern auf dem NPC per Klick
+  oder Taste
 - **Quest-Check:** erkennt fehlende Quests und empfiehlt *Hinführen* oder *Überspringen*
 - **Einstellungen:** ein Fenster für RestedUI und alle RestedXP-Optionen; Profile laufen synchron mit RestedXP
 - **Mit Questie (optional):** Umwege nach XP bewerten, Vorquest-Ketten folgen, Fundgebiete auf der Karte
