@@ -38,6 +38,10 @@ function Arrow:ConnectNavigator()
       return edgesCache
     end,
     speed = function() return ns.Geo.PlayerSpeed() end,
+    -- im Questgebiet des Schritts gilt das Ziel als erreicht (Fundorte aus Questie)
+    inArea = function(player, target)
+      return ns.MapOverlay and ns.QuestieData and ns.MapOverlay:InTargetArea(player, target) or false
+    end,
     opts = function() return ns.db.nav end,
   })
 end

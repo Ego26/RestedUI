@@ -397,6 +397,20 @@ return {
 
   -- Spieltest: in Hillsbrad fehlten die Fundgebiete der Alterac-Quests (nur die eigene Zone wurde
   -- gesammelt). Zonen: die des Spielers und die der aktiven Schritte, jede einmal
+  -- Spieltest: Pfeil führte zu einem festen Punkt, obwohl man schon zwischen den Gegnern stand.
+  -- Im Questgebiet = nah an einem Fundort einer Quest des Zielschritts (gleicher Kontinent)
+  ["InQuestArea: nah an einem Fundort der Quests des Schritts"] = function()
+    local VM = load()
+    local areas = { { wx = 100, wy = 100, instance = 0, questId = 505 },
+                    { wx = 900, wy = 900, instance = 0, questId = 564 } }
+    local me = { wx = 150, wy = 120, instance = 0 }
+    T.eq(VM.InQuestArea(areas, { [505] = true }, me, 70), true)
+    T.eq(VM.InQuestArea(areas, { [564] = true }, me, 70), false, "Fundort einer anderen Quest")
+    T.eq(VM.InQuestArea(areas, { [505] = true }, { wx = 300, wy = 300, instance = 0 }, 70), false, "zu weit")
+    T.eq(VM.InQuestArea(areas, { [505] = true }, { wx = 100, wy = 100, instance = 1 }, 70), false, "anderer Kontinent")
+    T.eq(VM.InQuestArea(areas, {}, me, 70), false)
+  end,
+
   ["AreaMaps: Spielerzone und Zonen der aktiven Schritte, ohne Doppelte"] = function()
     local VM = load()
     local maps = VM.AreaMaps(1424, { { location = { mapID = 1416 } }, { location = { mapID = 1424 } }, {},

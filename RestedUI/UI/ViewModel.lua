@@ -338,6 +338,19 @@ function VM.AreaMaps(playerMap, steps)
   return out
 end
 
+-- Steht der Spieler nah an einem Fundort einer der Quests (questSet[questId])? Gleiche Instanz, Weltkoordinaten in Yards.
+function VM.InQuestArea(areas, questSet, player, radius)
+  if not (player and player.wx and questSet) then return false end
+  local r2 = (radius or 0) * (radius or 0)
+  for _, a in ipairs(areas or {}) do
+    if a.questId and questSet[a.questId] and a.instance == player.instance and a.wx then
+      local dx, dy = a.wx - player.wx, a.wy - player.wy
+      if dx * dx + dy * dy <= r2 then return true end
+    end
+  end
+  return false
+end
+
 -- Fundgebiete: je Aufgabe eine eigene Farbe (Spieltest: zwei Ziele unterscheiden), reihum
 -- kontrastreiche Farben zuerst (Spieltest: Orange verschwand auf den braun-orangen Karten)
 local AREA_COLORS = { "areaPink", "areaCyan", "areaViolet", "warn", "areaLime" }

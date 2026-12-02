@@ -490,7 +490,9 @@ function GW:LayoutCard(main, y)
     -- Routenkarte: live (Spieler + Route) nur für den aktuellen Schritt, nicht in der Vorschau
     -- „Im Gasthaus“/„Im Gebäude“: Gasthaus-Schritt oder selbst gelernt (drinnen angesprochen)
     local npcName = main.npc and main.npc.name
-    local indoor = npcName and ns.NpcBook and ns.NpcBook.IndoorByName(ns.gdb.npcs, npcName) == true or false
+    -- nicht bei Töte-/Sammel-Schritten: dort ist der Name ein Gegner draußen
+    local indoor = npcName and ns.NpcBook and not ns.NpcBook.FieldStep(main)
+      and ns.NpcBook.IndoorByName(ns.gdb.npcs, npcName) == true or false
     local ok, shown = pcall(ns.MapPreview.Show, mp, { mapID = loc.mapID, x = loc.x / 100, y = loc.y / 100,
       areas = areas, width = innerW, live = not (self.vm and self.vm.isPreview),
       inn = VM.IsInn(main, self.npcSub), indoor = indoor })

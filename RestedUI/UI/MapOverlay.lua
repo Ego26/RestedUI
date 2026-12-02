@@ -316,11 +316,12 @@ function MO:CollectAreas()
           end
           if #found > 0 then
             count = count + 1
-            q = { color = colors[task.questId] or ns.ViewModel.AreaColor(count), tasks = {}, step = step.index }
+            q = { color = colors[task.questId] or ns.ViewModel.AreaColor(count), tasks = {}, step = step.index,
+                  questId = task.questId }
             byQuest[task.questId] = q
             for _, w in ipairs(found) do
               out[#out + 1] = { wx = w.wx, wy = w.wy, instance = w.instance, x = w.wx, y = w.wy, color = q.color,
-                                tasks = q.tasks, step = q.step }
+                                tasks = q.tasks, step = q.step, questId = q.questId }
             end
           end
         end
@@ -341,6 +342,23 @@ function MO:GetAreaTarget()
   if best and best.instance == pl.instance then
     return { wx = best.wx, wy = best.wy, instance = best.instance, radius = 30 }
   end
+end
+
+-- Steht der Spieler im Questgebiet des Pfeilziel-Schritts? Dann gilt das Ziel als erreicht
+-- (Spieltest: zwischen den Gegnern zeigte die Linie zum festen Guide-Punkt). Nur Fundorte der
+-- offenen Töte-/Sammel-Aufgaben genau dieses Schritts zählen.
+local AREA_ARRIVE = 70 -- Yards
+function MO:InTargetArea(pl, target)
+  if not (target and target.stepIndex and self.areas and #self.areas > 0) then return false end
+  if self.qsStep ~= target.stepIndex or self.qsAreas ~= self.areas then
+    local set = {}
+    local step = ns.Adapter:GetStepAt(target.stepIndex)
+    for _, t in ipairs(step and step.tasks or {}) do
+      if t.questId and not (t.completed or t.skipped) and ns.QuestieData:IsAreaTask(t) then set[t.questId] = true end
+    end
+    self.qsStep, self.qsAreas, self.questSet = target.stepIndex, self.areas, set
+  end
+  return ns.ViewModel.InQuestArea(self.areas, self.questSet, pl, AREA_ARRIVE)
 end
 
 -- Signatur dessen, was die Weltkarte zeigt: nur bei Änderung neu aufbauen
@@ -485,7 +503,9 @@ function MO:RefreshMini()
     end
   end
   if state and state.point and state.point.wx then
-    miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, true, { fn = targetTip })
+    -- im Questgebiet nicht am Minimap-Rand in Richtung des Guide-Punkts zeigen
+    miniPin(Theme.TEX.ring, 13, "gold", 1, state.point.instance, state.point.wx, state.point.wy, not state.inArea,
+      { fn = targetTip })
   end
 end
 

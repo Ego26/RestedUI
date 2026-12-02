@@ -79,6 +79,27 @@ function B.LearnInteraction(store, guid, unitName, stepName)
   return new
 end
 
+-- Guide-Name des Schritt-NPCs, der zum angesprochenen NPC gehören darf: nur ohne Nummer und nur bei
+-- Gesprächs-Schritten (Annehmen, Abgeben, Ansprechen, Gasthaus, Händler, Lehrer, Flugmeister). Bei
+-- Töte-/Sammel-Schritten ist es ein Gegner (Spieltest: Gegner galt nach Gespräch mit dem Gastwirt als drinnen).
+local TALK_KINDS = { accept = true, turnin = true, talk = true, home = true, vendor = true, train = true, fly = true }
+local FIELD_KINDS = { kill = true, complete = true, collect = true }
+function B.FieldStep(step)
+  for _, t in ipairs(step and step.tasks or {}) do
+    if FIELD_KINDS[t.kind] then return true end
+  end
+  return false
+end
+
+function B.TalkNpcName(step)
+  local npc = step and step.npc
+  if not (npc and npc.name and not npc.id) or B.FieldStep(step) then return nil end
+  for _, t in ipairs(step.tasks or {}) do
+    if TALK_KINDS[t.kind] then return npc.name end
+  end
+  return nil
+end
+
 -- Gerade angesprochener NPC: drinnen/draußen merken, unter Spiel-Namen und – wenn es der NPC des
 -- Schritts ist – unter dem Guide-Namen. true, wenn sich etwas geändert hat
 function B.LearnIndoorNow()
@@ -88,7 +109,8 @@ function B.LearnIndoorNow()
   local vm = ns.GuideWindow and ns.GuideWindow.vm
   local gn = vm and vm.main and vm.main.npc
   local id = B.IdFromGUID(UnitGUID and UnitGUID("npc"))
-  if gn and gn.name and (not gn.id or gn.id == id) then names[2] = gn.name end
+  if gn and gn.name and gn.id and gn.id == id then names[2] = gn.name
+  else names[2] = B.TalkNpcName(vm and vm.main) end
   local inside = IsIndoors and ns.Geo.Readable(IsIndoors()) and true or false
   local key = names[2] or names[1]
   local before = B.IndoorByName(ns.gdb.npcs, key)
@@ -105,8 +127,7 @@ function B.Start()
   end
   local function stepNpcName()
     local vm = ns.GuideWindow and ns.GuideWindow.vm
-    local npc = vm and vm.main and vm.main.npc
-    return npc and not npc.id and npc.name or nil
+    return B.TalkNpcName(vm and vm.main)
   end
   local function learn(unit)
     if not (UnitExists and UnitExists(unit)) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end

@@ -48,6 +48,10 @@ function Nav:Compute(now)
     state = { status = "taxi", hint = L.NAV_ON_TAXI }
   elseif not (player and target and player.wx and target.wx) then
     state = { status = "none" }
+  elseif d.inArea and target.instance == player.instance and d.inArea(player, target) then
+    -- mitten im Questgebiet des Schritts: nicht zum festen Guide-Punkt führen (Spieltest)
+    state = { status = "ok", arrived = true, inArea = true, hint = L.NAV_IN_AREA,
+              point = target, dist = dist(player, target), eta = 0 }
   else
     local k = key(target)
     local landed = self.wasOnTaxi
