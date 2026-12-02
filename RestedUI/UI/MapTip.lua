@@ -103,12 +103,21 @@ function MapTip:Show(owner, title, lines, footer, clickable)
     f.sep:SetPoint("TOPLEFT", PAD, -y)
     f.sep:SetPoint("TOPRIGHT", -PAD, -y)
     y = y + 9
-    local fh = math.max(f.foot:GetStringHeight(), f.click:GetStringHeight())
     f.foot:ClearAllPoints()
     f.foot:SetPoint("TOPLEFT", PAD, -y)
     f.click:ClearAllPoints()
-    f.click:SetPoint("TOPRIGHT", -PAD, -y)
-    y = y + fh
+    -- passen Fußzeile und Klick-Hinweis nicht nebeneinander, kommt der Hinweis darunter
+    -- (Spieltest: „Wegpunkt 3 von 5 dieses Schritts“ lief in „Klicken: Schritt öffnen“)
+    local hasText = footer ~= nil and footer ~= ""
+    if hasText and clickable and footW + 16 > inner then
+      f.foot:SetWidth(inner)
+      y = y + f.foot:GetStringHeight() + 4
+      f.click:SetPoint("TOPRIGHT", -PAD, -y)
+      y = y + f.click:GetStringHeight()
+    else
+      f.click:SetPoint("TOPRIGHT", -PAD, -y)
+      y = y + math.max(f.foot:GetStringHeight(), f.click:GetStringHeight())
+    end
   end
   f:SetSize(inner + PAD * 2, y + PAD)
 

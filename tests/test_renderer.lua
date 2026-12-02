@@ -69,6 +69,33 @@ return {
     T.eq(imported, true)
   end,
 
+  -- Spieltest: „Wegpunkt 3 von 5 dieses Schritts“ lief in „Klicken: Schritt öffnen“
+  ["Karten-Tooltip: zu breite Fußzeile → Klick-Hinweis in eigener Zeile"] = function()
+    local ns, restore = load()
+    local function measured()
+      local o = anyObject()
+      local points = {}
+      rawset(o, "points", points)
+      rawset(o, "SetPoint", function(_, p, a, b, c, d)
+        points[#points + 1] = { p, type(a) == "number" and a or c, type(a) == "number" and b or d }
+      end)
+      rawset(o, "ClearAllPoints", function() for k in pairs(points) do points[k] = nil end end)
+      rawset(o, "GetStringWidth", function() return 200 end)
+      rawset(o, "GetStringHeight", function() return 14 end)
+      rawset(o, "CreateFontString", function() return measured() end)
+      rawset(o, "CreateTexture", function() return measured() end)
+      return o
+    end
+    _G.CreateFrame = function() return measured() end
+    T.loadAddonFile("RestedUI/UI/MapTip.lua", ns)
+    local ok, err = pcall(ns.MapTip.Show, ns.MapTip, anyObject(), "Titel", {}, "Wegpunkt 3 von 5 dieses Schritts", true)
+    restore()
+    T.truthy(ok, tostring(err))
+    local f = ns.MapTip.frame
+    local footY, clickY = f.foot.points[1][3], f.click.points[1][3]
+    T.truthy(clickY < footY, "Klick-Hinweis unter der Fußzeile: " .. tostring(footY) .. " / " .. tostring(clickY))
+  end,
+
   -- Kartenvorschau: Aufbau samt Maus-Handlern (Zoom, Ziehen, Rechtsklick) ohne fehlende Variablen
   ["Kartenvorschau baut sich auf, Mausrad ohne Ansicht tut nichts"] = function()
     local ns, restore = load()
