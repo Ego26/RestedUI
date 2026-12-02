@@ -38,87 +38,79 @@ function N.ObjectiveName(text, fmt)
   return text:match(pat)
 end
 
--- Töten-Ziele einer Quest: Spieltexte (deps.objectives) der Reihe nach den Questie-NPCs (deps.killIds)
--- zuordnen, englischer Name über deps.enName(id)
-function N.LearnQuest(questId, deps)
-  local objs, ids = deps.objectives(questId), deps.killIds(questId)
-  if type(objs) ~= "table" or type(ids) ~= "table" then return end
-  local k = 0
-  for _, o in ipairs(objs) do
-    if o.type == "monster" then
-      k = k + 1
-      local id = ids[k]
-      local client = N.ObjectiveName(o.text, deps.format)
-      if id and client then N.Learn(deps.enName(id), client) end
-    end
+local function killFormat() return QUEST_MONSTERS_KILLED or "%s slain: %d/%d" end
+
+local function questObjectives(id)
+  if not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return nil end
+  local ok, l = pcall(C_QuestLog.GetQuestObjectives, id)
+  return ok and type(l) == "table" and l or nil
+end
+
+-- „.mob +Name“ direkt nach „.complete Quest,Ziel“ (RestedXP: + = gehört zum vorigen Ziel):
+-- list = { { name (englisch, wie im Guide), questId, obj } }; Spielname aus dem Questziel
+function N.LearnMobs(list, objectivesOf, fmt)
+  for _, m in ipairs(list or {}) do
+    local objs = objectivesOf(m.questId)
+    local o = objs and objs[m.obj]
+    local client = o and o.type == "monster" and N.ObjectiveName(o.text, fmt)
+    if client then N.Learn(m.name, client) end
   end
 end
 
--- Gesehene NPCs (NpcBook: Spielname → { id }): englischer Name über enName(id)
-function N.LearnBook(store, enName)
+-- Gesehene NPCs (NpcBook: Name → { id }): beim Ansprechen merkt NpcBook Spiel- und Guide-Namen mit
+-- derselben Nummer. Paare mit gleicher Nummer verbinden; englisch ist der Name aus der Tabelle (canon)
+function N.LearnBook(store, canon)
+  local byId = {}
   for name, e in pairs(store or {}) do
-    if type(e) == "table" and e.id then N.Learn(enName(e.id), name) end
+    if type(e) == "table" and e.id then
+      byId[e.id] = byId[e.id] or {}
+      table.insert(byId[e.id], name)
+    end
+  end
+  for _, names in pairs(byId) do
+    if #names == 2 then
+      local a, b = names[1], names[2]
+      if canon[a] and not canon[b] then N.Learn(a, b) elseif canon[b] and not canon[a] then N.Learn(b, a) end
+    end
   end
 end
 
--- Im Spiel lernen (Questie nötig für die englischen Namen): Töten-Ziele der Quests in den aktiven
--- Schritten und gesehene NPCs. true, wenn etwas Neues gelernt wurde
+-- englische Grundnamen der Tabelle (Werte von ns.NpcNameVariants), einmal gebildet
+local canonSet
+local function canon()
+  if canonSet then return canonSet end
+  canonSet = {}
+  for _, en in pairs(ns.NpcNameVariants or {}) do canonSet[en] = true end
+  return canonSet
+end
+
+-- Im Spiel lernen: Gegner der Questziele in den aktiven Schritten und gesehene NPCs.
+-- true, wenn etwas Neues gelernt wurde
 function N.Refresh()
-  local Q = ns.QuestieData
-  if not (Q and Q:IsAvailable() and ns.Adapter) then return false end
+  local A = ns.Adapter
+  if not (A and A.GetMobObjectives) then return false end
   local before = changes
-  local deps = {
-    objectives = function(id)
-      if not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return nil end
-      local ok, l = pcall(C_QuestLog.GetQuestObjectives, id)
-      return ok and l or nil
-    end,
-    killIds = function(id) return Q:GetKillNpcIds(id) end,
-    enName = function(id) return Q:GetNpcName(id) end,
-    format = QUEST_MONSTERS_KILLED or "%s slain: %d/%d",
-  }
-  local seen = {}
-  local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
-  for _, s in ipairs(ok and steps or {}) do
-    for _, t in ipairs(s.tasks or {}) do
-      if t.questId and not seen[t.questId] and (t.kind == "complete" or t.kind == "kill") then
-        seen[t.questId] = true
-        pcall(N.LearnQuest, t.questId, deps) -- eine fehlerhafte Quest bremst die anderen nicht
-      end
-    end
-  end
-  N.LearnBook(ns.gdb and ns.gdb.npcs, deps.enName)
+  local ok, list = pcall(A.GetMobObjectives, A)
+  if ok then pcall(N.LearnMobs, list, questObjectives, killFormat()) end
+  pcall(N.LearnBook, ns.gdb and ns.gdb.npcs, canon())
   return changes ~= before
 end
 
--- Diagnose für /rui debug: jeder Schritt der Kette für die Quests der aktiven Schritte
+-- Diagnose für /rui debug: Gegner der Questziele in den aktiven Schritten und was daraus gelernt wird
 function N.DebugLines()
-  local out = {}
-  local Q = ns.QuestieData
   local count = 0
   for _ in pairs(known) do count = count + 1 end
-  out[#out + 1] = string.format("npcnames known=%d questie=%s fmt=%s variants=%s", count,
-    tostring(Q and Q:IsAvailable()), tostring(QUEST_MONSTERS_KILLED), tostring(ns.NpcNameVariants ~= nil))
-  local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
-  local seen = {}
-  for _, s in ipairs(ok and steps or {}) do
-    for _, t in ipairs(s.tasks or {}) do
-      if t.questId and not seen[t.questId] and (t.kind == "complete" or t.kind == "kill") then
-        seen[t.questId] = true
-        local ids = Q and Q:IsAvailable() and Q:GetKillNpcIds(t.questId) or {}
-        local okO, objs = false, nil
-        if C_QuestLog and C_QuestLog.GetQuestObjectives then okO, objs = pcall(C_QuestLog.GetQuestObjectives, t.questId) end
-        local parts = {}
-        for i, o in ipairs(okO and type(objs) == "table" and objs or {}) do
-          parts[#parts + 1] = string.format("[%d %s '%s' -> %s]", i, tostring(o.type), tostring(o.text),
-            tostring(N.ObjectiveName(o.text, QUEST_MONSTERS_KILLED or "%s slain: %d/%d")))
-        end
-        local names = {}
-        for _, id in ipairs(ids) do names[#names + 1] = id .. "=" .. tostring(Q:GetNpcName(id)) end
-        out[#out + 1] = string.format("  quest %d kill=%s obj=%s", t.questId, table.concat(names, ","),
-          table.concat(parts, " "))
-      end
-    end
+  local out = { string.format("npcnames known=%d fmt=%s variants=%s", count, tostring(QUEST_MONSTERS_KILLED),
+    tostring(ns.NpcNameVariants ~= nil)) }
+  local A = ns.Adapter
+  local ok, list = false, nil
+  if A and A.GetMobObjectives then ok, list = pcall(A.GetMobObjectives, A) end
+  for _, m in ipairs(ok and list or {}) do
+    local objs = questObjectives(m.questId)
+    local o = objs and objs[m.obj]
+    out[#out + 1] = string.format("  mob '%s' quest %s/%s obj='%s' -> %s known=%s", tostring(m.name),
+      tostring(m.questId), tostring(m.obj), tostring(o and o.text), tostring(o and N.ObjectiveName(o.text, killFormat())),
+      tostring(known[m.name]))
   end
   return out
 end
@@ -127,8 +119,10 @@ end
 local THROTTLE = 3
 function N.Start()
   if ns.gdb then
-    ns.gdb.npcClientNames = ns.gdb.npcClientNames or {}
-    N.UseStore(ns.gdb.npcClientNames, GetLocale and GetLocale() or "enUS")
+    -- neuer Schlüssel: die erste Fassung (über Questie) hat womöglich falsch zugeordnet
+    ns.gdb.npcClientNames = nil
+    ns.gdb.npcGameNames = ns.gdb.npcGameNames or {}
+    N.UseStore(ns.gdb.npcGameNames, GetLocale and GetLocale() or "enUS")
   end
   local last = -THROTTLE
   local function run()

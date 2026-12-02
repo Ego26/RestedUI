@@ -659,6 +659,33 @@ end
 
 function Adapter:GetNpcTextColors() return npcTextColors() end
 
+-- Gegner zu Questzielen der aktiven Schritte: „.mob +Name“ direkt nach „.complete Quest,Ziel“ (RestedXP
+-- setzt dafür parent = true). → { { name (englisch, wie im Guide), questId, obj } }
+function Adapter:GetMobObjectives()
+  local out = {}
+  local list = rxp and rxp.RXPFrame and rxp.RXPFrame.activeSteps
+  if type(list) ~= "table" then return out end
+  for _, step in ipairs(list) do
+    local last
+    for _, el in ipairs(step.elements or {}) do
+      if el.tag == "complete" and el.questId and el.obj then
+        last = el
+      elseif el.tag == "mob" then
+        if el.parent and last then
+          for _, n in ipairs(el.mobs or {}) do
+            if type(n) == "string" and n ~= "" and not tonumber(n) then
+              out[#out + 1] = { name = n, questId = last.questId, obj = last.obj }
+            end
+          end
+        end
+      else
+        last = nil
+      end
+    end
+  end
+  return out
+end
+
 -- RestedXPs Schalter „Ruhestein automatisch binden“ (Standard an, SettingsPanel.lua)
 function Adapter:IsBindAutomationEnabled()
   local profile = rxp and rxp.settings and rxp.settings.profile

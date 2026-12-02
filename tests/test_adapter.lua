@@ -750,6 +750,28 @@ return {
     S.uninstall()
   end,
 
+  -- NPC-Namen: „.mob +Name“ direkt nach „.complete Quest,Ziel“ gehört zu diesem Ziel (RestedXP: parent)
+  ["GetMobObjectives: Gegner zu den Questzielen der aktiven Schritte"] = function()
+    local rxp = S.newRXPWithNav()
+    rxp.RXPFrame = rxp.RXPFrame or {}
+    rxp.RXPFrame.activeSteps = { { elements = {
+      { tag = "goto" },
+      { tag = "mob", parent = true, mobs = { "Lost Mob" } },             -- kein Questziel davor
+      { tag = "complete", questId = 564, obj = 1 },
+      { tag = "mob", parent = true, mobs = { "Mountain Lion" } },
+      { tag = "complete", questId = 564, obj = 2 },
+      { tag = "mob", parent = true, mobs = { "Hulking Mountain Lion", "2407" } }, -- Nummer statt Name: weg
+      { tag = "mob", mobs = { "Unlinked" } },                            -- ohne +: gehört nicht dazu
+    } } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local list = ns.Adapter:GetMobObjectives()
+    T.eq(#list, 2)
+    T.eq(list[1].name, "Mountain Lion"); T.eq(list[1].questId, 564); T.eq(list[1].obj, 1)
+    T.eq(list[2].name, "Hulking Mountain Lion"); T.eq(list[2].obj, 2)
+    S.uninstall()
+  end,
+
   -- NPC-Namen im Guide-Text erkennt RestedUI an RestedXPs Farben (einstellbar → zur Laufzeit lesen)
   ["NPC-Textfarben: aktuelle Farben von RestedXP, sonst Standard"] = function()
     local rxp = S.newRXPWithNav()
