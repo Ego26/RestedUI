@@ -127,6 +127,17 @@ function VM.MapViewport(layerW, layerH, viewW, viewH, tx, ty, zoomFrac)
   return scale, offX, -offY
 end
 
+-- Routenkarte (Teil 6): erste Karte in der Kette des Spielers (Zone → Kontinent → Welt),
+-- die auch in der Kette des Ziels vorkommt
+function VM.CommonMap(chainA, chainB)
+  if not (chainA and chainB) then return nil end
+  local inB = {}
+  for _, id in ipairs(chainB) do inB[id] = true end
+  for _, id in ipairs(chainA) do
+    if inB[id] then return id end
+  end
+  return nil
+end
 -- Ausschnitt, in den alle Punkte (0–1) mit Rand pad (oben padTop, z. B. für eine Kopfzeile)
 -- passen: nie näher als maxZoomFrac der Kartenbreite, nie kleiner als die Ansicht, nie über den
 -- Rand. Passt nicht alles hinein, steht das Ziel (erster Punkt) in der Mitte.
@@ -457,40 +468,19 @@ function VM.PanView(v, dx, dy, viewW, viewH)
   return { scale = v.scale, offX = offX, offY = offY, mapW = mapW, mapH = mapH }
 end
 
--- Punkt außerhalb der Karte (0–1) an den Rand setzen → Punkt, außerhalb?
-function VM.ClampUnit(p)
-  local x, y = math.max(0, math.min(1, p.x)), math.max(0, math.min(1, p.y))
-  return { x = x, y = y }, (x ~= p.x or y ~= p.y)
-end
-
--- Strecke a–b auf das Kartenrechteck 0–1 beschneiden (Liang–Barsky) → a', b' oder nil
-function VM.ClipToUnit(a, b)
-  local dx, dy = b.x - a.x, b.y - a.y
-  local t0, t1 = 0, 1
-  for _, e in ipairs({ { -dx, a.x }, { dx, 1 - a.x }, { -dy, a.y }, { dy, 1 - a.y } }) do
-    local p, q = e[1], e[2]
-    if p == 0 then
-      if q < 0 then return nil end
-    else
-      local r = q / p
-      if p < 0 then
-        if r > t1 then return nil end
-        if r > t0 then t0 = r end
-      else
-        if r < t0 then return nil end
-        if r < t1 then t1 = r end
-      end
-    end
-  end
-  return { x = a.x + t0 * dx, y = a.y + t0 * dy }, { x = a.x + t1 * dx, y = a.y + t1 * dy }
-end
-
 -- Zielkoordinaten (0–1) wie auf der Weltkarte: „42.3, 67.1“
 function VM.Coords(x, y)
   if not (x and y) then return nil end
   return string.format("%.1f, %.1f", x * 100, y * 100)
 end
 
+-- Welche Karte die Routenkarte zeigt: kurze Wege über eine Zonengrenze bleiben auf einer
+-- Zone (Zonenrechtecke überlappen); erst sonst die gemeinsame Karte (Kontinent)
+function VM.ChooseMap(o)
+  if o.playerOnTarget then return o.targetMap end
+  if o.targetOnPlayer and o.playerMap then return o.playerMap end
+  return o.common or o.targetMap
+end
 
 -- Größter Zoom als Anteil der Kartenbreite: mindestens minYards sichtbar (Zone wie Kontinent)
 function VM.ZoomFrac(widthYards, minYards, default)

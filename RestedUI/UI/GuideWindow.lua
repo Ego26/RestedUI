@@ -477,9 +477,12 @@ function GW:LayoutCard(main, y)
     local sc = self.sizing and self.sizeCache
     local areas = sc and sc.areas or {}
     if not (sc and sc.areas) and ns.QuestieData and ns.QuestieData:IsAvailable() and ns.db.nav.areas then
+      local colors = self.questColors or {}
       for _, task in ipairs(main.tasks) do
         if not (task.completed or task.skipped) then
-          for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, loc.mapID)) do areas[#areas + 1] = p end
+          for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, loc.mapID)) do
+            areas[#areas + 1] = { x = p.x, y = p.y, color = task.questId and colors[task.questId] or nil }
+          end
         end
       end
     end
@@ -663,6 +666,8 @@ function GW:Refresh()
   local guide = sc and sc.guide or A:GetGuide()
   local cur = sc and sc.cur or A:GetCurrentIndex()
   local active = sc and sc.active or A:GetActiveSteps()
+  -- Farbe je Quest (wie Karte): für Kartenvorschau, „Nebenbei“ und „Danach“
+  self.questColors = VM.QuestColors(active)
   local db = ns.db.window
   local nextCount = db.nextCount or VM.MAX_NEXT
   -- Vorschau eines früheren Schritts (nil, wenn der Schritt nicht mehr existiert)
@@ -751,7 +756,7 @@ function GW:Refresh()
   end
 
   -- Farbe je Quest wie auf der Karte; „Nebenbei“ nach Quest gruppiert (Spieltest)
-  local colors = VM.QuestColors(active)
+  local colors = self.questColors or {}
   y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors), y)
 
   local nextItems = {}

@@ -118,6 +118,6 @@ Vorbereitung: WoW **komplett neu starten** (neue Dateien). Bei Problemen `/rui d
   Ziehen verschiebt, Karte füllt immer den Ausschnitt; kurzer Klick öffnet weiter die Weltkarte, Rechtsklick holt die
   automatische Ansicht zurück, ebenso ein neues Ziel. Hilfe-Tooltip beim Darüberfahren. Koordinaten klein unten links
   auf dunklem Feld (nicht mehr oben neben der Zone).
-- [ ] **45. Vorschau zeigt die Zielkarte.** Ziel im Nachbargebiet (z. B. Southshore → Alteracgebirge): Vorschau zeigt die
-  Karte des Alteracgebirges, Zielgegend aufgedeckt (auch beim Hineinzoomen); dein Pfeil sitzt am Kartenrand in deiner
-  Richtung (etwas blasser), die Linie läuft vom Ziel bis zum Rand. Koordinaten unten links hell und gut lesbar.
+- [ ] **45. Vorschau wie die Weltkarte.** Ziel im Nachbargebiet (z. B. Southshore → Alteracgebirge): Vorschau zeigt deine
+  Karte mit dir, Linie und Ziel – wie die Weltkarte. Hineinzoomen höchstens 1,5× (nicht verwaschen). Fundgebiete in der
+  Vorschau in der Questfarbe (Syndikat pink, Berglöwen orange – wie Liste und große Karte). Koordinaten hell lesbar.
