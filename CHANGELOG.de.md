@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+## [1.1.0] - 2026-12-03
+
 ### Hinzugefügt
 
 - **Der Ruhestein gehört zur Route.** Sagt der Guide „Ruhestein nach

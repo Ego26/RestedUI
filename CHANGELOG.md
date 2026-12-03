@@ -4,6 +4,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
 ### Added
 
 - **The hearthstone is part of the route.** When the guide says to hearth

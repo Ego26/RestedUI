@@ -1,3 +1,46 @@
+## v1.1.0 — hearthstone in the route, tidier steps, fixes for German games
+
+The arrow now knows your hearthstone, the step card leads with what you
+actually have to do, and a handful of things that went wrong in a German game
+are fixed.
+
+### Added
+
+- **The hearthstone is part of the route.** When the guide says to hearth and
+  your hearthstone is ready, the arrow turns into a hearthstone with "Use your
+  hearthstone: Theramore" instead of sending you there on foot or by air.
+  RestedUI learns where your hearthstone takes you, so it also knows how long
+  the rest of the way is. Without a hearth step in the guide it suggests the
+  hearthstone only when it saves a lot of time and the guide doesn't need it
+  in the next few steps.
+
+### Changed
+
+- **Objectives first, guide text underneath.** Each quest objective is one
+  line with its count on the right ("Hollow Vulture Bone 4/10"), and the guide
+  text that belongs to it sits small underneath. Finished objectives fold into
+  a single "5 objectives done" line; click it to see them.
+- **"On the side" and "Up next" sit on cards** with the same background,
+  icons and text size as the step above them.
+
+### Fixed
+
+- **The star finds the NPC in a non-English game.** It used to look for the
+  English name and the game answered "You can't do that right now". It now
+  uses the name in your game's language, and for the NPCs WoW Forever leaves
+  in English it tries the guide's name as well.
+- **"Run to" names the right zone.** RestedXP's German text sends you to the
+  Teufelswald when the step means Duskwood; RestedUI now names the zone the
+  step actually leads to.
+- **Flying from a flight master you are about to learn.** Standing at an
+  unknown flight master, the arrow used to send you on foot. Now it says to
+  learn the flight point and fly, and a newly learned flight point counts at
+  once instead of up to 45 seconds later.
+- **Route and quest areas stay on the world map in combat,** OpenMap
+  included.
+- **RestedXP's yellow buttons are readable** in the guide import and the
+  feedback form.
+
 ## v1.0.0 — first release
 
 RestedUI gives the RestedXP guides of WoW Forever a modern interface. The
