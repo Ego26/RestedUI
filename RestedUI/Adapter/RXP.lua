@@ -76,9 +76,33 @@ local function creatureName(name)
   return rxp.GetCreatureName(name)
 end
 
+-- Zonennamen aus dem Spiel (für „.zone“-Schritte mit falschem Zonennamen im Text), einmal gesammelt
+local function mapName(id)
+  local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
+  return info and info.name or nil
+end
+
+local zoneNameList
+local function zoneNames()
+  if zoneNameList then return zoneNameList end
+  local hbd = LibStub and LibStub("HereBeDragons-2.0", true)
+  local zoneType = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+  local list, seen = {}, {}
+  for _, d in pairs(hbd and hbd.mapData or {}) do
+    if type(d) == "table" and d.mapType == zoneType and type(d.name) == "string" and not seen[d.name] then
+      seen[d.name] = true
+      list[#list + 1] = d.name
+    end
+  end
+  if #list > 0 then zoneNameList = list end
+  return list
+end
+
 local mapDeps = {
   formatText = formatText,
   creatureName = creatureName,
+  mapName = mapName,
+  zoneNames = zoneNames,
   objectiveType = objectiveType,
   L = ns.L,
   npcName = nil, -- Teil 3 hängt hier die Questie-Suche ein

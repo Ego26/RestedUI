@@ -25,6 +25,24 @@ local function mikhailStep()
 end
 
 return {
+  -- Spieltest: RestedXPs deutsche Übersetzung schreibt „.zone Duskwood >> Lauf zum Teufelswald“ (Teufelswald =
+  -- Felwood) → bei .zone-Schritten den Namen einer falschen Zone durch den der Zielkarte ersetzen
+  ["FixZoneName: falsche Zone im Text → Zone des Schritts"] = function()
+    local M = load()
+    local zones = { "Teufelswald", "Dämmerwald", "Westfall", "Sumpfland" }
+    T.eq(M.FixZoneName("Lauf zum Teufelswald", "Dämmerwald", zones), "Lauf zum Dämmerwald")
+    T.eq(M.FixZoneName("Lauf zum Dämmerwald", "Dämmerwald", zones), "Lauf zum Dämmerwald", "richtig bleibt")
+    T.eq(M.FixZoneName("Lauf nach Norden", "Dämmerwald", zones), "Lauf nach Norden", "ohne Zonennamen bleibt")
+    T.eq(M.FixZoneName("Lauf zum Teufelswald", nil, zones), "Lauf zum Teufelswald", "ohne Zielname bleibt")
+  end,
+
+  ["MapStep: .zone-Schritt mit falscher Zone im Text"] = function()
+    local s = load().MapStep({ index = 1, elements = { { tag = "zone", map = 1431, text = "Lauf zum Teufelswald" } } },
+      deps({ formatText = function(t) return t end, mapName = function(id) return id == 1431 and "Dämmerwald" or nil end,
+             zoneNames = function() return { "Teufelswald", "Dämmerwald" } end }))
+    T.eq(s.tasks[1].text, "Lauf zum Dämmerwald")
+  end,
+
   ["MapStep: Guide-Name bleibt als zweiter Name erhalten (Forever übersetzt nicht jeden NPC)"] = function()
     local de = { ["Captain Garran Mumm"] = "Hauptmann Garran Mumm" }
     local s = load().MapStep({ index = 1, elements = { { tag = "target", targets = { "Captain Garran Mumm", "Mikhail" } } } },

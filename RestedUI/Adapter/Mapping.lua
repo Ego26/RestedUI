@@ -76,12 +76,36 @@ end
 -- Anzeige-Symbol eines „.complete“ nach Zielart (RestedXPs Questziele): Gegner/Gegenstand/Objekt
 local OBJECTIVE_ICON = { monster = "kill", item = "collect", object = "interact" }
 
+-- „.zone“-Schritt nennt im Text eine andere Zone als die, zu der er führt (RestedXPs deutsche Übersetzung:
+-- „.zone Duskwood >> Lauf zum Teufelswald“): den Namen durch den der Zielzone ersetzen. Längere Namen
+-- zuerst; steht die richtige Zone schon da, bleibt alles.
+function Mapping.FixZoneName(text, right, zoneNames)
+  if type(text) ~= "string" or type(right) ~= "string" or right == "" or text:find(right, 1, true) then
+    return text
+  end
+  local list = {}
+  for _, n in ipairs(zoneNames or {}) do
+    if type(n) == "string" and #n >= 4 and n ~= right and not right:find(n, 1, true) then list[#list + 1] = n end
+  end
+  table.sort(list, function(a, b) return #a > #b end)
+  for _, n in ipairs(list) do
+    local i, j = text:find(n, 1, true)
+    if i then return text:sub(1, i - 1) .. right .. text:sub(j + 1) end
+  end
+  return text
+end
+
 function Mapping.MapElement(el, deps)
   if type(el) ~= "table" then return nil end
   local text
   local kind = Mapping.TaskKind(el.tag)
   if hasText(el.text) then
     text = deps.formatText(el.text)
+    if el.tag == "zone" and el.map and deps.mapName then
+      local okN, right = pcall(deps.mapName, el.map)
+      local okZ, names = pcall(function() return deps.zoneNames and deps.zoneNames() or nil end)
+      if okN and okZ then text = Mapping.FixZoneName(text, right, names) end
+    end
     local iconKind, stripped = Mapping.IconKind(text)
     if iconKind then
       text = stripped

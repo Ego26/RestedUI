@@ -33,6 +33,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- **„Lauf zu …“ nennt die richtige Zone.** Ein Schritt in den Dämmerwald
+  hieß „Lauf zum Teufelswald“ – das liegt auf einem anderen Kontinent. Der
+  Fehler steckt in RestedXPs deutscher Übersetzung; der Schritt selbst kennt
+  die richtige Karte. RestedUI gleicht die Zone im Text jetzt mit der Karte
+  des Schritts ab und zeigt den Namen, den das Spiel dafür verwendet –
+  Pfeil, Schrittkarte und Nebenbei-Liste sagen also Dämmerwald.
 - **Fliegen ab einem Flugmeister, den du gerade lernst.** Am Flugmeister von
   Gadgetzan mit Ziel Theramore schickte dich der Pfeil zu Fuß quer durch
   halb Kalimdor – RestedUI flog nur ab Flugpunkten, die du schon kanntest.

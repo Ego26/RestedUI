@@ -33,6 +33,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- **"Run to" names the right zone.** In a German game a step heading for
+  Duskwood said "Lauf zum Teufelswald" – that's Felwood, on another
+  continent. The slip is in RestedXP's translation; the step itself knows
+  the right map. RestedUI now checks the zone named in the text against the
+  step's map and shows the game's own name for it, so arrow, step card and
+  the side list all say Dämmerwald.
 - **Flying from a flight master you are about to learn.** Standing at
   Gadgetzan's flight master with Theramore as the goal, the arrow sent you on
   foot across half of Kalimdor, because RestedUI only flew from flight points
