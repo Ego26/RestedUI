@@ -24,6 +24,41 @@ local function frame(o)
 end
 
 return {
+  -- Spieltest: Linie wurde nachgezogen (Start = Spielerposition beim letzten Neuaufbau) → erster Abschnitt „live“
+  ["erster Fußabschnitt beginnt live beim Spieler, spätere nicht"] = function()
+    local ns = load()
+    ns.Navigator = { leg = 1 }
+    local pl = { wx = 0, wy = 0, instance = 0 }
+    local fm = { wx = 100, wy = 0, instance = 0 }
+    local far = { wx = 5000, wy = 0, instance = 0 }
+    local state = { status = "ok", route = { legs = {
+      { kind = "walk", from = pl, to = fm }, { kind = "fly", from = fm, to = far }, { kind = "walk", from = far, to = far } } } }
+    local legs = ns.MapOverlay.RouteLegs(state, pl)
+    T.eq(legs[1].live, true)
+    T.eq(legs[2].live, nil)
+    T.eq(legs[3].live, nil)
+  end,
+
+  ["am Flugmeister (Route beginnt mit dem Flug): kein Live-Abschnitt"] = function()
+    local ns = load()
+    ns.Navigator = { leg = 2 }
+    local fm = { wx = 100, wy = 0, instance = 0 }
+    local far = { wx = 5000, wy = 0, instance = 0 }
+    local state = { status = "ok", route = { legs = {
+      { kind = "walk", from = fm, to = fm }, { kind = "fly", from = fm, to = far } } } }
+    local legs = ns.MapOverlay.RouteLegs(state, { wx = 98, wy = 0, instance = 0 })
+    T.eq(legs[1].live, nil)
+  end,
+
+  ["im Flug: Fluglinie beginnt live beim Spieler"] = function()
+    local ns = load()
+    ns.Navigator = { leg = 1 }
+    local land = { wx = 3000, wy = 0, instance = 0 }
+    local legs = ns.MapOverlay.RouteLegs({ status = "taxi", point = { wx = 3100, wy = 0, instance = 0 }, landing = land },
+      { wx = 0, wy = 0, instance = 0 })
+    T.eq(legs[1].kind, "fly"); T.eq(legs[1].live, true)
+  end,
+
   ["Ring gibt die Maus an ein Questsymbol darunter ab"] = function()
     local ns = load()
     local ring = frame({ mapKind = "world" })

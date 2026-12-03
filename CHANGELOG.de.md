@@ -43,6 +43,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Schiff. Auf den Karten sind Ein- und Ausgang des Portals mit je einem rosa
   Ring markiert, ohne Linie durch den Stamm.
 
+- **Die Linie auf den Karten geht mit dir mit.** Die Linie von deiner Figur
+  zum Ziel begann bisher dort, wo du kurz zuvor gestanden hattest, und wurde
+  nur etwa jede Sekunde nachgezogen, auf der Weltkarte sogar erst, wenn sich
+  die Route änderte. Jetzt beginnt sie genau bei deiner Figur und folgt jedem
+  Schritt, auf der Minimap wie auf der offenen Weltkarte. Außerdem hat sie
+  weiche Kanten, schräge Linien sehen nicht mehr gezackt aus.
+
 ## [1.0.0] - 2026-12-02
 
 ### Neu

@@ -44,6 +44,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   then on to the flight master or the ship. The maps mark the portal's way in
   and way out with a pink ring each, without a line through the trunk.
 
+- **The line on the maps moves with you.** The line from your character to
+  the target used to start where you had stood a moment ago and only caught up
+  every second or so, on the world map not until the route changed. It now
+  starts exactly at your character and follows every step, on the minimap and
+  on the open world map. It is also drawn with soft edges, so slanted lines no
+  longer look jagged.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added

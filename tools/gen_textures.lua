@@ -281,3 +281,13 @@ writeTGA(dir .. "corner.tga", function(px, py)
   local dx, dy = px - SIZE, py - SIZE
   return dx * dx + dy * dy > SIZE * SIZE
 end)
+
+-- Routenlinie (Karten): quer weich auslaufend, längs gleichmäßig. Linien legen die Textur waagrecht
+-- auf die Strecke (Länge = x, Dicke = y); deckender Kern ≈ 1/1.6 der Breite (LINE_SOFT in MapOverlay).
+writeTGA(dir .. "line.tga", nil, function(_, y)
+  local d = math.abs((y + 0.5) / SIZE - 0.5) -- 0 Mitte … 0.5 Rand
+  local inner, outer = 0.2, 0.5
+  if d <= inner then return 255 end
+  local t = (outer - d) / (outer - inner)
+  return math.floor(t * t * (3 - 2 * t) * 255 + 0.5)
+end)

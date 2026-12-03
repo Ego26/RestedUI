@@ -161,7 +161,14 @@ local function releaseLines(kind)
   p.used = 0
 end
 
--- ein Linienstück: dunkle Kante (Unterebene 0) + Farblinie (Unterebene 1)
+local function player()
+  local x, y, inst = HBD:GetPlayerWorldPosition()
+  if x then return { wx = x, wy = y, instance = inst } end
+end
+
+local LINE_SOFT = 1.6 -- Verhältnis Texturbreite zu deckendem Kern (tools/gen_textures.lua, line.tga)
+
+-- ein Linienstück: dunkle Kante (Unterebene 0) + Farblinie (Unterebene 1); gibt beide Linien zurück
 local function drawSeg(kind, anchor, rel, x1, y1, x2, y2, s, thickMul)
   local host = lineHosts[kind]
   local p = linePools[kind]
@@ -172,18 +179,21 @@ local function drawSeg(kind, anchor, rel, x1, y1, x2, y2, s, thickMul)
       l = host:CreateLine(nil, "ARTWORK", nil, layer)
       p.items[p.used] = l
     end
+    if not l.soft then l:SetTexture(Theme.TEX.line); l.soft = true end
+    -- die Textur ist nur in der Mitte deckend (weiche Kanten) → etwas dicker zeichnen
     if layer == 0 then
-      l:SetColorTexture(0, 0, 0, 0.22 * s.a)
-      l:SetThickness((s.thick + 2) * thickMul)
+      l:SetVertexColor(0, 0, 0, 0.28 * s.a)
+      l:SetThickness((s.thick + 2) * LINE_SOFT * thickMul)
     else
-      l:SetColorTexture(s.r, s.g, s.b, s.a)
-      l:SetThickness(s.thick * thickMul)
+      l:SetVertexColor(s.r, s.g, s.b, s.a)
+      l:SetThickness(s.thick * LINE_SOFT * thickMul)
     end
     l:ClearAllPoints()
     l:SetStartPoint(anchor, rel, x1, y1)
     l:SetEndPoint(anchor, rel, x2, y2)
     l:Show()
   end
+  return p.items[p.used - 1], p.items[p.used]
 end
 
 -- Fundflecken der Weltkarte: selbst gezeichnet (wie die Linien), damit sie UNTER der Linie liegen
@@ -251,12 +261,35 @@ local function renderWorld()
       end
     end
   end
+  h.live = {}
+  local pl = player()
   for _, s in ipairs(segs.world) do
     if s.inst == mapInst then
-      local ax, ay = HBD:GetZoneCoordinatesFromWorld(s.ax, s.ay, mapID, true)
+      local sx, sy = s.ax, s.ay
+      if s.live and pl and pl.instance == mapInst then sx, sy = pl.wx, pl.wy end
+      local ax, ay = HBD:GetZoneCoordinatesFromWorld(sx, sy, mapID, true)
       local bx, by = HBD:GetZoneCoordinatesFromWorld(s.bx, s.by, mapID, true)
       if ax and ay and bx and by then
-        drawSeg("world", "TOPLEFT", canvas, ax * W, -ay * H, bx * W, -by * H, s, 1 / scale)
+        local edge, line = drawSeg("world", "TOPLEFT", canvas, ax * W, -ay * H, bx * W, -by * H, s, 1 / scale)
+        if s.live then h.live[#h.live + 1] = { edge, line, mapID = mapID, inst = mapInst, W = W, H = H } end
+      end
+    end
+  end
+end
+
+-- Weltkarte offen: Anfang der Live-Abschnitte jedes Bild an die Spielerposition setzen
+local function followWorld()
+  local h = lineHosts.world
+  if not (h and h.live and h.live[1]) then return end
+  local pl = player()
+  if not pl then return end
+  local canvas = h:GetParent()
+  for _, e in ipairs(h.live) do
+    if pl.instance == e.inst then
+      local x, y = HBD:GetZoneCoordinatesFromWorld(pl.wx, pl.wy, e.mapID, true)
+      if x and y then
+        e[1]:SetStartPoint("TOPLEFT", canvas, x * e.W, -y * e.H)
+        e[2]:SetStartPoint("TOPLEFT", canvas, x * e.W, -y * e.H)
       end
     end
   end
@@ -293,11 +326,6 @@ local function targetTip(state)
   return { kind = "target", data = data }
 end
 
-local function player()
-  local x, y, inst = HBD:GetPlayerWorldPosition()
-  if x then return { wx = x, wy = y, instance = inst } end
-end
-
 -- Minimap: auf den Kreis kürzen und projizieren (läuft im OnUpdate, solange es Abschnitte gibt)
 local function renderMini()
   releaseLines("mini")
@@ -311,7 +339,9 @@ local function renderMini()
   local facing = rotate and ns.Geo.PlayerFacing() or 0
   for _, s in ipairs(segs.mini) do
     if s.inst == pl.instance then
-      local x1, y1, x2, y2 = ns.Geo.ClipSegment(s.ax, s.ay, s.bx, s.by, pl.wx, pl.wy, R * 0.96)
+      local ax, ay = s.ax, s.ay
+      if s.live then ax, ay = pl.wx, pl.wy end
+      local x1, y1, x2, y2 = ns.Geo.ClipSegment(ax, ay, s.bx, s.by, pl.wx, pl.wy, R * 0.96)
       if x1 then
         local ox1, oy1 = ns.Geo.MinimapOffset(pl.wx, pl.wy, x1, y1, R, hw, hh, rotate, facing)
         local ox2, oy2 = ns.Geo.MinimapOffset(pl.wx, pl.wy, x2, y2, R, hw, hh, rotate, facing)
@@ -353,11 +383,13 @@ local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdg
 end
 
 -- Linienstück A→B (Weltkoordinaten) für Welt- oder Minimap merken; false ohne Linien-API
-local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick)
+-- live: beginnt beim Spieler und folgt ihm beim Zeichnen (nicht erst beim nächsten Neuaufbau)
+local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick, live)
   if not lineHost(kind) then return false end
   local r, g, b = Theme.RGBA(token)
   local list = segs[kind]
-  list[#list + 1] = { inst = inst, ax = ax, ay = ay, bx = bx, by = by, r = r, g = g, b = b, a = alpha, thick = thick }
+  list[#list + 1] = { inst = inst, ax = ax, ay = ay, bx = bx, by = by, r = r, g = g, b = b, a = alpha, thick = thick,
+                      live = live }
   return true
 end
 
@@ -373,7 +405,7 @@ local function routeLegs(state, from)
   if t and t.wx and from then
     local land = state.landing
     if land and land.wx then
-      legs[1] = { from = from, to = land, kind = "fly", fromPlayer = true }
+      legs[1] = { from = from, to = land, kind = "fly", fromPlayer = true, live = true }
       -- ab dem Landeplatz der geplante Weg (Schiff, Portal, weiterer Flug …), sonst zu Fuß zum Ziel
       local cur = land
       for _, leg in ipairs(state.after or { { from = land, to = t, kind = "walk" } }) do
@@ -383,7 +415,7 @@ local function routeLegs(state, from)
         end
       end
     else
-      legs[1] = { from = from, to = t, kind = "walk" }
+      legs[1] = { from = from, to = t, kind = "walk", live = true }
     end
     return legs
   end
@@ -395,12 +427,14 @@ local function routeLegs(state, from)
     local to = leg.to
     if to and to.wx then
       local start = (leg.kind == "walk") and cur or (leg.from or cur)
-      legs[#legs + 1] = { from = start, to = to, kind = leg.kind }
+      legs[#legs + 1] = { from = start, to = to, kind = leg.kind, live = (start == from) or nil }
       cur = to
     end
   end
   return legs
 end
+
+MO.RouteLegs = routeLegs
 
 local function dotsBetween(a, b, spacing, maxDots)
   local len = ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy)
@@ -597,7 +631,7 @@ function MO:RefreshWorld()
       local fromInst = leg.from.instance or pl.instance
       if fromInst == (leg.to.instance or fromInst) and not NO_LINE[leg.kind] then
         -- dünne durchgehende Linie, gefärbt nach Reiseart (Rückfall ohne Linien-API: Punkte)
-        if not routeLine("world", fromInst, leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, token, 0.95, 2.5) then
+        if not routeLine("world", fromInst, leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, token, 0.95, 2.5, leg.live) then
           for _, d in ipairs(dotsBetween(leg.from, leg.to, 25, WORLD_MAX_DOTS)) do
             worldPin(Theme.TEX.dot, 9, token, 0.85, fromInst, d.x, d.y)
           end
@@ -661,7 +695,7 @@ function MO:RefreshMini()
       -- hinter einem Portal liegt alles weit weg: auf der Minimap dort aufhören
       if inst ~= pl.instance or inst ~= (leg.to.instance or inst) or NO_LINE[leg.kind] then break end
       local token = Theme.TravelColor(leg.kind)
-      if not routeLine("mini", inst, leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, token, 0.95, 2) then
+      if not routeLine("mini", inst, leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, token, 0.95, 2, leg.live) then
         local any = false
         for _, d in ipairs(dotsBetween(leg.from, leg.to, MINI_SPACING, 200)) do
           if ns.Geo.Distance(pl.wx, pl.wy, d.x, d.y) <= MINI_RADIUS then
@@ -722,6 +756,7 @@ function MO:Start()
     h:GetParent():HookScript("OnSizeChanged", function() pcall(renderWorld) end)
     local acc = 0
     h:SetScript("OnUpdate", function(self, elapsed)
+      if not MO.disabled then pcall(followWorld) end
       acc = acc + elapsed
       if acc < 0.2 then return end
       acc = 0
@@ -729,13 +764,9 @@ function MO:Start()
       if s ~= self.lastScale then pcall(renderWorld) end
     end)
   end
-  -- Minimap: Linien ≈30×/s kürzen und projizieren (Laufen, Zoomen, Drehen)
+  -- Minimap: Linien jedes Bild kürzen und projizieren (Laufen, Zoomen, Drehen), Anfang beim Spieler
   if lineHost("mini") then
-    local acc = 0
-    lineHosts.mini:SetScript("OnUpdate", function(_, elapsed)
-      acc = acc + elapsed
-      if acc < 0.033 then return end
-      acc = 0
+    lineHosts.mini:SetScript("OnUpdate", function()
       if not MO.disabled then pcall(renderMini) end
     end)
   end

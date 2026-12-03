@@ -94,6 +94,7 @@ Theme.TEX = {
   fade = MEDIA .. "Textures\\fade",
   corner = MEDIA .. "Textures\\corner",
   glow = MEDIA .. "Textures\\glow",
+  line = MEDIA .. "Textures\\line", -- Routenlinie mit weichen Kanten
   -- Branding (branding/tools/brand.js): Symbol K3 und kleine Fassung S1
   logo = MEDIA .. "Textures\\logo",
   logoSmall = MEDIA .. "Textures\\logo-small",
