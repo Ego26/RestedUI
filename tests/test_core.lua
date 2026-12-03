@@ -124,6 +124,18 @@ return {
     T.eq(ns.NavShown(), false)
   end,
 
+  ["Fokusleiste nur bei Fokus-Modus und sichtbarem Guide"] = function()
+    -- Guide ausgeblendet → Leiste weg; Fokus-Modus bleibt gemerkt und kommt mit dem Guide zurück
+    local ns = newCore()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    T.eq(ns.FocusShown(), false)
+    ns.db.focus.enabled = true
+    T.eq(ns.FocusShown(), true)
+    ns.db.window.shown = false
+    T.eq(ns.FocusShown(), false)
+    T.eq(ns.db.focus.enabled, true)
+  end,
+
   ["Fenster ein-/ausblenden meldet sich auf dem Bus"] = function()
     local ns = newCore()
     T.truthy(ns.E.VISIBILITY_CHANGED, "Ereignis fehlt")

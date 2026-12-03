@@ -55,6 +55,11 @@ function FB:Create()
   ns.On(ns.E.GUIDE_CHANGED, function() FB:Refresh() end)
   ns.On(ns.E.STEP_CHANGED, function() FB:Refresh() end)
   ns.On(ns.E.TASKS_UPDATED, function() FB:Refresh() end)
+  -- Guide ein-/ausgeblendet (Minimap-Knopf, /rui): Leiste folgt
+  ns.On(ns.E.VISIBILITY_CHANGED, function()
+    f:SetShown(ns.FocusShown())
+    FB:Refresh()
+  end)
   return f
 end
 
@@ -104,7 +109,7 @@ end
 function FB:SetEnabled(enabled)
   ns.db.focus.enabled = enabled and true or false
   self:Create()
-  self.frame:SetShown(ns.db.focus.enabled)
+  self.frame:SetShown(ns.FocusShown())
   if ns.GuideWindow and ns.GuideWindow.frame then
     ns.GuideWindow:SetCollapsed(ns.db.focus.enabled)
     if ns.GuideWindow.UpdateSettings then ns.GuideWindow:UpdateSettings() end

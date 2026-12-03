@@ -69,6 +69,12 @@ function ns.NavShown()
   return (db and db.nav.arrow and db.window.shown ~= false) and true or false
 end
 
+-- Fokusleiste: schmale Form des Guides, also ebenfalls nur bei sichtbarem Guide (Fokus-Modus bleibt gemerkt)
+function ns.FocusShown()
+  local db = ns.db
+  return (db and db.focus.enabled and db.window.shown ~= false) and true or false
+end
+
 function ns.ApplyDefaults(tbl, defaults)
   for k, v in pairs(defaults) do
     if tbl[k] == nil then

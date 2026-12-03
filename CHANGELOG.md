@@ -7,9 +7,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 ### Changed
 
 - **Hiding the guide hides everything.** A left-click on the minimap button
-  (or `/rui`) used to close only the window, while the arrow, the line and the
-  target rings stayed on screen and on the maps. Now they go with it, and come
-  back together when you show the guide again.
+  (or `/rui`) used to close only the window, while the arrow, the line, the
+  target rings and the focus bar stayed on screen and on the maps. Now they go
+  with it, and come back together when you show the guide again. Focus mode
+  stays on in the meantime.
 
 - **The arrow in flight.** Instead of a bare "In flight", the arrow turns into
   a flight icon, says where you are flying to and counts down to the landing,

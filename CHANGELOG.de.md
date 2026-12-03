@@ -7,9 +7,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 ### Geändert
 
 - **Guide ausblenden blendet alles aus.** Ein Linksklick auf den
-  Minimap-Knopf (oder `/rui`) schloss bisher nur das Fenster; Pfeil, Linie und
-  Zielringe blieben auf dem Bildschirm und auf den Karten. Jetzt verschwinden
-  sie mit, und alles kommt zusammen zurück, wenn du den Guide wieder zeigst.
+  Minimap-Knopf (oder `/rui`) schloss bisher nur das Fenster; Pfeil, Linie,
+  Zielringe und Fokusleiste blieben auf dem Bildschirm und auf den Karten.
+  Jetzt verschwinden sie mit, und alles kommt zusammen zurück, wenn du den
+  Guide wieder zeigst. Der Fokus-Modus bleibt dabei eingeschaltet.
 
 - **Der Pfeil im Flug.** Statt nur „Im Flug“ wird der Pfeil zu einem
   Flugsymbol, nennt das Flugziel und zählt bis zur Landung herunter, neben der
