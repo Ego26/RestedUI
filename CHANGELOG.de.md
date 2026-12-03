@@ -14,6 +14,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Zeile „5 Ziele erledigt“ zusammengefasst; ein Klick klappt sie auf.
   Guide-Text, der zu keinem Ziel passt, bleibt wie bisher oben.
 
+- **Ruhigeres „Danach“.** Die kommenden Schritte trugen RestedXPs Farben –
+  NPC-Namen leuchteten grellgrün in einer sonst grauen Liste. Namen heben
+  sich jetzt in hellem Neutral ab, die Vorschau wirkt wie ein ruhiger Block.
+
 ### Behoben
 
 - **Route und Questgebiete bleiben im Kampf auf der Weltkarte, auch mit OpenMap.**

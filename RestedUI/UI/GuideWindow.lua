@@ -843,7 +843,9 @@ function GW:Refresh()
     local q
     for _, task in ipairs(s.tasks or {}) do if task.questId then q = task.questId break end end
     nextItems[#nextItems + 1] = {
-      text = t and t.text or (s.title or ""), kind = t and t.kind or "note", icon = t and t.icon,
+      -- Vorschau ruhig halten: RestedXPs Farben (grellgrüne NPC-Namen) → helles Neutral
+      text = VM.Calm(t and t.text or (s.title or ""), Theme.Hex("text"):sub(3)),
+      kind = t and t.kind or "note", icon = t and t.icon,
       color = q and colors[q] or nil,
       ctx = { stepIndex = s.index, preview = true },
     }
