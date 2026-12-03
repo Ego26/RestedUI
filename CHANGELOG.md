@@ -21,6 +21,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- **The star finds the NPC in a non-English game.** The guides name NPCs in
+  English, so in a German game the star looked for "Trackmaster Zherin"
+  instead of "Rennstreckenleiter Zherin", found no one and the game answered
+  "You can't do that right now". RestedUI now takes the names in your game's
+  language from RestedXP's own translations, the same ones its targeting
+  macro uses; the step card shows that name too.
+
 - **Route and quest areas stay on the world map in combat, OpenMap included.**
   In a fight OpenMap swaps the world map for a view of its own and carries
   over only map icons, so RestedUI's line and coloured quest areas vanished

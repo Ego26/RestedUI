@@ -22,6 +22,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- **Der Stern findet den NPC auch im deutschen Spiel.** Die Guides nennen
+  NPCs auf Englisch, also suchte der Stern „Trackmaster Zherin“ statt
+  „Rennstreckenleiter Zherin“, fand niemanden, und das Spiel meldete „Das
+  könnt Ihr im Moment nicht tun“. RestedUI nimmt die Namen jetzt in der
+  Spielsprache aus RestedXPs eigenen Übersetzungen – denselben, die sein
+  Zielmakro nutzt; auch die Schrittkarte zeigt diesen Namen.
+
 - **Route und Questgebiete bleiben im Kampf auf der Weltkarte, auch mit OpenMap.**
   Im Kampf tauscht OpenMap die Weltkarte gegen eine eigene Ansicht und nimmt
   nur Kartensymbole mit – RestedUIs Linie und die farbigen Questgebiete

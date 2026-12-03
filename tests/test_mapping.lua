@@ -25,6 +25,28 @@ local function mikhailStep()
 end
 
 return {
+  -- Spieltest (deutsches Spiel): Stern zielte auf „Trackmaster Zherin“ statt „Rennstreckenleiter Zherin“
+  -- → „Das könnt Ihr im Moment nicht tun“. Namen wie RestedXPs Zielmakro in Spielsprache.
+  ["MapStep: Ziel-Namen und NPC in Spielsprache (RestedXPs Übersetzung)"] = function()
+    local de = { ["Trackmaster Zherin"] = "Rennstreckenleiter Zherin", ["Salt Flats Vulture"] = "Salzwüstengeier" }
+    local s = load().MapStep({ index = 1, elements = {
+      { tag = "target", targets = { "Trackmaster Zherin" } },
+      { tag = "mob", mobs = { "Salt Flats Vulture" }, text = "Kill" },
+    } }, deps({ creatureName = function(n) return de[n] or n end }))
+    T.eq(s.units[1].name, "Rennstreckenleiter Zherin")
+    T.eq(s.units[2].name, "Salzwüstengeier")
+    T.eq(s.npc.name, "Rennstreckenleiter Zherin")
+  end,
+
+  ["MapStep: Übersetzung fehlt oder bricht ab → Name aus dem Guide"] = function()
+    local s = load().MapStep({ index = 1, elements = { { tag = "target", targets = { "Mikhail" } } } },
+      deps({ creatureName = function() error("kaputt") end }))
+    T.eq(s.units[1].name, "Mikhail"); T.eq(s.npc.name, "Mikhail")
+    s = load().MapStep({ index = 1, elements = { { tag = "target", targets = { "Mikhail" } } } },
+      deps({ creatureName = function() return nil end }))
+    T.eq(s.units[1].name, "Mikhail")
+  end,
+
   -- Stern auf dem NPC: alle Namen aus RestedXPs Ziel-Listen (auch Zeilen ohne Text), Freund oder Gegner
   ["MapStep sammelt Ziel-Namen: targets/unitscan freundlich, mobs Gegner"] = function()
     local s = load().MapStep({ index = 5, elements = {

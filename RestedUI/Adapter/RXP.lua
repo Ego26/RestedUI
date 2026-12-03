@@ -70,8 +70,15 @@ local function objectiveType(questId, obj)
   return type(o) == "table" and o.type or nil
 end
 
+-- NPC-/Gegnernamen in Spielsprache über RestedXPs eigene Übersetzung (wie sein Zielmakro)
+local function creatureName(name)
+  if not (rxp and type(rxp.GetCreatureName) == "function") then return name end
+  return rxp.GetCreatureName(name)
+end
+
 local mapDeps = {
   formatText = formatText,
+  creatureName = creatureName,
   objectiveType = objectiveType,
   L = ns.L,
   npcName = nil, -- Teil 3 hängt hier die Questie-Suche ein

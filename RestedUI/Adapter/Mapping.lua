@@ -118,13 +118,21 @@ local function firstUnit(el)
   end
 end
 
+-- Name aus dem Guide (englisch) in Spielsprache, wie RestedXPs Zielmakro (Spieltest: der Stern fand
+-- „Trackmaster Zherin“ im deutschen Spiel nicht); ohne Übersetzung bleibt der Guide-Name
+local function localName(name, deps)
+  if not deps.creatureName then return name end
+  local ok, out = pcall(deps.creatureName, name)
+  return (ok and type(out) == "string" and out ~= "") and out or name
+end
+
 local function toNpc(entry, deps)
   local id = tonumber(entry)
   if id then
     local name = deps.npcName and deps.npcName(id) or nil
     return { id = id, name = name }
   end
-  local name = tostring(entry)
+  local name = localName(tostring(entry), deps)
   -- ohne Questie: selbst gelernte Nummer zum Namen (Teil 7)
   return { name = name, id = deps.npcIdByName and deps.npcIdByName(name) or nil }
 end
@@ -137,7 +145,7 @@ local function collectUnits(out, el, deps, seen)
     if type(list) == "table" then
       for _, entry in ipairs(list) do
         local name = tonumber(entry) and (deps.npcName and deps.npcName(tonumber(entry))) or nil
-        if not tonumber(entry) then name = tostring(entry) end
+        if not tonumber(entry) then name = localName(tostring(entry), deps) end
         if name and name ~= "" and not seen[name] then
           seen[name] = true
           out[#out + 1] = { name = name, enemy = UNIT_ENEMY[key] }
