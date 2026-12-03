@@ -146,18 +146,25 @@ local function createSmallRow(parent)
       GW:ShowPreview(self.ctx.stepIndex)
     end
   end)
+  -- wie die Aufgaben der Schrittkarte (Spieltest: Symbole und Text saßen anders als oben)
+  row.sep = row:CreateTexture(nil, "ARTWORK")
+  row.sep:SetTexture("Interface\\Buttons\\WHITE8X8")
+  row.sep:SetVertexColor(Theme.RGBA("sep"))
+  row.sep:SetHeight(1)
+  row.sep:SetPoint("TOPLEFT", 0, 0)
+  row.sep:SetPoint("TOPRIGHT", 0, 0)
   row.badge = W.Badge(row)
   -- volle Größe (Spieltest: bei 80 % waren die Symbole nicht zu erkennen)
   row.badge:SetScale(1)
-  row.badge:SetPoint("TOPLEFT", 0, -2)
+  row.badge:SetPoint("TOPLEFT", 2, -5)
   -- bis zu drei Zeilen (Spieltest: zwei schnitten zu oft ab); noch länger → voller Text beim Darüberfahren
-  row.text = W.Text(row, 12, "regular", "muted")
-  row.text:SetPoint("TOPLEFT", 27, -5)
+  row.text = W.Text(row, 13, "regular", "muted")
+  row.text:SetPoint("TOPLEFT", TEXT_X, -7)
   -- „Hierhin zeigt der Pfeil“ (Nebenbei-Schritt mit dem Pfeilziel)
   row.mark = row:CreateTexture(nil, "OVERLAY")
   row.mark:SetTexture(Theme.TEX.arrow)
   row.mark:SetSize(12, 12)
-  row.mark:SetPoint("TOPRIGHT", 0, -5)
+  row.mark:SetPoint("TOPRIGHT", -2, -8)
   row.mark:SetVertexColor(Theme.RGBA("gold"))
   row.mark:Hide()
   row.text:SetJustifyV("TOP")
@@ -325,8 +332,13 @@ function GW:Create()
   -- Ruhestein-Restzeit läuft: alle 5 s neu zeichnen, solange der Hinweis sichtbar ist
   C_Timer.NewTicker(5, function() if GW.hearthShown then GW:Refresh() end end)
 
-  self.sideTitle = W.Text(content, 12, "semibold", "muted")
-  self.nextTitle = W.Text(content, 12, "semibold", "muted")
+  -- „Nebenbei“ und „Danach“ je auf einer Karte wie der Schritt (Spieltest: Hintergrund passte nicht)
+  self.sideCard = W.Panel(content, Theme.RADIUS.card, "card", "sep")
+  self.sideCard:Hide()
+  self.nextCard = W.Panel(content, Theme.RADIUS.card, "card", "sep")
+  self.nextCard:Hide()
+  self.sideTitle = W.Text(self.sideCard, 12, "semibold", "muted")
+  self.nextTitle = W.Text(self.nextCard, 12, "semibold", "muted")
 
   -- Kein Guide
   local empty = CreateFrame("Frame", nil, f)
@@ -645,24 +657,42 @@ function GW:ArrowSideStep()
   return VM.SideTarget(vm.side, nav and nav.point and nav.point.stepIndex, vm.main and vm.main.index)
 end
 
+-- Abschnitt als Karte unter dem Schritt: Überschrift innen, Zeilen mit dem Einzug der Schrittkarte
+local SECTION_HEAD = 20
+local function openSection(self, card, titleFS, titleText, y)
+  local cardW = self:GetWidth() - 2 * CARD_X
+  card:ClearAllPoints()
+  card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
+  card:SetWidth(cardW)
+  card:Show()
+  titleFS:ClearAllPoints()
+  titleFS:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -CARD_PAD)
+  titleFS:SetText(titleText)
+  titleFS:Show()
+  return CARD_PAD + SECTION_HEAD, cardW - 2 * CARD_PAD
+end
+
+local function closeSection(card, inner, y)
+  local h = inner + CARD_PAD - 4
+  card:SetHeight(h)
+  return y + h + 10
+end
+
 -- „Nebenbei“ in Gruppen je Quest: Überschrift (Punkt + Name in Questfarbe), Aufgaben eingerückt mit Linie
 local GROUP_HEAD, GROUP_INDENT = 22, 12
 local function layoutSideGroups(self, groups, y, arrowStep)
   releaseAll(self.sideRows); releaseAll(self.groupHeads); releaseAll(self.groupLines)
-  if #groups == 0 then self.sideTitle:Hide(); return y end
-  local titleFS = self.sideTitle
-  titleFS:ClearAllPoints()
-  titleFS:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -(y + 6))
-  titleFS:SetText(L("ON_THE_SIDE"))
-  titleFS:Show()
-  y = y + H.sectionTitle
-  local rowW = self:GetWidth() - 28
+  local card = self.sideCard
+  if #groups == 0 then card:Hide(); return y end
+  local outerY = y
+  local rowW
+  y, rowW = openSection(self, card, self.sideTitle, L("ON_THE_SIDE"), y)
   for _, g in ipairs(groups) do
     local indent, top = 0, nil
     if g.title then
-      local head = acquire(self.groupHeads, self.content)
+      local head = acquire(self.groupHeads, card)
       head:ClearAllPoints()
-      head:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
+      head:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -y)
       head:SetSize(rowW, GROUP_HEAD)
       head.dot:SetVertexColor(Theme.RGBA(g.color or "muted"))
       head.text:SetTextColor(Theme.RGBA(g.color or "text"))
@@ -671,47 +701,44 @@ local function layoutSideGroups(self, groups, y, arrowStep)
       indent, top = GROUP_INDENT, y
     end
     for _, it in ipairs(g.items) do
-      local row = acquire(self.sideRows, self.content)
+      local row = acquire(self.sideRows, card)
       row:ClearAllPoints()
-      row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14 + indent, -y)
+      row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + indent, -y)
       row.badge:SetKind(it.icon or it.kind)
       -- erste Aufgabe des Nebenbei-Schritts, auf den der Pfeil zeigt: Pfeilsymbol und helle Schrift
       local marked = arrowStep ~= nil and it.stepIndex == arrowStep
       arrowStep = (not marked) and arrowStep or nil
       row.mark:SetShown(marked)
       row.text:SetTextColor(Theme.RGBA(marked and "text" or "muted"))
-      row.text:SetWidth(rowW - indent - 27 - (marked and 16 or 0))
+      row.text:SetWidth(rowW - indent - TEXT_X - 2 - (marked and 16 or 0))
       row.text:SetText(it.text)
-      local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 10)
+      local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 14)
       row:SetSize(rowW - indent, h)
       row.ctx = { stepIndex = it.stepIndex, task = it.task }
       y = y + h
     end
     if top then
-      local line = acquire(self.groupLines, self.content)
+      local line = acquire(self.groupLines, card)
       line:ClearAllPoints()
-      line:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14 + 3, -(top - 4))
+      line:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + 3, -(top - 4))
       line:SetSize(1, math.max(1, y - top))
       line.tex:SetVertexColor(Theme.RGBA(g.color or "muted", 0.45))
     end
     y = y + 4
   end
-  return y
+  return closeSection(card, y, outerY)
 end
 
-local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
+local function layoutSection(self, card, titleFS, rowsPool, titleText, items, y)
   releaseAll(rowsPool)
-  if #items == 0 then titleFS:Hide(); return y end
-  titleFS:ClearAllPoints()
-  titleFS:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -(y + 6))
-  titleFS:SetText(titleText)
-  titleFS:Show()
-  y = y + H.sectionTitle
+  if #items == 0 then card:Hide(); return y end
+  local outerY = y
+  local inner, rowW = openSection(self, card, titleFS, titleText, y)
+  y = inner
   for _, item in ipairs(items) do
-    local row = acquire(rowsPool, self.content)
+    local row = acquire(rowsPool, card)
     row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
-    local rowW = self:GetWidth() - 28
+    row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -y)
     row.badge:SetKind(item.icon or item.kind)
     row.mark:Hide()
     row.text:SetTextColor(Theme.RGBA("muted"))
@@ -721,14 +748,14 @@ local function layoutSection(self, titleFS, rowsPool, titleText, items, y)
       row.badge.icon:SetVertexColor(Theme.RGBA(item.color))
       row.badge.glyph:SetTextColor(Theme.RGBA(item.color))
     end
-    row.text:SetWidth(rowW - 27)
+    row.text:SetWidth(rowW - TEXT_X - 2)
     row.text:SetText(item.text)
-    local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 10) -- oben 5, unten 5
+    local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 14) -- wie die Aufgaben oben
     row:SetSize(rowW, h)
     row.ctx = item.ctx
     y = y + h
   end
-  return y
+  return closeSection(card, y, outerY)
 end
 
 function GW:Refresh()
@@ -848,7 +875,7 @@ function GW:Refresh()
       ctx = { stepIndex = s.index, preview = true },
     }
   end
-  y = layoutSection(self, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, y)
+  y = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, y)
 
   -- Zurück nur, wenn es einen früheren besuchten Schritt gibt
   local canBack = ns.History and ns.History.Back(self:HistoryList(), self.previewCursor, cur) ~= nil
@@ -1042,6 +1069,7 @@ function GW:ApplyAppearance()
   if self.scrollDecor then self.scrollDecor:SetEdgeAlpha(a) end
   self.card:SetFill("card", a)
   if self.prestep then self.prestep:SetFill("card", a) end
+  if self.sideCard then self.sideCard:SetFill("card", a); self.nextCard:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
 
   -- neue Schriftgröße: Popover und offene Optionsseite mit passenden Maßen neu aufbauen

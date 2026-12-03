@@ -14,6 +14,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Zeile „5 Ziele erledigt“ zusammengefasst; ein Klick klappt sie auf.
   Guide-Text, der zu keinem Ziel passt, bleibt wie bisher oben.
 
+- **„Nebenbei“ und „Danach“ stehen auf Karten.** Beide Listen lagen bisher
+  direkt auf dem Fensterhintergrund, mit kleineren Symbolen und Texten, die
+  weiter links saßen als beim Schritt darüber. Jetzt hat jede ihre eigene
+  Karte mit demselben Hintergrund, denselben Abständen, derselben
+  Symbolposition, Schriftgröße und Trennlinien wie der Schritt.
+
 ### Behoben
 
 - **Route und Questgebiete bleiben im Kampf auf der Weltkarte, auch mit OpenMap.**

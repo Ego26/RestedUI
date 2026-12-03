@@ -14,6 +14,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   objectives fold into a single "5 objectives done" line; click it to see
   them. Guide text that fits no objective stays at the top as before.
 
+- **"On the side" and "Up next" sit on cards.** Both lists used to float on
+  the window background, with smaller icons and text set further left than
+  the step above them. Each now has a card of its own with the same
+  background, padding, icon position, text size and dividers as the step.
+
 ### Fixed
 
 - **Route and quest areas stay on the world map in combat, OpenMap included.**
