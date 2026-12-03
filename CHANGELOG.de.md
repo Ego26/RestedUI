@@ -6,11 +6,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
-- **Linie und Ringe bleiben im Kampf auf den Karten.** WoW Forever hält deine
-  genaue Position geheim, solange du kämpfst, und RestedUI verlor dich aus
-  den Augen: Linie, Zielring und Questziele verschwanden von den Karten, bis
-  der Kampf vorbei war. Jetzt bleiben sie, mit deiner zuletzt bekannten
-  Position, und folgen wieder live, sobald das Spiel sie herausgibt.
+- **Route und Questgebiete bleiben im Kampf auf der Weltkarte, auch mit OpenMap.**
+  Im Kampf tauscht OpenMap die Weltkarte gegen eine eigene Ansicht und nimmt
+  nur Kartensymbole mit – RestedUIs Linie und die farbigen Questgebiete
+  verschwanden, bis der Kampf vorbei war. Wird die Karte darunter
+  durchsichtig, zeichnet RestedUI die Route jetzt als Punktlinie und die
+  Questgebiete als Kartensymbole, die OpenMap mitnimmt; nach dem Kampf ist
+  die durchgehende Linie wieder da.
 
 - **RestedXPs gelbe Knöpfe sind lesbar.** Im Guide-Import und im
   Feedback-Formular, die RestedUI öffnet, zeichnet RestedXP seine

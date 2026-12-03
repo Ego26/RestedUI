@@ -24,6 +24,19 @@ local function frame(o)
 end
 
 return {
+  -- Spieltest mit OpenMap: im Kampf macht es Blizzards Kartenfläche durchsichtig (eigene Ansicht darüber,
+  -- nur HereBeDragons-Punkte werden mitgenommen) → Linien/Flecken dann als Kartenpunkte zeichnen
+  ["durchsichtige Kartenfläche erkennen"] = function()
+    local ns = load()
+    local function canvas(a) return { GetEffectiveAlpha = function() return a end } end
+    T.eq(ns.MapOverlay.CanvasHidden(canvas(0)), true)
+    T.eq(ns.MapOverlay.CanvasHidden(canvas(0.01)), true)
+    T.eq(ns.MapOverlay.CanvasHidden(canvas(1)), false)
+    T.eq(ns.MapOverlay.CanvasHidden(canvas(0.5)), false, "Blizzards Ausblenden beim Laufen ist kein Verstecken")
+    T.eq(ns.MapOverlay.CanvasHidden(nil), false)
+    T.eq(ns.MapOverlay.CanvasHidden({}), false)
+  end,
+
   -- /rui debug: zweite Overlay-Zeile läuft auch ohne gezeichnete Teile (Fehlersuche „im Kampf unsichtbar“)
   ["Debug-Detailzeile ohne Linien, Flecken und Ring"] = function()
     local ns = load()

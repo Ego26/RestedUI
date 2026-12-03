@@ -6,11 +6,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
-- **Line and rings stay on the maps in combat.** WoW Forever keeps your exact
-  position secret while you fight, and RestedUI lost track of you: the line,
-  the target ring and the quest targets vanished from the maps until the fight
-  was over. They now stay, using your last known position, and pick up the
-  live one again as soon as the game hands it back.
+- **Route and quest areas stay on the world map in combat, OpenMap included.**
+  In a fight OpenMap swaps the world map for a view of its own and carries
+  over only map icons, so RestedUI's line and coloured quest areas vanished
+  until the fight was over. When the map underneath turns see-through,
+  RestedUI now draws the route as a dotted line and the quest areas as map
+  icons, which OpenMap takes along; the solid line is back after the fight.
 
 - **RestedXP's yellow buttons are readable.** In the guide import and the
   feedback form that RestedUI opens, RestedXP draws its main buttons ("Copy

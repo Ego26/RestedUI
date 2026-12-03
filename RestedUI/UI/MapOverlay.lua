@@ -155,6 +155,15 @@ local function lineHost(kind)
   return h
 end
 
+-- Ist Blizzards Kartenfläche durchsichtig? OpenMap legt im Kampf eine eigene Ansicht darüber, macht die
+-- Fläche unsichtbar und nimmt nur HereBeDragons-Punkte mit. Dann zeichnen wir Linien und Flecken als
+-- Kartenpunkte statt auf der Fläche. (Blizzards Ausblenden beim Laufen geht nie bis fast 0.)
+function MO.CanvasHidden(canvas)
+  if not (canvas and canvas.GetEffectiveAlpha) then return false end
+  local a = canvas:GetEffectiveAlpha()
+  return a ~= nil and a < 0.05
+end
+
 local function releaseLines(kind)
   local p = linePools[kind]
   for i = 1, p.used do p.items[i]:Hide() end
@@ -456,7 +465,7 @@ end
 -- Linienstück A→B (Weltkoordinaten) für Welt- oder Minimap merken; false ohne Linien-API
 -- live: beginnt beim Spieler und folgt ihm beim Zeichnen (nicht erst beim nächsten Neuaufbau)
 local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick, live)
-  if not lineHost(kind) then return false end
+  if not lineHost(kind) or (kind == "world" and MO.worldPinsOnly) then return false end
   local r, g, b = Theme.RGBA(token)
   local list = segs[kind]
   list[#list + 1] = { inst = inst, ax = ax, ay = ay, bx = bx, by = by, r = r, g = g, b = b, a = alpha, thick = thick,
@@ -641,9 +650,9 @@ function MO:DebugInfo()
   local function ago(t) return t and string.format("%.0fs", now - t) or "-" end
   local wm = _G.WorldMapFrame
   local inCombat = InCombatLockdown and InCombatLockdown() or false
-  return string.format("overlay combat=%s shown=%s disabled=%s map=%s segs=%d/%d lines=%d/%d pins=%d/%d "
+  return string.format("overlay combat=%s shown=%s disabled=%s pinsOnly=%s map=%s segs=%d/%d lines=%d/%d pins=%d/%d "
     .. "rings=%d/%d world=%s mini=%s drawErr=%s (%s)",
-    tostring(inCombat), tostring(ns.NavShown()), tostring(self.disabled or false),
+    tostring(inCombat), tostring(ns.NavShown()), tostring(self.disabled or false), tostring(self.worldPinsOnly or false),
     tostring(wm and wm:IsShown() or false), #segs.world, #segs.mini, linePools.world.used, linePools.mini.used,
     pools.world.used, pools.mini.used, #rings.world, #rings.mini, ago(self.worldAt), ago(self.miniAt),
     tostring(self.drawError or "none"), ago(self.drawErrorAt))
@@ -700,6 +709,8 @@ function MO:RefreshWorld()
   if sig == self.worldSig and not self.worldDirty then return end
   self.worldSig, self.worldDirty = sig, false
   release("world")
+  local host = lineHost("world")
+  self.worldPinsOnly = host ~= nil and MO.CanvasHidden(host:GetParent())
   if not ns.NavShown() then return end
   if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
 
@@ -725,7 +736,7 @@ function MO:RefreshWorld()
     end
   end
 
-  local ownBlobs = lineHost("world") ~= nil
+  local ownBlobs = lineHost("world") ~= nil and not self.worldPinsOnly
   for _, a in ipairs(self.areas or {}) do
     local tip = { kind = "area", data = { tasks = a.tasks }, step = a.step }
     if ownBlobs then
@@ -891,6 +902,11 @@ function MO:Start()
       acc = acc + elapsed
       if acc < 0.2 then return end
       acc = 0
+      -- Fläche sichtbar/durchsichtig geworden (OpenMap im Kampf und danach): neu aufbauen
+      if MO.CanvasHidden(self:GetParent()) ~= (MO.worldPinsOnly or false) then
+        MO.worldDirty = true
+        MO:Schedule()
+      end
       local s = self:GetParent():GetScale()
       if s ~= self.lastScale then MO.Draw(renderWorld) end
     end)
