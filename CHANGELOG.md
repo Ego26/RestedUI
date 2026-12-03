@@ -14,10 +14,6 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   objectives fold into a single "5 objectives done" line; click it to see
   them. Guide text that fits no objective stays at the top as before.
 
-- **A calmer "Up next".** The upcoming steps carried RestedXP's colours, so
-  NPC names glowed bright green in an otherwise grey list. Names now stand
-  out in a light neutral tone, and the preview reads as one quiet block.
-
 ### Fixed
 
 - **Route and quest areas stay on the world map in combat, OpenMap included.**

@@ -586,12 +586,6 @@ local function stripCodes(s)
   return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""))
 end
 
--- alle Farbcodes durch eine ruhige Farbe ersetzen (hex: 6 Stellen) – Namen bleiben hervorgehoben,
--- aber ohne RestedXPs grelle Farben (Vorschau „Danach“)
-function VM.Calm(text, hex)
-  return (tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", "|cff" .. hex))
-end
-
 -- „Hohler Geierknochen: 4/10“ → "Hohler Geierknochen", "4/10"
 function VM.ObjectiveName(text)
   local plain = stripCodes(text):gsub("^%s+", ""):gsub("%s+$", "")

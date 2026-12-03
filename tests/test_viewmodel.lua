@@ -757,13 +757,4 @@ return {
     T.eq(#rows, 2); T.eq(rows[1].task, n)
   end,
 
-  -- Spieltest „Danach“: grellgrüne NPC-Namen (RestedXP-Farben) in grauer Zeile → Namen nur heller, ohne Farbe
-  ["Calm: Farbcodes durch eine ruhige Farbe ersetzen"] = function()
-    local VM = load()
-    T.eq(VM.Calm("Sprich mit |cff00ff25Pozzik|r", "e6e6e6"), "Sprich mit |cffe6e6e6Pozzik|r")
-    T.eq(VM.Calm("|cFF00FF25A|r und |cff00ff25B|r", "e6e6e6"), "|cffe6e6e6A|r und |cffe6e6e6B|r")
-    T.eq(VM.Calm("ohne Farbe", "e6e6e6"), "ohne Farbe")
-    T.eq(VM.Calm(nil, "e6e6e6"), "")
-  end,
-
 }
