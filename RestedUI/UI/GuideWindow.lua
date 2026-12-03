@@ -78,11 +78,21 @@ local function createTaskRow(parent)
   row.badge:SetPoint("TOPLEFT", 2, -5)
   row.text = W.Text(row, 13, "regular", "text")
   row.text:SetPoint("TOPLEFT", TEXT_X, -7)
-  row.text:SetPoint("RIGHT", row, "RIGHT", -2, 0)
+  -- Fortschritt eines Questziels rechts („4/10“), Guide-Text dazu klein darunter
+  row.count = W.Text(row, 12, "semibold", "muted")
+  row.count:SetPoint("TOPRIGHT", row, "TOPRIGHT", -2, -8)
+  row.count:SetJustifyH("RIGHT")
+  row.note = W.Text(row, 11, "regular", "muted")
+  row.note:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -3)
+  row.note:SetJustifyH("LEFT")
   -- Linksklick ist für „Pfeil auf dieses Ziel“ (Teil 2) reserviert; Rechtsklick = Menü
+  -- Sammelzeile „N Ziele erledigt“: Linksklick klappt die erledigten Ziele auf und zu
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   row:SetScript("OnClick", function(self, button)
-    if button == "RightButton" and self.task and ns.ContextMenu then
+    if button == "LeftButton" and self.summary then
+      GW.showDone = not GW.showDone
+      GW:Refresh()
+    elseif button == "RightButton" and self.task and ns.ContextMenu then
       ns.ContextMenu:Open({ stepIndex = self.stepIndex, task = self.task })
     end
   end)
@@ -396,15 +406,37 @@ local function hearthCooldown()
 end
 
 -- Layout ---------------------------------------------------------------------
-local function layoutTaskRow(row, task, width)
-  row.task = task
-  row.badge:SetKind(task.completed and "done" or task.icon or task.kind)
-  row.text:SetWidth(width - TEXT_X - 2)
-  row.text:SetText(task.text or "")
-  local h = math.max(H.task, math.ceil((row.text:GetStringHeight() or 14) + 14))
+-- item: {task} (Zeile wie bisher), Questziel {task, name, count, notes} oder Sammelzeile {summary, text}
+local function layoutTaskRow(row, item, width)
+  local task = item.task
+  row.task, row.summary = task, item.summary
+  row.badge:SetKind((item.summary or (task and task.completed)) and "done" or task.icon or task.kind)
+  local countW = 0
+  if item.count then
+    row.count:SetText(item.count)
+    row.count:Show()
+    countW = math.ceil(row.count:GetStringWidth() or 0) + 8
+  else
+    row.count:Hide()
+  end
+  row.text:SetWidth(width - TEXT_X - 2 - countW)
+  row.text:SetText(item.summary and item.text or item.name or (task and task.text) or "")
+  local h = math.ceil((row.text:GetStringHeight() or 14) + 14)
+  local notes = {}
+  for _, n in ipairs(item.notes or {}) do notes[#notes + 1] = n.text or "" end
+  if #notes > 0 then
+    row.note:SetWidth(width - TEXT_X - 2)
+    row.note:SetText(table.concat(notes, "\n"))
+    row.note:Show()
+    h = h + math.ceil((row.note:GetStringHeight() or 12) + 3)
+  else
+    row.note:SetText("")
+    row.note:Hide()
+  end
+  h = math.max(H.task, h)
   row:SetHeight(h)
-  local dim = task.completed or task.skipped
-  row:SetAlpha(dim and 0.45 or 1)
+  local dim = task and (task.completed or task.skipped)
+  row:SetAlpha(item.summary and 0.6 or dim and 0.45 or 1)
   return h
 end
 
@@ -471,14 +503,24 @@ function GW:LayoutCard(main, y)
     if ns.NpcMarker then pcall(ns.NpcMarker.Update, ns.NpcMarker, card, nil) end
   end
 
+  -- Ziele zuerst (wie Zygor): Ziel mit Fortschritt, Guide-Text darunter, Erledigtes als eine Zeile
   releaseAll(self.taskRows)
-  for _, task in ipairs(main.tasks) do
+  local items, done = VM.ObjectiveRows(main.tasks)
+  if GW.showDoneStep ~= main.index then GW.showDone, GW.showDoneStep = false, main.index end
+  if #done > 0 then
+    items[#items + 1] = { summary = true, text = #done == 1 and ns.L.OBJECTIVES_DONE_ONE
+      or string.format(ns.L.OBJECTIVES_DONE, #done) }
+    if GW.showDone then
+      for _, o in ipairs(done) do items[#items + 1] = { task = o.task, name = o.name, count = o.count } end
+    end
+  end
+  for _, item in ipairs(items) do
     local row = acquire(self.taskRows, card)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -inner)
     row:SetWidth(innerW)
     row.stepIndex = main.index
-    inner = inner + layoutTaskRow(row, task, innerW)
+    inner = inner + layoutTaskRow(row, item, innerW)
   end
 
   -- Kartenausschnitt des Ziels (Teil 5)

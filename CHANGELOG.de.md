@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Ziele zuerst, Guide-Text darunter.** Ein Schritt mit Questzielen zeigte
+  oben RestedXPs Guide-Text und darunter dieselben Ziele noch einmal mit
+  Fortschritt. Jetzt ist jedes Ziel eine Zeile mit dem Zähler rechts
+  („Hohler Geierknochen 4/10“), der Guide-Text dazu steht klein darunter –
+  Gegner- und Gegenstandsnamen weiter farbig. Erledigte Ziele werden zu einer
+  Zeile „5 Ziele erledigt“ zusammengefasst; ein Klick klappt sie auf.
+  Guide-Text, der zu keinem Ziel passt, bleibt wie bisher oben.
+
 ### Behoben
 
 - **Route und Questgebiete bleiben im Kampf auf der Weltkarte, auch mit OpenMap.**

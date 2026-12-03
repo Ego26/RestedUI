@@ -701,4 +701,60 @@ return {
     local _, yy = VM.ScrollThumb(600, 300, 999, 300)
     T.near(yy, 150, nil, "über das Ende hinaus begrenzt")
   end,
+  -- Spieltest Tausend Nadeln: oben viel Guide-Text, unten dieselben Ziele kurz mit Fortschritt
+  -- → Ziel mit Fortschritt als Hauptzeile, passender Guide-Text klein darunter, Erledigtes zusammengefasst
+  ["ObjectiveName: Name und Zähler aus dem Zieltext"] = function()
+    local VM = load()
+    local name, count = VM.ObjectiveName("Hohler Geierknochen: 4/10")
+    T.eq(name, "Hohler Geierknochen"); T.eq(count, "4/10")
+    name, count = VM.ObjectiveName("|cff00ccffSalzsteinbasilisk getötet|r: 10/10")
+    T.eq(name, "Salzsteinbasilisk getötet"); T.eq(count, "10/10")
+    name, count = VM.ObjectiveName("Sprich mit Thrall")
+    T.eq(name, "Sprich mit Thrall"); T.eq(count, nil)
+  end,
+
+  ["ObjectiveRows: Guide-Text unter das passende Ziel, Rest bleibt oben"] = function()
+    local VM = load()
+    local function info(text) return { kind = "note", info = true, text = text } end
+    local function obj(text, done) return { kind = "complete", questId = 1, text = text, completed = done or false } end
+    local loop = info("Lauft im Kreis um die Schimmernde Ebene, bis alle Ziele abgeschlossen sind")
+    local bones = info("Tötet |cffff4040Salzwüstenaasfresser|r und |cffff4040Salzwüstengeier|r. Plündert sie für ihre |cff00ccffKnochen|r")
+    local meat = info("Geht nicht aus eurem Weg, um alle |cff00ccffSchildkrötenfleisch|r zu sammeln")
+    local shells = info("Tötet |cffff4040Spiegelpanzerschildkröte|r. Plündert sie für ihre |cff00ccffSchildkrötenpanzer|r")
+    local basil = info("Tötet |cffff4040Salzsteinbasilisk|r und |cffff4040Salzsteinstarrer|r")
+    local oBones = obj("Hohler Geierknochen: 4/10")
+    local oShells = obj("Gehärteter Schildkrötenpanzer: 9/9", true)
+    local oBasil = obj("Salzsteinbasilisk getötet: 3/10")
+    local oStarr = obj("Salzsteinstarrer getötet: 6/6", true)
+    local accept = { kind = "accept", text = "Nimm an", completed = false }
+    local rows, done = VM.ObjectiveRows({ loop, bones, meat, shells, basil, accept, oBones, oShells, oBasil, oStarr })
+    T.eq(#rows, 5, "Kreis, Fleisch, Annehmen, Knochen, Basilisk")
+    T.eq(rows[1].task, loop); T.eq(rows[2].task, meat); T.eq(rows[3].task, accept)
+    T.eq(rows[4].task, oBones); T.eq(rows[4].name, "Hohler Geierknochen"); T.eq(rows[4].count, "4/10")
+    T.eq(#rows[4].notes, 1); T.eq(rows[4].notes[1], bones)
+    T.eq(rows[5].task, oBasil); T.eq(rows[5].notes[1], basil, "Text zu Basilisk und Starrer: beim offenen Ziel")
+    T.eq(#done, 2, "Panzer und Starrer erledigt")
+    T.eq(done[1].task, oShells); T.eq(done[1].notes[1], shells, "Text nur bei erledigtem Ziel: wandert mit")
+  end,
+
+  ["ObjectiveRows: ohne Ziele oder ohne Treffer bleibt alles, wie es war"] = function()
+    local VM = load()
+    local a = { kind = "accept", text = "Nimm an" }
+    local n = { kind = "note", info = true, text = "Lauf |cffff4040nach Süden|r" }
+    local rows, done = VM.ObjectiveRows({ a, n })
+    T.eq(#rows, 2); T.eq(rows[1].task, a); T.eq(rows[2].task, n); T.eq(#done, 0)
+    local o = { kind = "complete", text = "Wolfsfell: 2/5" }
+    rows = VM.ObjectiveRows({ n, o })
+    T.eq(#rows, 2, "kein gemeinsamer Name → Text bleibt oben")
+    T.eq(rows[1].task, n); T.eq(#rows[2].notes, 0)
+  end,
+
+  ["ObjectiveRows: kurze Farbwörter (unter 4 Zeichen) ordnen nichts zu"] = function()
+    local VM = load()
+    local n = { kind = "note", info = true, text = "Hol |cff00ccffÖl|r" }
+    local o = { kind = "complete", text = "Fass Öl: 0/1" }
+    local rows = VM.ObjectiveRows({ n, o })
+    T.eq(#rows, 2); T.eq(rows[1].task, n)
+  end,
+
 }

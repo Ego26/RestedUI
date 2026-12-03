@@ -576,6 +576,92 @@ function VM.OpenTasks(step)
   return out
 end
 
+-- Ziele zuerst (wie Zygor): Questziel mit Fortschritt als Hauptzeile, der Guide-Text dazu klein darunter,
+-- erledigte Ziele zusammengefasst. RestedXP sagt nicht, welche Textzeile zu welchem Ziel gehört:
+-- zugeordnet wird über die farbig markierten Namen im Text („Knochen“ → „Hohler Geierknochen“).
+-- Was nicht eindeutig passt, bleibt, wo es war.
+local MIN_TOKEN = 4
+
+local function stripCodes(s)
+  return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""))
+end
+
+-- „Hohler Geierknochen: 4/10“ → "Hohler Geierknochen", "4/10"
+function VM.ObjectiveName(text)
+  local plain = stripCodes(text):gsub("^%s+", ""):gsub("%s+$", "")
+  local name, count = plain:match("^(.-):%s*(%d+%s*/%s*%d+)$")
+  if name then return name, (count:gsub("%s", "")) end
+  return plain, nil
+end
+
+local function isObjective(t)
+  return (t.kind == "complete" or t.kind == "collect") and not t.info
+end
+
+-- farbig markierte Namen im Guide-Text (klein, ohne Farbcodes)
+local function colorTokens(text)
+  local out = {}
+  for seg in tostring(text or ""):gmatch("|c%x%x%x%x%x%x%x%x(.-)|r") do
+    seg = stripCodes(seg):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+    if #seg >= MIN_TOKEN then out[#out + 1] = seg end
+  end
+  return out
+end
+
+local function matches(tokens, objName)
+  local name = objName:lower()
+  for _, tok in ipairs(tokens) do
+    if name:find(tok, 1, true) or tok:find(name, 1, true) then return true end
+  end
+  return false
+end
+
+-- rows: offene Zeilen in Reihenfolge ({task} oder Ziel {task, name, count, notes});
+-- done: erledigte Ziele ({task, name, count, notes}) für die Sammelzeile
+function VM.ObjectiveRows(tasks)
+  local objs, byTask = {}, {}
+  for _, t in ipairs(tasks or {}) do
+    if isObjective(t) then
+      local name, count = VM.ObjectiveName(t.text)
+      local o = { task = t, name = name, count = count, notes = {} }
+      objs[#objs + 1] = o
+      byTask[t] = o
+    end
+  end
+  -- Guide-Text zum ersten offenen passenden Ziel, sonst zum ersten erledigten
+  local moved = {}
+  if #objs > 0 then
+    for _, t in ipairs(tasks) do
+      if t.info then
+        local tokens = colorTokens(t.text)
+        local open, closed
+        for _, o in ipairs(objs) do
+          if matches(tokens, o.name) then
+            local done = o.task.completed or o.task.skipped
+            if not done and not open then open = o end
+            if done and not closed then closed = o end
+          end
+        end
+        local target = open or closed
+        if target then
+          target.notes[#target.notes + 1] = t
+          moved[t] = true
+        end
+      end
+    end
+  end
+  local rows, done = {}, {}
+  for _, t in ipairs(tasks or {}) do
+    local o = byTask[t]
+    if o then
+      if t.completed or t.skipped then done[#done + 1] = o else rows[#rows + 1] = o end
+    elseif not moved[t] then
+      rows[#rows + 1] = { task = t }
+    end
+  end
+  return rows, done
+end
+
 function VM.Build(guide, activeSteps, currentIndex, upcoming, opts)
   local L = ns.L
   local nextCount = opts and opts.nextCount or VM.MAX_NEXT

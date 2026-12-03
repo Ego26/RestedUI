@@ -4,6 +4,16 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- **Objectives first, guide text underneath.** A step with quest objectives
+  used to list RestedXP's guide text at the top and the same objectives again
+  below, with their progress. Each objective is now one line with its count
+  on the right ("Hollow Vulture Bone 4/10"), and the guide text that belongs
+  to it sits small underneath, mob and item names still coloured. Finished
+  objectives fold into a single "5 objectives done" line; click it to see
+  them. Guide text that fits no objective stays at the top as before.
+
 ### Fixed
 
 - **Route and quest areas stay on the world map in combat, OpenMap included.**
