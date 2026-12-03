@@ -225,8 +225,9 @@ end
 local function plainText(s)
   return (tostring(s):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cRXP_%u+_", ""):gsub("|r", ""))
 end
-local TRANSPORT_TIP = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
-local HINT_KINDS = { fly = "NAV_FLY_TO", ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
+local TRANSPORT_TIP = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO", portal = "NAV_PORTAL_TO" }
+local HINT_KINDS = { fly = "NAV_FLY_TO", ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO",
+  portal = "NAV_PORTAL_TO" }
 
 -- Art des Weg-Hinweises (fürs Icon): Präfix der Vorlage vor "%s"
 local function hintKind(hint)

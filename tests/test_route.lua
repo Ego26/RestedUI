@@ -13,6 +13,18 @@ local function flight(a, b)
 end
 local player = { wx = 0, wy = 0, instance = 0 }
 
+-- Insel 0..1000 × 0..800 (Krone), Portal innen bei Darnassus, außen unten in Rut'theran
+local function island()
+  return { instance = 1, poly = { { 0, 0 }, { 1000, 0 }, { 1000, 800 }, { 0, 800 } },
+    portal = { kind = "portal", sec = 5, inside = { wx = 120, wy = 400, instance = 1, name = "Darnassus" },
+               outside = { wx = 480, wy = 880, instance = 1, name = "Rut'theran Village" } } }
+end
+local function legKinds(r)
+  local k = {}
+  for i, l in ipairs(r.legs) do k[i] = l.kind end
+  return table.concat(k, ",")
+end
+
 return {
   ["kurze Strecke: laufen"] = function()
     local r = load().Plan(player, { wx = 300, wy = 0, instance = 0 }, { A, B }, flight, 7)
@@ -56,6 +68,54 @@ return {
     local fly = function(a, b) if a == 6 and b == 7 then return 400 end end
     local r = load().Plan(player, { wx = 1060, wy = 0, instance = 0 }, { IF, MH }, fly, 7)
     T.eq(r.mode, "walk")
+  end,
+
+  ["von der Insel herunter: Laufen, Portal, Laufen statt Luftlinie"] = function()
+    -- Spieltest Darnassus: Pfeil zeigte die Luftlinie zum Flugmeister in Rut'theran, man muss aber das Portal nehmen
+    local isl = island()
+    local r = load().Plan({ wx = 100, wy = 100, instance = 1 }, { wx = 500, wy = 900, instance = 1 }, {}, flight, 7,
+      nil, nil, { isl })
+    T.eq(r.mode, "transport")
+    T.eq(legKinds(r), "walk,portal,walk")
+    T.eq(r.legs[1].to.name, "Darnassus"); T.eq(r.legs[2].name, "Rut'theran Village")
+    T.eq(r.legs[3].to.wx, 500)
+  end,
+
+  ["auf die Insel hinauf: ebenfalls über das Portal"] = function()
+    local r = load().Plan({ wx = 500, wy = 900, instance = 1 }, { wx = 100, wy = 100, instance = 1 }, {}, flight, 7,
+      nil, nil, { island() })
+    T.eq(legKinds(r), "walk,portal,walk")
+    T.eq(r.legs[2].name, "Darnassus")
+  end,
+
+  ["auf der Insel bleiben: wie bisher"] = function()
+    local r = load().Plan({ wx = 100, wy = 100, instance = 1 }, { wx = 300, wy = 300, instance = 1 }, {}, flight, 7,
+      nil, nil, { island() })
+    T.eq(r.mode, "walk"); T.eq(#r.legs, 1)
+  end,
+
+  ["von der Insel zum Flugmeister unten und weiterfliegen"] = function()
+    local R = { id = 11, wx = 520, wy = 950, instance = 1, known = true, name = "Rut'theran Village" }
+    local F = { id = 12, wx = 9000, wy = 900, instance = 1, known = true, name = "Far" }
+    local fly = function(a, b) if a == 11 and b == 12 then return 120 end end
+    local r = load().Plan({ wx = 100, wy = 100, instance = 1 }, { wx = 9100, wy = 900, instance = 1 }, { R, F }, fly, 7,
+      nil, nil, { island() })
+    T.eq(r.mode, "fly")
+    T.eq(legKinds(r), "walk,portal,walk,fly,walk")
+    T.eq(r.legs[3].node.id, 11)
+  end,
+
+  ["von der Insel auf einen anderen Kontinent: Portal, Flug zum Hafen, Schiff"] = function()
+    -- Spieltest: in Darnassus zeigte der Pfeil „Nimm das Schiff …“ mit Luftlinie übers Meer nach Auberdine
+    local R = { id = 11, wx = 520, wy = 950, instance = 1, known = true, name = "Rut'theran Village" }
+    local Au = { id = 12, wx = 2500, wy = 2000, instance = 1, known = true, name = "Auberdine" }
+    local fly = function(a, b) if a == 11 and b == 12 then return 90 end end
+    local ship = { kind = "ship", sec = 240, from = { wx = 2450, wy = 2050, instance = 1, name = "Auberdine" },
+                   to = { wx = 100, wy = 0, instance = 0, name = "Stormwind Harbor" } }
+    local r = load().Plan({ wx = 100, wy = 100, instance = 1 }, { wx = 300, wy = 0, instance = 0 }, { R, Au }, fly, 7,
+      nil, { ship }, { island() })
+    T.eq(r.mode, "transport")
+    T.eq(legKinds(r), "walk,portal,walk,fly,walk,ship,walk")
   end,
 
   ["fehlende Flugzeit: laufen"] = function()

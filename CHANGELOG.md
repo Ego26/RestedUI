@@ -33,6 +33,14 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   and when you are already at a flight master, any time the flight saves is
   reason enough to take it.
 
+- **The way down from Darnassus goes through the portal.** On top of
+  Teldrassil the arrow drew a straight line down the tree to the flight master
+  in Rut'theran Village, or straight across the sea to the ship in Auberdine.
+  RestedUI now knows that Darnassus is only reached through the portal: the
+  arrow first leads to the portal ("Take the portal to Rut'theran Village"),
+  then on to the flight master or the ship. The maps mark the portal's way in
+  and way out with a pink ring each, without a line through the trunk.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added

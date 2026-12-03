@@ -241,6 +241,28 @@ return {
     T.eq(s.hint, nil)
   end,
 
+  ["Portal von Darnassus: erst zum Portal, nach dem Teleport direkt zum Ziel"] = function()
+    -- Spieltest: in Darnassus zeigte der Pfeil die Luftlinie nach Rut'theran
+    local ns = load()
+    local w = world({ target = { wx = 600, wy = 950, instance = 0 } })
+    w.deps.islands = function()
+      return { { instance = 0, poly = { { -500, -500 }, { 1000, -500 }, { 1000, 800 }, { -500, 800 } },
+        portal = { kind = "portal", sec = 5, inside = { wx = 50, wy = 0, instance = 0, name = "Darnassus" },
+                   outside = { wx = 500, wy = 900, instance = 0, name = "Rut'theran Village" } } } }
+    end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.point.wx, 50)
+    T.eq(s.hint, "Nimm das Portal nach Rut'theran Village")
+    w.player = { wx = 48, wy = 0, instance = 0 }
+    T.eq(ns.Navigator:Compute(1).hint, "Nimm das Portal nach Rut'theran Village")
+    w.player = { wx = 500, wy = 902, instance = 0 } -- teleportiert
+    s = ns.Navigator:Compute(2)
+    T.eq(s.status, "ok")
+    T.eq(s.point.wx, 600)
+    T.eq(s.hint, nil)
+  end,
+
   ["Unterwegs endet nach Zeitüberschreitung (Schiff verpasst) und plant neu"] = function()
     local ns = load()
     local w = world({ target = { wx = 5000, wy = 0, instance = 1 } })

@@ -24,7 +24,7 @@ end
 function Arrow:ConnectNavigator()
   HBD = LibStub("HereBeDragons-2.0", true)
   local nodes, nodesAt = {}, -100
-  local edgesCache
+  local edgesCache, islandsCache
   ns.Navigator:SetDeps({
     playerPos = function() return ns.Geo.PlayerPoint(HBD) end,
     target = function()
@@ -63,6 +63,13 @@ function Arrow:ConnectNavigator()
         edgesCache = ns.Transports.Edges(faction, function(map, x, y) return ns.Geo.ZonePoint(HBD, map, x, y) end)
       end
       return edgesCache
+    end,
+    -- Gebiete, die man zu Fuß nur per Portal verlässt (Teldrassils Krone mit Darnassus)
+    islands = function()
+      if not islandsCache and ns.Transports and HBD then
+        islandsCache = ns.Transports.Islands(function(map, x, y) return ns.Geo.ZonePoint(HBD, map, x, y) end)
+      end
+      return islandsCache
     end,
     speed = function() return ns.Geo.PlayerSpeed() end,
     -- Guide-Kette (.goto-Zwischenpunkte) nur, wenn der Pfeil RestedXPs Ziel folgt

@@ -21,6 +21,37 @@ local LIST = {
 }
 
 return {
+  ["Insel mit Portal in Weltkoordinaten"] = function()
+    local TR = load()
+    TR.ISLANDS = { { map = 2, poly = { { 0, 0 }, { 1, 0 }, { 1, 0.5 }, { 0, 0.5 } },
+      portal = { kind = "portal", sec = 5, inside = { map = 2, x = 0.2, y = 0.3, name = "Darnassus" },
+                 outside = { map = 2, x = 0.5, y = 0.9, name = "Rut'theran Village" } } } }
+    local isl = TR.Islands(worldOf)
+    T.eq(#isl, 1)
+    T.eq(isl[1].instance, 1)
+    T.eq(#isl[1].poly, 4); T.eq(isl[1].poly[2][1], 1000); T.eq(isl[1].poly[3][2], 500)
+    T.eq(isl[1].portal.kind, "portal"); T.eq(isl[1].portal.sec, 5)
+    T.eq(isl[1].portal.inside.wx, 200); T.eq(isl[1].portal.outside.name, "Rut'theran Village")
+  end,
+
+  ["Teldrassil: Darnassus innen, Rut'theran außen (mitgelieferte Tabelle)"] = function()
+    local TR = load()
+    local isl
+    for _, i in ipairs(TR.ISLANDS) do if i.name == "Teldrassil" then isl = i end end
+    T.truthy(isl, "Teldrassil fehlt")
+    local G = {}
+    T.loadAddonFile("RestedUI/Nav/Geo.lua", G)
+    local function inside(x, y)
+      local poly = {}
+      for i, p in ipairs(isl.poly) do poly[i] = { p[1], p[2] } end
+      return G.Geo.InPolygon(x, y, poly)
+    end
+    T.eq(inside(0.50, 0.40), true)                                  -- Dolanaar/Krone
+    T.eq(inside(isl.portal.outside.x, isl.portal.outside.y), false)  -- Portal unten in Rut'theran
+    T.eq(inside(0.584, 0.940), false)                               -- Flugmeister Rut'theran
+    T.eq(inside(0.549, 0.9625), false)                              -- Anleger Schiff nach Auberdine
+  end,
+
   ["beide Richtungen mit Namen und Weltkoordinaten"] = function()
     local e = load(LIST).Edges("Alliance", worldOf)
     T.eq(#e, 2)

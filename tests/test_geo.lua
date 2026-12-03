@@ -116,6 +116,17 @@ return {
     T.eq(G.ClipSegment(200, 0, 500, 0, 0, 0, 100), nil)
   end,
 
+  ["Punkt im Vieleck (auch mit Einbuchtung)"] = function()
+    local G = load()
+    -- Quadrat 0..10 mit Bucht unten in der Mitte (x 4..6, y 8..10)
+    local poly = { { 0, 0 }, { 10, 0 }, { 10, 10 }, { 6, 10 }, { 6, 8 }, { 4, 8 }, { 4, 10 }, { 0, 10 } }
+    T.eq(G.InPolygon(5, 5, poly), true)
+    T.eq(G.InPolygon(1, 9, poly), true)
+    T.eq(G.InPolygon(5, 9, poly), false)
+    T.eq(G.InPolygon(11, 5, poly), false)
+    T.eq(G.InPolygon(-1, -1, poly), false)
+  end,
+
   -- Fehler im Spiel: „HBD and HBD:Get…()“ kürzte auf einen Rückgabewert → wy/instance fehlten
   ["Spieler- und Zonenpunkt aus HBD sind vollständig"] = function()
     local G = load()

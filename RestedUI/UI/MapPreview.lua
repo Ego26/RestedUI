@@ -265,7 +265,8 @@ local function routeLegs(player, targetW, mapID, mapInst)
     local leg = r.legs[i]
     local start = (leg.kind == "walk") and cur or (leg.from or cur)
     local a, b = toMap(start, mapID, mapInst), toMap(leg.to, mapID, mapInst)
-    if a and b then out[#out + 1] = { a = a, b = b, kind = leg.kind } end
+    -- Portal = Sprung: keine Linie dazwischen
+    if a and b and leg.kind ~= "portal" then out[#out + 1] = { a = a, b = b, kind = leg.kind } end
     cur = leg.to
   end
   return out, state.eta

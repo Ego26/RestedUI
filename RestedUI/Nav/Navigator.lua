@@ -2,7 +2,7 @@ local ADDON, ns = ...
 
 -- Navigationszustand: Ziel (von RestedXP), Route (Abschnitte: Laufen, Flug, Schiff, Zeppelin,
 -- Tram) und aktueller Abschnitt. Rein über deps testbar:
--- playerPos, target, onTaxi, nodes, flightTime, speed, opts?, edges?
+-- playerPos, target, onTaxi, nodes, flightTime, speed, opts?, edges?, islands?
 local Nav = { state = { status = "none" } }
 ns.Navigator = Nav
 
@@ -14,7 +14,8 @@ Nav.REPLAN_SEC = 15     -- im ersten Abschnitt regelmäßig neu planen
 Nav.TRANSIT_GRACE = 120 -- s über die Fahrtzeit hinaus, danach gilt das Schiff als verpasst
 Nav.DEFAULT_RADIUS = 5
 
-local TRANSPORT_HINT = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO" }
+local TRANSPORT_HINT = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO",
+  portal = "NAV_PORTAL_TO" }
 
 function Nav:SetDeps(deps)
   self.deps = deps
@@ -33,7 +34,7 @@ local function dist(a, b) return ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy) end
 function Nav:Plan(player, target, now)
   local d = self.deps
   self.route = ns.Route.Plan(player, target, d.nodes(), d.flightTime, d.speed(), d.opts and d.opts() or nil,
-    d.edges and d.edges() or nil)
+    d.edges and d.edges() or nil, d.islands and d.islands() or nil)
   self.leg, self.planned, self.boarded = 1, now, false
 end
 

@@ -81,6 +81,18 @@ function Geo.PointSegmentDistance(px, py, ax, ay, bx, by)
   return Geo.Distance(px, py, ax + t * dx, ay + t * dy)
 end
 
+-- Punkt im Vieleck (Strahlverfahren); poly = { {x, y}, ... }
+function Geo.InPolygon(x, y, poly)
+  local inside, n = false, #poly
+  local j = n
+  for i = 1, n do
+    local xi, yi, xj, yj = poly[i][1], poly[i][2], poly[j][1], poly[j][2]
+    if (yi > y) ~= (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi then inside = not inside end
+    j = i
+  end
+  return inside
+end
+
 -- Weltpunkt → Versatz zur Minimap-Mitte in Pixeln (gleiche Rechnung wie HereBeDragons-Pins:
 -- Abstand Spieler−Punkt, bei drehender Minimap um die Blickrichtung gedreht, durch den Radius)
 function Geo.MinimapOffset(px, py, wx, wy, radius, halfW, halfH, rotate, facing)

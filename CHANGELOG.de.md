@@ -32,6 +32,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   verglich. Die Laufzeit rechnet jetzt mit dem echten Umweg, und wer schon am
   Flugmeister steht, fliegt, sobald der Flug überhaupt Zeit spart.
 
+- **Von Darnassus geht es durchs Portal hinunter.** Oben auf Teldrassil zog
+  der Pfeil eine Luftlinie den Baum hinab zum Flugmeister in Rut'theran oder
+  quer übers Meer zum Schiff in Auberdine. RestedUI weiß jetzt, dass Darnassus
+  nur über das Portal erreichbar ist: Der Pfeil führt erst zum Portal („Nimm
+  das Portal nach Rut'theran Village“), dann weiter zum Flugmeister oder zum
+  Schiff. Auf den Karten sind Ein- und Ausgang des Portals mit je einem rosa
+  Ring markiert, ohne Linie durch den Stamm.
+
 ## [1.0.0] - 2026-12-02
 
 ### Neu

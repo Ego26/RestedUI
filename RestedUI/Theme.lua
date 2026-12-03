@@ -22,6 +22,7 @@ local HEX = {
   ship = "60a5fa",
   zeppelin = "a78bfa",
   tram = "9ca3af",
+  portal = "e879f9",
   -- Aktionskacheln im Optionsfenster (Discord nur in Markenfarben: Blurple, Weiß)
   discord = "5865f2",
   teal = "2dd4bf",
@@ -34,7 +35,7 @@ local HEX = {
   white = "ffffff",
 }
 
-local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppelin", tram = "tram" }
+local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppelin", tram = "tram", portal = "portal" }
 function Theme.TravelColor(kind) return TRAVEL[kind] or "gold" end
 
 Theme.C = {}
@@ -115,6 +116,7 @@ Theme.TaskStyle = {
   ship = { texture = icon("goto"), color = "ship" },
   zeppelin = { texture = icon("goto"), color = "zeppelin" },
   tram = { texture = icon("goto"), color = "tram" },
+  portal = { texture = icon("goto"), color = "portal" },
   hearth = { texture = icon("hearth"), color = "text" },
   home = { texture = icon("hearth"), color = "text" },
   ["goto"] = { texture = icon("goto"), color = "gold" },

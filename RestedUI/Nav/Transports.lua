@@ -43,6 +43,18 @@ TR.LIST = {
     b = { map = IRONFORGE, x = 0.7660, y = 0.5120, name = "Ironforge" } },
 }
 
+-- Gebiete, die man zu Fuß nur über ein Portal verlässt oder betritt (Koordinaten aus den Guides).
+-- Teldrassils Krone mit Darnassus: ganze Teldrassil-Karte ohne die Bucht von Rut'theran unten
+-- (Dorf, Flugmeister, Anleger nach Auberdine); poly in Zonenkoordinaten der Karte.
+local DARNASSUS = 1457
+TR.ISLANDS = {
+  { name = "Teldrassil", map = TELDRASSIL,
+    poly = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0.66, 1 }, { 0.66, 0.85 }, { 0.46, 0.85 }, { 0.46, 1 }, { 0, 1 } },
+    portal = { kind = "portal", sec = 5,
+      inside = { map = DARNASSUS, x = 0.290, y = 0.406, name = "Darnassus" },
+      outside = { map = TELDRASSIL, x = 0.559, y = 0.897, name = "Rut'theran Village" } } },
+}
+
 local function place(p, worldOf)
   local w = p.world or (p.map and worldOf(p.map, p.x, p.y))
   if not w then return nil end
@@ -59,6 +71,26 @@ function TR.Edges(faction, worldOf)
         out[#out + 1] = { kind = t.kind, sec = t.sec, from = a, to = b }
         out[#out + 1] = { kind = t.kind, sec = t.sec, from = b, to = a }
       end
+    end
+  end
+  return out
+end
+
+-- Inseln in Weltkoordinaten: Umriss und Portal (innen ↔ außen)
+function TR.Islands(worldOf)
+  local out = {}
+  for _, isl in ipairs(TR.ISLANDS) do
+    local poly, instance = {}, nil
+    for i, p in ipairs(isl.poly) do
+      local w = worldOf(isl.map, p[1], p[2])
+      if not w then poly = nil; break end
+      poly[i], instance = { w.wx, w.wy }, w.instance
+    end
+    local p = isl.portal
+    local inside, outside = place(p.inside, worldOf), place(p.outside, worldOf)
+    if poly and inside and outside then
+      out[#out + 1] = { name = isl.name, instance = instance, poly = poly,
+        portal = { kind = p.kind, sec = p.sec, inside = inside, outside = outside } }
     end
   end
   return out

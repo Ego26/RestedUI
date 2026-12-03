@@ -363,6 +363,9 @@ end
 
 -- Abschnitte der aktuellen Route als Liste {from, to, kind}
 -- Noch offene Abschnitte der Route ab dem aktuellen; der erste beginnt beim Spieler
+-- Portal = Sprung: keine Linie dazwischen, nur Ein- und Ausgang als Ringe
+local NO_LINE = { portal = true }
+
 local function routeLegs(state, from)
   local legs = {}
   -- im Flug: Flugstrecke bis zum Landeplatz (ohne Ring am Spieler), von dort zu Fuß zum Ziel
@@ -585,7 +588,7 @@ function MO:RefreshWorld()
     for _, leg in ipairs(routeLegs(state, pl)) do
       local token = Theme.TravelColor(leg.kind)
       local fromInst = leg.from.instance or pl.instance
-      if fromInst == (leg.to.instance or fromInst) then
+      if fromInst == (leg.to.instance or fromInst) and not NO_LINE[leg.kind] then
         -- dünne durchgehende Linie, gefärbt nach Reiseart (Rückfall ohne Linien-API: Punkte)
         if not routeLine("world", fromInst, leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, token, 0.95, 2.5) then
           for _, d in ipairs(dotsBetween(leg.from, leg.to, 25, WORLD_MAX_DOTS)) do
@@ -648,7 +651,8 @@ function MO:RefreshMini()
     -- in renderMini, damit die Linie beim Laufen, Zoomen und Drehen sauber am Rand endet
     for _, leg in ipairs(routeLegs(state, pl)) do
       local inst = leg.from.instance or pl.instance
-      if inst ~= pl.instance or inst ~= (leg.to.instance or inst) then break end
+      -- hinter einem Portal liegt alles weit weg: auf der Minimap dort aufhören
+      if inst ~= pl.instance or inst ~= (leg.to.instance or inst) or NO_LINE[leg.kind] then break end
       local token = Theme.TravelColor(leg.kind)
       if not routeLine("mini", inst, leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, token, 0.95, 2) then
         local any = false
