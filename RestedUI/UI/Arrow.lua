@@ -194,8 +194,8 @@ function Arrow:Update()
     f.tex:SetVertexColor(Theme.RGBA("gold"))
   end
   if HBD and s.point then
-    local px, py, inst = HBD:GetPlayerWorldPosition()
-    local angle = px and HBD:GetWorldVector(inst, px, py, s.point.wx, s.point.wy)
+    local pl = ns.Geo.PlayerPoint(HBD)
+    local angle = pl and HBD:GetWorldVector(pl.instance, pl.wx, pl.wy, s.point.wx, s.point.wy)
     local facing = ns.Geo.PlayerFacing()
     if angle and facing then f.tex:SetRotation(angle - facing) end
   end

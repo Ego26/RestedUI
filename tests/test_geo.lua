@@ -128,6 +128,33 @@ return {
   end,
 
   -- Fehler im Spiel: „HBD and HBD:Get…()“ kürzte auf einen Rückgabewert → wy/instance fehlten
+  -- Spieltest: im Kampf keine Linie/Ringe auf den Karten. Forever macht Werte im Kampf geheim; dann gilt
+  -- die letzte lesbare Position (wie bei der Laufgeschwindigkeit), statt gar keiner.
+  ["geheime Position im Kampf: letzte lesbare Position gilt weiter"] = function()
+    local G = load()
+    local SECRET = {}
+    _G.issecretvalue = function(v) return v == SECRET end
+    local pos = { 100, 200, 0 }
+    local hbd = { GetPlayerWorldPosition = function() return pos[1], pos[2], pos[3] end }
+    local p = G.PlayerPoint(hbd)
+    T.eq(p.wx, 100); T.eq(p.stale, nil)
+    pos = { SECRET, SECRET, 0 }
+    p = G.PlayerPoint(hbd)
+    T.eq(p and p.wx, 100); T.eq(p and p.wy, 200); T.eq(p and p.instance, 0); T.eq(p and p.stale, true)
+    pos = { 150, 250, 0 }
+    p = G.PlayerPoint(hbd)
+    T.eq(p.wx, 150); T.eq(p.stale, nil)
+    _G.issecretvalue = nil
+  end,
+
+  ["geheime Position ohne frühere: keine"] = function()
+    local G = load()
+    local SECRET = {}
+    _G.issecretvalue = function(v) return v == SECRET end
+    T.eq(G.PlayerPoint({ GetPlayerWorldPosition = function() return SECRET, SECRET, 0 end }), nil)
+    _G.issecretvalue = nil
+  end,
+
   ["Spieler- und Zonenpunkt aus HBD sind vollständig"] = function()
     local G = load()
     local hbd = {

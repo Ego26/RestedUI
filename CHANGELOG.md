@@ -4,6 +4,19 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Line and rings stay on the maps in combat.** WoW Forever keeps your exact
+  position secret while you fight, and RestedUI lost track of you: the line,
+  the target ring and the quest targets vanished from the maps until the fight
+  was over. They now stay, using your last known position, and pick up the
+  live one again as soon as the game hands it back.
+
+- **RestedXP's yellow buttons are readable.** In the guide import and the
+  feedback form that RestedUI opens, RestedXP draws its main buttons ("Copy
+  Link", "Import Spliced String") in light yellow with light text. RestedUI
+  now gives them dark text; nothing else about RestedXP's windows changes.
+
 ## [1.0.0] - 2026-12-03
 
 ### Added

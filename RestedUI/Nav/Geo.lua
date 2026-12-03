@@ -20,11 +20,22 @@ end
 
 -- Punkte aus HereBeDragons, immer mit allen drei Werten (nie „hbd and hbd:…()“ –
 -- das kürzt auf einen Rückgabewert)
+-- Im Kampf macht Forever die Position geheim: dann gilt die letzte lesbare (stale = true), damit Pfeil,
+-- Linie und Ringe nicht verschwinden. Gar keine Position (Instanz o. Ä.) bleibt „keine“.
+local lastPoint
 function Geo.PlayerPoint(hbd)
   if not hbd then return nil end
   local x, y, inst = hbd:GetPlayerWorldPosition()
-  x, y = Geo.Readable(x), Geo.Readable(y)
-  if x and y then return { wx = x, wy = y, instance = inst } end
+  local secret = issecretvalue and ((x ~= nil and issecretvalue(x)) or (y ~= nil and issecretvalue(y))
+    or (inst ~= nil and issecretvalue(inst)))
+  if secret then
+    if not lastPoint then return nil end
+    return { wx = lastPoint.wx, wy = lastPoint.wy, instance = lastPoint.instance, stale = true }
+  end
+  if x and y then
+    lastPoint = { wx = x, wy = y, instance = inst }
+    return { wx = x, wy = y, instance = inst }
+  end
 end
 
 -- Laufgeschwindigkeit (Yards/s); geheim → letzte lesbare

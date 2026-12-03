@@ -504,6 +504,10 @@ function ns.DebugDump()
   out(string.format("flight dest=%s sec=%s age=%s own=%s", tostring(okF and fi and fi.dest),
     tostring(okF and fi and fi.sec), okF and fi and string.format("%.0f", GetTime() - fi.started) or "-",
     tostring(ns.TaxiHint and ns.TaxiHint:DestId())))
+  if ns.MapOverlay and ns.MapOverlay.DebugInfo then
+    local okO, info = pcall(ns.MapOverlay.DebugInfo, ns.MapOverlay)
+    out(okO and info or ("overlay error: " .. tostring(info)))
+  end
   local gm = ns.GuideMenu and ns.GuideMenu.trace
   out("guidemenu " .. (gm and #gm > 0 and table.concat(gm, " | ") or "none"))
   local mc = ns.MapOverlay and ns.MapOverlay.lastClick

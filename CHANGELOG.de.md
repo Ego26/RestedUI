@@ -4,6 +4,20 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Linie und Ringe bleiben im Kampf auf den Karten.** WoW Forever hält deine
+  genaue Position geheim, solange du kämpfst, und RestedUI verlor dich aus
+  den Augen: Linie, Zielring und Questziele verschwanden von den Karten, bis
+  der Kampf vorbei war. Jetzt bleiben sie, mit deiner zuletzt bekannten
+  Position, und folgen wieder live, sobald das Spiel sie herausgibt.
+
+- **RestedXPs gelbe Knöpfe sind lesbar.** Im Guide-Import und im
+  Feedback-Formular, die RestedUI öffnet, zeichnet RestedXP seine
+  Hauptknöpfe („Copy Link“, „Import Spliced String“) hellgelb mit heller
+  Schrift. RestedUI gibt ihnen jetzt dunkle Schrift; sonst ändert sich an
+  RestedXPs Fenstern nichts.
+
 ## [1.0.0] - 2026-12-03
 
 ### Neu

@@ -161,10 +161,8 @@ local function releaseLines(kind)
   p.used = 0
 end
 
-local function player()
-  local x, y, inst = HBD:GetPlayerWorldPosition()
-  if x then return { wx = x, wy = y, instance = inst } end
-end
+-- Spielerposition; im Kampf (geheime Werte) die letzte lesbare, siehe Geo.PlayerPoint
+local function player() return ns.Geo.PlayerPoint(HBD) end
 
 -- Linien enden am Rand eines Rings statt in seiner Mitte (Außenradius der Ringtextur: 30 von 64)
 local RING_OUTER = 30 / 64
@@ -626,6 +624,27 @@ local function worldSignature(state)
   return table.concat(parts, "|")
 end
 
+-- Zeichnen im Takt: Fehler nicht still schlucken, sondern für /rui debug merken (einmal je Text)
+function MO.Draw(fn)
+  local ok, err = pcall(fn)
+  if not ok then MO.drawError, MO.drawErrorAt = tostring(err), GetTime and GetTime() or 0 end
+  return ok
+end
+
+-- /rui debug: was die Karten gerade zeichnen (Fehlersuche „im Kampf nichts auf der Karte“)
+function MO:DebugInfo()
+  local now = GetTime and GetTime() or 0
+  local function ago(t) return t and string.format("%.0fs", now - t) or "-" end
+  local wm = _G.WorldMapFrame
+  local inCombat = InCombatLockdown and InCombatLockdown() or false
+  return string.format("overlay combat=%s shown=%s disabled=%s map=%s segs=%d/%d lines=%d/%d pins=%d/%d "
+    .. "rings=%d/%d world=%s mini=%s drawErr=%s (%s)",
+    tostring(inCombat), tostring(ns.NavShown()), tostring(self.disabled or false),
+    tostring(wm and wm:IsShown() or false), #segs.world, #segs.mini, linePools.world.used, linePools.mini.used,
+    pools.world.used, pools.mini.used, #rings.world, #rings.mini, ago(self.worldAt), ago(self.miniAt),
+    tostring(self.drawError or "none"), ago(self.drawErrorAt))
+end
+
 function MO:RefreshWorld()
   local db = ns.db.nav
   local state = ns.Navigator:GetState()
@@ -733,6 +752,7 @@ function MO:RefreshWorld()
   end
   -- Linien zuletzt: erst dann sind alle Ringe bekannt, an deren Rand sie enden
   renderWorld()
+  self.worldAt = GetTime and GetTime() or 0
 end
 
 -- Bei Dauerfehler des Pfeils: eigene Karteneinträge entfernen und still bleiben
@@ -748,6 +768,7 @@ function MO:RefreshMini()
   local pl = player()
   if not pl then return end
   self.lastMini = pl
+  self.miniAt = GetTime and GetTime() or 0
   local state = ns.Navigator:GetState()
 
   for _, a in ipairs(self.areas or {}) do
@@ -820,24 +841,24 @@ function MO:Start()
   -- Weltkarte: Linien bei Kartenwechsel neu umrechnen, bei Zoom (Maßstab) Breite nachführen
   if wm and lineHost("world") then
     if wm.OnMapChanged then
-      hooksecurefunc(wm, "OnMapChanged", function() pcall(renderWorld) end)
+      hooksecurefunc(wm, "OnMapChanged", function() MO.Draw(renderWorld) end)
     end
     local h = lineHosts.world
-    h:GetParent():HookScript("OnSizeChanged", function() pcall(renderWorld) end)
+    h:GetParent():HookScript("OnSizeChanged", function() MO.Draw(renderWorld) end)
     local acc = 0
     h:SetScript("OnUpdate", function(self, elapsed)
-      if not MO.disabled then pcall(followWorld) end
+      if not MO.disabled then MO.Draw(followWorld) end
       acc = acc + elapsed
       if acc < 0.2 then return end
       acc = 0
       local s = self:GetParent():GetScale()
-      if s ~= self.lastScale then pcall(renderWorld) end
+      if s ~= self.lastScale then MO.Draw(renderWorld) end
     end)
   end
   -- Minimap: Linien jedes Bild kürzen und projizieren (Laufen, Zoomen, Drehen), Anfang beim Spieler
   if lineHost("mini") then
     lineHosts.mini:SetScript("OnUpdate", function()
-      if not MO.disabled then pcall(renderMini) end
+      if not MO.disabled then MO.Draw(renderMini) end
     end)
   end
   -- Minimap-Punkte folgen dem Spieler
