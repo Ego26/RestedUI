@@ -39,6 +39,11 @@ function Nav:Plan(player, target, now)
   self.leg, self.planned, self.boarded = 1, now, false
 end
 
+-- Flugpunkte haben sich geändert (gelernt, Flugkarte offen): beim nächsten Compute neu planen
+function Nav:Invalidate()
+  self.route = nil
+end
+
 function Nav:Compute(now)
   local d = self.deps
   local L = ns.L

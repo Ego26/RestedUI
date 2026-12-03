@@ -33,6 +33,22 @@ local B = { id = 2, wx = 9900, wy = 0, instance = 0, known = true, name = "South
 local function fly(a, b) if a == 1 and b == 2 then return 60 end end
 
 return {
+  -- Spieltest Gadgetzan: Flugpunkt gelernt, der Pfeil zeigte weiter den Fußweg (Liste/Plan bis zu 45 s alt)
+  ["Invalidate: gelernter Flugpunkt gilt sofort, nicht erst beim nächsten Neuplanen"] = function()
+    local ns = load()
+    local unknownA = { id = 1, wx = 300, wy = 0, instance = 0, known = false, name = "A" }
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { unknownA, B }, flightTime = fly })
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    T.eq(ns.Navigator.route.mode, "walk")
+    w.nodes = { A, B }
+    ns.Navigator:Compute(1)
+    T.eq(ns.Navigator.route.mode, "walk", "ohne Anstoß erst nach REPLAN_SEC")
+    ns.Navigator:Invalidate()
+    ns.Navigator:Compute(2)
+    T.eq(ns.Navigator.route.mode, "fly")
+  end,
+
   ["ohne Ziel status none"] = function()
     local ns = load()
     local w = world({})

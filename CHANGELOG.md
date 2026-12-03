@@ -26,7 +26,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   foot across half of Kalimdor, because RestedUI only flew from flight points
   you already knew. Talking to the flight master learns it and opens the
   flight map in the same go, so one you are standing at now counts: the
-  arrow says to learn it and fly.
+  arrow says to learn it and fly. A newly learned flight point also counts
+  at once, where RestedUI used to notice it only up to 45 seconds later.
 
 - **The star finds the NPC in a non-English game.** The guides name NPCs in
   English, so in a German game the star looked for "Trackmaster Zherin"

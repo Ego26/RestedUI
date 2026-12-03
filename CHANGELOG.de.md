@@ -27,7 +27,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   halb Kalimdor – RestedUI flog nur ab Flugpunkten, die du schon kanntest.
   Ansprechen lernt den Flugpunkt und öffnet im selben Zug die Flugkarte;
   deshalb zählt jetzt auch einer, an dem du gerade stehst: Der Pfeil sagt,
-  ihn zu lernen und zu fliegen.
+  ihn zu lernen und zu fliegen. Ein frisch gelernter Flugpunkt zählt
+  außerdem sofort – bisher bemerkte RestedUI ihn erst bis zu 45 Sekunden
+  später.
 
 - **Der Stern findet den NPC auch im deutschen Spiel.** Die Guides nennen
   NPCs auf Englisch, also suchte der Stern „Trackmaster Zherin“ statt

@@ -83,6 +83,24 @@ function Arrow:ConnectNavigator()
     end,
     opts = function() return ns.db.nav end,
   })
+  -- Flugpunkt gelernt oder Flugkarte offen (RestedXP trägt bekannte Flugpunkte dabei ein): Liste neu lesen
+  -- und sofort neu planen (Spieltest Gadgetzan: Pfeil zeigte nach dem Lernen weiter den Fußweg)
+  self.resetNodes = function() nodesAt = -100 end
+  if CreateFrame and not self.taxiWatch then
+    local w = CreateFrame("Frame")
+    w:RegisterEvent("TAXIMAP_OPENED")
+    w:RegisterEvent("UI_INFO_MESSAGE")
+    w:SetScript("OnEvent", function(_, event, a1, a2)
+      local msg = a2 or a1 -- (Typ, Text); ältere Clients nur Text
+      if event == "UI_INFO_MESSAGE" and not (msg == _G.ERR_NEWTAXIPATH or msg == _G.ERR_TAXINOPATHS) then return end
+      -- RestedXP zuerst eintragen lassen
+      C_Timer.After(0.3, function()
+        if Arrow.resetNodes then Arrow.resetNodes() end
+        ns.Navigator:Invalidate()
+      end)
+    end)
+    self.taxiWatch = w
+  end
 end
 
 function Arrow:Create()
