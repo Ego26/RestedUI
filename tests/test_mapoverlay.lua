@@ -59,6 +59,25 @@ return {
     T.eq(legs[1].kind, "fly"); T.eq(legs[1].live, true)
   end,
 
+  -- Spieltest: Linie lief bis in die Mitte des Zielrings → endet jetzt am Ringrand
+  ["Linie endet am Ringrand (und beginnt an einem Ring am Anfang)"] = function()
+    local ns = load()
+    local ax, ay, bx, by = ns.MapOverlay.Shorten(0, 0, 100, 0, 0, 8)
+    T.near(ax, 0); T.near(bx, 92); T.near(by, 0)
+    ax, ay, bx, by = ns.MapOverlay.Shorten(0, 0, 0, -50, 5, 10)
+    T.near(ay, -5); T.near(by, -40); T.near(ax, 0); T.near(bx, 0)
+  end,
+
+  ["Linie kürzer als beide Ringe zusammen: nichts zeichnen"] = function()
+    local ns = load()
+    T.eq(ns.MapOverlay.Shorten(0, 0, 10, 0, 6, 6), nil)
+  end,
+
+  ["Ringradius aus der Pin-Größe (Außenrand der Ringtextur)"] = function()
+    local ns = load()
+    T.near(ns.MapOverlay.RingRadius(17), 17 * 30 / 64)
+  end,
+
   ["Ring gibt die Maus an ein Questsymbol darunter ab"] = function()
     local ns = load()
     local ring = frame({ mapKind = "world" })

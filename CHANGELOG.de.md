@@ -48,7 +48,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   nur etwa jede Sekunde nachgezogen, auf der Weltkarte sogar erst, wenn sich
   die Route änderte. Jetzt beginnt sie genau bei deiner Figur und folgt jedem
   Schritt, auf der Minimap wie auf der offenen Weltkarte. Außerdem hat sie
-  weiche Kanten, schräge Linien sehen nicht mehr gezackt aus.
+  weiche Kanten, schräge Linien sehen nicht mehr gezackt aus, sie endet am Rand
+  des Zielrings (und der Ringe an Flugmeistern und Anlegern), statt hinein zu
+  laufen, und auf der Minimap beginnt sie neben deinem Pfeil statt quer
+  darüber.
 
 ## [1.0.0] - 2026-12-02
 

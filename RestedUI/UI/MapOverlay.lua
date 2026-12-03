@@ -166,6 +166,40 @@ local function player()
   if x then return { wx = x, wy = y, instance = inst } end
 end
 
+-- Linien enden am Rand eines Rings statt in seiner Mitte (Außenradius der Ringtextur: 30 von 64)
+local RING_OUTER = 30 / 64
+local MINI_PLAYER_GAP = 8 -- px: halbe Größe des Spielerpfeils auf der Minimap
+function MO.RingRadius(size) return size * RING_OUTER end
+
+-- Strecke A→B an beiden Enden um ra bzw. rb kürzen; nil, wenn nichts übrig bleibt
+function MO.Shorten(ax, ay, bx, by, ra, rb)
+  local dx, dy = bx - ax, by - ay
+  local len = math.sqrt(dx * dx + dy * dy)
+  if len <= ra + rb + 0.5 then return nil end
+  local ux, uy = dx / len, dy / len
+  return ax + ux * ra, ay + uy * ra, bx - ux * rb, by - uy * rb
+end
+
+-- gezeichnete Ringe je Karte (Weltpunkt + Radius in Pin-Pixeln), damit Linien davor enden
+local rings = { world = {}, mini = {} }
+local function ringAt(kind, inst, wx, wy)
+  local best = 0
+  for _, r in ipairs(rings[kind]) do
+    if r.inst == inst and math.abs(r.wx - wx) < 1 and math.abs(r.wy - wy) < 1 and r.r > best then best = r.r end
+  end
+  return best
+end
+
+-- Weltkarten-Pins wachsen beim Hineinzoomen (HereBeDragons: 1,0 bis 1,2) und gleichen den Kartenmaßstab aus
+local function worldPinScale(wm, canvasScale)
+  local zoom = 0
+  if wm.GetCanvasZoomPercent then
+    local ok, z = pcall(wm.GetCanvasZoomPercent, wm)
+    if ok and z then zoom = math.max(0, math.min(1, z)) end
+  end
+  return (1 + 0.2 * zoom) / canvasScale
+end
+
 local LINE_SOFT = 1.6 -- Verhältnis Texturbreite zu deckendem Kern (tools/gen_textures.lua, line.tga)
 
 -- ein Linienstück: dunkle Kante (Unterebene 0) + Farblinie (Unterebene 1); gibt beide Linien zurück
@@ -262,6 +296,7 @@ local function renderWorld()
     end
   end
   h.live = {}
+  local pinScale = worldPinScale(wm, scale)
   local pl = player()
   for _, s in ipairs(segs.world) do
     if s.inst == mapInst then
@@ -270,8 +305,20 @@ local function renderWorld()
       local ax, ay = HBD:GetZoneCoordinatesFromWorld(sx, sy, mapID, true)
       local bx, by = HBD:GetZoneCoordinatesFromWorld(s.bx, s.by, mapID, true)
       if ax and ay and bx and by then
-        local edge, line = drawSeg("world", "TOPLEFT", canvas, ax * W, -ay * H, bx * W, -by * H, s, 1 / scale)
-        if s.live then h.live[#h.live + 1] = { edge, line, mapID = mapID, inst = mapInst, W = W, H = H } end
+        local ra = s.live and 0 or ringAt("world", mapInst, s.ax, s.ay) * pinScale
+        local rb = ringAt("world", mapInst, s.bx, s.by) * pinScale
+        local x1, y1, x2, y2 = MO.Shorten(ax * W, -ay * H, bx * W, -by * H, ra, rb)
+        local edge, line
+        if x1 then
+          edge, line = drawSeg("world", "TOPLEFT", canvas, x1, y1, x2, y2, s, 1 / scale)
+        elseif s.live then
+          -- noch im Ring: Linie anlegen, aber verstecken; followWorld zeigt sie, sobald man herausläuft
+          edge, line = drawSeg("world", "TOPLEFT", canvas, ax * W, -ay * H, bx * W, -by * H, s, 1 / scale)
+          edge:Hide(); line:Hide()
+        end
+        if s.live then
+          h.live[#h.live + 1] = { edge, line, mapID = mapID, inst = mapInst, W = W, H = H, bx = bx * W, by = -by * H, rb = rb }
+        end
       end
     end
   end
@@ -287,9 +334,16 @@ local function followWorld()
   for _, e in ipairs(h.live) do
     if pl.instance == e.inst then
       local x, y = HBD:GetZoneCoordinatesFromWorld(pl.wx, pl.wy, e.mapID, true)
-      if x and y then
-        e[1]:SetStartPoint("TOPLEFT", canvas, x * e.W, -y * e.H)
-        e[2]:SetStartPoint("TOPLEFT", canvas, x * e.W, -y * e.H)
+      local x1, y1, x2, y2
+      if x and y then x1, y1, x2, y2 = MO.Shorten(x * e.W, -y * e.H, e.bx, e.by, 0, e.rb) end
+      if e[1] then
+        for k = 1, 2 do
+          e[k]:SetShown(x1 ~= nil)
+          if x1 then
+            e[k]:SetStartPoint("TOPLEFT", canvas, x1, y1)
+            e[k]:SetEndPoint("TOPLEFT", canvas, x2, y2)
+          end
+        end
       end
     end
   end
@@ -345,7 +399,13 @@ local function renderMini()
       if x1 then
         local ox1, oy1 = ns.Geo.MinimapOffset(pl.wx, pl.wy, x1, y1, R, hw, hh, rotate, facing)
         local ox2, oy2 = ns.Geo.MinimapOffset(pl.wx, pl.wy, x2, y2, R, hw, hh, rotate, facing)
-        drawSeg("mini", "CENTER", mm, ox1, oy1, ox2, oy2, s, 1)
+        -- Live-Abschnitt: erst neben dem Spielerpfeil beginnen (der gehört zur Minimap selbst, Addon-Linien
+        -- liegen immer darüber) – wirkt, als liefe die Linie unter dem Pfeil durch
+        local ra = s.live and MINI_PLAYER_GAP
+          or ((x1 == ax and y1 == ay) and ringAt("mini", s.inst, ax, ay) or 0)
+        local rb = (x2 == s.bx and y2 == s.by) and ringAt("mini", s.inst, s.bx, s.by) or 0
+        ox1, oy1, ox2, oy2 = MO.Shorten(ox1, oy1, ox2, oy2, ra, rb)
+        if ox1 then drawSeg("mini", "CENTER", mm, ox1, oy1, ox2, oy2, s, 1) end
       end
     end
   end
@@ -356,6 +416,7 @@ local function release(kind)
   for i = 1, p.used do p.items[i]:Hide() end
   p.used = 0
   segs[kind] = {}
+  rings[kind] = {}
   releaseLines(kind)
   if kind == "world" then blobs = {}; releaseBlobs() end
   if kind == "world" then Pins:RemoveAllWorldMapIcons(MO.world) else Pins:RemoveAllMinimapIcons(MO.mini) end
@@ -372,6 +433,10 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip)
   local r, g, b, a = color(token, alpha)
   local f = acquire("world", texPath, size, r, g, b, a, tip)
   Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, SHOW())
+  if texPath == Theme.TEX.ring then
+    local list = rings.world
+    list[#list + 1] = { inst = instance, wx = wx, wy = wy, r = MO.RingRadius(size) }
+  end
 end
 
 -- Ebenen auf der Minimap: Flecken (+1) < Linien (+2) < Ringe/Punkte (+5)
@@ -379,6 +444,10 @@ local function miniPin(texPath, size, token, alpha, instance, wx, wy, floatOnEdg
   local r, g, b, a = color(token, alpha)
   local f = acquire("mini", texPath, size, r, g, b, a, tip)
   Pins:AddMinimapIconWorld(MO.mini, f, instance, wx, wy, floatOnEdge and true or false)
+  if texPath == Theme.TEX.ring then
+    local list = rings.mini
+    list[#list + 1] = { inst = instance, wx = wx, wy = wy, r = MO.RingRadius(size) }
+  end
   if _G.Minimap then f:SetFrameLevel(_G.Minimap:GetFrameLevel() + (under and 1 or 5)) end
 end
 
@@ -647,7 +716,6 @@ function MO:RefreshWorld()
   end
 
   if db.mapLine then chainLines("world", state) end
-  renderWorld()
   -- Kettenpunkte: kleine Ringe, der letzte (Ende des Wegs) etwas größer
   local chain = state and state.chain or {}
   for i, c in ipairs(chain) do
@@ -663,6 +731,8 @@ function MO:RefreshWorld()
     worldPin(Theme.TEX.ring, 17, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy,
       { kind = "target", data = { text = final.text } })
   end
+  -- Linien zuletzt: erst dann sind alle Ringe bekannt, an deren Rand sie enden
+  renderWorld()
 end
 
 -- Bei Dauerfehler des Pfeils: eigene Karteneinträge entfernen und still bleiben

@@ -49,7 +49,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   every second or so, on the world map not until the route changed. It now
   starts exactly at your character and follows every step, on the minimap and
   on the open world map. It is also drawn with soft edges, so slanted lines no
-  longer look jagged.
+  longer look jagged, it stops at the edge of the target ring (and of flight
+  master and dock rings) instead of running into it, and on the minimap it
+  starts just beside your arrow rather than across it.
 
 ## [1.0.0] - 2026-12-02
 
