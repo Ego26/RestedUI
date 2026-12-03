@@ -33,6 +33,43 @@ local B = { id = 2, wx = 9900, wy = 0, instance = 0, known = true, name = "South
 local function fly(a, b) if a == 1 and b == 2 then return 60 end end
 
 return {
+  -- Ruhestein: Hinweis, Symbol statt Pfeil, nach der Reise (Abklingzeit) neu planen
+  ["Ruhestein vom Guide: Hinweis mit Ort, danach neu planen"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 3650, wy = 0, instance = 0 } })
+    local h = { ready = true, guide = true, name = "Theramore" }
+    w.deps.hearth = function() return h end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.status, "ok"); T.eq(s.hearth, true)
+    T.eq(s.hint, "Benutze deinen Ruhestein: Theramore")
+    T.eq(ns.Navigator.route.mode, "hearth")
+    -- gereist: Ruhestein abklingend, Spieler nah am Ziel → zu Fuß
+    h.ready = false
+    w.player = { wx = 3600, wy = 0, instance = 0 }
+    s = ns.Navigator:Compute(1)
+    T.eq(ns.Navigator.route.mode, "walk"); T.eq(s.hearth, nil); T.near(s.dist, 50)
+  end,
+
+  ["Ruhestein mit bekanntem Heimatort: Restzeit = Ruhestein + Fußweg"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 3650, wy = 0, instance = 0 } })
+    w.deps.hearth = function() return { ready = true, guide = true, name = "Theramore",
+      point = { wx = 3580, wy = 0, instance = 0 } } end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.hearth, true); T.near(s.eta, 30)
+  end,
+
+  ["Ruhestein auf den anderen Kontinent: kein „anderer Kontinent“"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 50, wy = 0, instance = 1 } })
+    w.deps.hearth = function() return { ready = true, name = "Theramore", point = { wx = 0, wy = 0, instance = 1 } } end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.status, "ok"); T.eq(s.hearth, true); T.eq(s.dist, nil)
+  end,
+
   -- Spieltest Gadgetzan: Flugpunkt gelernt, der Pfeil zeigte weiter den Fußweg (Liste/Plan bis zu 45 s alt)
   ["Invalidate: gelernter Flugpunkt gilt sofort, nicht erst beim nächsten Neuplanen"] = function()
     local ns = load()

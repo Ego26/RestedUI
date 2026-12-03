@@ -82,7 +82,10 @@ function Arrow:ConnectNavigator()
       return ns.MapOverlay and ns.QuestieData and ns.MapOverlay:InTargetArea(player, target) or false
     end,
     opts = function() return ns.db.nav end,
+    -- Ruhestein (wie Zygor): bereit, Heimatort, sieht der Guide ihn gerade vor?
+    hearth = function() return ns.Hearth and ns.Hearth.Info() or nil end,
   })
+  if ns.Hearth then ns.Hearth:Start() end
   -- Flugpunkt gelernt oder Flugkarte offen (RestedXP trägt bekannte Flugpunkte dabei ein): Liste neu lesen
   -- und sofort neu planen (Spieltest Gadgetzan: Pfeil zeigte nach dem Lernen weiter den Fußweg)
   self.resetNodes = function() nodesAt = -100 end
@@ -187,6 +190,19 @@ function Arrow:Update()
       local landing = string.format(ns.L.NAV_LANDING_IN, left)
       text = text ~= "" and (text .. "  ·  " .. landing) or landing
     end
+    f.info:SetText(text)
+    self.flying = true
+    return
+  end
+  -- Ruhestein: Symbol statt Pfeil, darunter Entfernung zum Ziel und Ankunftszeit
+  if s.hearth then
+    f.tex:SetTexture(Theme.Icon("hearth"))
+    f.tex:SetRotation(0)
+    f.tex:SetVertexColor(Theme.RGBA("turnin"))
+    f.tex:Show()
+    local text = s.dist and ns.Geo.FormatDistance(s.dist, unit()) or ""
+    local eta = ns.Geo.FormatTime(s.eta)
+    if eta then text = text ~= "" and (text .. "  ·  " .. eta) or eta end
     f.info:SetText(text)
     self.flying = true
     return

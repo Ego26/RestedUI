@@ -106,7 +106,7 @@ ns.DEFAULTS = {
   -- Optionen (Teil 4)
   minimap = { angle = 200, hide = false },
 }
-ns.CDEFAULTS = { skippedQuests = {} }
+ns.CDEFAULTS = { skippedQuests = {}, hearth = {} }
 
 -- Anpassungswerte (Zahnrad-Menü schaltet zyklisch durch)
 ns.FONT_SIZES = { "small", "normal", "large" }

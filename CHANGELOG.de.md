@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Der Ruhestein gehört zur Route.** Sagt der Guide „Ruhestein nach
+  Theramore“ und ist dein Ruhestein bereit, wird der Pfeil zum Ruhestein mit
+  „Benutze deinen Ruhestein: Theramore“, statt dich zu Fuß oder per Flug
+  dorthin zu schicken. RestedUI merkt sich, wohin dein Ruhestein führt –
+  beim Setzen am Gastwirt und bei jeder Benutzung – und kennt ab dann auch
+  den restlichen Weg. Ohne Ruhestein-Schritt im Guide schlägt RestedUI ihn
+  nur vor, wenn er viel Zeit spart und der Guide ihn in den nächsten
+  Schritten nicht selbst braucht.
+
 ### Geändert
 
 - **Ziele zuerst, Guide-Text darunter.** Ein Schritt mit Questzielen zeigte

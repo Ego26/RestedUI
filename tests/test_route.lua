@@ -204,4 +204,63 @@ return {
     r = R.Plan(player, { wx = 3000, wy = 0, instance = 0 }, {}, flight, 7, nil, { tram })
     T.eq(r.mode, "walk")
   end,
+  -- Ruhestein (wie Zygor): Spieltest Gadgetzan → Theramore, der Guide sah „Ruhestein nach Theramore“ vor
+  ["Ruhestein: Guide sieht ihn vor, Heimatort unbekannt → Ruhestein"] = function()
+    local R = load()
+    local walk = R.Plan(player, { wx = 3650, wy = 0, instance = 0 }, {}, flight, 7)
+    local r = R.Hearth(walk, player, { wx = 3650, wy = 0, instance = 0 }, { ready = true, guide = true, name = "Theramore" }, 7)
+    T.eq(r.mode, "hearth")
+    T.eq(#r.legs, 1); T.eq(r.legs[1].kind, "hearth"); T.eq(r.legs[1].name, "Theramore")
+  end,
+
+  ["Ruhestein: Heimatort bekannt → danach zu Fuß zum Ziel"] = function()
+    local R = load()
+    local target = { wx = 3650, wy = 0, instance = 0 }
+    local home = { wx = 3600, wy = 0, instance = 0 }
+    local r = R.Hearth(R.Plan(player, target, {}, flight, 7), player, target,
+      { ready = true, guide = true, name = "Theramore", point = home }, 7)
+    T.eq(legKinds(r), "hearth,walk")
+    T.eq(r.legs[1].to, home); T.eq(r.legs[2].from, home); T.eq(r.legs[2].to, target)
+    T.truthy(r.total < 60, "Ruhestein + 50 yd")
+  end,
+
+  ["Ruhestein: nicht bereit → Route bleibt"] = function()
+    local R = load()
+    local walk = R.Plan(player, { wx = 3650, wy = 0, instance = 0 }, {}, flight, 7)
+    T.eq(R.Hearth(walk, player, { wx = 3650, wy = 0, instance = 0 }, { ready = false, guide = true }, 7), walk)
+  end,
+
+  ["Ruhestein: Ziel nah (unter 2 min) → laufen, auch wenn der Guide ihn vorsieht"] = function()
+    local R = load()
+    local walk = R.Plan(player, { wx = 300, wy = 0, instance = 0 }, {}, flight, 7)
+    T.eq(R.Hearth(walk, player, { wx = 300, wy = 0, instance = 0 }, { ready = true, guide = true }, 7).mode, "walk")
+  end,
+
+  ["Ruhestein: Heimatort weit vom Ziel → Guide-Schritt gilt später, Route bleibt"] = function()
+    local R = load()
+    local target = { wx = 3650, wy = 0, instance = 0 }
+    local walk = R.Plan(player, target, {}, flight, 7)
+    local r = R.Hearth(walk, player, target, { ready = true, guide = true, point = { wx = -9000, wy = 0, instance = 0 } }, 7)
+    T.eq(r, walk)
+  end,
+
+  ["Ruhestein ohne Guide-Schritt: nur mit bekanntem Heimatort, deutlich schneller und nicht reserviert"] = function()
+    local R = load()
+    local target = { wx = 3650, wy = 0, instance = 0 }
+    local home = { wx = 3600, wy = 0, instance = 0 }
+    local walk = R.Plan(player, target, {}, flight, 7)
+    T.eq(R.Hearth(walk, player, target, { ready = true, point = home }, 7).mode, "hearth")
+    T.eq(R.Hearth(walk, player, target, { ready = true }, 7), walk, "ohne Heimatort kein Ruhestein")
+    T.eq(R.Hearth(walk, player, target, { ready = true, point = home, reserved = true }, 7), walk,
+      "Guide braucht den Ruhestein gleich selbst")
+  end,
+
+  ["Ruhestein auf den anderen Kontinent"] = function()
+    local R = load()
+    local target = { wx = 50, wy = 0, instance = 1 }
+    local far = R.Plan(player, target, {}, flight, 7)
+    local r = R.Hearth(far, player, target, { ready = true, point = { wx = 0, wy = 0, instance = 1 } }, 7)
+    T.eq(r.mode, "hearth")
+  end,
+
 }

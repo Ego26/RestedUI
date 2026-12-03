@@ -34,8 +34,13 @@ local function dist(a, b) return ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy) end
 
 function Nav:Plan(player, target, now)
   local d = self.deps
-  self.route = ns.Route.Plan(player, target, d.nodes(), d.flightTime, d.speed(), d.opts and d.opts() or nil,
+  local opts = d.opts and d.opts() or nil
+  self.route = ns.Route.Plan(player, target, d.nodes(), d.flightTime, d.speed(), opts,
     d.edges and d.edges() or nil, d.islands and d.islands() or nil)
+  -- Ruhestein, wenn der Guide ihn vorsieht oder er deutlich schneller ist
+  if d.hearth then
+    self.route = ns.Route.Hearth(self.route, player, target, d.hearth(), d.speed(), opts)
+  end
   self.leg, self.planned, self.boarded = 1, now, false
 end
 
@@ -65,7 +70,7 @@ function Nav:Compute(now)
       self.targetKey = k
       self:Plan(player, target, now)
     end
-    if self.route.mode ~= "transport" and target.instance ~= player.instance then
+    if self.route.mode ~= "transport" and self.route.mode ~= "hearth" and target.instance ~= player.instance then
       state = { status = "otherContinent", hint = L.NAV_OTHER_CONTINENT, point = target }
     else
       state = self:Describe(player, target, false, now)
@@ -180,6 +185,14 @@ function Nav:Describe(player, target, replanned, now)
       else
         break
       end
+    elseif leg.kind == "hearth" then
+      -- gereist (Ruhestein klingt ab) oder nicht mehr bereit: von hier aus neu planen
+      local h = self.deps.hearth and self.deps.hearth()
+      if not replanned and not (h and h.ready) then
+        self:Plan(player, target, now)
+        return self:Describe(player, target, true, now)
+      end
+      break
     elseif leg.kind == "fly" then
       if not replanned and player.instance == leg.from.instance and dist(player, leg.from) > Nav.FM_LEFT then
         -- nicht geflogen, sondern weggegangen: neu planen
@@ -206,6 +219,17 @@ function Nav:Describe(player, target, replanned, now)
   local leg = legs[math.min(self.leg, #legs)]
   local nextLeg = legs[self.leg + 1]
   local state = { status = "ok", route = r }
+
+  if leg.kind == "hearth" then
+    -- kein Weg zu laufen: Ruhestein-Symbol statt Pfeil, Entfernung zum Ziel (gleicher Kontinent)
+    state.hearth, state.point = true, target
+    state.hint = string.format(L.NAV_HEARTH, leg.name or "?")
+    state.dist = player.instance == target.instance and dist(player, target) or nil
+    local eta, known = leg.sec or 0, leg.to ~= nil
+    for i = self.leg + 1, #legs do eta = eta + legTime(legs[i], speed) end
+    state.eta = known and eta or nil
+    return state
+  end
 
   if leg.kind == "walk" then
     state.point = leg.to

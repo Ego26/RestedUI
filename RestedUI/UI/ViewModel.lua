@@ -227,7 +227,7 @@ local function plainText(s)
 end
 local TRANSPORT_TIP = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO", portal = "NAV_PORTAL_TO" }
 local HINT_KINDS = { fly = "NAV_FLY_TO", ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO",
-  portal = "NAV_PORTAL_TO" }
+  portal = "NAV_PORTAL_TO", hearth = "NAV_HEARTH" }
 
 -- Art des Weg-Hinweises (fürs Icon): Präfix der Vorlage vor "%s"
 local function hintKind(hint)

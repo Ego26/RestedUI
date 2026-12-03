@@ -4,6 +4,18 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Added
+
+- **The hearthstone is part of the route.** When the guide says to hearth
+  ("Hearth to Theramore") and your hearthstone is ready, the arrow turns
+  into a hearthstone with "Use your hearthstone: Theramore" instead of
+  sending you there on foot or by air. RestedUI learns where your
+  hearthstone takes you – when you set it at an innkeeper and every time
+  you use it – and from then on also knows how long the rest of the way
+  is. Without a hearth step in the guide it suggests the hearthstone only
+  when it saves a lot of time and the guide doesn't need it in the next few
+  steps.
+
 ### Changed
 
 - **Objectives first, guide text underneath.** A step with quest objectives

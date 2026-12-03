@@ -35,7 +35,7 @@ local HEX = {
   white = "ffffff",
 }
 
-local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppelin", tram = "tram", portal = "portal" }
+local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppelin", tram = "tram", portal = "portal", hearth = "turnin" }
 function Theme.TravelColor(kind) return TRAVEL[kind] or "gold" end
 
 Theme.C = {}

@@ -476,7 +476,7 @@ end
 -- Abschnitte der aktuellen Route als Liste {from, to, kind}
 -- Noch offene Abschnitte der Route ab dem aktuellen; der erste beginnt beim Spieler
 -- Portal = Sprung: keine Linie dazwischen, nur Ein- und Ausgang als Ringe
-local NO_LINE = { portal = true }
+local NO_LINE = { portal = true, hearth = true }
 
 local function routeLegs(state, from)
   local legs = {}
@@ -779,7 +779,7 @@ function MO:RefreshWorld()
       if leg.kind ~= "walk" then
         -- Flugmeister und Anlegestellen als kleine Ringe in der Farbe der Reiseart
         local tip = { kind = leg.kind, data = { from = leg.from, to = leg.to } }
-        if not leg.fromPlayer then worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip) end
+        if not leg.fromPlayer and leg.kind ~= "hearth" then worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip) end
         worldPin(Theme.TEX.ring, 12, token, 1, leg.to.instance or fromInst, leg.to.wx, leg.to.wy)
       end
     end

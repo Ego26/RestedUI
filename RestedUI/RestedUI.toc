@@ -33,6 +33,7 @@ Nav\Geo.lua
 Nav\Transports.lua
 Nav\Route.lua
 Nav\Navigator.lua
+Nav\Hearth.lua
 Quest\QuestState.lua
 Quest\QuestCheck.lua
 Quest\XPRate.lua

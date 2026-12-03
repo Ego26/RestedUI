@@ -13,6 +13,10 @@ Route.DEFAULTS = {
   flyOverheadSec = 20,   -- Ansprechen, Aufsteigen, Landen
   walkFactor = 1.3,      -- Fußwege sind länger als die Luftlinie (Berge, Tore, Brücken)
   atFlightMasterRadius = 40, -- yd: steht schon am Flugmeister → jede Ersparnis zählt
+  hearthSec = 20,        -- Ruhestein: 10 s Zauber + Ankommen
+  hearthMinRoute = 120,  -- s: kürzere Wege nie per Ruhestein (der Guide-Schritt gilt dann später)
+  hearthSaveFactor = 0.4, -- ohne Guide-Schritt: Ruhestein muss so viel der Reisezeit sparen …
+  hearthMinSave = 120,    -- … und mindestens so viele Sekunden
 }
 
 local function opt(opts, key)
@@ -166,4 +170,37 @@ function Route.Plan(player, target, nodes, flightTime, speed, opts, edges, islan
     end
   end
   return best or base
+end
+
+-- Ruhestein (wie Zygors Reiseplanung). h = { ready, name, point?, guide?, reserved? }:
+-- guide = ein offener Guide-Schritt sagt „Ruhestein nach …“; point = gelernter Heimatort;
+-- reserved = der Guide braucht den Ruhestein in den nächsten Schritten selbst.
+-- Mit Guide-Schritt: Ruhestein, außer der bekannte Heimatort bringt nichts (dann gilt der Schritt später).
+-- Ohne: nur mit bekanntem Heimatort, deutlich schneller und nicht reserviert.
+function Route.Hearth(route, player, target, h, speed, opts)
+  if not (route and h and h.ready and player and target) then return route end
+  local cross = player.instance ~= target.instance and route.mode == "walk"
+  local cur = cross and math.huge or route.total
+  if not cur or cur < opt(opts, "hearthMinRoute") then return route end
+  local hs, p = opt(opts, "hearthSec"), h.point
+  local total, legs
+  if p then
+    if p.instance ~= target.instance or not (speed and speed > 0) then return route end
+    total = hs + dist(p, target) / speed
+    legs = { { kind = "hearth", from = player, to = p, sec = hs, name = h.name },
+             { kind = "walk", from = p, to = target } }
+  elseif h.guide then
+    legs = { { kind = "hearth", from = player, sec = hs, name = h.name } }
+  else
+    return route
+  end
+  local take
+  if h.guide then
+    take = not total or total < cur
+  else
+    local saved = cur - total
+    take = not h.reserved and saved >= opt(opts, "hearthMinSave") and saved >= cur * opt(opts, "hearthSaveFactor")
+  end
+  if not take then return route end
+  return { mode = "hearth", total = total, direct = route.direct, legs = legs }
 end
