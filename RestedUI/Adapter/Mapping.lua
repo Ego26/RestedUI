@@ -145,10 +145,16 @@ local function collectUnits(out, el, deps, seen)
     if type(list) == "table" then
       for _, entry in ipairs(list) do
         local name = tonumber(entry) and (deps.npcName and deps.npcName(tonumber(entry))) or nil
-        if not tonumber(entry) then name = localName(tostring(entry), deps) end
+        -- Guide-Name als zweiter Name: Forever übersetzt nicht jeden NPC (Spieltest „Captain Garran Mumm“)
+        local alt
+        if not tonumber(entry) then
+          alt = tostring(entry)
+          name = localName(alt, deps)
+          if alt == name then alt = nil end
+        end
         if name and name ~= "" and not seen[name] then
           seen[name] = true
-          out[#out + 1] = { name = name, enemy = UNIT_ENEMY[key] }
+          out[#out + 1] = { name = name, alt = alt, enemy = UNIT_ENEMY[key] }
         end
       end
     end

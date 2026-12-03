@@ -34,7 +34,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   instead of "Rennstreckenleiter Zherin", found no one and the game answered
   "You can't do that right now". RestedUI now takes the names in your game's
   language from RestedXP's own translations, the same ones its targeting
-  macro uses; the step card shows that name too.
+  macro uses, and the step card shows that name too. WoW Forever leaves some
+  NPCs untranslated ("Captain Garran Mumm"), so the star tries the guide's
+  name as well and lands on whichever one the game knows.
 
 - **Route and quest areas stay on the world map in combat, OpenMap included.**
   In a fight OpenMap swaps the world map for a view of its own and carries

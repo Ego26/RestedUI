@@ -13,6 +13,21 @@ local NIALS = { name = "Captain Nials", enemy = false }
 local KURIER = { name = "Kurier der Verlassenen", enemy = true }
 
 return {
+  -- Spieltest: Forever übersetzt nicht jeden NPC („Captain Garran Mumm“ heißt im deutschen Spiel so),
+  -- RestedXP schon („Hauptmann Garran Mumm“) → beide Namen versuchen; ein Fehlgriff lässt das Ziel stehen
+  ["Macro: übersetzter und Guide-Name, wenn sie sich unterscheiden"] = function()
+    local M = load()
+    T.eq(M.Macro({ name = "Hauptmann Garran Mumm", alt = "Captain Garran Mumm", marker = 1 }),
+      "/cleartarget\n/targetexact Captain Garran Mumm\n/targetexact Hauptmann Garran Mumm\n/tm 1")
+    T.eq(M.Macro({ name = "Mikhail", alt = "Mikhail", marker = 1 }), "/cleartarget\n/targetexact Mikhail\n/tm 1")
+  end,
+
+  ["Pick: Guide-Name kommt mit"] = function()
+    local M = load()
+    local p = M.Pick({ tasks = { { kind = "talk" } }, units = { { name = "Hauptmann Garran Mumm", alt = "Captain Garran Mumm" } } })
+    T.eq(p.name, "Hauptmann Garran Mumm"); T.eq(p.alt, "Captain Garran Mumm")
+  end,
+
   ["Ansprechen: Stern auf dem freundlichen NPC"] = function()
     local M = load()
     local p = M.Pick(step({ { kind = "talk" }, { kind = "accept" } }, { KURIER, NIALS }))

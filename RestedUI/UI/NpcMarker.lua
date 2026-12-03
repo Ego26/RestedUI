@@ -29,20 +29,25 @@ function M.Pick(step)
   end
   local function first(enemy)
     for _, u in ipairs(step.units or {}) do
-      if u.name and (u.enemy and true or false) == enemy then return u.name end
+      if u.name and (u.enemy and true or false) == enemy then return u end
     end
   end
-  local name = talk and first(false)
-  if name then return { name = name, marker = M.STAR } end
-  name = field and first(true)
-  if name then return { name = name, marker = M.SKULL } end
+  local u = talk and first(false)
+  if u then return { name = u.name, alt = u.alt, marker = M.STAR } end
+  u = field and first(true)
+  if u then return { name = u.name, alt = u.alt, marker = M.SKULL } end
   return nil
 end
 
+-- Erst der Guide-Name, dann der übersetzte: Forever übersetzt nicht jeden NPC, und ein /targetexact
+-- ohne Treffer lässt das Ziel stehen – so trifft einer von beiden
 function M.Macro(pick)
   if not (pick and pick.name) then return "" end
-  local name = pick.name:gsub("[\r\n]+", " ")
-  return "/cleartarget\n/targetexact " .. name .. "\n/tm " .. pick.marker
+  local function clean(s) return (s:gsub("[\r\n]+", " ")) end
+  local name = clean(pick.name)
+  local lines = "/cleartarget\n"
+  if pick.alt and clean(pick.alt) ~= name then lines = lines .. "/targetexact " .. clean(pick.alt) .. "\n" end
+  return lines .. "/targetexact " .. name .. "\n/tm " .. pick.marker
 end
 
 local function inCombat() return InCombatLockdown and InCombatLockdown() end

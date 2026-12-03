@@ -25,6 +25,14 @@ local function mikhailStep()
 end
 
 return {
+  ["MapStep: Guide-Name bleibt als zweiter Name erhalten (Forever übersetzt nicht jeden NPC)"] = function()
+    local de = { ["Captain Garran Mumm"] = "Hauptmann Garran Mumm" }
+    local s = load().MapStep({ index = 1, elements = { { tag = "target", targets = { "Captain Garran Mumm", "Mikhail" } } } },
+      deps({ creatureName = function(n) return de[n] or n end }))
+    T.eq(s.units[1].name, "Hauptmann Garran Mumm"); T.eq(s.units[1].alt, "Captain Garran Mumm")
+    T.eq(s.units[2].alt, nil, "gleicher Name: kein zweiter")
+  end,
+
   -- Spieltest (deutsches Spiel): Stern zielte auf „Trackmaster Zherin“ statt „Rennstreckenleiter Zherin“
   -- → „Das könnt Ihr im Moment nicht tun“. Namen wie RestedXPs Zielmakro in Spielsprache.
   ["MapStep: Ziel-Namen und NPC in Spielsprache (RestedXPs Übersetzung)"] = function()

@@ -36,7 +36,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   „Rennstreckenleiter Zherin“, fand niemanden, und das Spiel meldete „Das
   könnt Ihr im Moment nicht tun“. RestedUI nimmt die Namen jetzt in der
   Spielsprache aus RestedXPs eigenen Übersetzungen – denselben, die sein
-  Zielmakro nutzt; auch die Schrittkarte zeigt diesen Namen.
+  Zielmakro nutzt –, und auch die Schrittkarte zeigt diesen Namen. WoW
+  Forever lässt manche NPCs unübersetzt („Captain Garran Mumm“), deshalb
+  versucht der Stern zusätzlich den Namen aus dem Guide und trifft den, den
+  das Spiel kennt.
 
 - **Route und Questgebiete bleiben im Kampf auf der Weltkarte, auch mit OpenMap.**
   Im Kampf tauscht OpenMap die Weltkarte gegen eine eigene Ansicht und nimmt
