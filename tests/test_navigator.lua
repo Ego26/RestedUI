@@ -144,6 +144,39 @@ return {
     T.eq(s.point, nil); T.eq(s.hint, "Im Flug")
   end,
 
+  ["Im Flug zum Hafen, Ziel auf anderem Kontinent: Landeplatz und was danach kommt"] = function()
+    -- Spieltest: Flug nach Auberdine, Ziel Menethil → nur „Im Flug“ und darunter „Laufe zu den Docks …“
+    local ns = load()
+    local Au = { id = 12, wx = 2500, wy = 2000, instance = 1, known = true, name = "Auberdine, Darkshore" }
+    local ship = { kind = "ship", sec = 240, from = { wx = 2450, wy = 2050, instance = 1, name = "Auberdine" },
+                   to = { wx = 100, wy = 0, instance = 0, name = "Menethil Harbor" } }
+    local w = world({ target = { wx = 300, wy = 0, instance = 0 }, nodes = { Au } })
+    w.player = { wx = 1000, wy = 1500, instance = 1 }
+    w.onTaxi = true
+    w.deps.taxiDest = function() return Au end
+    w.deps.edges = function() return { ship } end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.status, "taxi")
+    T.eq(s.landing and s.landing.id, 12)
+    T.eq(s.hint, "Im Flug nach Auberdine")
+    T.eq(s.nextHint, "Nimm das Schiff nach Menethil Harbor")
+    local kinds = {}
+    for k, l in ipairs(s.after or {}) do kinds[k] = l.kind end
+    T.eq(table.concat(kinds, ","), "walk,ship,walk")
+  end,
+
+  ["Im Flug, danach nur noch laufen: kein Danach-Hinweis"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B }, flightTime = fly })
+    w.deps.taxiDest = function() return B end
+    ns.Navigator:SetDeps(w.deps)
+    w.onTaxi = true
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.nextHint, nil)
+    T.eq(s.after and s.after[#s.after].to.wx, 10000)
+  end,
+
   ["Im Flug: Restzeit bis zur Landung"] = function()
     local ns = load()
     local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B }, flightTime = fly })

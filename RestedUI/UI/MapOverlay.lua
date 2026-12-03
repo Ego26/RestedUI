@@ -374,7 +374,14 @@ local function routeLegs(state, from)
     local land = state.landing
     if land and land.wx then
       legs[1] = { from = from, to = land, kind = "fly", fromPlayer = true }
-      legs[2] = { from = land, to = t, kind = "walk" }
+      -- ab dem Landeplatz der geplante Weg (Schiff, Portal, weiterer Flug …), sonst zu Fuß zum Ziel
+      local cur = land
+      for _, leg in ipairs(state.after or { { from = land, to = t, kind = "walk" } }) do
+        if leg.to and leg.to.wx then
+          legs[#legs + 1] = { from = (leg.kind == "walk") and cur or (leg.from or cur), to = leg.to, kind = leg.kind }
+          cur = leg.to
+        end
+      end
     else
       legs[1] = { from = from, to = t, kind = "walk" }
     end

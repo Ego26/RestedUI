@@ -15,7 +15,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - **Der Pfeil im Flug.** Statt nur „Im Flug“ wird der Pfeil zu einem
   Flugsymbol, nennt das Flugziel und zählt bis zur Landung herunter, neben der
   Entfernung zu deinem Ziel. Flugziel und Flugzeit kommen von RestedXP, aus
-  denselben Daten wie seine Flugleiste.
+  denselben Daten wie seine Flugleiste. Geht die Reise nach der Landung weiter,
+  etwa mit dem Schiff ab Auberdine, steht das schon unter dem Pfeil („Danach:
+  Nimm das Schiff nach Hafen von Menethil“), und die Karten zeigen den Weg ab
+  dem Landeplatz.
 
 - **Man sieht, wenn der Pfeil zu einer Nebenbei-Quest führt.** Der Guide
   schickt den Pfeil oft zuerst zu einem Nebenbei-Schritt, etwa zu einem

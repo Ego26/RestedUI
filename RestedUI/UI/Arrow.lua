@@ -217,6 +217,11 @@ function Arrow:UpdateGoal()
   local side = ok and ns.ViewModel.SideTarget(steps, nav and nav.point and nav.point.stepIndex,
     ns.Adapter:GetCurrentIndex())
   local goal = ns.ViewModel.ArrowGoal(title, tasks, side ~= nil) or ""
+  -- im Flug mit weiterer Reise nach der Landung (Schiff, Portal …): das kommt als Nächstes, nicht der Guide-Text
+  if nav and nav.status == "taxi" and nav.nextHint then
+    goal = string.format(ns.L.ARROW_THEN, nav.nextHint)
+    side = true
+  end
   if side then goal = (goal:gsub("^(.-:)", "|c" .. Theme.Hex("gold") .. "%1|r", 1)) end
   self.frame.goal:SetText(goal)
 end

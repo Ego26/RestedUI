@@ -15,7 +15,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 - **The arrow in flight.** Instead of a bare "In flight", the arrow turns into
   a flight icon, says where you are flying to and counts down to the landing,
   next to the distance to your target. Destination and flight time come from
-  RestedXP, the same data behind its flight bar.
+  RestedXP, the same data behind its flight bar. If the journey goes on after
+  landing, say with the ship from Auberdine, the line under the arrow already
+  tells you ("Then: Take the ship to Menethil Harbor"), and the maps draw the
+  way on from the landing place.
 
 - **You can see when the arrow leads to a side quest.** The guide often sends
   the arrow to a side step first, for example to a courier who only walks his

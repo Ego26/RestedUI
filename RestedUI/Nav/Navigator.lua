@@ -20,6 +20,7 @@ local TRANSPORT_HINT = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tra
 function Nav:SetDeps(deps)
   self.deps = deps
   self.route, self.leg, self.targetKey, self.lastKey, self.boarded = nil, 1, nil, nil, false
+  self.after, self.afterKey = nil, nil
 end
 
 local function shortName(node)
@@ -95,23 +96,46 @@ function Nav:Compute(now)
   return state
 end
 
+-- Erster Reise-Hinweis eines Wegs (Flug, Schiff, Portal …); reine Fußwege: nil
+local function firstTravelHint(legs)
+  local L = ns.L
+  for _, l in ipairs(legs or {}) do
+    if l.kind == "fly" then return string.format(L.NAV_FLY_TO, shortName(l.to)) end
+    if TRANSPORT_HINT[l.kind] then return string.format(L[TRANSPORT_HINT[l.kind]], shortName(l.to)) end
+  end
+  return nil
+end
+
 -- Im Flug: kein Pfeil, aber das Ziel bleibt (Linie und Zielring auf den Karten).
 -- Landeplatz: tatsächliches Flugziel (taxiDest), sonst der Flug-Abschnitt der geplanten Route.
+-- Weg ab dem Landeplatz (after) und dessen erster Reise-Hinweis (nextHint), z. B. das Schiff im Zielhafen.
 function Nav:DescribeTaxi(player, target)
-  local L = ns.L
+  local L, d = ns.L, self.deps
   local state = { status = "taxi", hint = L.NAV_ON_TAXI }
   if not (target and target.wx) then return state end
   state.point = target
-  local landing = self.deps.taxiDest and self.deps.taxiDest()
+  local landing = d.taxiDest and d.taxiDest()
   if not landing and self.route then
     local legs = self.route.legs or {}
     for i = self.leg or 1, #legs do
       if legs[i].kind == "fly" then landing = legs[i].to; break end
     end
   end
-  if landing and landing.wx and landing.instance == target.instance then
+  if landing and landing.wx then
     state.landing = landing
     state.hint = string.format(L.NAV_ON_TAXI_TO, shortName(landing))
+    -- einmal je Landeplatz und Ziel planen, nicht in jedem Takt
+    local k = key(landing) .. ">" .. key(target)
+    if k ~= self.afterKey then
+      local speed = d.speed() or 0
+      self.afterKey = k
+      self.after = speed > 0 and ns.Route.Plan(landing, target, d.nodes(), d.flightTime, speed,
+        d.opts and d.opts() or nil, d.edges and d.edges() or nil, d.islands and d.islands() or nil) or nil
+    end
+    if self.after then
+      state.after = self.after.legs
+      state.nextHint = firstTravelHint(self.after.legs)
+    end
   end
   if player and player.wx and player.instance == target.instance then state.dist = dist(player, target) end
   state.flightLeft = self.deps.taxiLeft and self.deps.taxiLeft() or nil
