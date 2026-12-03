@@ -870,10 +870,7 @@ end
 -- (aktueller Schritt: normale Ansicht)
 function GW:FocusStep(index)
   if not self.frame then return end
-  if not self.frame:IsShown() then
-    self.frame:Show()
-    ns.db.window.shown = true
-  end
+  if not self.frame:IsShown() then self:SetShown(true) end
   ns.db.window.collapsed = false
   if index and index ~= ns.Adapter:GetCurrentIndex() then
     self:ShowPreview(index)
@@ -976,12 +973,18 @@ function GW:SetCollapsed(collapsed)
   self:Refresh()
 end
 
+-- Fenster ein-/ausblenden; Pfeil und Kartenlinien folgen (ns.NavShown)
+function GW:SetShown(show)
+  if not self.frame then return end
+  self.frame:SetShown(show)
+  ns.db.window.shown = show and true or false
+  if show then self:Refresh() end
+  ns.Fire(ns.E.VISIBILITY_CHANGED)
+end
+
 function GW:Toggle()
   if not self.frame then return end
-  local show = not self.frame:IsShown()
-  self.frame:SetShown(show)
-  ns.db.window.shown = show
-  if show then self:Refresh() end
+  self:SetShown(not self.frame:IsShown())
 end
 
 -- Schriftgröße und Hintergrund-Deckkraft aus den Einstellungen anwenden
@@ -1019,6 +1022,7 @@ function GW:ApplyPosition()
   if self.frame then applyPoint(self.frame, ns.db.window.point) end
   if self.frame then self.frame:SetShown(ns.db.window.shown ~= false) end
   ns.Fire(ns.E.WINDOW_MOVED)
+  ns.Fire(ns.E.VISIBILITY_CHANGED)
 end
 
 -- Zahnrad-Menü verwerfen und (falls offen) mit aktuellen Werten neu öffnen (z. B. nach Profilwechsel)

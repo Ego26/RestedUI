@@ -134,7 +134,7 @@ ns.LOCALES = {
     OPT_NONE = "None",
     OPT_ALL_SETTINGS = "All settings",
     OPT_OPEN = "Open settings",
-    OPT_MINIMAP_TIP = "Left-click: guide window · Right-click: settings",
+    OPT_MINIMAP_TIP = "Left-click: show/hide guide and arrow · Right-click: settings",
     OPT_SEC_WINDOW = "Window",
     POP_DISPLAY = "Display",
     POP_ACTIVE_TARGETS = "Active targets",
@@ -164,7 +164,7 @@ ns.LOCALES = {
     GUIDE_MENU_SETTINGS = "Settings",
     RXP_HIDDEN_HINT = "RestedUI: The RestedXP window is hidden in RestedXP's own settings, so RestedXP pauses its guide. Please show it again there (RestedXP settings) – RestedUI makes it invisible on its own.",
     START_ERROR = "RestedUI: Start failed, the RestedXP window stays visible. Error:",
-    HELP = "RestedUI commands:\n/rui – show/hide window\n/rui focus – toggle focus mode\n/rui rxp – show/hide RestedXP window\n/rui reset – reset positions\n/rui options – open settings\n/rui unskip – release all skipped quests\n/rui debug – print diagnostics",
+    HELP = "RestedUI commands:\n/rui – show/hide guide and arrow\n/rui focus – toggle focus mode\n/rui rxp – show/hide RestedXP window\n/rui reset – reset positions\n/rui options – open settings\n/rui unskip – release all skipped quests\n/rui debug – print diagnostics",
   },
   deDE = {
     NO_GUIDE = "Kein Guide geladen",
@@ -299,7 +299,7 @@ ns.LOCALES = {
     OPT_NONE = "Keine",
     OPT_ALL_SETTINGS = "Alle Einstellungen",
     OPT_OPEN = "Einstellungen öffnen",
-    OPT_MINIMAP_TIP = "Linksklick: Guide-Fenster · Rechtsklick: Einstellungen",
+    OPT_MINIMAP_TIP = "Linksklick: Guide und Pfeil ein/aus · Rechtsklick: Einstellungen",
     OPT_SEC_WINDOW = "Fenster",
     POP_DISPLAY = "Darstellung",
     POP_ACTIVE_TARGETS = "Aktive Ziele",
@@ -329,7 +329,7 @@ ns.LOCALES = {
     GUIDE_MENU_SETTINGS = "Einstellungen",
     RXP_HIDDEN_HINT = "RestedUI: Das RestedXP-Fenster ist in den RestedXP-Einstellungen ausgeblendet – dadurch pausiert RestedXP den Guide. Bitte dort wieder einblenden; RestedUI macht es selbst unsichtbar.",
     START_ERROR = "RestedUI: Start fehlgeschlagen, das RestedXP-Fenster bleibt sichtbar. Fehler:",
-    HELP = "RestedUI-Befehle:\n/rui – Fenster zeigen/verstecken\n/rui focus – Fokus-Modus umschalten\n/rui rxp – RestedXP-Fenster zeigen/verstecken\n/rui reset – Positionen zurücksetzen\n/rui options – Einstellungen öffnen\n/rui unskip – übersprungene Quests freigeben\n/rui debug – Diagnose ausgeben",
+    HELP = "RestedUI-Befehle:\n/rui – Guide und Pfeil zeigen/verstecken\n/rui focus – Fokus-Modus umschalten\n/rui rxp – RestedXP-Fenster zeigen/verstecken\n/rui reset – Positionen zurücksetzen\n/rui options – Einstellungen öffnen\n/rui unskip – übersprungene Quests freigeben\n/rui debug – Diagnose ausgeben",
   },
 }
 

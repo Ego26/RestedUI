@@ -2,7 +2,7 @@ local ADDON, ns = ...
 
 -- Event-Namen des RestedUI-Busses ----------------------------------------
 ns.E = {}
-for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED", "APPEARANCE_CHANGED", "NAV_CHANGED", "PRESTEP_CHANGED" }) do
+for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED", "APPEARANCE_CHANGED", "NAV_CHANGED", "PRESTEP_CHANGED", "VISIBILITY_CHANGED" }) do
   ns.E[name] = name
 end
 
@@ -61,6 +61,12 @@ local function deepCopy(v)
   local t = {}
   for k, x in pairs(v) do t[k] = deepCopy(x) end
   return t
+end
+
+-- Pfeil, Kartenlinien und Zielringe nur mit sichtbarem Guide-Fenster (wie Zygor: Fenster aus → alles weg)
+function ns.NavShown()
+  local db = ns.db
+  return (db and db.nav.arrow and db.window.shown ~= false) and true or false
 end
 
 function ns.ApplyDefaults(tbl, defaults)

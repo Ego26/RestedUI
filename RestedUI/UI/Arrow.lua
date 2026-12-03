@@ -143,7 +143,7 @@ end
 
 function Arrow:Update()
   local f = self.frame
-  if not ns.db.nav.arrow or not ns.Navigator.deps then f:Hide(); return end
+  if not ns.NavShown() or not ns.Navigator.deps then f:Hide(); return end
   local s = ns.Navigator:Compute(GetTime())
   if s.status == "none" then f:Hide(); return end
   f:Show()

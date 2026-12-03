@@ -112,6 +112,23 @@ return {
     T.eq(db.window.height, nil)
   end,
 
+  ["Pfeil und Kartenlinien nur bei sichtbarem Guide-Fenster"] = function()
+    -- Spieltest: Fenster per Minimap-Knopf ausgeblendet → Pfeil und Linien blieben stehen (wie Zygor: alles weg)
+    local ns = newCore()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    T.eq(ns.NavShown(), true)
+    ns.db.window.shown = false
+    T.eq(ns.NavShown(), false)
+    ns.db.window.shown = true
+    ns.db.nav.arrow = false
+    T.eq(ns.NavShown(), false)
+  end,
+
+  ["Fenster ein-/ausblenden meldet sich auf dem Bus"] = function()
+    local ns = newCore()
+    T.truthy(ns.E.VISIBILITY_CHANGED, "Ereignis fehlt")
+  end,
+
   ["ParseSlash kennt options und unskip"] = function()
     local ns = newCore()
     T.eq(ns.ParseSlash("options"), "options")

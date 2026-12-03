@@ -489,7 +489,7 @@ local function chainLines(kind, state)
 end
 
 local function worldSignature(state)
-  local parts = { tostring(ns.db.nav.arrow), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
+  local parts = { tostring(ns.NavShown()), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
     state and state.status or "", tostring(HBD:GetPlayerZone()) }
   local p = state and state.point
   if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
@@ -528,7 +528,7 @@ function MO:RefreshWorld()
   if sig == self.worldSig and not self.worldDirty then return end
   self.worldSig, self.worldDirty = sig, false
   release("world")
-  if not db.arrow then return end
+  if not ns.NavShown() then return end
   if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
 
   -- Wegpunkte: Nummer je Schritt („2 von 3“), Inhalt des Schritts erst beim Darüberfahren
@@ -630,7 +630,7 @@ end
 function MO:RefreshMini()
   release("mini")
   local db = ns.db.nav
-  if not db.arrow then return end
+  if not ns.NavShown() then return end
   local pl = player()
   if not pl then return end
   self.lastMini = pl
@@ -696,7 +696,7 @@ function MO:Start()
   Pins = LibStub("HereBeDragons-Pins-2.0", true)
   if not (HBD and Pins) then return false end
   local function schedule() MO:Schedule() end
-  for _, e in ipairs({ "NAV_CHANGED", "STEP_CHANGED", "GUIDE_CHANGED", "TASKS_UPDATED" }) do
+  for _, e in ipairs({ "NAV_CHANGED", "STEP_CHANGED", "GUIDE_CHANGED", "TASKS_UPDATED", "VISIBILITY_CHANGED" }) do
     ns.On(ns.E[e], schedule)
   end
   -- Karte geöffnet: aufgeschobenen Neuaufbau nachholen
