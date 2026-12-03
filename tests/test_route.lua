@@ -62,6 +62,26 @@ return {
     T.eq(r.legs[2].from.id, 6); T.eq(r.legs[2].to.id, 7)
   end,
 
+  -- Spieltest Gadgetzan: am noch unbekannten Flugmeister stehend zeigte der Pfeil den Fußweg nach Theramore.
+  -- Lernen = ansprechen, im selben Gespräch kann man losfliegen → zählt als Abflugort.
+  ["am unbekannten Flugmeister: lernen und fliegen"] = function()
+    local GZ = { id = 40, wx = 10, wy = 0, instance = 1, known = false, name = "Gadgetzan" }
+    local TM = { id = 32, wx = 3600, wy = 0, instance = 1, known = true, name = "Theramore" }
+    local fly = function(a, b) if a == 40 and b == 32 then return 150 end end
+    local r = load().Plan({ wx = 0, wy = 0, instance = 1 }, { wx = 3650, wy = 0, instance = 1 }, { GZ, TM }, fly, 7)
+    T.eq(r.mode, "fly")
+    T.eq(r.legs[2].from.id, 40); T.eq(r.legs[2].to.id, 32)
+    T.eq(r.learn and r.learn.id, 40, "Hinweis: Flugpunkt dabei lernen")
+  end,
+
+  ["unbekannter Flugmeister weiter weg: kein Abflugort"] = function()
+    local GZ = { id = 40, wx = 300, wy = 0, instance = 1, known = false }
+    local TM = { id = 32, wx = 3600, wy = 0, instance = 1, known = true }
+    local fly = function(a, b) if a == 40 and b == 32 then return 150 end end
+    local r = load().Plan({ wx = 0, wy = 0, instance = 1 }, { wx = 3650, wy = 0, instance = 1 }, { GZ, TM }, fly, 7)
+    T.eq(r.mode, "walk")
+  end,
+
   ["am Flugmeister, aber Flug langsamer: laufen"] = function()
     local IF = { id = 6, wx = 10, wy = 0, instance = 0, known = true }
     local MH = { id = 7, wx = 1050, wy = 140, instance = 0, known = true }

@@ -22,6 +22,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- **Fliegen ab einem Flugmeister, den du gerade lernst.** Am Flugmeister von
+  Gadgetzan mit Ziel Theramore schickte dich der Pfeil zu Fuß quer durch
+  halb Kalimdor – RestedUI flog nur ab Flugpunkten, die du schon kanntest.
+  Ansprechen lernt den Flugpunkt und öffnet im selben Zug die Flugkarte;
+  deshalb zählt jetzt auch einer, an dem du gerade stehst: Der Pfeil sagt,
+  ihn zu lernen und zu fliegen.
+
 - **Der Stern findet den NPC auch im deutschen Spiel.** Die Guides nennen
   NPCs auf Englisch, also suchte der Stern „Trackmaster Zherin“ statt
   „Rennstreckenleiter Zherin“, fand niemanden, und das Spiel meldete „Das

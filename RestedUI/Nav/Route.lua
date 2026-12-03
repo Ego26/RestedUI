@@ -80,10 +80,12 @@ local function planLand(player, target, nodes, flightTime, speed, opts, islands)
   local direct = directLegs and (directWalk + directFixed) or math.huge
   local walkCost = directLegs and (directWalk * walkF + directFixed) or math.huge
 
-  -- Startflugpunkt: bekannter Flugpunkt mit dem kürzesten Fußweg (ggf. über ein Portal)
+  -- Startflugpunkt: bekannter Flugpunkt mit dem kürzesten Fußweg (ggf. über ein Portal) – oder ein
+  -- unbekannter, an dem man gerade steht: ansprechen lernt ihn, im selben Gespräch geht der Flug los
   local origin, toOrigin
+  local atRadius = opt(opts, "atFlightMasterRadius")
   for _, n in ipairs(nodes) do
-    if n.known and n.instance == player.instance then
+    if (n.known or dist(player, n) <= atRadius) and n.instance == player.instance then
       local legs, w, fixed = walkPath(player, n, speed, islands)
       if legs then
         local cost = w * walkF + fixed

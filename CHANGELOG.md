@@ -21,6 +21,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- **Flying from a flight master you are about to learn.** Standing at
+  Gadgetzan's flight master with Theramore as the goal, the arrow sent you on
+  foot across half of Kalimdor, because RestedUI only flew from flight points
+  you already knew. Talking to the flight master learns it and opens the
+  flight map in the same go, so one you are standing at now counts: the
+  arrow says to learn it and fly.
+
 - **The star finds the NPC in a non-English game.** The guides name NPCs in
   English, so in a German game the star looked for "Trackmaster Zherin"
   instead of "Rennstreckenleiter Zherin", found no one and the game answered
