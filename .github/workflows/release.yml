@@ -107,11 +107,15 @@ jobs:
           if [ "$(echo "$ids" | jq length)" != "1" ]; then
             echo "::error::CurseForge game version $GAME not found exactly once: $ids"; exit 1
           fi
-          if [ "$GITHUB_EVENT_NAME" != "push" ]; then
-            echo "Dry run OK: token works, game version $GAME = $ids, project $PROJECT"; exit 0
-          fi
+          # Abhängigkeiten je Datei (CurseForge übernimmt die Default Relations bei API-Uploads nicht)
           meta=$(jq -n --rawfile cl notes.md --arg dn "RestedUI $VERSION" --argjson gv "$ids" \
-            '{changelog: $cl, changelogType: "markdown", displayName: $dn, gameVersions: $gv, releaseType: "release"}')
+            '{changelog: $cl, changelogType: "markdown", displayName: $dn, gameVersions: $gv, releaseType: "release",
+              relations: {projects: [{slug: "restedxp-guide", type: "requiredDependency"},
+                                     {slug: "questie", type: "optionalDependency"}]}}')
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then
+            echo "Dry run OK: token works, game version $GAME = $ids, project $PROJECT"
+            echo "relations: $(echo "$meta" | jq -c .relations)"; exit 0
+          fi
           curl -sSf -H "X-Api-Token: $CF_API_KEY" \
             --form-string "metadata=$meta" \
             -F "file=@dist/RestedUI-$VERSION.zip" \
