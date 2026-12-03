@@ -18,8 +18,22 @@ return {
   ["Macro: übersetzter und Guide-Name, wenn sie sich unterscheiden"] = function()
     local M = load()
     T.eq(M.Macro({ name = "Hauptmann Garran Mumm", alt = "Captain Garran Mumm", marker = 1 }),
-      "/cleartarget\n/targetexact Captain Garran Mumm\n/targetexact Hauptmann Garran Mumm\n/tm 1")
-    T.eq(M.Macro({ name = "Mikhail", alt = "Mikhail", marker = 1 }), "/cleartarget\n/targetexact Mikhail\n/tm 1")
+      "/cleartarget\n/targetexact Captain Garran Mumm\n/targetexact Hauptmann Garran Mumm\n/tm [exists] 1")
+    T.eq(M.Macro({ name = "Mikhail", alt = "Mikhail", marker = 1 }), "/cleartarget\n/targetexact Mikhail\n/tm [exists] 1")
+  end,
+
+  -- Spieltest Schlingendorntal: Tiger 172 m weit weg → /targetexact findet nichts, /tm ohne Ziel
+  -- meldete „Das könnt ihr im Moment nicht tun“. Zeichen nur mit Ziel, dafür ein klarer Hinweis.
+  ["Klick ohne Treffer: Hinweis statt Fehlermeldung"] = function()
+    local M = load()
+    local has = false
+    _G.UnitExists = function(u) return u == "target" and has end
+    T.eq(M.Feedback({ name = "Junger Schlingendorntiger", marker = 8 }),
+      "Junger Schlingendorntiger isn't nearby")
+    has = true
+    T.eq(M.Feedback({ name = "Junger Schlingendorntiger", marker = 8 }), nil, "Ziel gefunden: nichts sagen")
+    T.eq(M.Feedback(nil), nil)
+    _G.UnitExists = nil
   end,
 
   ["Pick: Guide-Name kommt mit"] = function()
@@ -49,8 +63,8 @@ return {
 
   ["Makro: Ziel löschen, genau diesen NPC wählen, Zeichen setzen"] = function()
     local M = load()
-    T.eq(M.Macro({ name = "Captain Nials", marker = 1 }), "/cleartarget\n/targetexact Captain Nials\n/tm 1")
-    T.eq(M.Macro({ name = "Böse\nZeile", marker = 8 }), "/cleartarget\n/targetexact Böse Zeile\n/tm 8")
+    T.eq(M.Macro({ name = "Captain Nials", marker = 1 }), "/cleartarget\n/targetexact Captain Nials\n/tm [exists] 1")
+    T.eq(M.Macro({ name = "Böse\nZeile", marker = 8 }), "/cleartarget\n/targetexact Böse Zeile\n/tm [exists] 8")
     T.eq(M.Macro(nil), "")
   end,
   ["Knöpfe: Taste und Stern bekommen das Makro, im Kampf bleibt alles bis danach"] = function()
@@ -81,7 +95,7 @@ return {
       T.truthy(M:Update(card, st, -12, -16) > 0)
       T.eq(M.key.name, "RestedUIMarkNpc")
       T.eq(M.key.attrs.type, "macro")
-      T.eq(M.key.attrs.macrotext, "/cleartarget\n/targetexact Captain Nials\n/tm 1")
+      T.eq(M.key.attrs.macrotext, "/cleartarget\n/targetexact Captain Nials\n/tm [exists] 1")
       T.eq(M.star.attrs.macrotext, M.key.attrs.macrotext)
       T.eq(M.star.shown, true)
       M:Update(card, step({ { kind = "talk", completed = true } }, {}))

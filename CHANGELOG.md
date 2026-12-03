@@ -4,6 +4,14 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The star says when no one is in reach.** Clicking it while the mob or
+  NPC was out of sight – the tigers 170 metres off, say – made the game
+  answer "You can't do that right now". RestedUI now sets the mark only when
+  it actually found someone and otherwise tells you so: "Young Stranglethorn
+  Tiger isn't nearby".
+
 ## [1.1.0] - 2026-12-03
 
 ### Added

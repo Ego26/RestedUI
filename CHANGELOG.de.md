@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Der Stern sagt, wenn niemand in Reichweite ist.** Ein Klick, während der
+  Gegner oder NPC außer Sicht war – etwa die Tiger 170 Meter entfernt –,
+  brachte nur „Das könnt ihr im Moment nicht tun“. RestedUI setzt das
+  Zeichen jetzt nur, wenn es jemanden gefunden hat, und sagt sonst klar:
+  „Junger Schlingendorntiger ist nicht in der Nähe“.
+
 ## [1.1.0] - 2026-12-03
 
 ### Hinzugefügt

@@ -40,14 +40,26 @@ function M.Pick(step)
 end
 
 -- Erst der Guide-Name, dann der übersetzte: Forever übersetzt nicht jeden NPC, und ein /targetexact
--- ohne Treffer lässt das Ziel stehen – so trifft einer von beiden
+-- ohne Treffer lässt das Ziel stehen – so trifft einer von beiden. Das Zeichen nur mit Ziel: /tm ohne
+-- Ziel meldet „Das könnt ihr im Moment nicht tun“ (Spieltest: Tiger außer Reichweite)
 function M.Macro(pick)
   if not (pick and pick.name) then return "" end
   local function clean(s) return (s:gsub("[\r\n]+", " ")) end
   local name = clean(pick.name)
   local lines = "/cleartarget\n"
   if pick.alt and clean(pick.alt) ~= name then lines = lines .. "/targetexact " .. clean(pick.alt) .. "\n" end
-  return lines .. "/targetexact " .. name .. "\n/tm " .. pick.marker
+  return lines .. "/targetexact " .. name .. "\n/tm [exists] " .. pick.marker
+end
+
+-- Nach dem Klick: niemand gefunden (zu weit weg, schon tot, anderer Name) → Hinweis
+function M.Feedback(pick)
+  if not (pick and pick.name) or not UnitExists or UnitExists("target") then return nil end
+  return string.format(ns.L.NPC_MARK_AWAY, pick.name)
+end
+
+local function postClick()
+  local ok, msg = pcall(M.Feedback, M.pick)
+  if ok and msg and UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 1, 0.82, 0) end
 end
 
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
@@ -56,6 +68,7 @@ local function secureButton(name, parent)
   local b = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
   b:RegisterForClicks("AnyUp", "AnyDown") -- wie RestedXP/Zygor: beachtet „Aktion bei Tastendruck“
   b:SetAttribute("type", "macro")
+  b:HookScript("PostClick", postClick)
   return b
 end
 
