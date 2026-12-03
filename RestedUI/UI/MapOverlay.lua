@@ -320,6 +320,9 @@ local function renderWorld()
       end
     end
   end
+  -- für /rui debug: was zuletzt auf welche Karte gezeichnet wurde
+  MO.lastRender = { map = mapID, inst = mapInst, W = W, H = H, scale = scale, blobs = blobPool.used,
+                    lines = linePools.world.used, level = blobLevel }
 end
 
 -- Weltkarte offen: Anfang der Live-Abschnitte jedes Bild an die Spielerposition setzen
@@ -432,6 +435,7 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip)
   local f = acquire("world", texPath, size, r, g, b, a, tip)
   Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, SHOW())
   if texPath == Theme.TEX.ring then
+    MO.ringFrame = f
     local list = rings.world
     list[#list + 1] = { inst = instance, wx = wx, wy = wy, r = MO.RingRadius(size) }
   end
@@ -643,6 +647,42 @@ function MO:DebugInfo()
     tostring(wm and wm:IsShown() or false), #segs.world, #segs.mini, linePools.world.used, linePools.mini.used,
     pools.world.used, pools.mini.used, #rings.world, #rings.mini, ago(self.worldAt), ago(self.miniAt),
     tostring(self.drawError or "none"), ago(self.drawErrorAt))
+end
+
+-- /rui debug, zweite Zeile: sind die gezeichneten Teile sichtbar und wo liegen sie?
+local function vis(f)
+  if not f then return "nil" end
+  local a = f.GetEffectiveAlpha and f:GetEffectiveAlpha()
+  return string.format("%s/%s a=%s lvl=%s", tostring(f:IsShown()), tostring(f:IsVisible()),
+    a and string.format("%.2f", a) or "-", tostring(f.GetFrameLevel and f:GetFrameLevel() or "-"))
+end
+local function pos(f)
+  if not (f and f.GetCenter) then return "-" end
+  local x, y = f:GetCenter()
+  return x and string.format("%.0f,%.0f", x, y) or "none"
+end
+function MO:DebugDetail()
+  local r = self.lastRender or {}
+  local h = lineHosts.world
+  local line = linePools.world.items[1]
+  local lineInfo = "-"
+  if line and linePools.world.used > 0 then
+    local _, _, sx, sy = line:GetStartPoint()
+    local _, _, ex, ey = line:GetEndPoint()
+    lineInfo = string.format("%s/%s %s,%s>%s,%s", tostring(line:IsShown()), tostring(line:IsVisible()),
+      tostring(sx and math.floor(sx)), tostring(sy and math.floor(sy)), tostring(ex and math.floor(ex)),
+      tostring(ey and math.floor(ey)))
+  end
+  local blob = blobPool.used > 0 and blobPool.items[1] or nil
+  local ring = self.ringFrame
+  local wm = _G.WorldMapFrame
+  local canvas = h and h:GetParent()
+  return string.format("overlay2 areas=%d blobs=%d render map=%s inst=%s size=%sx%s scale=%s | host %s | line1 %s"
+    .. " | blob1 %s @%s | ring %s @%s pin %s | canvas %s @%s | wmLevel=%s strata=%s",
+    #(self.areas or {}), #blobs, tostring(r.map), tostring(r.inst), tostring(r.W and math.floor(r.W)),
+    tostring(r.H and math.floor(r.H)), r.scale and string.format("%.2f", r.scale) or "-", vis(h), lineInfo,
+    vis(blob), pos(blob), vis(ring), pos(ring), vis(ring and ring:GetParent()), vis(canvas), pos(canvas),
+    tostring(wm and wm:GetFrameLevel()), tostring(wm and wm:GetFrameStrata()))
 end
 
 function MO:RefreshWorld()

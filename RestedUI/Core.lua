@@ -507,6 +507,10 @@ function ns.DebugDump()
   if ns.MapOverlay and ns.MapOverlay.DebugInfo then
     local okO, info = pcall(ns.MapOverlay.DebugInfo, ns.MapOverlay)
     out(okO and info or ("overlay error: " .. tostring(info)))
+    if ns.MapOverlay.DebugDetail then
+      local okD, detail = pcall(ns.MapOverlay.DebugDetail, ns.MapOverlay)
+      out(okD and detail or ("overlay2 error: " .. tostring(detail)))
+    end
   end
   local gm = ns.GuideMenu and ns.GuideMenu.trace
   out("guidemenu " .. (gm and #gm > 0 and table.concat(gm, " | ") or "none"))

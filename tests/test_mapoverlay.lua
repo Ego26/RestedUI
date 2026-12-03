@@ -24,6 +24,14 @@ local function frame(o)
 end
 
 return {
+  -- /rui debug: zweite Overlay-Zeile läuft auch ohne gezeichnete Teile (Fehlersuche „im Kampf unsichtbar“)
+  ["Debug-Detailzeile ohne Linien, Flecken und Ring"] = function()
+    local ns = load()
+    local line = ns.MapOverlay:DebugDetail()
+    T.truthy(line:find("^overlay2 areas=0 blobs=0") ~= nil, line)
+    T.truthy(line:find("ring nil", 1, true) ~= nil, line)
+  end,
+
   -- Spieltest: Linie wurde nachgezogen (Start = Spielerposition beim letzten Neuaufbau) → erster Abschnitt „live“
   ["erster Fußabschnitt beginnt live beim Spieler, spätere nicht"] = function()
     local ns = load()
