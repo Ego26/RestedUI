@@ -2,15 +2,6 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
-## [1.2.1] - 2026-12-04
-
-### Behoben
-
-- **Lange NPC-Titel passen auf die Karte.** Seit 1.2.0 kommt die Zeile unter
-  dem NPC-Namen aus dem Spiel, und manche Titel sind lang – „Abgesandter des
-  Scharlachroten Kreuzzugs“ lief über den Kartenrand hinaus und wurde
-  abgeschnitten. Die Zeile bricht jetzt in eine zweite Zeile um.
-
 ## [1.2.0] - 2026-12-04
 
 ### Hinzugefügt
@@ -49,6 +40,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   RestedUI sie über ihren Namen, so heißt die Hippogryphenmeisterin in
   Auberdine „Caylais Moonfeather“ wie im Spiel statt „Teldira Mondfeder“ aus
   RestedXPs Liste.
+- **Lange NPC-Titel passen auf die Karte.** Ein Titel unter dem NPC-Namen wie
+  „Abgesandter des Scharlachroten Kreuzzugs“ lief über den Kartenrand hinaus
+  und wurde abgeschnitten. Er bricht jetzt in eine zweite Zeile um.
 - **Der Pfeil kennt die Tiefenbahn.** In der Tiefenbahn stand nur „Ziel auf
   anderem Kontinent“, sonst nichts. Jetzt zeigt der Pfeil eine Bahn und sagt,
   in welche Richtung du fährst – „Nimm die Tram nach Ironforge“ –: dorthin,

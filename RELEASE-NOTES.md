@@ -1,49 +1,3 @@
-## v1.2.1 — names as the game shows them, the Deeprun Tram, hearth with one click
-
-RestedUI now calls NPCs and mobs what WoW Forever calls them, finds its way
-through the Deeprun Tram, and lets you hearth straight from the arrow. This
-release contains everything from 1.2.0, plus a fix for long NPC titles.
-
-### Added
-
-- **Hearth with one click.** When the arrow says "Use your hearthstone", it
-  shows your hearthstone instead of a little house – click it to hearth. In
-  combat the click waits until the fight is over.
-- **The star tells you what it did.** A click on the star or skull confirms
-  it: "Young Stranglethorn Tiger marked", or "Mark removed from …" when you
-  click the same target again.
-
-### Changed
-
-- **QuestieDB is enough.** XP rating of detours, pre-quest chains and quest
-  areas on the map work with QuestieDB on its own, just like with the full
-  Questie.
-
-### Fixed
-
-- **Names as the game shows them.** WoW Forever names some NPCs differently
-  from RestedXP's translation – "Ausgrabungsleiter Stormpike" instead of
-  "Sturmlanze", "Caylais Moonfeather" instead of "Teldira Mondfeder". The
-  star couldn't find them and the card showed the wrong name. RestedUI now
-  asks the game, and uses its name for the star and skull, the card title
-  and subtitle, quest givers, the arrow and the map tooltip. Portraits show
-  up for these NPCs too.
-- **Long NPC titles fit on the card.** A title like "Abgesandter des
-  Scharlachroten Kreuzzugs" wraps onto a second line instead of running off
-  the edge.
-- **The arrow knows the Deeprun Tram.** Instead of "Target on another
-  continent" it shows a tram and the way to ride – "Take the tram to
-  Ironforge" – and on the right platform it points you to the exit. Ships
-  and zeppelins show what you're riding as well.
-- **No "Quest missing" for quests you can't get.** Quests of the other
-  faction, another race or another class no longer show up as missing.
-- **Portraits show up before you get there,** not only once the NPC is in
-  sight.
-- **Thin borders stay complete at any scale** – the gold frame around the
-  portrait no longer loses its right edge.
-- **The star says when no one is in reach** instead of the game's "You can't
-  do that right now".
-
 ## v1.2.0 — names as the game shows them, the Deeprun Tram, hearth with one click
 
 RestedUI now calls NPCs and mobs what WoW Forever calls them, finds its way
@@ -73,6 +27,9 @@ through the Deeprun Tram, and lets you hearth straight from the arrow.
   asks the game, and uses its name for the star and skull, the card title
   and subtitle, quest givers, the arrow and the map tooltip. Portraits show
   up for these NPCs too.
+- **Long NPC titles fit on the card.** A title like "Abgesandter des
+  Scharlachroten Kreuzzugs" wraps onto a second line instead of running off
+  the edge.
 - **The arrow knows the Deeprun Tram.** Instead of "Target on another
   continent" it shows a tram and the way to ride – "Take the tram to
   Ironforge" – and on the right platform it points you to the exit. Ships

@@ -2,15 +2,6 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
-## [1.2.1] - 2026-12-04
-
-### Fixed
-
-- **Long NPC titles fit on the card.** Since 1.2.0 the line under the NPC's
-  name comes from the game, and some titles are long – "Abgesandter des
-  Scharlachroten Kreuzzugs" ran off the edge of the card and was cut. The
-  line now wraps onto a second line instead.
-
 ## [1.2.0] - 2026-12-04
 
 ### Added
@@ -46,6 +37,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   with Questie or QuestieDB, RestedUI looks them up by name, so the
   hippogryph master in Auberdine is "Caylais Moonfeather" as in the game,
   not "Teldira Mondfeder" from RestedXP's list.
+- **Long NPC titles fit on the card.** A title under the NPC's name such as
+  "Abgesandter des Scharlachroten Kreuzzugs" ran off the edge of the card and
+  was cut. It now wraps onto a second line.
 - **The arrow knows the Deeprun Tram.** Inside the tram it only said
   "Target on another continent" and showed nothing. Now it shows a tram and
   tells you which way to ride – "Take the tram to Ironforge" – heading
