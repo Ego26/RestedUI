@@ -20,6 +20,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- **Thin borders stay complete at any scale.** At some UI or window scales
+  one side of a border vanished – most visibly the gold frame around the
+  NPC portrait, which lost its right edge. Borders are now always at least
+  one screen pixel wide and adjust when you change the scale.
 - **Portraits show up before you get there.** The 3D model of an NPC or mob
   stayed empty until you came within sight of it, because the game only
   knows what a creature looks like once it has seen it. RestedUI now asks

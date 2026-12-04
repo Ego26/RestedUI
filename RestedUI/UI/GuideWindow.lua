@@ -1114,6 +1114,7 @@ end
 
 function GW:ApplyScale()
   if self.frame then self.frame:SetScale(ns.db.window.scale or 1) end
+  if W.FitBorders then W.FitBorders() end
   ns.Fire(ns.E.WINDOW_MOVED) -- Pixelgröße ändert sich: Leiste neu andocken
 end
 

@@ -21,6 +21,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- **Dünne Rahmen bleiben bei jeder Skalierung vollständig.** Bei manchen UI-
+  oder Fenstergrößen verschwand eine Seite eines Rahmens – am deutlichsten
+  beim Goldrahmen ums NPC-Porträt, dem rechts die Kante fehlte. Rahmen sind
+  jetzt immer mindestens einen Bildschirmpixel breit und passen sich an,
+  wenn du die Skalierung änderst.
 - **Porträts erscheinen, bevor du da bist.** Das 3D-Modell eines NPCs oder
   Gegners blieb leer, bis er in Sichtweite kam – das Spiel kennt das Aussehen
   einer Kreatur erst, wenn es sie gesehen hat. RestedUI fragt die Kreatur

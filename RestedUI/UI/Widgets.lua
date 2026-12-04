@@ -16,6 +16,20 @@ local function noSnap(tex)
 end
 
 -- 9-Slice aus einer 64x64-Rundrechteck-Textur -------------------------------
+local function placeCorners(s, anchor, inset)
+  s.TL:ClearAllPoints(); s.TL:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset, -inset)
+  s.TR:ClearAllPoints(); s.TR:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -inset, -inset)
+  s.BL:ClearAllPoints(); s.BL:SetPoint("BOTTOMLEFT", anchor, "BOTTOMLEFT", inset, inset)
+  s.BR:ClearAllPoints(); s.BR:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -inset, inset)
+end
+
+-- Breite des Randstreifens in Einheiten des Rahmens: mindestens ein Bildschirmpixel. Der Rand ist der
+-- Streifen zwischen Rand- und Füllfläche; schmaler als ein Pixel trifft er an manchen Kanten keinen
+-- (Spieltest: rechter Goldrand am Porträt fehlte, die Ecken – Rand in der Textur – blieben)
+function W.PixelInset(effectiveScale, physicalHeight)
+  if not (effectiveScale and effectiveScale > 0 and physicalHeight and physicalHeight > 0) then return 1 end
+  return math.max(1, 768 / physicalHeight / effectiveScale)
+end
 local function createSlices(frame, path, radius, layer, sublevel, inset, anchor)
   local f = radius / TEX_SIZE
   local s = {}
@@ -27,10 +41,11 @@ local function createSlices(frame, path, radius, layer, sublevel, inset, anchor)
     noSnap(x)
     return x
   end
-  s.TL = tex(0, f, 0, f); s.TL:SetSize(radius, radius); s.TL:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset, -inset)
-  s.TR = tex(1 - f, 1, 0, f); s.TR:SetSize(radius, radius); s.TR:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -inset, -inset)
-  s.BL = tex(0, f, 1 - f, 1); s.BL:SetSize(radius, radius); s.BL:SetPoint("BOTTOMLEFT", anchor, "BOTTOMLEFT", inset, inset)
-  s.BR = tex(1 - f, 1, 1 - f, 1); s.BR:SetSize(radius, radius); s.BR:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -inset, inset)
+  s.TL = tex(0, f, 0, f); s.TL:SetSize(radius, radius)
+  s.TR = tex(1 - f, 1, 0, f); s.TR:SetSize(radius, radius)
+  s.BL = tex(0, f, 1 - f, 1); s.BL:SetSize(radius, radius)
+  s.BR = tex(1 - f, 1, 1 - f, 1); s.BR:SetSize(radius, radius)
+  placeCorners(s, anchor, inset)
   s.T = tex(f, 1 - f, 0, f); s.T:SetPoint("TOPLEFT", s.TL, "TOPRIGHT"); s.T:SetPoint("BOTTOMRIGHT", s.TR, "BOTTOMLEFT")
   s.B = tex(f, 1 - f, 1 - f, 1); s.B:SetPoint("TOPLEFT", s.BL, "TOPRIGHT"); s.B:SetPoint("BOTTOMRIGHT", s.BR, "BOTTOMLEFT")
   s.L = tex(0, f, f, 1 - f); s.L:SetPoint("TOPLEFT", s.TL, "BOTTOMLEFT"); s.L:SetPoint("BOTTOMRIGHT", s.BL, "TOPRIGHT")
@@ -56,6 +71,18 @@ function PanelMixin:SetFill(token, alpha)
   colorSlices(self._fill, Theme.RGBA(token, alpha))
 end
 
+-- Füllung so einrücken, dass der Rand bei der aktuellen Skalierung sichtbar bleibt
+function PanelMixin:FitBorder()
+  if not self._border then return end
+  local okS, scale = pcall(self.GetEffectiveScale, self)
+  local _, ph
+  if GetPhysicalScreenSize then _, ph = GetPhysicalScreenSize() end
+  local inset = W.PixelInset(okS and scale or nil, ph)
+  if inset == self._inset then return end
+  self._inset = inset
+  placeCorners(self._fill, self, inset)
+end
+
 function PanelMixin:SetBorder(token, alpha)
   if self._border then colorSlices(self._border, Theme.RGBA(token, alpha)) end
 end
@@ -69,7 +96,24 @@ local function decoratePanel(frame, radius, fillToken, borderToken, fillAlpha)
   frame._fill = createSlices(frame, path, radius, "BACKGROUND", 1, borderToken and 1 or 0)
   for k, v in pairs(PanelMixin) do frame[k] = v end
   frame:SetFill(fillToken, fillAlpha)
+  if borderToken then
+    W.bordered[frame] = true
+    frame:FitBorder()
+    if frame.HookScript then frame:HookScript("OnShow", frame.FitBorder) end
+  end
   return frame
+end
+
+-- Panels mit Rand (schwach gehalten): nach Skalierungswechsel alle neu einpassen
+W.bordered = setmetatable({}, { __mode = "k" })
+function W.FitBorders()
+  for frame in pairs(W.bordered) do pcall(frame.FitBorder, frame) end
+end
+if CreateFrame then
+  local ev = CreateFrame("Frame")
+  ev:RegisterEvent("UI_SCALE_CHANGED")
+  ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
+  ev:SetScript("OnEvent", function() W.FitBorders() end)
 end
 
 -- Panel-Optik direkt auf einen bestehenden Rahmen zeichnen (Texturen ganz unten). Text auf

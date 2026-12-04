@@ -62,4 +62,46 @@ return {
     end
     T.eq(sh.TL.points[1][4], -12, "ragt links hinaus"); T.eq(sh.TL.points[1][5], 12, "ragt oben hinaus")
   end,
+
+  -- Spieltest: rechter Goldrand am Porträt fehlte. Der Rand ist der Streifen zwischen Rand- und
+  -- Füllfläche; ist er schmaler als ein Bildschirmpixel, trifft er manchmal keinen Pixel.
+  ["PixelInset: Rand mindestens ein Bildschirmpixel breit"] = function()
+    local ns = load("normal")
+    T.eq(ns.W.PixelInset(1, 768), 1, "1 Einheit = 1 Pixel")
+    T.eq(ns.W.PixelInset(2, 1440), 1, "Pixel kleiner als eine Einheit: 1 Einheit reicht")
+    T.near(ns.W.PixelInset(0.6, 1080), 768 / 1080 / 0.6, 1e-9, "Pixel größer als eine Einheit")
+    T.eq(ns.W.PixelInset(nil, 1080), 1, "ohne Angaben: wie bisher")
+  end,
+
+  ["Panel mit Rand: Füllung um einen ganzen Pixel eingerückt"] = function()
+    local ns = load("normal")
+    local frame = { scale = 0.6 }
+    function frame:GetEffectiveScale() return self.scale end
+    function frame:HookScript() end
+    function frame:CreateTexture()
+      local t = { points = {} }
+      function t:SetTexture() end
+      function t:SetTexCoord() end
+      function t:SetVertexColor() end
+      function t:SetSize() end
+      function t:ClearAllPoints() self.points = {} end
+      function t:SetPoint(...) self.points[#self.points + 1] = { ... } end
+      return t
+    end
+    local oldCF, oldPS = _G.CreateFrame, _G.GetPhysicalScreenSize
+    _G.CreateFrame = function() return frame end
+    _G.GetPhysicalScreenSize = function() return 1920, 1080 end
+    local ok, err = pcall(function()
+      local p = ns.W.Panel({}, 8, "card", "gold")
+      local want = 768 / 1080 / 0.6
+      T.near(p._fill.TL.points[1][4], want, 1e-9, "links eingerückt")
+      T.near(p._fill.BR.points[1][4], -want, 1e-9, "rechts eingerückt")
+      T.eq(p._border.TL.points[1][4], 0, "Rand selbst bleibt außen")
+      frame.scale = 2
+      p:FitBorder()
+      T.eq(p._fill.TL.points[1][4], 1, "größere Skalierung: wieder 1 Einheit")
+    end)
+    _G.CreateFrame, _G.GetPhysicalScreenSize = oldCF, oldPS
+    T.truthy(ok, tostring(err))
+  end,
 }

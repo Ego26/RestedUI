@@ -306,4 +306,5 @@ end
 
 function Arrow:ApplyScale()
   if self.frame then self.frame:SetScale(ns.db.nav.arrowScale or 1) end
+  if W.FitBorders then W.FitBorders() end
 end
