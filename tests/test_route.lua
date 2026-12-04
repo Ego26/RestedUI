@@ -263,4 +263,50 @@ return {
     T.eq(r.mode, "hearth")
   end,
 
+  -- Teil A „Der ganze Weg“: beliebig viele Umstiege (vorher höchstens ein Verkehrsmittel → „anderer Kontinent“)
+  ["Eisenschmiede → Darnassus: Schiff, Schiff, Portal"] = function()
+    local menethil = { wx = 100, wy = 0, instance = 0, name = "Menethil Harbor" }
+    local auberdineA = { wx = 2450, wy = 2050, instance = 1, name = "Auberdine" }
+    local auberdineB = { wx = 2400, wy = 2000, instance = 1, name = "Auberdine" }
+    local ruttheran = { wx = 500, wy = 900, instance = 1, name = "Rut'theran Village" }
+    local edges = {
+      { kind = "ship", sec = 240, from = menethil, to = auberdineA },
+      { kind = "ship", sec = 150, from = auberdineB, to = ruttheran },
+    }
+    local r = load().Plan(player, { wx = 120, wy = 400, instance = 1 }, {}, flight, 7, nil, edges, { island() })
+    T.eq(r.mode, "transport")
+    T.eq(legKinds(r), "walk,ship,walk,ship,walk,portal,walk")
+  end,
+
+  ["Flug, Schiff, Flug"] = function()
+    local fmA = { id = 1, wx = 200, wy = 0, instance = 0, known = true, name = "A" }
+    local fmHafen = { id = 2, wx = 9000, wy = 0, instance = 0, known = true, name = "Hafen" }
+    local fmC = { id = 5, wx = 4100, wy = 0, instance = 1, known = true, name = "C" }
+    local fmD = { id = 6, wx = 39900, wy = 0, instance = 1, known = true, name = "D" }
+    local fly = function(a, b)
+      if a == 1 and b == 2 then return 100 end
+      if a == 5 and b == 6 then return 100 end
+    end
+    local ship = { kind = "ship", sec = 240, from = { wx = 9050, wy = 0, instance = 0, name = "Hafen" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Drüben" } }
+    local r = load().Plan(player, { wx = 40000, wy = 0, instance = 1 }, { fmA, fmHafen, fmC, fmD }, fly, 7, nil, { ship })
+    T.eq(legKinds(r), "walk,fly,walk,ship,walk,fly,walk")
+    T.eq(r.legs[1].node.id, 1)
+    T.eq(r.legs[5].node.id, 5)
+  end,
+
+  ["Horde: kein Allianz-Schiff (Edges kommen schon gefiltert) → nichts gefunden, anderer Kontinent"] = function()
+    local r = load().Plan(player, { wx = 5000, wy = 0, instance = 1 }, {}, flight, 7, nil, {})
+    T.eq(r.mode, "walk"); T.eq(#r.legs, 1)
+  end,
+
+  ["Netz mit 60 Flugmeistern plant ohne Fehler"] = function()
+    local nodes = {}
+    for i = 1, 60 do nodes[i] = { id = i, wx = i * 500, wy = (i % 7) * 300, instance = 0, known = true, name = "N" .. i } end
+    local fly = function(a, b) return math.abs(a - b) * 20 end
+    local r = load().Plan(player, { wx = 30000, wy = 0, instance = 0 }, nodes, fly, 7)
+    T.eq(r.mode, "fly")
+    T.truthy(r.total > 0)
+  end,
+
 }

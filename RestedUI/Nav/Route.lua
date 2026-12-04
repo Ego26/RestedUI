@@ -72,66 +72,135 @@ local function walkPath(a, b, speed, islands)
   }, (dist(a, from) + dist(to, b)) / speed, p.sec
 end
 
--- Laufen oder über bekannte Flugpunkte fliegen (gleicher Kontinent)
-local function planLand(player, target, nodes, flightTime, speed, opts, islands)
-  if not (player and target and speed and speed > 0) or player.instance ~= target.instance then
-    return walkOnly(player, target, speed)
-  end
-  nodes = nodes or {}
-  -- Vergleich mit geschätzten echten Fußwegen (Luftlinie × walkFactor); total bleibt die Luftlinien-Zeit
+-- Wegsuche über alle Verbindungen (Dijkstra): Laufen zwischen Punkten derselben Insel/Landmasse,
+-- Flüge zwischen Flugmeistern, Schiffe/Zeppeline/Tram, Portale – beliebig viele Wechsel.
+-- Knoten: Spieler, Ziel, nutzbare Flugmeister, Enden aller Verbindungen, Portalpunkte.
+-- Laufkanten entstehen erst beim Ausdehnen eines Knotens (keine Tabelle aller Paare).
+-- Rückgabe: { legs, cost, total, vehicle } oder nil, wenn das Ziel unerreichbar ist.
+local function search(player, target, nodes, flightTime, speed, opts, edges, islands)
   local walkF, overhead = opt(opts, "walkFactor"), opt(opts, "flyOverheadSec")
-  local directLegs, directWalk, directFixed = walkPath(player, target, speed, islands)
-  local direct = directLegs and (directWalk + directFixed) or math.huge
-  local walkCost = directLegs and (directWalk * walkF + directFixed) or math.huge
-
-  -- Startflugpunkt: bekannter Flugpunkt mit dem kürzesten Fußweg (ggf. über ein Portal) – oder ein
-  -- unbekannter, an dem man gerade steht: ansprechen lernt ihn, im selben Gespräch geht der Flug los
-  local origin, toOrigin
   local atRadius = opt(opts, "atFlightMasterRadius")
-  for _, n in ipairs(nodes) do
-    if (n.known or dist(player, n) <= atRadius) and n.instance == player.instance then
-      local legs, w, fixed = walkPath(player, n, speed, islands)
-      if legs then
-        local cost = w * walkF + fixed
-        if not toOrigin or cost < toOrigin.cost then
-          origin, toOrigin = n, { legs = legs, cost = cost, sec = w + fixed, fixed = fixed }
+  local list, index = {}, {}
+  local function add(p, fm)
+    local n = index[p]
+    if not n then
+      n = { p = p, isl = islandOf(p, islands), out = {} }
+      index[p] = n
+      list[#list + 1] = n
+    end
+    if fm then n.fm = true end
+    return n
+  end
+  local function link(a, b, kind, sec)
+    local na, nb = add(a), add(b)
+    na.out[#na.out + 1] = { to = nb, sec = sec, leg = { kind = kind, from = a, to = b, sec = sec, name = b.name } }
+  end
+  local start, goal = add(player), add(target)
+  -- Abflug: bekannter Flugmeister oder ein unbekannter, an dem man steht (ansprechen lernt ihn,
+  -- im selben Gespräch geht der Flug los); Landung nur an bekannten
+  for _, f in ipairs(nodes) do
+    if f.known or (f.instance == player.instance and dist(player, f) <= atRadius) then add(f, true) end
+  end
+  for _, e in ipairs(edges or {}) do link(e.from, e.to, e.kind, e.sec) end
+  for _, isl in ipairs(islands or {}) do
+    local p = isl.portal
+    if p then
+      link(p.inside, p.outside, p.kind, p.sec)
+      link(p.outside, p.inside, p.kind, p.sec)
+    end
+  end
+
+  local cost, done, prev = { [start] = 0 }, {}, {}
+  while true do
+    local u, uc
+    for _, n in ipairs(list) do
+      local c = cost[n]
+      if c and not done[n] and (not uc or c < uc) then u, uc = n, c end
+    end
+    if not u or u == goal then break end
+    done[u] = true
+    local function relax(v, c, sec, leg)
+      if done[v] then return end
+      local nc = uc + c
+      if not cost[v] or nc < cost[v] then cost[v], prev[v] = nc, { from = u, sec = sec, leg = leg } end
+    end
+    for _, v in ipairs(list) do
+      if v ~= u and v.p.instance == u.p.instance and v.isl == u.isl then
+        local s = dist(u.p, v.p) / speed
+        relax(v, s * walkF, s, { kind = "walk", from = u.p, to = v.p })
+      end
+    end
+    for _, o in ipairs(u.out) do relax(o.to, o.sec, o.sec, o.leg) end
+    if u.fm and flightTime then
+      for _, v in ipairs(list) do
+        if v.fm and v ~= u and v.p.known and not done[v] then
+          local fly = flightTime(u.p.id, v.p.id)
+          if fly then relax(v, overhead + fly, overhead + fly, { kind = "fly", from = u.p, to = v.p, sec = fly }) end
         end
       end
     end
   end
+  if not cost[goal] then return nil end
 
-  local best
-  if origin then
-    for _, n in ipairs(nodes) do
-      if n.known and n ~= origin and n.instance == target.instance then
-        local fly = flightTime(origin.id, n.id)
-        local legs, w, fixed
-        if fly then legs, w, fixed = walkPath(n, target, speed, islands) end
-        if legs then
-          local cost = toOrigin.cost + overhead + fly + w * walkF + fixed
-          if not best or cost < best.cost then
-            best = { node = n, fly = fly, cost = cost, landing = legs,
-                     total = toOrigin.sec + overhead + fly + w + fixed }
-          end
-        end
-      end
+  -- Rückweg; aufeinanderfolgende Fußabschnitte zu einem zusammenfassen
+  local steps, n = {}, goal
+  while prev[n] do
+    table.insert(steps, 1, prev[n])
+    n = prev[n].from
+  end
+  local legs, total, vehicle = {}, 0, false
+  for _, s in ipairs(steps) do
+    total = total + s.sec
+    local last = legs[#legs]
+    if s.leg.kind == "walk" and last and last.kind == "walk" then
+      legs[#legs] = { kind = "walk", from = last.from, to = s.leg.to }
+    else
+      legs[#legs + 1] = s.leg
+      if s.leg.kind ~= "walk" and s.leg.kind ~= "portal" then vehicle = true end
     end
   end
+  for i, l in ipairs(legs) do
+    if l.kind == "fly" and legs[i - 1] and legs[i - 1].kind == "walk" then legs[i - 1].node = l.from end
+  end
+  return { legs = legs, cost = cost[goal], total = total, vehicle = vehicle }
+end
 
-  -- Schwellen gegen Umwege zum Flugmeister; wer schon dort steht, fliegt, sobald es schneller ist
-  local saved = best and (walkCost - best.cost) or 0
-  local atOrigin = origin and dist(player, origin) <= opt(opts, "atFlightMasterRadius")
-  if best and saved > 0 and (atOrigin
-      or (saved >= opt(opts, "minSaveSec") and saved >= walkCost * opt(opts, "minSaveFactor"))) then
-    local legs = {}
-    for _, l in ipairs(toOrigin.legs) do legs[#legs + 1] = l end
-    legs[#legs].node = origin
-    legs[#legs + 1] = { kind = "fly", from = origin, to = best.node, sec = best.fly }
-    for _, l in ipairs(best.landing) do legs[#legs + 1] = l end
-    return {
-      mode = "fly", total = best.total, direct = direct, legs = legs,
-      learn = toOrigin.fixed == 0 and findLearn(player, origin, nodes, speed, opts) or nil,
-    }
+local TRANSPORT = { ship = true, zeppelin = true, tram = true }  -- Portal + Flug bleibt „fly“ (wie bisher)
+
+-- Gesamtplanung. edges (optional, aus ns.Transports.Edges): Schiffe/Zeppeline/Tram;
+-- islands (optional, aus ns.Transports.Islands): Gebiete, die man zu Fuß nur per Portal verlässt.
+-- Sucht den schnellsten Weg über alle Verbindungen; gegen den reinen Fußweg gelten Schwellen
+-- (Umweg zum Flugmeister/Hafen lohnt erst ab minSaveSec und minSaveFactor), außer man steht schon
+-- am Flugmeister. Ohne jeden Weg (anderer Kontinent, keine Verbindung) → Luftlinie.
+function Route.Plan(player, target, nodes, flightTime, speed, opts, edges, islands)
+  if not (player and target and speed and speed > 0) then return walkOnly(player, target, speed) end
+  nodes = nodes or {}
+  local same = player.instance == target.instance
+  local directLegs, w, fixed
+  if same then directLegs, w, fixed = walkPath(player, target, speed, islands) end
+  local direct = directLegs and (w + fixed) or nil
+  local walkCost = directLegs and (w * opt(opts, "walkFactor") + fixed) or math.huge
+
+  local best = search(player, target, nodes, flightTime, speed, opts, edges, islands)
+  if best and best.vehicle then
+    local saved = walkCost - best.cost
+    local firstFly
+    for _, l in ipairs(best.legs) do
+      if l.kind ~= "walk" then firstFly = l.kind == "fly" and l or nil; break end
+    end
+    local atFM = firstFly and dist(player, firstFly.from) <= opt(opts, "atFlightMasterRadius")
+    if not directLegs or (saved > 0 and (atFM
+        or (saved >= opt(opts, "minSaveSec") and saved >= walkCost * opt(opts, "minSaveFactor")))) then
+      local legs, mode = best.legs, "fly"
+      for _, l in ipairs(legs) do
+        if TRANSPORT[l.kind] then mode = "transport"; break end
+      end
+      local learn
+      if legs[1].kind == "walk" and not (legs[2] and legs[2].kind == "portal") then
+        learn = findLearn(player, legs[1].to, nodes, speed, opts)
+      end
+      return { mode = mode, total = best.total, direct = direct, legs = legs, learn = learn }
+    end
   end
 
   -- über ein Portal laufen
@@ -139,37 +208,8 @@ local function planLand(player, target, nodes, flightTime, speed, opts, islands)
     return { mode = "transport", total = direct, direct = direct, legs = directLegs }
   end
   local r = walkOnly(player, target, speed)
-  r.learn = findLearn(player, target, nodes, speed, opts)
+  if same then r.learn = findLearn(player, target, nodes, speed, opts) end
   return r
-end
-
--- Gesamtplanung. edges (optional, aus ns.Transports.Edges): Schiffe/Zeppeline/Tram;
--- islands (optional, aus ns.Transports.Islands): Gebiete, die man zu Fuß nur per Portal verlässt.
--- Anderer Kontinent → beste Kombination Land + Verkehrsmittel + Land; gleicher Kontinent →
--- Verkehrsmittel nur, wenn es mindestens minSaveSec schneller ist.
-function Route.Plan(player, target, nodes, flightTime, speed, opts, edges, islands)
-  local base = planLand(player, target, nodes, flightTime, speed, opts, islands)
-  if not (edges and player and target and speed and speed > 0) then return base end
-  local sameContinent = player.instance == target.instance
-  local best = sameContinent and base or nil
-  for _, e in ipairs(edges) do
-    if e.from.instance == player.instance and e.to.instance == target.instance then
-      local a = planLand(player, e.from, nodes, flightTime, speed, opts, islands)
-      local b = planLand(e.to, target, nodes, flightTime, speed, opts, islands)
-      if a.total and b.total then
-        local total = a.total + e.sec + b.total
-        local margin = (best == base and sameContinent) and opt(opts, "minSaveSec") or 0
-        if not best or total < best.total - margin then
-          local legs = {}
-          for _, l in ipairs(a.legs) do legs[#legs + 1] = l end
-          legs[#legs + 1] = { kind = e.kind, from = e.from, to = e.to, sec = e.sec, name = e.to.name }
-          for _, l in ipairs(b.legs) do legs[#legs + 1] = l end
-          best = { mode = "transport", total = total, direct = base.direct, legs = legs, learn = a.learn }
-        end
-      end
-    end
-  end
-  return best or base
 end
 
 -- Ruhestein (wie Zygors Reiseplanung). h = { ready, name, point?, guide?, reserved? }:
