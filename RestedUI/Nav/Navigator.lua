@@ -38,11 +38,13 @@ local function dist(a, b) return ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy) end
 function Nav:Plan(player, target, now)
   local d = self.deps
   local opts = d.opts and d.opts() or nil
-  self.route = ns.Route.Plan(player, target, d.nodes(), d.flightTime, d.speed(), opts,
-    d.edges and d.edges() or nil, d.islands and d.islands() or nil)
-  -- Ruhestein, wenn der Guide ihn vorsieht oder er deutlich schneller ist
+  local nodes, speed = d.nodes(), d.speed()
+  local edges, islands = d.edges and d.edges() or nil, d.islands and d.islands() or nil
+  self.route = ns.Route.Plan(player, target, nodes, d.flightTime, speed, opts, edges, islands)
+  -- Ruhestein, wenn der Guide ihn vorsieht oder er deutlich schneller ist (auch zum Hafen und weiter)
   if d.hearth then
-    self.route = ns.Route.Hearth(self.route, player, target, d.hearth(), d.speed(), opts)
+    local planFrom = function(p) return ns.Route.Plan(p, target, nodes, d.flightTime, speed, opts, edges, islands) end
+    self.route = ns.Route.Hearth(self.route, player, target, d.hearth(), speed, opts, planFrom)
   end
   self.leg, self.planned, self.boarded = 1, now, false
 end

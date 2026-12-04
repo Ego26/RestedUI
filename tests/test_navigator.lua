@@ -70,6 +70,24 @@ return {
     T.eq(s.status, "ok"); T.eq(s.hearth, true); T.eq(s.dist, nil)
   end,
 
+  -- Teil A: Heimatort auf dem eigenen Kontinent, Ziel drüben → Ruhestein, dann weiter per Schiff
+  ["Ruhestein zum Hafen, dann Schiff auf den anderen Kontinent"] = function()
+    local ns = load()
+    local ship = { kind = "ship", sec = 240, from = { wx = 90000, wy = 0, instance = 0, name = "Menethil Harbor" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Theramore" } }
+    local w = world({ target = { wx = 4300, wy = 0, instance = 1 } })
+    w.deps.edges = function() return { ship } end
+    w.deps.hearth = function() return { ready = true, guide = true, name = "Menethil",
+      point = { wx = 89990, wy = 0, instance = 0 } } end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.hint, "Benutze deinen Ruhestein: Menethil")
+    T.eq(ns.Navigator.route.mode, "hearth")
+    local kinds = {}
+    for k, l in ipairs(ns.Navigator.route.legs) do kinds[k] = l.kind end
+    T.eq(table.concat(kinds, ","), "hearth,walk,ship,walk")
+  end,
+
   -- Spieltest Gadgetzan: Flugpunkt gelernt, der Pfeil zeigte weiter den Fußweg (Liste/Plan bis zu 45 s alt)
   ["Invalidate: gelernter Flugpunkt gilt sofort, nicht erst beim nächsten Neuplanen"] = function()
     local ns = load()

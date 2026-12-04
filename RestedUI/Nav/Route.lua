@@ -217,7 +217,9 @@ end
 -- reserved = der Guide braucht den Ruhestein in den nächsten Schritten selbst.
 -- Mit Guide-Schritt: Ruhestein, außer der bekannte Heimatort bringt nichts (dann gilt der Schritt später).
 -- Ohne: nur mit bekanntem Heimatort, deutlich schneller und nicht reserviert.
-function Route.Hearth(route, player, target, h, speed, opts)
+-- planFrom(point) (optional): Weg vom Heimatort zum Ziel, wenn er auf einem anderen Kontinent liegt
+-- (Ruhestein zum Hafen, dann Schiff/Zeppelin).
+function Route.Hearth(route, player, target, h, speed, opts, planFrom)
   if not (route and h and h.ready and player and target) then return route end
   local cross = player.instance ~= target.instance and route.mode == "walk"
   local cur = cross and math.huge or route.total
@@ -225,10 +227,19 @@ function Route.Hearth(route, player, target, h, speed, opts)
   local hs, p = opt(opts, "hearthSec"), h.point
   local total, legs
   if p then
-    if p.instance ~= target.instance or not (speed and speed > 0) then return route end
-    total = hs + dist(p, target) / speed
-    legs = { { kind = "hearth", from = player, to = p, sec = hs, name = h.name },
-             { kind = "walk", from = p, to = target } }
+    local hearth = { kind = "hearth", from = player, to = p, sec = hs, name = h.name }
+    if p.instance ~= target.instance then
+      -- weiter über Verbindungen; ohne Weg (nur Luftlinie über das Meer) bringt der Ruhestein nichts
+      local rest = planFrom and planFrom(p)
+      if not (rest and rest.total and rest.mode ~= "walk") then return route end
+      total = hs + rest.total
+      legs = { hearth }
+      for _, l in ipairs(rest.legs) do legs[#legs + 1] = l end
+    else
+      if not (speed and speed > 0) then return route end
+      total = hs + dist(p, target) / speed
+      legs = { hearth, { kind = "walk", from = p, to = target } }
+    end
   elseif h.guide then
     legs = { { kind = "hearth", from = player, sec = hs, name = h.name } }
   else

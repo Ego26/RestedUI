@@ -300,6 +300,30 @@ return {
     T.eq(r.mode, "walk"); T.eq(#r.legs, 1)
   end,
 
+  ["Ruhestein nach Menethil, dann Schiff zum Ziel"] = function()
+    local R = load()
+    local ship = { kind = "ship", sec = 240, from = { wx = 50, wy = 0, instance = 0, name = "Menethil" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Theramore" } }
+    local target = { wx = 4300, wy = 0, instance = 1 }
+    local start = { wx = 90000, wy = 0, instance = 0 }
+    local base = R.Plan(start, target, {}, flight, 7, nil, {})        -- ohne Schiff von hier: nichts
+    local h = { ready = true, guide = true, name = "Menethil", point = { wx = 0, wy = 0, instance = 0 } }
+    local planFrom = function(p) return R.Plan(p, target, {}, flight, 7, nil, { ship }) end
+    local r = R.Hearth(base, start, target, h, 7, nil, planFrom)
+    T.eq(r.mode, "hearth")
+    T.eq(legKinds(r), "hearth,walk,ship,walk")
+  end,
+
+  ["Ruhestein auf den falschen Kontinent ohne Weiterweg: Route bleibt"] = function()
+    local R = load()
+    local target = { wx = 4300, wy = 0, instance = 1 }
+    local start = { wx = 90000, wy = 0, instance = 0 }
+    local base = R.Plan(start, target, {}, flight, 7, nil, {})
+    local h = { ready = true, name = "Menethil", point = { wx = 0, wy = 0, instance = 0 } }
+    local planFrom = function(p) return R.Plan(p, target, {}, flight, 7, nil, {}) end
+    T.eq(R.Hearth(base, start, target, h, 7, nil, planFrom), base)
+  end,
+
   ["Netz mit 60 Flugmeistern plant ohne Fehler"] = function()
     local nodes = {}
     for i = 1, 60 do nodes[i] = { id = i, wx = i * 500, wy = (i % 7) * 300, instance = 0, known = true, name = "N" .. i } end
