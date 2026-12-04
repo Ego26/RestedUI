@@ -102,4 +102,12 @@ return {
     local _, _, _, m = t.px(16, 16)
     T.eq(m, 255, "Mitte")
   end,
+
+  ["Symbole für Tram und Schiff/Zeppelin (Pfeil unterwegs, Kartentooltip)"] = function()
+    for _, n in ipairs({ "tram", "ship", "zeppelin" }) do
+      local t = checkBase("RestedUI/Media/Textures/icon_" .. n .. ".tga")
+      local _, _, _, a = t.px(0, 0)
+      T.eq(a, 0, n .. ": Ecke transparent")
+    end
+  end,
 }

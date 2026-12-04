@@ -8,6 +8,7 @@ local W, Theme = ns.W, ns.Theme
 local TICK = 0.05 -- höchstens 20 Aktualisierungen pro Sekunde
 -- Ruhestein-Symbol: das Bild aus dem Spiel (wie in der Tasche), Rand etwas beschnitten
 local HEARTH_ICON = "Interface\\Icons\\INV_Misc_Rune_01"
+local TRANSIT_ICON = { ship = "ship", zeppelin = "zeppelin", tram = "tram" }
 local HBD
 
 local function unit() return ns.Geo.Unit() end
@@ -221,6 +222,16 @@ function Arrow:Update()
       text = text ~= "" and (text .. "  ·  " .. landing) or landing
     end
     f.info:SetText(text)
+    self.flying = true
+    return
+  end
+  -- unterwegs auf Schiff, Zeppelin oder Tram: Symbol der Fahrt statt Pfeil (Spieltest: Tiefenbahn leer)
+  if s.status == "transit" and TRANSIT_ICON[s.kind] then
+    f.tex:SetTexture(Theme.Icon(TRANSIT_ICON[s.kind]))
+    f.tex:SetRotation(0)
+    f.tex:SetVertexColor(Theme.RGBA(Theme.TravelColor(s.kind)))
+    f.tex:Show()
+    f.info:SetText("")
     self.flying = true
     return
   end

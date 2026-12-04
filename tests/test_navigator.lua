@@ -395,4 +395,58 @@ return {
     w.target = { wx = 5200, wy = 0, instance = 1 }
     T.eq(ns.Navigator:Compute(3).status, "transit")
   end,
+
+  -- Spieltest: in der Tiefenbahn (eigene Instanz) stand nur „Ziel auf anderem Kontinent“, kein Symbol.
+  -- Jetzt: Tram-Symbol und die Station, von der aus das Ziel am schnellsten erreichbar ist.
+  ["In der Tiefenbahn: Tram statt „anderer Kontinent“, Station nach Ziel, danach normal weiter"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 9000, wy = 0, instance = 0 } })
+    local sw = { wx = 0, wy = 0, instance = 0, name = "Stormwind" }
+    local ifo = { wx = 8000, wy = 0, instance = 0, name = "Ironforge" }
+    w.deps.edges = function()
+      return { { kind = "tram", sec = 90, from = sw, to = ifo }, { kind = "tram", sec = 90, from = ifo, to = sw } }
+    end
+    w.player = { wx = 50, wy = 50, instance = ns.Navigator.TRAM_INSTANCE }
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.status, "transit")
+    T.eq(s.kind, "tram")
+    T.eq(s.hint, "Nimm die Tram nach Ironforge")
+    T.eq(s.point, w.target, "Ziel bleibt für Karte und Linie")
+    w.target = { wx = 300, wy = 0, instance = 0 }
+    T.eq(ns.Navigator:Compute(1).hint, "Nimm die Tram nach Stormwind", "Ziel nahe Sturmwind")
+    -- ausgestiegen in Eisenschmiede: ganz normal zum Ziel
+    w.target = { wx = 9000, wy = 0, instance = 0 }
+    ns.Navigator:Compute(2)
+    w.player = { wx = 8010, wy = 0, instance = 0 }
+    s = ns.Navigator:Compute(3)
+    T.eq(s.status, "ok")
+    T.eq(s.point.wx, 9000)
+  end,
+
+  ["In der Tiefenbahn ohne Tram-Verbindung: Tram-Symbol, kein Fehler"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 9000, wy = 0, instance = 0 } })
+    w.player = { wx = 50, wy = 50, instance = ns.Navigator.TRAM_INSTANCE }
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.status, "transit")
+    T.eq(s.kind, "tram")
+  end,
+
+  ["Unterwegs auf dem Schiff: Art der Fahrt für das Symbol"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 5000, wy = 0, instance = 1 } })
+    local ship = { kind = "ship", sec = 240, from = { wx = 100, wy = 0, instance = 0, name = "Menethil" },
+                   to = { wx = 4000, wy = 0, instance = 1, name = "Theramore" } }
+    w.deps.edges = function() return { ship } end
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    w.player = { wx = 95, wy = 0, instance = 0 }
+    ns.Navigator:Compute(1)
+    w.player = { wx = 600, wy = 0, instance = 0 }
+    local s = ns.Navigator:Compute(2)
+    T.eq(s.status, "transit")
+    T.eq(s.kind, "ship")
+  end,
 }

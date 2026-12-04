@@ -24,6 +24,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- **The arrow knows the Deeprun Tram.** Inside the tram it only said
+  "Target on another continent" and showed nothing. Now it shows a tram and
+  tells you which way to ride – "Take the tram to Ironforge" – depending on
+  which station gets you to your target faster. On ships and zeppelins the
+  arrow also shows what you're riding instead of going blank, and the map
+  tooltip uses the same symbols.
 - **No more "missing quest" for quests you can't get.** In Mount Hyjal an
   Alliance character was told "Quest missing … Location unknown" for a
   Horde quest that had slipped into a step both factions share. RestedUI now only asks you to catch up on quests you can actually

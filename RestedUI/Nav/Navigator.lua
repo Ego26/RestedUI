@@ -13,6 +13,7 @@ Nav.ARRIVE_RADIUS = 300 -- yd: am Zielhafen angekommen
 Nav.REPLAN_SEC = 15     -- im ersten Abschnitt regelmäßig neu planen
 Nav.TRANSIT_GRACE = 120 -- s über die Fahrtzeit hinaus, danach gilt das Schiff als verpasst
 Nav.DEFAULT_RADIUS = 5
+Nav.TRAM_INSTANCE = 369 -- Tiefenbahn: eigene Instanz zwischen Sturmwind und Eisenschmiede
 
 local TRANSPORT_HINT = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO",
   portal = "NAV_PORTAL_TO" }
@@ -60,6 +61,8 @@ function Nav:Compute(now)
     state = self:DescribeTaxi(player, target)
   elseif not (player and target and player.wx and target.wx) then
     state = { status = "none" }
+  elseif player.instance == Nav.TRAM_INSTANCE and target.instance ~= player.instance then
+    state = self:DescribeTram(target)
   else
     local k = key(target)
     local landed = self.wasOnTaxi
@@ -103,6 +106,29 @@ function Nav:Compute(now)
     self.lastKey = changeKey
     ns.Fire(ns.E.NAV_CHANGED)
   end
+  return state
+end
+
+-- In der Tiefenbahn: von dort aus gibt es keinen planbaren Weg (eigene Instanz). Tram-Symbol und die
+-- Station, von der aus das Ziel am schnellsten erreichbar ist; nach dem Aussteigen wird neu geplant.
+function Nav:DescribeTram(target)
+  local d, L = self.deps, ns.L
+  self.route, self.inTransit = nil, false
+  local state = { status = "transit", kind = "tram", point = target, hint = L.NAV_IN_TRAM }
+  local edges = d.edges and d.edges() or {}
+  local speed = d.speed() or 0
+  local opts = d.opts and d.opts() or nil
+  local islands = d.islands and d.islands() or nil
+  local best, bestCost
+  for _, e in ipairs(edges) do
+    if e.kind == "tram" and e.to and e.to.wx then
+      local r = ns.Route.Plan(e.to, target, d.nodes(), d.flightTime, speed, opts, edges, islands)
+      local cost = r and r.total
+      if not cost and e.to.instance == target.instance then cost = dist(e.to, target) end
+      if cost and (not bestCost or cost < bestCost) then best, bestCost = e.to, cost end
+    end
+  end
+  if best then state.hint = string.format(L.NAV_TRAM_TO, shortName(best)) end
   return state
 end
 
@@ -248,7 +274,7 @@ function Nav:Describe(player, target, replanned, now)
   else
     if self.boarded and (player.instance ~= leg.from.instance or dist(player, leg.from) > Nav.BOARD_RADIUS) then
       self.inTransit = true
-      return { status = "transit", hint = string.format(L.NAV_TRANSIT, shortName(leg.to)), route = r }
+      return { status = "transit", kind = leg.kind, hint = string.format(L.NAV_TRANSIT, shortName(leg.to)), route = r }
     end
     state.point = leg.from
     state.hint = string.format(L[TRANSPORT_HINT[leg.kind]], shortName(leg.to))

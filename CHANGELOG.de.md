@@ -26,6 +26,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- **Der Pfeil kennt die Tiefenbahn.** In der Tiefenbahn stand nur „Ziel auf
+  anderem Kontinent“, sonst nichts. Jetzt zeigt der Pfeil eine Bahn und sagt,
+  in welche Richtung du fährst – „Nimm die Tram nach Ironforge“ –, je nachdem,
+  von welcher Station aus dein Ziel schneller erreichbar ist. Auf Schiffen und
+  Zeppelinen zeigt der Pfeil ebenfalls, womit du unterwegs bist, statt leer zu
+  bleiben, und der Kartentooltip nutzt dieselben Symbole.
 - **Kein „Quest fehlt“ mehr für Quests, die du gar nicht bekommst.** Am Hyjal
   meldete RestedUI einem Allianz-Charakter „Quest fehlt: Die Flaggen unserer
   Vorfahren – Ort unbekannt“ – eine Horde-Quest, die in einem Schritt steckte,

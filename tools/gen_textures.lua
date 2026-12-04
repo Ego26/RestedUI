@@ -230,6 +230,8 @@ local ICONS = {
   talk = "chat-circle-dots", kill = "sword:outer", collect = "backpack", fly = "bird", hearth = "house",
   ["goto"] = "map-pin", vendor = "coins", train = "book-open", xp = "star", interact = "hand-pointing",
   done = "check-fat",
+  -- Pfeil unterwegs und Weg-Hinweise im Kartentooltip (Zeppelin: Phosphor hat kein Luftschiff)
+  tram = "train", ship = "boat", zeppelin = "airplane",
   -- Aktionskacheln im Optionsfenster
   community = "users-three", import = "download-simple", feedback = "pencil-simple",
   sliders = "sliders-horizontal", gear = "gear-six",
