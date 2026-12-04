@@ -1,3 +1,45 @@
+## v1.3.0 — the whole journey, crossings on the map, a star that answers at once
+
+The arrow no longer gives up at the first harbour. RestedUI now plans the
+whole way to your target – ships, zeppelins, flights and portals included –
+and draws it on the map.
+
+### Added
+
+- **The whole way, not just the next bit.** A target on another continent
+  used to get "Target on another continent". Now RestedUI plans the entire
+  journey, with as many changes as it takes: from Ironforge to Darnassus it
+  takes you to Menethil Harbor, onto the ship to Auberdine, onto the next one
+  to Rut'theran Village and through the portal up into the city.
+- **Hearth, then sail.** If your hearthstone sets you down next to a harbour,
+  the plan uses it for targets across the sea too: hearth first, then the
+  ship or zeppelin.
+- **Crossings on the map.** Ships and zeppelins are drawn as dashed lines, so
+  you see at a glance where you walk and where you ride. The Azeroth map
+  shows the whole journey across both continents.
+- **Docks tell you where it goes next.** Hover a dock to see on which
+  continent the journey continues; a click opens that map. Where you come
+  ashore, the ring tells you where you arrived from.
+- **The journey in the target's tooltip,** leg by leg with travel times –
+  "1 Walk to Menethil Harbor · 1:20", "2 Take the ship to Auberdine · 4:00" –
+  with the one you're on highlighted.
+
+### Changed
+
+- **Arrow off means no arrow.** Turning off "RestedUI arrow" no longer brings
+  back RestedXP's arrow.
+- **Arrow, route and areas are separate switches.** "Route on map" works
+  without the arrow, so you can follow the line on the map and keep the
+  screen free.
+
+### Fixed
+
+- **The star answers right away.** The "marked" or "mark removed" message
+  after a click on the star or skull could stay silent. Now it appears the
+  moment you click – once per click, in combat too.
+- **Quest areas stay on the map** when you turn off the RestedUI arrow to
+  use RestedXP's own.
+
 ## v1.2.0 — names as the game shows them, the Deeprun Tram, hearth with one click
 
 RestedUI now calls NPCs and mobs what WoW Forever calls them, finds its way
