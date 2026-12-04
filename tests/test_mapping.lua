@@ -366,4 +366,43 @@ return {
     T.eq(s.npc.id, 8962)
     T.eq(s.units[1].id, 8962)
   end,
+
+  -- Flug-Schritt ohne Quest: Nummer über den Guide-Namen (QuestieDB-Namenssuche), nicht RestedXPs Übersetzung
+  ["NPC ohne Quest: Nummer über den Guide-Namen nach der Quest-Zuordnung"] = function()
+    local de = { ["Caylais Moonfeather"] = "Teldira Mondfeder" }
+    local byName = { ["Caylais Moonfeather"] = 3841 }
+    local asked = {}
+    local s = load().MapStep({ index = 1, elements = {
+      { tag = "fly", text = "Fliegt nach Desolace" },
+      { tag = "target", targets = { "Caylais Moonfeather" } },
+    } }, deps({ creatureName = function(n) return de[n] or n end,
+      npcIdByName = function(n) asked[#asked + 1] = n; return byName[n] end }))
+    T.eq(s.npc.id, 3841)
+    T.eq(asked[1], "Caylais Moonfeather", "Guide-Name zuerst")
+  end,
+
+  ["Quest-Zuordnung (Questie) hat Vorrang vor der Namenssuche"] = function()
+    local s = load().MapStep(mikhailStep(), deps({
+      npcIdByName = function() return 999 end,
+      npcResolver = function() return 466, "Mikhail" end }))
+    T.eq(s.npc.id, 466)
+  end,
+
+  -- QuestieDB übersetzt Namen im deutschen Spiel: der Index kennt dann „Caylais Mondfeder“ (wie im Schritt-Text),
+  -- weder den Guide-Namen noch RestedXPs Retail-Übersetzung
+  ["NPC ohne Quest: Name aus dem Schritt-Text als dritter Suchbegriff, nur wenn eindeutig"] = function()
+    local de = { ["Caylais Moonfeather"] = "Teldira Mondfeder" }
+    local byName = { ["Caylais Mondfeder"] = 3841 }
+    local function step(text)
+      return { index = 1, elements = {
+        { tag = "fly", text = text },
+        { tag = "target", targets = { "Caylais Moonfeather" } },
+      } }
+    end
+    local d = deps({ creatureName = function(n) return de[n] or n end, npcIdByName = function(n) return byName[n] end })
+    local s = load().MapStep(step("Sprich mit |cRXP_FRIENDLY_Caylais Mondfeder|r"), d)
+    T.eq(s.npc.id, 3841)
+    s = load().MapStep(step("Sprich mit |cRXP_FRIENDLY_Caylais Mondfeder|r und |cRXP_FRIENDLY_Thundris Windwirker|r"), d)
+    T.eq(s.npc.id, nil, "zwei Namen im Text: nicht raten")
+  end,
 }

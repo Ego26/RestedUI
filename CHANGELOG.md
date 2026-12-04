@@ -32,7 +32,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   skull, the card title and its subtitle ("Innkeeper", "Flight Master"), the
   quest giver on "Quest missing" cards, the line above the arrow and the map
   tooltip. The guide's names stay as a fallback for the star, and portraits
-  and "Inside" hints now also show up for NPCs whose names differ.
+  and "Inside" hints now also show up for NPCs whose names differ. This also
+  covers flight masters, vendors and other NPCs with no quest in the step:
+  with Questie or QuestieDB, RestedUI looks them up by name, so the
+  hippogryph master in Auberdine is "Caylais Moonfeather" as in the game,
+  not "Teldira Mondfeder" from RestedXP's list.
 - **The arrow knows the Deeprun Tram.** Inside the tram it only said
   "Target on another continent" and showed nothing. Now it shows a tram and
   tells you which way to ride – "Take the tram to Ironforge" – heading

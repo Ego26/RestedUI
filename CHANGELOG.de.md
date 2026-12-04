@@ -35,7 +35,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   „Flugmeister“), den Questgeber auf „Quest fehlt“-Karten, die Zeile über
   dem Pfeil und den Kartentooltip. Die Namen aus dem Guide bleiben für den
   Stern als Rückfall, und Porträts und „Im Gebäude“-Hinweise erscheinen jetzt
-  auch bei NPCs mit abweichendem Namen.
+  auch bei NPCs mit abweichendem Namen. Das gilt auch für Flugmeister, Händler
+  und andere NPCs ohne Quest im Schritt: Mit Questie oder QuestieDB sucht
+  RestedUI sie über ihren Namen, so heißt die Hippogryphenmeisterin in
+  Auberdine „Caylais Moonfeather“ wie im Spiel statt „Teldira Mondfeder“ aus
+  RestedXPs Liste.
 - **Der Pfeil kennt die Tiefenbahn.** In der Tiefenbahn stand nur „Ziel auf
   anderem Kontinent“, sonst nichts. Jetzt zeigt der Pfeil eine Bahn und sagt,
   in welche Richtung du fährst – „Nimm die Tram nach Ironforge“ –: dorthin,

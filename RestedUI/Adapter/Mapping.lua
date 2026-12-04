@@ -160,9 +160,8 @@ local function toNpc(entry, deps)
   local name = localName(guide, deps)
   -- ohne Questie: selbst gelernte Nummer zum Namen (Teil 7). Guide-Name dazu: Questie nennt den NPC
   -- oft so, wenn RestedXPs Übersetzung abweicht (Spieltest „Prospector Stormpike“/„Sturmlanze“)
-  -- gelernt wird unter dem Spielnamen; Forever lässt viele Namen englisch wie im Guide
-  local id = deps.npcIdByName and (deps.npcIdByName(name) or (guide ~= name and deps.npcIdByName(guide))) or nil
-  return { name = name, alt = guide ~= name and guide or nil, id = id or nil }
+  -- Nummer erst nach der Quest-Zuordnung (MapStep: Questie hat Vorrang vor der Namenssuche)
+  return { name = name, alt = guide ~= name and guide or nil }
 end
 
 -- Namen aus RestedXPs Ziel-Listen (für den Stern auf dem NPC): targets/unitscan freundlich, mobs Gegner
@@ -222,6 +221,11 @@ function Mapping.MapStep(step, deps)
   if deps.npcResolver and not (out.npc and out.npc.id) then
     Mapping.ResolveNpc(out, deps.npcResolver)
   end
+  -- sonst über den Namen: Guide-Name zuerst (englisch wie QuestieDB, und Forever lässt viele Namen
+  -- englisch), dann RestedXPs Übersetzung (Spieltest: „Caylais Moonfeather“ → „Teldira Mondfeder“)
+  if out.npc and not out.npc.id then
+    out.npc.id = Mapping.IdByName(deps, out.npc.alt, out.npc.name, Mapping.OnlyFriendlyName(elements))
+  end
   Mapping.UnitIds(out, deps)
   return out
 end
@@ -257,13 +261,39 @@ function Mapping.UnitIds(out, deps)
       local c = questCreatures()
       u.id = (u.alt and c[plain(u.alt)]) or c[plain(u.name)]
     end
-    if not u.id and deps.npcIdByName then
-      local okA, a = pcall(deps.npcIdByName, u.name)
-      local okB, b = true, nil
-      if u.alt then okB, b = pcall(deps.npcIdByName, u.alt) end
-      u.id = (okA and a) or (okB and b) or nil
+    if not u.id then u.id = Mapping.IdByName(deps, u.alt, u.name) end
+  end
+end
+
+-- Der eine NPC-Name im Text des Schritts („Sprich mit |cRXP_FRIENDLY_Caylais Mondfeder|r“) – so heißt er
+-- in QuestieDBs deutscher Übersetzung meist. Nennt der Schritt mehrere, nil (nicht raten).
+function Mapping.OnlyFriendlyName(elements)
+  local found
+  for _, el in ipairs(elements or {}) do
+    if type(el) == "table" and type(el.text) == "string" then
+      for n in el.text:gmatch("|cRXP_FRIENDLY_(.-)|r") do
+        n = n:gsub("^%s+", ""):gsub("%s+$", "")
+        if n ~= "" then
+          if found and found ~= n then return nil end
+          found = n
+        end
+      end
     end
   end
+  return found
+end
+
+-- NPC-Nummer über Namen (QuestieDB-Namenssuche oder selbst gelernt), Namen der Reihe nach
+function Mapping.IdByName(deps, ...)
+  if not deps.npcIdByName then return nil end
+  for i = 1, select("#", ...) do
+    local n = select(i, ...)
+    if type(n) == "string" and n ~= "" then
+      local ok, id = pcall(deps.npcIdByName, n)
+      if ok and id then return id end
+    end
+  end
+  return nil
 end
 
 -- NPC-ID über die Quest (Teil 5): Questgeber/Abnehmer/Ziel-Gegner. Hat RestedXP einen Namen,

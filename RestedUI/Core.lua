@@ -356,14 +356,21 @@ function ns.StartNavigation()
     A:SetNpcNameLookup(function(id) return ns.QuestieData:GetNpcName(id) end)
     A:SetNpcResolver(function(task) return ns.QuestieData:GetTaskNpc(task) end)
     A:SetQuestCreatures(function(questId) return ns.QuestieData:GetQuestCreatures(questId) end)
+    -- Namenssuche im Hintergrund; danach neu zeichnen (NPCs ohne Quest bekommen ihre Nummer)
+    pcall(ns.QuestieData.StartNameIndex, ns.QuestieData, function()
+      if ns.GuideWindow and ns.GuideWindow.frame then pcall(ns.GuideWindow.Refresh, ns.GuideWindow) end
+    end)
   end
   -- immer: selbst gelernte NPC-Nummern (ohne Questie die einzige Quelle für Porträts)
   if ns.NpcBook then
     pcall(ns.NpcBook.Start)
     -- Questie hat Vorrang: gelernte Nummern nur ohne Questie (Review: sonst gewänne ein
     -- gleichnamiger, zuletzt angesehener NPC gegen Questies geprüfte Quest-NPC-Nummer)
+    -- Mit Questie: dessen Namenssuche (geprüfte Daten), nicht das selbst Gelernte
     A:SetNpcIdLookup(function(name)
-      if ns.QuestData and ns.QuestData:HasQuestie() then return nil end
+      if ns.QuestData and ns.QuestData:HasQuestie() then
+        return ns.QuestieData and ns.QuestieData.NpcIdByName and ns.QuestieData:NpcIdByName(name) or nil
+      end
       return ns.NpcBook.IdByName(ns.gdb.npcs, name)
     end)
   end

@@ -215,6 +215,37 @@ function Q:GetQuestCreatures(questId)
   return out
 end
 
+-- Namenssuche (QuestieDB: Npc.IdsByName, englische Namen wie in den Guides): für NPCs ohne Quest im
+-- Schritt (Flugmeister, Händler) und wenn RestedXPs Übersetzung nicht zu Forever passt. Der Index wird
+-- in Häppchen über mehrere Frames gebaut (synchron gäbe es einen Ruckler); bis dahin nil.
+local nameState
+function Q:StartNameIndex(onReady)
+  local d = db()
+  local npc = d and d.Npc
+  if nameState or not (npc and npc.BuildNameIndexAsync and npc.IdsByName) then return end
+  if not (C_Timer and C_Timer.After) then return end
+  nameState = "building"
+  local co = coroutine.create(function() npc.BuildNameIndexAsync(500) end)
+  local function step()
+    local ok = coroutine.resume(co)
+    if not ok then nameState = "failed"; return end
+    if coroutine.status(co) == "dead" then
+      nameState = "ready"
+      if onReady then pcall(onReady) end
+      return
+    end
+    C_Timer.After(0, step)
+  end
+  C_Timer.After(0, step)
+end
+
+function Q:NpcIdByName(name)
+  if nameState ~= "ready" or type(name) ~= "string" then return nil end
+  local d = db()
+  local ok, ids = pcall(d.Npc.IdsByName, name)
+  return ok and type(ids) == "table" and tonumber(ids[1]) or nil
+end
+
 function Q:GetNpcName(id)
   local name = get("Npc", id, "name")
   return type(name) == "string" and name or nil

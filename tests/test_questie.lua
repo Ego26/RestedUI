@@ -262,4 +262,46 @@ return {
     T.eq(#Q:GetQuestCreatures(4242), 0)
     teardown()
   end,
+
+  -- Spieltest Auberdine: „.target Caylais Moonfeather“, RestedXPs Übersetzung „Teldira Mondfeder“ (Retail-Name),
+  -- Flug-Schritt ohne Quest → keine Nummer. QuestieDBs Namenssuche (englisch wie im Guide) liefert sie.
+  ["NpcIdByName: erst wenn der Namensindex in Häppchen fertig ist, dann eindeutig"] = function()
+    local db = fakeDB()
+    local batches, ready = 0, false
+    local index = { ["Caylais Moonfeather"] = { 3841 }, ["Stormwind Guard"] = { 68, 1423 } }
+    db.Npc.BuildNameIndexAsync = function(n)
+      for _ = 1, 3 do batches = batches + 1; coroutine.yield() end
+      ready = true
+    end
+    db.Npc.IdsByName = function(name)
+      assert(ready, "nie synchron bauen (Ruckler)")
+      return index[name]
+    end
+    local queue = {}
+    local oldTimer = _G.C_Timer
+    _G.C_Timer = { After = function(_, f) queue[#queue + 1] = f end }
+    local Q = load(db)
+    local done = 0
+    local ok, err = pcall(function()
+      T.eq(Q:NpcIdByName("Caylais Moonfeather"), nil, "Index noch nicht fertig")
+      Q:StartNameIndex(function() done = done + 1 end)
+      Q:StartNameIndex() -- zweiter Aufruf startet nichts Neues
+      while #queue > 0 do table.remove(queue, 1)() end
+      T.eq(batches, 3); T.eq(done, 1, "Bescheid, wenn fertig")
+      T.eq(Q:NpcIdByName("Caylais Moonfeather"), 3841)
+      T.eq(Q:NpcIdByName("Stormwind Guard"), 68, "mehrere: die erste")
+      T.eq(Q:NpcIdByName("Niemand"), nil)
+      T.eq(Q:NpcIdByName(nil), nil)
+    end)
+    _G.C_Timer = oldTimer
+    teardown()
+    T.truthy(ok, tostring(err))
+  end,
+
+  ["NpcIdByName: QuestieDB ohne Namenssuche → nil, kein Fehler"] = function()
+    local Q = load(fakeDB())
+    Q:StartNameIndex()
+    T.eq(Q:NpcIdByName("Caylais Moonfeather"), nil)
+    teardown()
+  end,
 }
