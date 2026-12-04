@@ -21,6 +21,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- **Porträts erscheinen, bevor du da bist.** Das 3D-Modell eines NPCs oder
+  Gegners blieb leer, bis er in Sichtweite kam – das Spiel kennt das Aussehen
+  einer Kreatur erst, wenn es sie gesehen hat. RestedUI fragt die Kreatur
+  jetzt beim Server an, sobald der Schritt dran ist; das Porträt ist also
+  schon da, während du noch unterwegs bist.
 - **Der Stern sagt, wenn niemand in Reichweite ist.** Ein Klick, während der
   Gegner oder NPC außer Sicht war – etwa die Tiger 170 Meter entfernt –,
   brachte nur „Das könnt ihr im Moment nicht tun“. RestedUI setzt das

@@ -474,9 +474,17 @@ function GW:LayoutCard(main, y)
       local okF, fid
       if hasApi then okF, fid = pcall(self.model.GetModelFileID, self.model) end
       if VM.ModelNeedsLoad(self.modelId, npc.id, okF, fid, hasApi) then
-        ok = pcall(self.model.SetCreature, self.model, npc.id)
-        if ok and self.model.SetPortraitZoom then self.model:SetPortraitZoom(0.85) end
-        self.modelId = ok and npc.id or nil
+        local id, model = npc.id, self.model
+        local function zoom() if model.SetPortraitZoom then model:SetPortraitZoom(0.85) end end
+        if ns.CreatureCache then
+          -- Kreatur unbekannt (noch nie in Sichtweite) → beim Server anfragen und nachladen
+          ok = ns.CreatureCache.Load(model, id, function() return self.modelId == id end,
+            function(loadedOk) if loadedOk then zoom() end end)
+        else
+          ok = pcall(model.SetCreature, model, id)
+        end
+        if ok then zoom() end
+        self.modelId = ok and id or nil
       end
       self.portrait:SetShown(ok)
       hasModel = ok

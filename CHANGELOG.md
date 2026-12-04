@@ -20,6 +20,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- **Portraits show up before you get there.** The 3D model of an NPC or mob
+  stayed empty until you came within sight of it, because the game only
+  knows what a creature looks like once it has seen it. RestedUI now asks
+  the server for the creature as soon as the step comes up, so the portrait
+  is there while you're still on your way.
 - **The star says when no one is in reach.** Clicking it while the mob or
   NPC was out of sight – the tigers 170 metres off, say – made the game
   answer "You can't do that right now". RestedUI now sets the mark only when

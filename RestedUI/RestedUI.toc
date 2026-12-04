@@ -42,6 +42,7 @@ Quest\NpcBook.lua
 Quest\Gossip.lua
 Quest\QuestData.lua
 Quest\QuestService.lua
+Quest\CreatureCache.lua
 Options\AceModel.lua
 Options\OwnOptions.lua
 UI\Widgets.lua

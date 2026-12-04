@@ -1,0 +1,106 @@
+-- 3D-Porträts ohne Nähe: SetCreature zeigt nichts, solange das Spiel die Kreatur nicht kennt (erst in
+-- Sichtweite). Eine unsichtbare Tooltip-Abfrage holt die Daten vom Server; danach erneut laden.
+local function load()
+  local ns = {}
+  T.loadAddonFile("RestedUI/Quest/CreatureCache.lua", ns)
+  return ns.CreatureCache
+end
+
+local function withTimers(fn)
+  local queue, now = {}, 0
+  local old = { C_Timer = _G.C_Timer, GetTime = _G.GetTime, C_TooltipInfo = _G.C_TooltipInfo }
+  _G.C_Timer = { After = function(d, f) queue[#queue + 1] = { at = now + d, f = f } end }
+  _G.GetTime = function() return now end
+  local function advance(sec)
+    for _ = 1, math.floor(sec * 10 + 0.5) do
+      now = now + 0.1
+      local due = {}
+      for i = #queue, 1, -1 do
+        if queue[i].at <= now + 1e-9 then due[#due + 1] = table.remove(queue, i) end
+      end
+      table.sort(due, function(a, b) return a.at < b.at end)
+      for _, q in ipairs(due) do q.f() end
+    end
+  end
+  local ok, err = pcall(fn, advance, queue)
+  for k, v in pairs(old) do _G[k] = v end
+  T.truthy(ok, tostring(err))
+end
+
+local function fakeModel(loadAfter)
+  local m = { calls = 0 }
+  function m:SetCreature(id) self.calls = self.calls + 1; self.id = id end
+  function m:GetModelFileID() return (self.calls >= loadAfter) and 12345 or 0 end
+  return m
+end
+
+return {
+  ["Query: Kreatur per Tooltip-Link beim Server anfragen, nicht ständig"] = function()
+    local CC = load()
+    withTimers(function(advance)
+      local links = {}
+      _G.C_TooltipInfo = { GetHyperlink = function(l) links[#links + 1] = l end }
+      CC.Query(682)
+      T.eq(links[1], "unit:Creature-0-0-0-0-682")
+      CC.Query(682)
+      T.eq(#links, 1, "gleiche Kreatur kurz danach: keine neue Anfrage")
+      advance(10)
+      CC.Query(682)
+      T.eq(#links, 2)
+    end)
+  end,
+
+  ["Load: leeres Modell → anfragen und nachladen, bis es da ist"] = function()
+    local CC = load()
+    withTimers(function(advance, queue)
+      local asked = 0
+      _G.C_TooltipInfo = { GetHyperlink = function() asked = asked + 1 end }
+      local m = fakeModel(3) -- erst der dritte Versuch hat ein Modell
+      local done
+      CC.Load(m, 682, function() return true end, function() done = true end)
+      T.eq(m.calls, 1); T.eq(asked, 1, "leer → beim Server anfragen")
+      advance(30)
+      T.eq(m.calls, 3, "nachgeladen, bis das Modell da ist")
+      T.eq(done, true)
+      T.eq(#queue, 0, "danach keine weiteren Versuche")
+    end)
+  end,
+
+  ["Load: anderer NPC inzwischen → aufhören"] = function()
+    local CC = load()
+    withTimers(function(advance, queue)
+      _G.C_TooltipInfo = { GetHyperlink = function() end }
+      local m = fakeModel(99)
+      local current = true
+      CC.Load(m, 682, function() return current end)
+      current = false
+      advance(30)
+      T.eq(m.calls, 1, "Schritt gewechselt: kein Nachladen mehr")
+      T.eq(#queue, 0)
+    end)
+  end,
+
+  ["Load: zweiter Aufruf für dasselbe Modell startet keine zweite Kette"] = function()
+    local CC = load()
+    withTimers(function(advance)
+      _G.C_TooltipInfo = { GetHyperlink = function() end }
+      local m = fakeModel(99)
+      CC.Load(m, 682, function() return true end)
+      CC.Load(m, 682, function() return true end) -- Fenster aktualisiert (RestedXP ~2 s)
+      advance(120)
+      T.eq(m.calls, 1 + #CC.RETRY, "nur eine Nachlade-Kette")
+    end)
+  end,
+
+  ["Load: gibt nach ein paar Versuchen auf"] = function()
+    local CC = load()
+    withTimers(function(advance, queue)
+      _G.C_TooltipInfo = { GetHyperlink = function() end }
+      local m = fakeModel(99)
+      CC.Load(m, 682, function() return true end)
+      advance(120)
+      T.eq(m.calls, 1 + #CC.RETRY)
+      T.eq(#queue, 0)
+    end)
+  end,
+}
