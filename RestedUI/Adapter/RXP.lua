@@ -635,6 +635,16 @@ function Adapter:GetArrowChain()
   return out
 end
 
+-- Zielzone des Schritts („.zone Ironforge“): das eigentliche Ziel, wenn das Wegziel nur der Weg dorthin
+-- ist (Spieltest: Wegziel = Eingang der Tiefenbahn in Sturmwind, Ziel = Eisenschmiede)
+local function goalMapOf(el)
+  local step = el.step
+  for _, e in ipairs(type(step) == "table" and step.elements or {}) do
+    if type(e) == "table" and e.tag == "zone" and type(e.map) == "number" then return e.map end
+  end
+  return nil
+end
+
 function Adapter:GetArrowTarget()
   local af = rxp and rxp.arrowFrame
   local el = af and af.element
@@ -642,7 +652,7 @@ function Adapter:GetArrowTarget()
   return {
     wx = el.wx, wy = el.wy, instance = el.instance, zone = el.zone,
     x = el.x and el.x / 100, y = el.y and el.y / 100,
-    text = el.text, radius = el.radius, stepIndex = stepIndexOf(el),
+    text = el.text, radius = el.radius, stepIndex = stepIndexOf(el), goalMap = goalMapOf(el),
   }
 end
 

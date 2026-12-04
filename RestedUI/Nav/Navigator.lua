@@ -14,6 +14,7 @@ Nav.REPLAN_SEC = 15     -- im ersten Abschnitt regelmäßig neu planen
 Nav.TRANSIT_GRACE = 120 -- s über die Fahrtzeit hinaus, danach gilt das Schiff als verpasst
 Nav.DEFAULT_RADIUS = 5
 Nav.TRAM_INSTANCE = 369 -- Tiefenbahn: eigene Instanz zwischen Sturmwind und Eisenschmiede
+Nav.TRAM_ENTRANCE = 150  -- yd: so nah an einer Station ist das Wegziel der Bahneingang selbst
 
 local TRANSPORT_HINT = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO",
   portal = "NAV_PORTAL_TO" }
@@ -110,18 +111,36 @@ function Nav:Compute(now)
 end
 
 -- In der Tiefenbahn: von dort aus gibt es keinen planbaren Weg (eigene Instanz). Tram-Symbol und die
--- Station, von der aus das Ziel am schnellsten erreichbar ist; nach dem Aussteigen wird neu geplant.
+-- Station, zu der man fahren soll; nach dem Aussteigen wird neu geplant. Richtung, in dieser Reihenfolge:
+-- 1. Zielzone des Schritts („.zone Ironforge >> Geh zur Tiefeneisenbahn …“)
+-- 2. Wegziel ist ein Bahneingang (man ist schon drin) → die Station am anderen Ende
+-- 3. sonst die Station, von der aus das Ziel am schnellsten erreichbar ist
 function Nav:DescribeTram(target)
   local d, L = self.deps, ns.L
   self.route, self.inTransit = nil, false
   local state = { status = "transit", kind = "tram", point = target, hint = L.NAV_IN_TRAM }
   local edges = d.edges and d.edges() or {}
-  local speed = d.speed() or 0
-  local opts = d.opts and d.opts() or nil
-  local islands = d.islands and d.islands() or nil
-  local best, bestCost
+  local trams = {}
   for _, e in ipairs(edges) do
-    if e.kind == "tram" and e.to and e.to.wx then
+    if e.kind == "tram" and e.from and e.from.wx and e.to and e.to.wx then trams[#trams + 1] = e end
+  end
+  local best
+  if target.goalMap then
+    for _, e in ipairs(trams) do
+      if e.to.map == target.goalMap then best = e.to; break end
+    end
+  end
+  if not best then
+    for _, e in ipairs(trams) do
+      if e.from.instance == target.instance and dist(e.from, target) <= Nav.TRAM_ENTRANCE then best = e.to; break end
+    end
+  end
+  if not best then
+    local speed = d.speed() or 0
+    local opts = d.opts and d.opts() or nil
+    local islands = d.islands and d.islands() or nil
+    local bestCost
+    for _, e in ipairs(trams) do
       local r = ns.Route.Plan(e.to, target, d.nodes(), d.flightTime, speed, opts, edges, islands)
       local cost = r and r.total
       if not cost and e.to.instance == target.instance then cost = dist(e.to, target) end

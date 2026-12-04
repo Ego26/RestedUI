@@ -1125,4 +1125,16 @@ return {
     T.eq(rxp.updateSteps, true)
     S.uninstall()
   end,
+
+  ["Pfeilziel: Zielzone aus dem „.zone“ des Schritts"] = function()
+    local rxp = S.newRXPWithNav()
+    local el = rxp.arrowFrame.element
+    el.step.elements = { el, { tag = "zone", map = 1455, step = el.step } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:GetArrowTarget().goalMap, 1455)
+    el.step.elements = { el }
+    T.eq(ns.Adapter:GetArrowTarget().goalMap, nil)
+    S.uninstall()
+  end,
 }

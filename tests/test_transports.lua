@@ -93,4 +93,13 @@ return {
     T.eq(#e, 2)
     T.eq(e[1].from.wx, 1); T.eq(e[1].from.instance, 0); T.eq(e[1].from.name, "A")
   end,
+
+  ["Tram-Stationen kennen ihre Stadtkarte (Richtung nach „.zone“)"] = function()
+    local TR = load()
+    local maps = {}
+    for _, e in ipairs(TR.Edges("Alliance", function(map, x, y) return { wx = x, wy = y, instance = 0 } end)) do
+      if e.kind == "tram" then maps[e.to.name] = e.to.map end
+    end
+    T.eq(maps.Stormwind, 1453); T.eq(maps.Ironforge, 1455)
+  end,
 }

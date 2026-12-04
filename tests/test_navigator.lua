@@ -449,4 +449,32 @@ return {
     T.eq(s.status, "transit")
     T.eq(s.kind, "ship")
   end,
+
+  -- Spieltest: „.goto <Bahneingang Sturmwind>“ + „.zone Ironforge >> Geh zur Tiefeneisenbahn …“ – das Wegziel
+  -- ist der Eingang, das eigentliche Ziel die Zone. RestedUI sagte „nach Stormwind“, der Guide „Richtung Ironforge“.
+  ["In der Tiefenbahn: Zielzone des Schritts bestimmt die Richtung"] = function()
+    local ns = load()
+    local sw = { wx = 0, wy = 0, instance = 0, name = "Stormwind", map = 1453 }
+    local ifo = { wx = 8000, wy = 0, instance = 0, name = "Ironforge", map = 1455 }
+    local w = world({ target = { wx = 10, wy = 0, instance = 0, goalMap = 1455 } })
+    w.deps.edges = function()
+      return { { kind = "tram", sec = 90, from = sw, to = ifo }, { kind = "tram", sec = 90, from = ifo, to = sw } }
+    end
+    w.player = { wx = 50, wy = 50, instance = ns.Navigator.TRAM_INSTANCE }
+    ns.Navigator:SetDeps(w.deps)
+    T.eq(ns.Navigator:Compute(0).hint, "Nimm die Tram nach Ironforge")
+  end,
+
+  ["In der Tiefenbahn: Wegziel ist ein Bahneingang → zur anderen Station"] = function()
+    local ns = load()
+    local sw = { wx = 0, wy = 0, instance = 0, name = "Stormwind" }
+    local ifo = { wx = 8000, wy = 0, instance = 0, name = "Ironforge" }
+    local w = world({ target = { wx = 30, wy = 20, instance = 0 } })
+    w.deps.edges = function()
+      return { { kind = "tram", sec = 90, from = sw, to = ifo }, { kind = "tram", sec = 90, from = ifo, to = sw } }
+    end
+    w.player = { wx = 50, wy = 50, instance = ns.Navigator.TRAM_INSTANCE }
+    ns.Navigator:SetDeps(w.deps)
+    T.eq(ns.Navigator:Compute(0).hint, "Nimm die Tram nach Ironforge", "schon drin: weg vom Eingang")
+  end,
 }

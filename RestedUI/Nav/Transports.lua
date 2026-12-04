@@ -39,7 +39,7 @@ TR.LIST = {
     a = { map = TIRISFAL, x = 0.6190, y = 0.5900, name = "Undercity" },
     b = { map = STV, x = 0.3160, y = 0.2910, name = "Grom'gol" } },
   { kind = "tram", faction = "Alliance", sec = 90,
-    a = { world = { wx = 522.12, wy = -8352.80, instance = 0 }, name = "Stormwind" },
+    a = { world = { wx = 522.12, wy = -8352.80, instance = 0 }, map = STORMWIND, name = "Stormwind" },
     b = { map = IRONFORGE, x = 0.7660, y = 0.5120, name = "Ironforge" } },
 }
 
@@ -58,7 +58,7 @@ TR.ISLANDS = {
 local function place(p, worldOf)
   local w = p.world or (p.map and worldOf(p.map, p.x, p.y))
   if not w then return nil end
-  return { wx = w.wx, wy = w.wy, instance = w.instance, name = p.name }
+  return { wx = w.wx, wy = w.wy, instance = w.instance, name = p.name, map = p.map }
 end
 
 -- Fahrbare Verbindungen in beide Richtungen für eine Fraktion, in Weltkoordinaten
