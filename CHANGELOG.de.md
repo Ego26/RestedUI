@@ -26,6 +26,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- **Der Stern findet NPCs, deren Namen das Spiel anders schreibt.** In
+  Eisenschmiede suchte der Stern nach „Ausgrabungsleiter Sturmlanze“, dem
+  Namen aus RestedXPs Übersetzung – WoW Forever nennt ihn aber
+  „Ausgrabungsleiter Stormpike“. So hieß es selbst direkt vor ihm, er sei
+  nicht in der Nähe. RestedUI fragt den Namen jetzt beim Spiel ab, nutzt ihn
+  für den Stern und den Kartentitel und behält die Namen aus dem Guide als
+  Rückfall. Auch das Porträt erscheint in solchen Fällen jetzt.
 - **Der Pfeil kennt die Tiefenbahn.** In der Tiefenbahn stand nur „Ziel auf
   anderem Kontinent“, sonst nichts. Jetzt zeigt der Pfeil eine Bahn und sagt,
   in welche Richtung du fährst – „Nimm die Tram nach Ironforge“ –: dorthin,

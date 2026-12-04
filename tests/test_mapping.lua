@@ -328,4 +328,17 @@ return {
     e = load().MapElement({ tag = "accept", questId = 1, text = "|TInterface/GossipFrame/AvailableQuestIcon:0|t Accept Y" }, d)
     T.eq(e.kind, "accept"); T.eq(e.text, "Accept Y")
   end,
+
+  ["Porträt: Questie-Name passt zum Guide-Namen, wenn die Übersetzung abweicht"] = function()
+    local de = { ["Prospector Stormpike"] = "Ausgrabungsleiter Sturmlanze" }
+    local step = { index = 1, elements = {
+      { tag = "turnin", questId = 514, text = "Gebt die Quest Brief an Stormpike ab" },
+      { tag = "target", targets = { "Prospector Stormpike" }, textOnly = true },
+    } }
+    local s = load().MapStep(step, deps({ creatureName = function(n) return de[n] or n end,
+      npcResolver = function() return 1356, "Prospector Stormpike" end }))
+    T.eq(s.npc.id, 1356)
+    T.eq(s.npc.name, "Ausgrabungsleiter Sturmlanze")
+    T.eq(s.npc.alt, "Prospector Stormpike")
+  end,
 }

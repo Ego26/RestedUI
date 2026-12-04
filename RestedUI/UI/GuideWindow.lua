@@ -499,7 +499,13 @@ function GW:LayoutCard(main, y)
       starW = okS and w or 0
     end
     self.npcName:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD - starW, 0)
-    self.npcName:SetText(npc and npc.name or "")
+    -- Name wie im Spiel (Forever weicht von RestedXPs Übersetzung ab: „Stormpike“ statt „Sturmlanze“)
+    local shown = npc and npc.name
+    if shown and npc.id and ns.CreatureCache then
+      local okG, game = pcall(ns.CreatureCache.Name, npc.id)
+      if okG and game then shown = game end
+    end
+    self.npcName:SetText(shown or "")
     self.npcName:SetShown(npc and npc.name and true or false)
     self.chip:ClearAllPoints()
     if npc and npc.name then

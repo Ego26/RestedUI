@@ -161,4 +161,24 @@ return {
     for k, v in pairs(old) do _G[k] = v end
     T.truthy(ok, tostring(err))
   end,
+
+  ["Pick: Name aus dem Spiel über die NPC-Nummer, Guide-Namen als Rückfall im Makro"] = function()
+    local M = load()
+    local ns = {}
+    local old = M.gameName
+    M.gameName = function(id) return id == 1356 and "Ausgrabungsleiter Stormpike" or nil end
+    local s = { tasks = { { kind = "turnin" } },
+      npc = { id = 1356, name = "Ausgrabungsleiter Sturmlanze", alt = "Prospector Stormpike" },
+      units = { { name = "Ausgrabungsleiter Sturmlanze", alt = "Prospector Stormpike", enemy = false } } }
+    local pick = M.Pick(s)
+    T.eq(pick.name, "Ausgrabungsleiter Stormpike", "Meldungen mit dem Namen aus dem Spiel")
+    local macro = M.Macro(pick)
+    T.truthy(macro:find("/targetexact Ausgrabungsleiter Stormpike\n", 1, true), macro)
+    T.truthy(macro:find("/targetexact Prospector Stormpike\n", 1, true))
+    T.truthy(macro:find("/targetexact Ausgrabungsleiter Sturmlanze\n", 1, true))
+    -- anderer NPC als der des Schritts: keine Nummer, wie bisher
+    s.units[1] = { name = "Mikhail", enemy = false }
+    T.eq(M.Pick(s).name, "Mikhail")
+    M.gameName = old
+  end,
 }

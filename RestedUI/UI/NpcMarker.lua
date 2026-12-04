@@ -33,10 +33,26 @@ function M.Pick(step)
     end
   end
   local u = talk and first(false)
-  if u then return { name = u.name, alt = u.alt, marker = M.STAR } end
+  if u then return M.WithGameName({ name = u.name, alt = u.alt, marker = M.STAR }, step.npc) end
   u = field and first(true)
   if u then return { name = u.name, alt = u.alt, marker = M.SKULL } end
   return nil
+end
+
+-- Name aus dem Spiel über die NPC-Nummer des Schritts (Spieltest: Forever nennt ihn „Ausgrabungsleiter
+-- Stormpike“, RestedXP „Sturmlanze“, der Guide „Prospector Stormpike“ – keiner traf). Er wird der
+-- angezeigte Name; die übrigen bleiben im Makro als Rückfall.
+function M.gameName(id)
+  return ns.CreatureCache and ns.CreatureCache.Name(id) or nil
+end
+
+function M.WithGameName(pick, npc)
+  if not (npc and npc.id and npc.name == pick.name) then return pick end
+  local ok, game = pcall(M.gameName, npc.id)
+  if ok and type(game) == "string" and game ~= "" and game ~= pick.name then
+    pick.alt2, pick.name = pick.name, game
+  end
+  return pick
 end
 
 -- Erst der Guide-Name, dann der übersetzte: Forever übersetzt nicht jeden NPC, und ein /targetexact
@@ -46,8 +62,14 @@ function M.Macro(pick)
   if not (pick and pick.name) then return "" end
   local function clean(s) return (s:gsub("[\r\n]+", " ")) end
   local name = clean(pick.name)
-  local lines = "/cleartarget\n"
-  if pick.alt and clean(pick.alt) ~= name then lines = lines .. "/targetexact " .. clean(pick.alt) .. "\n" end
+  local lines, seen = "/cleartarget\n", { [name] = true }
+  for _, other in ipairs({ pick.alt or false, pick.alt2 or false }) do
+    local n = other and clean(other)
+    if n and not seen[n] then
+      seen[n] = true
+      lines = lines .. "/targetexact " .. n .. "\n"
+    end
+  end
   return lines .. "/targetexact " .. name .. "\n/tm [exists] " .. pick.marker
 end
 

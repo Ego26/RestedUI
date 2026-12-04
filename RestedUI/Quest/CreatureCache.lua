@@ -33,6 +33,34 @@ function CC.Query(id)
   end)
 end
 
+-- Name, wie das Spiel ihn zeigt (Forever übersetzt NPCs anders als RestedXP: „Ausgrabungsleiter Stormpike“
+-- statt „Sturmlanze“). Aus derselben Tooltip-Abfrage; fehlt die Kreatur noch, fragt das den Server an.
+local names = {}
+function CC.Name(id)
+  id = tonumber(id)
+  if not id then return nil end
+  if names[id] then return names[id] end
+  local link = "unit:Creature-0-0-0-0-" .. id
+  local name
+  if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
+    local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
+    local line = ok and type(data) == "table" and type(data.lines) == "table" and data.lines[1]
+    name = type(line) == "table" and line.leftText or nil
+  elseif CreateFrame and WorldFrame then
+    scanTip = scanTip or CreateFrame("GameTooltip", "RestedUICreatureScan", nil, "GameTooltipTemplate")
+    pcall(function()
+      scanTip:SetOwner(WorldFrame, "ANCHOR_NONE")
+      scanTip:SetHyperlink(link)
+      local fs = _G.RestedUICreatureScanTextLeft1
+      name = fs and fs:GetText()
+      scanTip:Hide()
+    end)
+  end
+  if type(name) ~= "string" or name == "" or (issecretvalue and issecretvalue(name)) then return nil end
+  names[id] = name
+  return name
+end
+
 local function loaded(model)
   if not model.GetModelFileID then return true end -- ohne API nicht prüfbar: als geladen werten
   local ok, fid = pcall(model.GetModelFileID, model)

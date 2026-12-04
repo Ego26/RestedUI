@@ -156,9 +156,12 @@ local function toNpc(entry, deps)
     local name = deps.npcName and deps.npcName(id) or nil
     return { id = id, name = name }
   end
-  local name = localName(tostring(entry), deps)
-  -- ohne Questie: selbst gelernte Nummer zum Namen (Teil 7)
-  return { name = name, id = deps.npcIdByName and deps.npcIdByName(name) or nil }
+  local guide = tostring(entry)
+  local name = localName(guide, deps)
+  -- ohne Questie: selbst gelernte Nummer zum Namen (Teil 7). Guide-Name dazu: Questie nennt den NPC
+  -- oft so, wenn RestedXPs Übersetzung abweicht (Spieltest „Prospector Stormpike“/„Sturmlanze“)
+  return { name = name, alt = guide ~= name and guide or nil,
+    id = deps.npcIdByName and deps.npcIdByName(name) or nil }
 end
 
 -- Namen aus RestedXPs Ziel-Listen (für den Stern auf dem NPC): targets/unitscan freundlich, mobs Gegner
@@ -236,7 +239,7 @@ function Mapping.ResolveNpc(out, resolver)
         local id, name = resolver(t)
         if id then
           if out.npc and out.npc.name then
-            if plain(name) == plain(out.npc.name) then
+            if plain(name) == plain(out.npc.name) or (out.npc.alt and plain(name) == plain(out.npc.alt)) then
               out.npc.id = id
               return
             end

@@ -24,6 +24,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- **The star finds NPCs whose name the game spells differently.** In
+  Ironforge the star looked for "Ausgrabungsleiter Sturmlanze", RestedXP's
+  German name, while WoW Forever calls him "Ausgrabungsleiter Stormpike" –
+  so it kept saying he wasn't nearby, even right in front of him. RestedUI
+  now asks the game for the NPC's name, uses it for the star and the card
+  title, and keeps the guide's names as a fallback. The portrait shows up
+  in such cases too.
 - **The arrow knows the Deeprun Tram.** Inside the tram it only said
   "Target on another continent" and showed nothing. Now it shows a tram and
   tells you which way to ride – "Take the tram to Ironforge" – heading

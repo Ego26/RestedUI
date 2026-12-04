@@ -103,4 +103,25 @@ return {
       T.eq(#queue, 0)
     end)
   end,
+
+  -- Name, wie das Spiel ihn zeigt (Forever: „Ausgrabungsleiter Stormpike“, nicht RestedXPs „Sturmlanze“)
+  ["Name: aus der Tooltip-Abfrage des Kreatur-Links, gemerkt; unbekannt → nil und anfragen"] = function()
+    withTimers(function()
+      local CC = load()
+      local known, asked = false, 0
+      _G.C_TooltipInfo = { GetHyperlink = function(link)
+        asked = asked + 1
+        T.eq(link, "unit:Creature-0-0-0-0-1356")
+        if not known then return { lines = {} } end
+        return { lines = { { leftText = "Ausgrabungsleiter Stormpike" }, { leftText = "Stufe 35" } } }
+      end }
+      T.eq(CC.Name(1356), nil, "Server kennt ihn noch nicht")
+      T.eq(asked, 1)
+      known = true
+      T.eq(CC.Name(1356), "Ausgrabungsleiter Stormpike")
+      _G.C_TooltipInfo = nil
+      T.eq(CC.Name(1356), "Ausgrabungsleiter Stormpike", "gemerkt")
+      T.eq(CC.Name(nil), nil)
+    end)
+  end,
 }
