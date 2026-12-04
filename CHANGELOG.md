@@ -6,6 +6,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Added
 
+- **The star tells you what it did.** A click on the star or skull now
+  confirms it: "Young Stranglethorn Tiger marked", with the mark itself in
+  front. Clicking again on the same target takes the mark off, and RestedUI
+  says that too, so you no longer have to look for the icon above its head.
 - **Hearth with one click.** When the arrow says "Use your hearthstone", it
   now shows the hearthstone just as it looks in your bags instead of a little
   house, and clicking it casts it. In combat, where the game doesn't let you

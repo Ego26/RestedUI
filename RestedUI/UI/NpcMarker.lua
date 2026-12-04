@@ -57,9 +57,57 @@ function M.Feedback(pick)
   return string.format(ns.L.NPC_MARK_AWAY, pick.name)
 end
 
+-- Gesetzt oder entfernt? /tm schaltet um: ein zweiter Klick auf denselben NPC nimmt das Zeichen weg
+M.MARK_WAIT = 1 -- s: so lange auf die Bestätigung des Spiels warten, dann den Stand melden
+function M.MarkText(marker, name, index)
+  if not (marker and name) then return nil end
+  local icon = string.format("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t", marker)
+  if index == marker then return string.format(ns.L.NPC_MARK_SET, icon, name), true end
+  return string.format(ns.L.NPC_MARK_CLEARED, icon, name), false
+end
+
+local function say(msg, r, g, b)
+  if msg and UIErrorsFrame then UIErrorsFrame:AddMessage(msg, r, g, b) end
+end
+
+-- Stand des Zeichens auf dem Ziel melden (einmal je Klick)
+function M.ReportMark()
+  local w = M.watch
+  if not w then return end
+  M.watch = nil
+  -- im Kampf liefert Forever manche Werte „geheim“: dann Guide-Name bzw. keine Meldung
+  local readable = ns.Geo and ns.Geo.Readable or function(v) return v end
+  local name = readable(UnitName and UnitName("target")) or w.name
+  local rawIdx = GetRaidTargetIndex and GetRaidTargetIndex("target")
+  if rawIdx ~= nil and readable(rawIdx) == nil then return end
+  local idx = rawIdx
+  local text, isSet = M.MarkText(w.marker, name, idx)
+  if isSet then say(text, 0.29, 0.87, 0.5) else say(text, 0.8, 0.8, 0.8) end
+end
+
+-- Zeichen geändert (RAID_TARGET_UPDATE): wartet ein Klick darauf, jetzt melden
+function M.OnRaidTargetUpdate()
+  if M.watch then M.ReportMark() end
+end
+
+-- Nach dem Klick: niemand gefunden → Hinweis; sonst auf die Bestätigung warten
+function M.AfterClick()
+  local pick = M.pick
+  local away = M.Feedback(pick)
+  if away then return say(away, 1, 0.82, 0) end
+  if not (pick and pick.name) then return end
+  local w = { marker = pick.marker, name = pick.name }
+  M.watch = w
+  if C_Timer and C_Timer.After then
+    C_Timer.After(M.MARK_WAIT, function() if M.watch == w then M.ReportMark() end end)
+  else
+    M.ReportMark()
+  end
+end
+
 local function postClick()
-  local ok, msg = pcall(M.Feedback, M.pick)
-  if ok and msg and UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 1, 0.82, 0) end
+  local ok, err = pcall(M.AfterClick)
+  if not ok and ns.ReportError then ns.ReportError(err) end
 end
 
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
@@ -156,9 +204,11 @@ function M:Start()
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("PLAYER_REGEN_DISABLED")
   ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+  ev:RegisterEvent("RAID_TARGET_UPDATE")
   ev:SetScript("OnEvent", function(_, event)
     local ok, err
-    if event == "PLAYER_REGEN_DISABLED" then ok, err = pcall(M.Detach, M)
+    if event == "RAID_TARGET_UPDATE" then ok, err = pcall(M.OnRaidTargetUpdate)
+    elseif event == "PLAYER_REGEN_DISABLED" then ok, err = pcall(M.Detach, M)
     elseif M.pending then ok, err = pcall(M.Apply, M)
       -- Platz im Kartenkopf neu verteilen
       if ok and ns.GuideWindow and ns.GuideWindow.Refresh then pcall(ns.GuideWindow.Refresh, ns.GuideWindow) end

@@ -22,6 +22,47 @@ return {
     T.eq(M.Macro({ name = "Mikhail", alt = "Mikhail", marker = 1 }), "/cleartarget\n/targetexact Mikhail\n/tm [exists] 1")
   end,
 
+  -- Wunsch: sehen, ob der Klick das Zeichen gesetzt oder (zweiter Klick, /tm schaltet um) entfernt hat
+  ["MarkText: gesetzt oder entfernt, mit Zeichen und Namen"] = function()
+    local M = load()
+    local set, isSet = M.MarkText(8, "Junger Schlingendorntiger", 8)
+    T.truthy(set:find("Junger Schlingendorntiger", 1, true)); T.eq(isSet, true)
+    T.truthy(set:find("UI-RaidTargetingIcon_8", 1, true), "Zeichen im Text")
+    T.truthy(set:find("marked", 1, true))
+    local gone, isSet2 = M.MarkText(8, "Junger Schlingendorntiger", nil)
+    T.truthy(gone:find("removed", 1, true)); T.eq(isSet2, false)
+    T.eq(M.MarkText(8, nil, 8), nil)
+  end,
+
+  ["Nach dem Klick: Meldung, sobald das Spiel das Zeichen bestätigt"] = function()
+    local M = load()
+    local msgs, timers, idx = {}, {}, nil
+    local old = { UIErrorsFrame = _G.UIErrorsFrame, UnitExists = _G.UnitExists, UnitName = _G.UnitName,
+                  GetRaidTargetIndex = _G.GetRaidTargetIndex, C_Timer = _G.C_Timer }
+    _G.UIErrorsFrame = { AddMessage = function(_, m) msgs[#msgs + 1] = m end }
+    _G.UnitExists = function() return true end
+    _G.UnitName = function() return "Junger Schlingendorntiger" end
+    _G.GetRaidTargetIndex = function() return idx end
+    _G.C_Timer = { After = function(_, f) timers[#timers + 1] = f end }
+    local ok, err = pcall(function()
+      M.pick = { name = "Junger Schlingendorntiger", marker = 8 }
+      M.AfterClick()
+      T.eq(#msgs, 0, "erst auf die Bestätigung warten")
+      idx = 8
+      M.OnRaidTargetUpdate()
+      T.eq(#msgs, 1); T.truthy(msgs[1]:find("marked", 1, true))
+      timers[1]() -- Sicherheitszeit danach: keine zweite Meldung
+      T.eq(#msgs, 1)
+      -- zweiter Klick nimmt das Zeichen weg; keine Bestätigung → Sicherheitszeit meldet den Stand
+      M.AfterClick()
+      idx = nil
+      timers[2]()
+      T.eq(#msgs, 2); T.truthy(msgs[2]:find("removed", 1, true))
+    end)
+    for k, v in pairs(old) do _G[k] = v end
+    T.truthy(ok, tostring(err))
+  end,
+
   -- Spieltest Schlingendorntal: Tiger 172 m weit weg → /targetexact findet nichts, /tm ohne Ziel
   -- meldete „Das könnt ihr im Moment nicht tun“. Zeichen nur mit Ziel, dafür ein klarer Hinweis.
   ["Klick ohne Treffer: Hinweis statt Fehlermeldung"] = function()

@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Hinzugefügt
 
+- **Der Stern sagt, was er getan hat.** Ein Klick auf Stern oder Totenkopf
+  bestätigt jetzt: „Junger Schlingendorntiger markiert“, mit dem Zeichen
+  davor. Ein zweiter Klick auf dasselbe Ziel nimmt das Zeichen wieder weg,
+  und auch das sagt RestedUI – du musst nicht mehr nach dem Symbol über dem
+  Kopf suchen.
 - **Ruhestein per Klick.** Sagt der Pfeil „Benutze deinen Ruhestein“, zeigt
   er jetzt den Ruhestein so, wie du ihn aus deinen Taschen kennst, statt
   eines kleinen Hauses – und ein Klick darauf benutzt ihn. Im Kampf, wo das
