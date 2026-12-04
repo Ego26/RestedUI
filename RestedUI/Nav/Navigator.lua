@@ -15,6 +15,7 @@ Nav.TRANSIT_GRACE = 120 -- s über die Fahrtzeit hinaus, danach gilt das Schiff 
 Nav.DEFAULT_RADIUS = 5
 Nav.TRAM_INSTANCE = 369 -- Tiefenbahn: eigene Instanz zwischen Sturmwind und Eisenschmiede
 Nav.TRAM_ENTRANCE = 150  -- yd: so nah an einer Station ist das Wegziel der Bahneingang selbst
+Nav.TRAM_PLATFORM = 120  -- yd: so nah am Ausgang (in der Tiefenbahn) steht man am Bahnsteig der Station
 
 local TRANSPORT_HINT = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO",
   portal = "NAV_PORTAL_TO" }
@@ -147,7 +148,14 @@ function Nav:DescribeTram(target)
       if cost and (not bestCost or cost < bestCost) then best, bestCost = e.to, cost end
     end
   end
-  if best then state.hint = string.format(L.NAV_TRAM_TO, shortName(best)) end
+  if not best then return state end
+  -- am Bahnsteig der Zielstation (Ausgang aus der Spiel-Messung bekannt): Pfeil zum Ausgang
+  local exit, player = best.inside, d.playerPos()
+  if exit and player and exit.instance == player.instance and dist(player, exit) <= Nav.TRAM_PLATFORM then
+    return { status = "ok", point = exit, dist = dist(player, exit),
+      hint = string.format(L.NAV_TRAM_EXIT, shortName(best)) }
+  end
+  state.hint = string.format(L.NAV_TRAM_TO, shortName(best))
   return state
 end
 

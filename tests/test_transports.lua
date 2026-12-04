@@ -102,4 +102,15 @@ return {
     end
     T.eq(maps.Stormwind, 1453); T.eq(maps.Ironforge, 1455)
   end,
+
+  ["Tram: Ausgang in der Tiefenbahn bei Eisenschmiede (Spiel-Messung)"] = function()
+    local TR = load()
+    for _, e in ipairs(TR.Edges("Alliance", function(map, x, y) return { wx = x, wy = y, instance = 0 } end)) do
+      if e.kind == "tram" and e.to.name == "Ironforge" then
+        T.near(e.to.inside.wx, 10.4); T.near(e.to.inside.wy, 37.2); T.eq(e.to.inside.instance, 369)
+        return
+      end
+    end
+    error("keine Tram nach Ironforge")
+  end,
 }

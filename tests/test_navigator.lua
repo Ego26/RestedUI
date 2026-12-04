@@ -477,4 +477,30 @@ return {
     ns.Navigator:SetDeps(w.deps)
     T.eq(ns.Navigator:Compute(0).hint, "Nimm die Tram nach Ironforge", "schon drin: weg vom Eingang")
   end,
+
+  -- Spieltest: am Ausgang Eisenschmiede (in der Tiefenbahn) stand weiter „Nimm die Tram nach Ironforge“.
+  -- Am Bahnsteig der Zielstation: normaler Pfeil zum Ausgang, „Geh raus nach …“.
+  ["Tiefenbahn: am Bahnsteig der Zielstation Pfeil zum Ausgang, sonst Tram"] = function()
+    local ns = load()
+    local T369 = ns.Navigator.TRAM_INSTANCE
+    local sw = { wx = 0, wy = 0, instance = 0, name = "Stormwind", map = 1453 }
+    local ifo = { wx = 8000, wy = 0, instance = 0, name = "Ironforge", map = 1455,
+                  inside = { wx = 10, wy = 37, instance = T369 } }
+    local w = world({ target = { wx = 10, wy = 0, instance = 0, goalMap = 1455 } })
+    w.deps.edges = function()
+      return { { kind = "tram", sec = 90, from = sw, to = ifo }, { kind = "tram", sec = 90, from = ifo, to = sw } }
+    end
+    ns.Navigator:SetDeps(w.deps)
+    w.player = { wx = 40, wy = 37, instance = T369 } -- 30 yd vor dem Ausgang Eisenschmiede
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.status, "ok")
+    T.eq(s.hint, "Geh raus nach Ironforge")
+    T.eq(s.point.wx, 10); T.eq(s.point.instance, T369)
+    T.near(s.dist, 30)
+    T.eq(s.kind, nil, "Pfeil, kein Bahn-Symbol")
+    w.player = { wx = 40, wy = 2400, instance = T369 } -- andere Seite / unterwegs
+    s = ns.Navigator:Compute(1)
+    T.eq(s.status, "transit")
+    T.eq(s.hint, "Nimm die Tram nach Ironforge")
+  end,
 }

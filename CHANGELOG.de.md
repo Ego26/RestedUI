@@ -30,7 +30,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   anderem Kontinent“, sonst nichts. Jetzt zeigt der Pfeil eine Bahn und sagt,
   in welche Richtung du fährst – „Nimm die Tram nach Ironforge“ –: dorthin,
   wohin der Guide dich schickt, sonst zu der Station, von der aus dein Ziel
-  schneller erreichbar ist. Auf Schiffen und
+  schneller erreichbar ist. Bist du am richtigen Bahnsteig angekommen, zeigt
+  der Pfeil zum Ausgang: „Geh raus nach Ironforge“. Auf Schiffen und
   Zeppelinen zeigt der Pfeil ebenfalls, womit du unterwegs bist, statt leer zu
   bleiben, und der Kartentooltip nutzt dieselben Symbole.
 - **Kein „Quest fehlt“ mehr für Quests, die du gar nicht bekommst.** Am Hyjal
