@@ -335,6 +335,20 @@ return {
   end,
 
   -- Spieltest: Tooltips auf der Karte wie bei Zygor/RestedXP
+  -- Teil A: an der Anlegestelle sagen, wo es weitergeht (Klick öffnet die Karte dort)
+  ["PinTip: Anlegestelle über Kontinente nennt das Ziel, Ankunft nennt die Herkunft"] = function()
+    local VM = load()
+    local t, lines = VM.PinTip("ship", { from = { name = "Auberdine" }, to = { name = "Menethil Harbor" },
+      next = "Östliche Königreiche" })
+    T.eq(t, "Anlegestelle: Auberdine")
+    T.eq(#lines, 2)
+    T.eq(lines[2].text, "Weiter auf Östliche Königreiche · Klick öffnet die Karte")
+    local at = VM.PinTip("arrival", { by = "ship", from = { name = "Auberdine, Darkshore" } })
+    T.eq(at, "Ankunft aus Auberdine")
+    local _, same = VM.PinTip("ship", { from = { name = "A" }, to = { name = "B" } })
+    T.eq(#same, 1, "gleicher Kontinent: keine Weiter-Zeile")
+  end,
+
   ["PinTip: Texte für Ziel, Flugmeister, Anlegestelle, Wegpunkt, Fundgebiet"] = function()
     local VM = load()
     -- Ziel wie bei Zygor: NPC als Titel, Aufgaben (mit Art fürs Symbol), Hinweis; Fußzeile in Metern

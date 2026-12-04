@@ -541,8 +541,8 @@ function ns.DebugDump()
   local gm = ns.GuideMenu and ns.GuideMenu.trace
   out("guidemenu " .. (gm and #gm > 0 and table.concat(gm, " | ") or "none"))
   local mc = ns.MapOverlay and ns.MapOverlay.lastClick
-  out(mc and string.format("mapclick button=%s map=%s step=%s ok=%s err=%s", mc.button, tostring(mc.map),
-    tostring(mc.step), tostring(mc.ok), tostring(mc.err)) or "mapclick none")
+  out(mc and string.format("mapclick button=%s map=%s step=%s ok=%s did=%s err=%s", mc.button, tostring(mc.map),
+    tostring(mc.step), tostring(mc.ok), tostring(mc.did), tostring(mc.err)) or "mapclick none")
   -- Porträt und Kartenvorschau (Teil 5)
   if GW.portrait then
     out(string.format("portrait shown=%s visible=%s model=%s",

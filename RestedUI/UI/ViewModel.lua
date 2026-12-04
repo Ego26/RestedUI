@@ -279,7 +279,11 @@ function VM.PinTip(kind, d)
     return string.format(L.MAP_TIP_FLIGHTMASTER, shortPlace(d.from)), lines
   elseif TRANSPORT_TIP[kind] then
     lines[1] = { text = string.format(L[TRANSPORT_TIP[kind]], shortPlace(d.to)), kind = kind }
+    -- über Kontinente: wohin es weitergeht (Klick öffnet die Karte dort)
+    if d.next then lines[2] = { text = string.format(L.MAP_TIP_CONTINUE, d.next), kind = "goto" } end
     return string.format(L.MAP_TIP_DOCK, shortPlace(d.from)), lines
+  elseif kind == "arrival" then
+    return string.format(L.MAP_TIP_ARRIVAL, shortPlace(d.from)), lines
   elseif kind == "waypoint" then
     -- Spieltest: nur „Wegpunkt“ war unverständlich → Schritt, seine offenen Aufgaben, Nummer
     for _, task in ipairs(d.tasks or {}) do

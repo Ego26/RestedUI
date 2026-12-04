@@ -191,6 +191,28 @@ return {
     T.eq(MO.CONTINENT_MAP[0], 1415); T.eq(MO.CONTINENT_MAP[1], 1414)
   end,
 
+  ["Klick auf die Anlegestelle über Kontinente öffnet die Karte dort"] = function()
+    local ns = load()
+    local got
+    local old = _G.WorldMapFrame
+    _G.WorldMapFrame = { SetMapID = function(_, id) got = id end, IsShown = function() return true end }
+    local r = ns.MapOverlay.OnPinClick({ mapId = 1415 }, "world", "LeftButton")
+    _G.WorldMapFrame = old
+    T.eq(r, "map"); T.eq(got, 1415)
+  end,
+
+  ["Klick auf einen Punkt ohne Karte: Schritt öffnen"] = function()
+    local ns = load()
+    local focused
+    ns.GuideWindow = { FocusStep = function(_, step) focused = step end }
+    local old = _G.WorldMapFrame
+    _G.WorldMapFrame = nil
+    local r = ns.MapOverlay.OnPinClick({ step = 4 }, "world", "LeftButton")
+    _G.WorldMapFrame = old
+    T.eq(r, "step"); T.eq(focused, 4)
+    T.eq(ns.MapOverlay.OnPinClick({ mapId = 1415 }, "world", "RightButton"), nil)
+  end,
+
   -- Spieltest: Linie lief bis in die Mitte des Zielrings → endet jetzt am Ringrand
   ["Linie endet am Ringrand (und beginnt an einem Ring am Anfang)"] = function()
     local ns = load()

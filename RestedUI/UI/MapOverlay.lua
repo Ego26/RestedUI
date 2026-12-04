@@ -76,7 +76,8 @@ local function showTip(self)
   end
   local ok, title, lines, footer = pcall(ns.ViewModel.PinTip, tip.kind, tip.data)
   if not ok then return end
-  pcall(ns.MapTip.Show, ns.MapTip, self, title, lines, footer, ns.GuideWindow ~= nil)
+  -- „Klicken: Schritt öffnen“ nur, wenn der Klick das auch tut (Anlegestellen öffnen die Karte drüben)
+  pcall(ns.MapTip.Show, ns.MapTip, self, title, lines, footer, ns.GuideWindow ~= nil and not self.tip.mapId)
 end
 
 local function hideTip()
@@ -87,19 +88,30 @@ end
 -- sonst der aktuelle). RestedXP springt nicht ungefragt – andere Schritte als Vorschau.
 -- Spieltest: das Fenster liegt unter der offenen Weltkarte → Klick auf der Weltkarte schließt
 -- sie, damit man den Schritt sieht; das Fenster leuchtet kurz auf (auch beim aktuellen Schritt).
-local function clickTip(self, button)
-  local ok, err = true, nil
-  if button == "LeftButton" and self.tip and ns.GuideWindow then
+-- Anlegestelle zu einem anderen Kontinent (tip.mapId): Klick auf der Weltkarte zeigt die Karte dort.
+-- Rückgabe: "map", "step" oder nil (nichts getan)
+function MO.OnPinClick(tip, mapKind, button)
+  if button ~= "LeftButton" or not tip then return nil end
+  local wm = _G.WorldMapFrame
+  if tip.mapId and mapKind == "world" and wm and wm.SetMapID then
     hideTip()
-    local wm = _G.WorldMapFrame
-    if self.mapKind == "world" and wm and wm:IsShown() then
-      if HideUIPanel then HideUIPanel(wm) else wm:Hide() end
-    end
-    ok, err = pcall(ns.GuideWindow.FocusStep, ns.GuideWindow, self.tip.step)
+    wm:SetMapID(tip.mapId)
+    return "map"
   end
+  if not ns.GuideWindow then return nil end
+  hideTip()
+  if mapKind == "world" and wm and wm:IsShown() then
+    if HideUIPanel then HideUIPanel(wm) else wm:Hide() end
+  end
+  ns.GuideWindow:FocusStep(tip.step)
+  return "step"
+end
+
+local function clickTip(self, button)
+  local ok, res = pcall(MO.OnPinClick, self.tip, self.mapKind, button)
   -- für /rui debug: kam der Klick an und was ist passiert
   MO.lastClick = { button = tostring(button), map = self.mapKind, step = self.tip and self.tip.step,
-                   ok = ok, err = err and tostring(err) }
+                   ok = ok, did = ok and res or nil, err = (not ok) and tostring(res) or nil }
 end
 
 local function acquire(kind, texPath, size, r, g, b, a, tip)
@@ -484,6 +496,11 @@ end
 
 local SHOW = function() return _G.HBD_PINS_WORLDMAP_SHOW_CONTINENT or 2 end
 -- Route-Ringe (Umstiege, Ziel) auch auf der Azeroth-Übersicht
+local function continentName(mapId)
+  if not (mapId and C_Map and C_Map.GetMapInfo) then return nil end
+  local ok, info = pcall(C_Map.GetMapInfo, mapId)
+  return ok and info and info.name or nil
+end
 local SHOW_WORLD = function() return _G.HBD_PINS_WORLDMAP_SHOW_WORLD or 3 end
 
 local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show)
@@ -848,11 +865,19 @@ function MO:RefreshWorld()
         -- Flugmeister und Anlegestellen als kleine Ringe in der Farbe der Reiseart
         local token = Theme.TravelColor(leg.kind)
         local fromInst = leg.from.instance or pl.instance
+        local toInst = leg.to.instance or fromInst
         local tip = { kind = leg.kind, data = { from = leg.from, to = leg.to } }
+        local arrival
+        if toInst ~= fromInst then
+          -- über Kontinente: Abfahrt nennt den Kontinent drüben (Klick öffnet dessen Karte), Ankunft die Herkunft
+          tip.mapId = MO.CONTINENT_MAP[toInst]
+          tip.data.next = continentName(tip.mapId)
+          arrival = { kind = "arrival", data = { by = leg.kind, from = leg.from } }
+        end
         if not leg.fromPlayer and leg.kind ~= "hearth" then
           worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip, SHOW_WORLD())
         end
-        worldPin(Theme.TEX.ring, 12, token, 1, leg.to.instance or fromInst, leg.to.wx, leg.to.wy, nil, SHOW_WORLD())
+        worldPin(Theme.TEX.ring, 12, token, 1, toInst, leg.to.wx, leg.to.wy, arrival, SHOW_WORLD())
       end
     end
   end
