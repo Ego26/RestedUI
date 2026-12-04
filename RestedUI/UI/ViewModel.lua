@@ -271,6 +271,10 @@ function VM.PinTip(kind, d)
       local s = plainText(text or "")
       if s ~= "" then lines[#lines + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
     end
+    -- Reiseplan Etappe für Etappe (aktuelle in Gold), dann der Hinweis des Pfeils
+    for _, p in ipairs(d.plan or {}) do
+      lines[#lines + 1] = { text = p.text, kind = p.kind, color = p.current and "gold" or nil }
+    end
     if d.hint and d.hint ~= "" then lines[#lines + 1] = { text = d.hint, kind = hintKind(d.hint) } end
     local t = plainText(d.title or d.text or "")
     return (t ~= "" and t or L.MAP_TIP_TARGET), lines, distFooter(d.dist, d.eta, d.unit)
@@ -301,6 +305,34 @@ function VM.PinTip(kind, d)
     if s ~= "" then lines[#lines + 1] = { text = s, kind = task.kind or "kill", color = task.color } end
   end
   return L.MAP_TIP_AREA, lines
+end
+
+-- Reiseplan für den Ziel-Tooltip: je Abschnitt „Nr Text · Zeit“, ab zwei Abschnitten (sonst {}).
+-- current = Abschnitt, auf den der Pfeil gerade führt.
+function VM.RoutePlan(legs, current, speed)
+  local L, out = ns.L, {}
+  if not (legs and #legs > 1) then return out end
+  local overhead = ns.Route and ns.Route.DEFAULTS.flyOverheadSec or 20
+  for i, leg in ipairs(legs) do
+    local text, sec
+    if leg.kind == "walk" then
+      text = (i == #legs) and L.PLAN_WALK_TARGET or string.format(L.PLAN_WALK, shortPlace(leg.to))
+      if speed and speed > 0 and leg.from and leg.to and leg.from.wx and leg.to.wx then
+        sec = ns.Geo.Distance(leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy) / speed
+      end
+    elseif leg.kind == "hearth" then
+      text, sec = string.format(L.NAV_HEARTH, leg.name or "?"), leg.sec
+    elseif leg.kind == "fly" then
+      text, sec = string.format(L.NAV_FLY_TO, shortPlace(leg.to)), leg.sec and (leg.sec + overhead)
+    else
+      local key = TRANSPORT_TIP[leg.kind]
+      text, sec = string.format(key and L[key] or "%s", shortPlace(leg.to)), leg.sec
+    end
+    local t = sec and ns.Geo.FormatTime(sec)
+    out[#out + 1] = { text = i .. " " .. text .. (t and (" · " .. t) or ""),
+                      kind = leg.kind == "walk" and "goto" or leg.kind, current = i == current }
+  end
+  return out
 end
 
 -- Höhe des Kartenkopfs (NPC-Name, Titel/Zone, Porträt): Porträt nur, wenn ein Modell da ist;

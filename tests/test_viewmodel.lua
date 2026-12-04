@@ -335,6 +335,37 @@ return {
   end,
 
   -- Spieltest: Tooltips auf der Karte wie bei Zygor/RestedXP
+  -- Teil A: Reiseplan im Tooltip des Zielrings (wie Zygors Reiseplanung)
+  ["Reiseplan: nummeriert, aktuelle Etappe markiert, Zeiten"] = function()
+    local VM = load()
+    local legs = {
+      { kind = "walk", from = { wx = 0, wy = 0, instance = 0 },
+        to = { wx = 70, wy = 0, instance = 0, name = "Menethil Harbor, Wetlands" } },
+      { kind = "ship", sec = 240, from = { wx = 70, wy = 0, instance = 0, name = "Menethil Harbor" },
+        to = { wx = 0, wy = 0, instance = 1, name = "Auberdine" } },
+      { kind = "walk", from = { wx = 0, wy = 0, instance = 1 }, to = { wx = 140, wy = 0, instance = 1 } },
+    }
+    local plan = VM.RoutePlan(legs, 2, 7)
+    T.eq(#plan, 3)
+    T.eq(plan[1].text, "1 Zu Fuß nach Menethil Harbor · 10 s")
+    T.eq(plan[2].current, true); T.eq(plan[2].kind, "ship")
+    T.eq(plan[2].text, "2 Nimm das Schiff nach Auberdine · 4:00")
+    T.eq(plan[1].current, false)
+    T.eq(plan[3].text, "3 Zu Fuß zum Ziel · 20 s")
+    T.eq(#VM.RoutePlan({ legs[1] }, 1, 7), 0)
+    T.eq(#VM.RoutePlan(nil, 1, 7), 0)
+  end,
+
+  ["Ziel-Tooltip: Reiseplan nach den Aufgaben, aktuelle Etappe in Gold"] = function()
+    local VM = load()
+    local _, lines = VM.PinTip("target", { tasks = { { text = "Sprich mit X", kind = "talk" } }, hint = "Flieg nach Y",
+      plan = { { text = "1 Zu Fuß nach A", kind = "goto", current = true }, { text = "2 Flieg nach B", kind = "fly" } } })
+    T.eq(#lines, 4)
+    T.eq(lines[2].text, "1 Zu Fuß nach A"); T.eq(lines[2].color, "gold")
+    T.eq(lines[3].color, nil)
+    T.eq(lines[4].text, "Flieg nach Y")
+  end,
+
   -- Teil A: an der Anlegestelle sagen, wo es weitergeht (Klick öffnet die Karte dort)
   ["PinTip: Anlegestelle über Kontinente nennt das Ziel, Ankunft nennt die Herkunft"] = function()
     local VM = load()

@@ -444,6 +444,11 @@ local function targetTip(state)
   data.title, data.tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, step)
   local p = state and state.point or {}
   data.text = p.text or p.name
+  -- ganzer Weg Etappe für Etappe (ab zwei Abschnitten)
+  local deps = ns.Navigator and ns.Navigator.deps
+  local okS, speed = pcall(function() return deps and deps.speed and deps.speed() end)
+  data.plan = ns.ViewModel.RoutePlan(state and state.route and state.route.legs, ns.Navigator and ns.Navigator.leg or 1,
+    okS and speed or nil)
   return { kind = "target", data = data }
 end
 
