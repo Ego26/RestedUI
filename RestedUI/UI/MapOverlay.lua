@@ -270,6 +270,39 @@ local function drawBlob(canvas, level, b, x, y, scale)
   f:Show()
 end
 
+-- Karten: Azeroth-Übersicht (alle Kontinente) und die Kontinentkarten je Instanz (HereBeDragons-IDs)
+MO.AZEROTH_MAP = 947
+MO.CONTINENT_MAP = { [0] = 1415, [1] = 1414 }
+
+-- Striche entlang einer Linie (Bildschirmkoordinaten): je dash lang, gap Abstand, letztes Stück gekürzt
+local MAX_DASHES = 400
+function MO.Dashes(x1, y1, x2, y2, dash, gap)
+  local out = {}
+  local dx, dy = x2 - x1, y2 - y1
+  local len = math.sqrt(dx * dx + dy * dy)
+  if len <= 0 or dash <= 0 then return out end
+  local ux, uy = dx / len, dy / len
+  local t = 0
+  while t < len and #out < MAX_DASHES do
+    local e = math.min(t + dash, len)
+    out[#out + 1] = { x1 + ux * t, y1 + uy * t, x1 + ux * e, y1 + uy * e }
+    t = t + dash + gap
+  end
+  return out
+end
+
+-- Abschnitt auf dieser Karte zeichnen? Übersicht: alles; Kontinentkarte: nur, was ganz auf ihr liegt
+function MO.VisibleOn(seg, mapInst, azeroth)
+  if azeroth then return true end
+  return seg.inst == mapInst and (seg.instB or seg.inst) == mapInst
+end
+
+-- Weltpunkt → Kartenkoordinaten (0–1, darf über den Rand hinaus)
+local function toMap(mapID, azeroth, wx, wy, inst)
+  if azeroth then return HBD:GetAzerothWorldMapCoordinatesFromWorld(wx, wy, inst, true) end
+  return HBD:GetZoneCoordinatesFromWorld(wx, wy, mapID, true)
+end
+
 -- Weltkarte: alle Abschnitte auf die gezeigte Karte. Ebenen: Flecken < Linien < Pins (AREA_POI)
 local function renderWorld()
   local h = lineHosts.world
@@ -279,8 +312,13 @@ local function renderWorld()
   if not (h and wm and wm:IsShown() and wm.GetMapID and HBD) then return end
   local mapID = wm:GetMapID()
   if not mapID then return end
-  local okI, _, _, mapInst = pcall(HBD.GetWorldCoordinatesFromZone, HBD, 0.5, 0.5, mapID)
-  if not (okI and mapInst) then return end
+  local azeroth = mapID == MO.AZEROTH_MAP
+  local mapInst
+  if not azeroth then
+    local okI, _, _, inst = pcall(HBD.GetWorldCoordinatesFromZone, HBD, 0.5, 0.5, mapID)
+    if not (okI and inst) then return end
+    mapInst = inst
+  end
   local canvas = h:GetParent()
   local W, H = canvas:GetWidth(), canvas:GetHeight()
   local scale = canvas:GetScale() or 1
@@ -295,7 +333,7 @@ local function renderWorld()
   end
   h:SetFrameLevel(blobLevel + 1)
   for _, b in ipairs(blobs) do
-    if b.inst == mapInst then
+    if not azeroth and b.inst == mapInst then
       local x, y = HBD:GetZoneCoordinatesFromWorld(b.wx, b.wy, mapID, true)
       if x and y and x > -0.05 and x < 1.05 and y > -0.05 and y < 1.05 then
         drawBlob(canvas, blobLevel, b, x * W, -y * H, scale)
@@ -306,17 +344,23 @@ local function renderWorld()
   local pinScale = worldPinScale(wm, scale)
   local pl = player()
   for _, s in ipairs(segs.world) do
-    if s.inst == mapInst then
+    if MO.VisibleOn(s, mapInst, azeroth) then
+      local instB = s.instB or s.inst
       local sx, sy = s.ax, s.ay
-      if s.live and pl and pl.instance == mapInst then sx, sy = pl.wx, pl.wy end
-      local ax, ay = HBD:GetZoneCoordinatesFromWorld(sx, sy, mapID, true)
-      local bx, by = HBD:GetZoneCoordinatesFromWorld(s.bx, s.by, mapID, true)
+      if s.live and pl and pl.instance == s.inst then sx, sy = pl.wx, pl.wy end
+      local ax, ay = toMap(mapID, azeroth, sx, sy, s.inst)
+      local bx, by = toMap(mapID, azeroth, s.bx, s.by, instB)
       if ax and ay and bx and by then
-        local ra = s.live and 0 or ringAt("world", mapInst, s.ax, s.ay) * pinScale
-        local rb = ringAt("world", mapInst, s.bx, s.by) * pinScale
+        local ra = s.live and 0 or ringAt("world", s.inst, s.ax, s.ay) * pinScale
+        local rb = ringAt("world", instB, s.bx, s.by) * pinScale
         local x1, y1, x2, y2 = MO.Shorten(ax * W, -ay * H, bx * W, -by * H, ra, rb)
         local edge, line
-        if x1 then
+        if x1 and s.dash then
+          -- Schiff, Zeppelin, Tram: gestrichelt (Striche in Bildschirmpunkten, unabhängig vom Zoom)
+          for _, d in ipairs(MO.Dashes(x1, y1, x2, y2, 8 / scale, 6 / scale)) do
+            drawSeg("world", "TOPLEFT", canvas, d[1], d[2], d[3], d[4], s, 1 / scale)
+          end
+        elseif x1 then
           edge, line = drawSeg("world", "TOPLEFT", canvas, x1, y1, x2, y2, s, 1 / scale)
         elseif s.live then
           -- noch im Ring: Linie anlegen, aber verstecken; followWorld zeigt sie, sobald man herausläuft
@@ -324,7 +368,8 @@ local function renderWorld()
           edge:Hide(); line:Hide()
         end
         if s.live then
-          h.live[#h.live + 1] = { edge, line, mapID = mapID, inst = mapInst, W = W, H = H, bx = bx * W, by = -by * H, rb = rb }
+          h.live[#h.live + 1] = { edge, line, mapID = mapID, az = azeroth, inst = s.inst, W = W, H = H,
+                                  bx = bx * W, by = -by * H, rb = rb }
         end
       end
     end
@@ -343,7 +388,7 @@ local function followWorld()
   local canvas = h:GetParent()
   for _, e in ipairs(h.live) do
     if pl.instance == e.inst then
-      local x, y = HBD:GetZoneCoordinatesFromWorld(pl.wx, pl.wy, e.mapID, true)
+      local x, y = toMap(e.mapID, e.az, pl.wx, pl.wy, pl.instance)
       local x1, y1, x2, y2
       if x and y then x1, y1, x2, y2 = MO.Shorten(x * e.W, -y * e.H, e.bx, e.by, 0, e.rb) end
       if e[1] then
@@ -438,11 +483,13 @@ local function color(token, alpha)
 end
 
 local SHOW = function() return _G.HBD_PINS_WORLDMAP_SHOW_CONTINENT or 2 end
+-- Route-Ringe (Umstiege, Ziel) auch auf der Azeroth-Übersicht
+local SHOW_WORLD = function() return _G.HBD_PINS_WORLDMAP_SHOW_WORLD or 3 end
 
-local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip)
+local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show)
   local r, g, b, a = color(token, alpha)
   local f = acquire("world", texPath, size, r, g, b, a, tip)
-  Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, SHOW())
+  Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, show or SHOW())
   if texPath == Theme.TEX.ring then
     MO.ringFrame = f
     local list = rings.world
@@ -464,12 +511,13 @@ end
 
 -- Linienstück A→B (Weltkoordinaten) für Welt- oder Minimap merken; false ohne Linien-API
 -- live: beginnt beim Spieler und folgt ihm beim Zeichnen (nicht erst beim nächsten Neuaufbau)
-local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick, live)
+-- dash: gestrichelt (Schiff, Zeppelin, Tram); instB: Instanz des Endpunkts (über Kontinente → nur Übersicht)
+local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick, live, dash, instB)
   if not lineHost(kind) or (kind == "world" and MO.worldPinsOnly) then return false end
   local r, g, b = Theme.RGBA(token)
   local list = segs[kind]
   list[#list + 1] = { inst = inst, ax = ax, ay = ay, bx = bx, by = by, r = r, g = g, b = b, a = alpha, thick = thick,
-                      live = live }
+                      live = live, dash = dash, instB = instB }
   return true
 end
 
@@ -515,6 +563,21 @@ local function routeLegs(state, from)
 end
 
 MO.RouteLegs = routeLegs
+
+-- Linienstücke der Route: je Abschnitt mit Linie (nicht Portal/Ruhestein) Start, Ende, beide Instanzen,
+-- Reiseart; Schiff/Zeppelin/Tram gestrichelt
+local DASHED = { ship = true, zeppelin = true, tram = true }
+function MO.LegSegments(legs)
+  local out = {}
+  for _, leg in ipairs(legs or {}) do
+    local a, b = leg.from, leg.to
+    if not NO_LINE[leg.kind] and a and b and a.wx and b.wx then
+      out[#out + 1] = { ax = a.wx, ay = a.wy, bx = b.wx, by = b.wy, inst = a.instance, instB = b.instance or a.instance,
+                        kind = leg.kind, dash = DASHED[leg.kind] or nil, live = leg.live }
+    end
+  end
+  return out
+end
 
 local function dotsBetween(a, b, spacing, maxDots)
   local len = ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy)
@@ -768,22 +831,28 @@ function MO:RefreshWorld()
       end
     end
     local pl = player()
-    for _, leg in ipairs(routeLegs(state, pl)) do
-      local token = Theme.TravelColor(leg.kind)
-      local fromInst = leg.from.instance or pl.instance
-      if fromInst == (leg.to.instance or fromInst) and not NO_LINE[leg.kind] then
-        -- dünne durchgehende Linie, gefärbt nach Reiseart (Rückfall ohne Linien-API: Punkte)
-        if not routeLine("world", fromInst, leg.from.wx, leg.from.wy, leg.to.wx, leg.to.wy, token, 0.95, 2.5, leg.live) then
-          for _, d in ipairs(dotsBetween(leg.from, leg.to, 25, WORLD_MAX_DOTS)) do
-            worldPin(Theme.TEX.dot, 9, token, 0.85, fromInst, d.x, d.y)
-          end
+    local rlegs = routeLegs(state, pl)
+    -- dünne Linie je Abschnitt, gefärbt nach Reiseart, Verkehrsmittel gestrichelt; auch über Kontinente
+    -- (dann nur auf der Azeroth-Übersicht). Rückfall ohne Linien-API: Punkte auf der eigenen Karte.
+    for _, sg in ipairs(MO.LegSegments(rlegs)) do
+      local token = Theme.TravelColor(sg.kind)
+      if not routeLine("world", sg.inst, sg.ax, sg.ay, sg.bx, sg.by, token, 0.95, 2.5, sg.live, sg.dash, sg.instB)
+         and sg.inst == sg.instB then
+        for _, d in ipairs(dotsBetween({ wx = sg.ax, wy = sg.ay }, { wx = sg.bx, wy = sg.by }, 25, WORLD_MAX_DOTS)) do
+          worldPin(Theme.TEX.dot, 9, token, 0.85, sg.inst, d.x, d.y)
         end
       end
+    end
+    for _, leg in ipairs(rlegs) do
       if leg.kind ~= "walk" then
         -- Flugmeister und Anlegestellen als kleine Ringe in der Farbe der Reiseart
+        local token = Theme.TravelColor(leg.kind)
+        local fromInst = leg.from.instance or pl.instance
         local tip = { kind = leg.kind, data = { from = leg.from, to = leg.to } }
-        if not leg.fromPlayer and leg.kind ~= "hearth" then worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip) end
-        worldPin(Theme.TEX.ring, 12, token, 1, leg.to.instance or fromInst, leg.to.wx, leg.to.wy)
+        if not leg.fromPlayer and leg.kind ~= "hearth" then
+          worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip, SHOW_WORLD())
+        end
+        worldPin(Theme.TEX.ring, 12, token, 1, leg.to.instance or fromInst, leg.to.wx, leg.to.wy, nil, SHOW_WORLD())
       end
     end
   end
@@ -795,14 +864,15 @@ function MO:RefreshWorld()
     worldPin(Theme.TEX.ring, i == #chain and 15 or 11, "gold", 0.9, c.instance, c.wx, c.wy)
   end
   if nav and state and state.point and state.point.wx then
-    worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy, { fn = targetTip })
+    worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy, { fn = targetTip },
+      SHOW_WORLD())
   end
   -- bei mehrteiliger Route zeigt der Pfeil auf einen Zwischenpunkt: Endziel zusätzlich markieren
   local legs = nav and state and state.route and state.route.legs
   local final = legs and legs[#legs] and legs[#legs].to
   if legs and #legs > 1 and final and final.wx then
     worldPin(Theme.TEX.ring, 17, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy,
-      { kind = "target", data = { text = final.text } })
+      { kind = "target", data = { text = final.text } }, SHOW_WORLD())
   end
   -- Linien zuletzt: erst dann sind alle Ringe bekannt, an deren Rand sie enden
   renderWorld()

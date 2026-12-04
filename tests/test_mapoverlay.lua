@@ -162,6 +162,35 @@ return {
     T.eq(legs[1].kind, "fly"); T.eq(legs[1].live, true)
   end,
 
+  -- Teil A „Der ganze Weg“: Schiff/Zeppelin/Tram gestrichelt, Weg über Kontinente auf der Azeroth-Karte
+  ["Striche: gleichmäßig, letztes Stück gekürzt"] = function()
+    local d = load().MapOverlay.Dashes(0, 0, 30, 0, 8, 6)
+    T.eq(#d, 3)                       -- 0–8, 14–22, 28–30
+    T.eq(d[2][1], 14); T.eq(d[2][3], 22)
+    T.eq(d[3][3], 30)
+  end,
+
+  ["Abschnitte: Schiff über Kontinente gestrichelt mit Endinstanz, Portal ohne Linie"] = function()
+    local MO = load().MapOverlay
+    local a, dock = { wx = 0, wy = 0, instance = 1 }, { wx = 100, wy = 0, instance = 1 }
+    local far, goal = { wx = 50, wy = 50, instance = 0 }, { wx = 80, wy = 50, instance = 0 }
+    local s = MO.LegSegments({ { kind = "walk", from = a, to = dock, live = true }, { kind = "ship", from = dock, to = far },
+      { kind = "walk", from = far, to = far }, { kind = "portal", from = far, to = goal }, { kind = "walk", from = goal, to = goal } })
+    T.eq(#s, 4)
+    T.eq(s[1].dash, nil); T.eq(s[1].live, true)
+    T.eq(s[2].kind, "ship"); T.eq(s[2].dash, true); T.eq(s[2].inst, 1); T.eq(s[2].instB, 0)
+  end,
+
+  ["Sichtbar: Kontinentkarte nur eigene Instanz, Übersicht alles"] = function()
+    local MO = load().MapOverlay
+    local cross = { inst = 1, instB = 0 }
+    T.eq(MO.VisibleOn(cross, 1, false), false)
+    T.eq(MO.VisibleOn(cross, 1, true), true)
+    T.eq(MO.VisibleOn({ inst = 1, instB = 1 }, 1, false), true)
+    T.eq(MO.AZEROTH_MAP, 947)
+    T.eq(MO.CONTINENT_MAP[0], 1415); T.eq(MO.CONTINENT_MAP[1], 1414)
+  end,
+
   -- Spieltest: Linie lief bis in die Mitte des Zielrings → endet jetzt am Ringrand
   ["Linie endet am Ringrand (und beginnt an einem Ring am Anfang)"] = function()
     local ns = load()
