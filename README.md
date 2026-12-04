@@ -35,15 +35,15 @@ replaces what you see and click.
 - One settings window for RestedUI and every RestedXP option, with tooltips
 - Profiles stay in sync with your RestedXP profile
 
-**With Questie (optional)**
-RestedUI works fully without Questie. With Questie installed, it also rates detours by XP, follows pre-quest
-chains and marks the areas on the map where quest mobs and items are found.
+**With Questie or QuestieDB (optional)**
+RestedUI works fully without Questie. With Questie or just its database QuestieDB installed, it also rates
+detours by XP, follows pre-quest chains and marks the areas on the map where quest mobs and items are found.
 
 ## Requirements
 
 - **WoW Forever** only
 - **[RestedXP Guides](https://www.restedxp.com/)** (required) with its guides
-- **Questie** (optional)
+- **Questie** or **QuestieDB** (optional)
 
 ## Installation
 
@@ -114,9 +114,9 @@ und anklickst.
   oder Taste
 - **Quest-Check:** erkennt fehlende Quests und empfiehlt *Hinführen* oder *Überspringen*
 - **Einstellungen:** ein Fenster für RestedUI und alle RestedXP-Optionen; Profile laufen synchron mit RestedXP
-- **Mit Questie (optional):** Umwege nach XP bewerten, Vorquest-Ketten folgen, Fundgebiete auf der Karte
+- **Mit Questie oder QuestieDB (optional):** Umwege nach XP bewerten, Vorquest-Ketten folgen, Fundgebiete auf der Karte
 
-**Voraussetzungen:** nur WoW Forever, RestedXP Guides (erforderlich), Questie (optional).
+**Voraussetzungen:** nur WoW Forever, RestedXP Guides (erforderlich), Questie oder QuestieDB (optional).
 
 **Installation:** den Ordner `RestedUI` nach `World of Warcraft\_forever_\Interface\AddOns\` kopieren und
 `/reload` eingeben. `/rui` zeigt die Befehle. Fehler bitte als

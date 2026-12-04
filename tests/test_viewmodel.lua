@@ -246,7 +246,7 @@ return {
     -- Teil 7: ohne Questie dezenter Hinweis, was Questie genauer machen würde
     local nq = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
       starter = { name = "N" }, location = {}, timeOnly = true, minutes = 1, followCount = 0, noQuestie = true }, "Z")
-    T.eq(nq.basis, "Mit Questie: Bewertung nach XP und Vorquest-Ketten")
+    T.eq(nq.basis, "Mit Questie oder QuestieDB: Bewertung nach XP und Vorquest-Ketten")
     T.eq(t.basis, nil, "mit Questie (nur ohne XP-Daten) kein Hinweis")
   end,
 

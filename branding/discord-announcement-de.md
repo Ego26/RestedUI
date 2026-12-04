@@ -14,7 +14,7 @@ Also hab ich RestedUI gebaut. Die Guides bleiben genau so, wie RestedXP sie gesc
 - **Aufgeräumt, wenn du willst.** Fokus-Modus als schmale Leiste, ein Klick blendet alles aus, alle RestedXP-Optionen in einem Fenster.
 
 **Was du brauchst**
-WoW Forever und RestedXP Guides. Questie ist optional, holt aber mehr raus: Erst damit prüft RestedUI Vorquests, bewertet Umwege nach XP und zeigt, wo Questgegner sind.
+WoW Forever und RestedXP Guides. Questie (oder nur QuestieDB) ist optional, holt aber mehr raus: Erst damit prüft RestedUI Vorquests, bewertet Umwege nach XP und zeigt, wo Questgegner sind.
 
 Kostenlos auf CurseForge: <LINK>
 `/rui` zeigt alle Befehle. Feedback und Bugs gerne hier rein.

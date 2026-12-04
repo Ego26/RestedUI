@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **QuestieDB reicht.** RestedUIs Extras – XP-Bewertung von Umwegen,
+  Vorquest-Ketten und Fundgebiete auf der Karte – kommen aus Questies
+  Datenbank. QuestieDB allein schaltet sie genauso frei wie das ganze
+  Questie, und RestedUIs Texte sagen das jetzt auch.
+
 ### Behoben
 
 - **Der Stern sagt, wenn niemand in Reichweite ist.** Ein Klick, während der

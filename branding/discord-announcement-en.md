@@ -14,7 +14,7 @@ So I built RestedUI. The guides stay exactly as RestedXP wrote them, you just se
 - **Clean when you want it.** Focus mode as a slim bar, one click hides everything, all RestedXP options in one window.
 
 **What you need**
-WoW Forever and RestedXP Guides. Questie is optional but gets you more: only with it does RestedUI check pre-quests, weigh detours by XP and show where quest mobs are.
+WoW Forever and RestedXP Guides. Questie (or just QuestieDB) is optional but gets you more: only with it does RestedUI check pre-quests, weigh detours by XP and show where quest mobs are.
 
 Free on CurseForge: <LINK>
 `/rui` lists all commands. Feedback and bugs welcome right here.

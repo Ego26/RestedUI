@@ -4,6 +4,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- **QuestieDB is enough.** RestedUI's extras – XP rating of detours,
+  pre-quest chains and quest areas on the map – come from Questie's
+  database. Installing QuestieDB on its own unlocks them just like the full
+  Questie, and the texts in RestedUI now say so.
+
 ### Fixed
 
 - **The star says when no one is in reach.** Clicking it while the mob or
