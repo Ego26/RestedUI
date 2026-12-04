@@ -363,6 +363,8 @@ return {
     T.eq(#lines, 4)
     T.eq(lines[2].text, "1 Zu Fuß nach A"); T.eq(lines[2].color, "gold")
     T.eq(lines[3].color, nil)
+    -- Review: Fußabschnitte haben schon ein goldenes Symbol → aktuelle Etappe auch am Text erkennbar
+    T.eq(lines[2].textColor, "gold"); T.eq(lines[3].textColor, nil)
     T.eq(lines[4].text, "Flieg nach Y")
   end,
 

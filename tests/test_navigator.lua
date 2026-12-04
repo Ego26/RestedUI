@@ -442,6 +442,28 @@ return {
     T.eq(s.point.wx, 9000)
   end,
 
+  -- Review: in der Tiefenbahn lief die Stationswahl (zwei volle Wegsuchen) bei jedem Pfeil-Takt
+  ["In der Tiefenbahn: Station nur einmal je Ziel berechnen"] = function()
+    local ns = load()
+    local calls, plan = 0, ns.Route.Plan
+    ns.Route.Plan = function(...) calls = calls + 1; return plan(...) end
+    local w = world({ target = { wx = 9000, wy = 0, instance = 0 } })
+    local sw = { wx = 0, wy = 0, instance = 0, name = "Stormwind" }
+    local ifo = { wx = 8000, wy = 0, instance = 0, name = "Ironforge" }
+    w.deps.edges = function()
+      return { { kind = "tram", sec = 90, from = sw, to = ifo }, { kind = "tram", sec = 90, from = ifo, to = sw } }
+    end
+    w.player = { wx = 50, wy = 50, instance = ns.Navigator.TRAM_INSTANCE }
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    local first = calls
+    T.truthy(first > 0)
+    T.eq(ns.Navigator:Compute(1).hint, "Nimm die Tram nach Ironforge")
+    T.eq(calls, first, "gleiches Ziel: nicht neu suchen")
+    w.target = { wx = 300, wy = 0, instance = 0 }
+    T.eq(ns.Navigator:Compute(2).hint, "Nimm die Tram nach Stormwind", "neues Ziel: neu suchen")
+  end,
+
   ["In der Tiefenbahn ohne Tram-Verbindung: Tram-Symbol, kein Fehler"] = function()
     local ns = load()
     local w = world({ target = { wx = 9000, wy = 0, instance = 0 } })

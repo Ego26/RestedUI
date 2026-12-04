@@ -58,6 +58,7 @@ function MapTip:Show(owner, title, lines, footer, clickable)
   for i, l in ipairs(lines) do
     local r = row(f, i)
     r.text:SetText(l.text or "")
+    r.text:SetTextColor(ns.Theme.RGBA(l.textColor or "text"))
     r.badge:SetKind(l.kind or "goto")
     -- Fundgebiet: Symbol in der Farbe seines Flecks
     if l.color then

@@ -191,6 +191,20 @@ return {
     T.eq(MO.CONTINENT_MAP[0], 1415); T.eq(MO.CONTINENT_MAP[1], 1414)
   end,
 
+  ["Ringe an Umstiegen: Schiff über Kontinente mit Karte und Ankunft, Ruhestein ohne"] = function()
+    local MO = load().MapOverlay
+    local dock = { wx = 0, wy = 0, instance = 1, name = "Auberdine" }
+    local far = { wx = 5, wy = 5, instance = 0, name = "Menethil Harbor" }
+    local tip, arrival = MO.StopTips({ kind = "ship", from = dock, to = far }, 1, 0)
+    T.eq(tip.kind, "ship"); T.eq(tip.mapId, 1415)
+    T.eq(arrival.kind, "arrival"); T.eq(arrival.data.from, dock)
+    -- Review: Ruhestein über Kontinente → Heimatring zeigte „Ankunft aus ?“ (Spielerpunkt ohne Namen)
+    local htip, harr = MO.StopTips({ kind = "hearth", from = { wx = 1, wy = 2, instance = 1 }, to = far }, 1, 0)
+    T.eq(harr, nil); T.eq(htip.mapId, nil)
+    local _, same = MO.StopTips({ kind = "ship", from = dock, to = { wx = 9, wy = 9, instance = 1 } }, 1, 1)
+    T.eq(same, nil)
+  end,
+
   ["Klick auf die Anlegestelle über Kontinente öffnet die Karte dort"] = function()
     local ns = load()
     local got

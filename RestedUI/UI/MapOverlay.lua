@@ -586,6 +586,16 @@ end
 
 MO.RouteLegs = routeLegs
 
+-- Tooltips der Ringe an einem Umstieg: Abfahrt (über Kontinente mit Kartenwechsel per Klick) und Ankunft.
+-- Ruhestein: keine Ankunft „aus …“ (Start ist der Spieler, kein Ort) und kein Kartenwechsel.
+function MO.StopTips(leg, fromInst, toInst)
+  local tip = { kind = leg.kind, data = { from = leg.from, to = leg.to } }
+  if toInst == fromInst or leg.kind == "hearth" then return tip, nil end
+  tip.mapId = MO.CONTINENT_MAP[toInst]
+  tip.data.next = continentName(tip.mapId)
+  return tip, { kind = "arrival", data = { by = leg.kind, from = leg.from } }
+end
+
 -- Linienstücke der Route: je Abschnitt mit Linie (nicht Portal/Ruhestein) Start, Ende, beide Instanzen,
 -- Reiseart; Schiff/Zeppelin/Tram gestrichelt
 local DASHED = { ship = true, zeppelin = true, tram = true }
@@ -871,14 +881,8 @@ function MO:RefreshWorld()
         local token = Theme.TravelColor(leg.kind)
         local fromInst = leg.from.instance or pl.instance
         local toInst = leg.to.instance or fromInst
-        local tip = { kind = leg.kind, data = { from = leg.from, to = leg.to } }
-        local arrival
-        if toInst ~= fromInst then
-          -- über Kontinente: Abfahrt nennt den Kontinent drüben (Klick öffnet dessen Karte), Ankunft die Herkunft
-          tip.mapId = MO.CONTINENT_MAP[toInst]
-          tip.data.next = continentName(tip.mapId)
-          arrival = { kind = "arrival", data = { by = leg.kind, from = leg.from } }
-        end
+        -- über Kontinente: Abfahrt nennt den Kontinent drüben (Klick öffnet dessen Karte), Ankunft die Herkunft
+        local tip, arrival = MO.StopTips(leg, fromInst, toInst)
         if not leg.fromPlayer and leg.kind ~= "hearth" then
           worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip, SHOW_WORLD())
         end

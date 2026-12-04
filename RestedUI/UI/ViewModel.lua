@@ -273,7 +273,9 @@ function VM.PinTip(kind, d)
     end
     -- Reiseplan Etappe für Etappe (aktuelle in Gold), dann der Hinweis des Pfeils
     for _, p in ipairs(d.plan or {}) do
-      lines[#lines + 1] = { text = p.text, kind = p.kind, color = p.current and "gold" or nil }
+      -- aktuelle Etappe: Symbol und Text in Gold (Fußabschnitte haben schon ein goldenes Symbol)
+      lines[#lines + 1] = { text = p.text, kind = p.kind, color = p.current and "gold" or nil,
+                            textColor = p.current and "gold" or nil }
     end
     if d.hint and d.hint ~= "" then lines[#lines + 1] = { text = d.hint, kind = hintKind(d.hint) } end
     local t = plainText(d.title or d.text or "")

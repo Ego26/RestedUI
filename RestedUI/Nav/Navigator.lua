@@ -139,15 +139,22 @@ function Nav:DescribeTram(target)
     end
   end
   if not best then
-    local speed = d.speed() or 0
-    local opts = d.opts and d.opts() or nil
-    local islands = d.islands and d.islands() or nil
-    local bestCost
-    for _, e in ipairs(trams) do
-      local r = ns.Route.Plan(e.to, target, d.nodes(), d.flightTime, speed, opts, edges, islands)
-      local cost = r and r.total
-      if not cost and e.to.instance == target.instance then cost = dist(e.to, target) end
-      if cost and (not bestCost or cost < bestCost) then best, bestCost = e.to, cost end
+    -- Wegsuche je Station ist teuer und Compute läuft bei jedem Pfeil-Takt → einmal je Ziel
+    local key = string.format("%.0f:%.0f:%s", target.wx, target.wy, tostring(target.instance))
+    if self.tramKey == key then
+      best = self.tramBest
+    else
+      local speed = d.speed() or 0
+      local opts = d.opts and d.opts() or nil
+      local islands = d.islands and d.islands() or nil
+      local bestCost
+      for _, e in ipairs(trams) do
+        local r = ns.Route.Plan(e.to, target, d.nodes(), d.flightTime, speed, opts, edges, islands)
+        local cost = r and r.total
+        if not cost and e.to.instance == target.instance then cost = dist(e.to, target) end
+        if cost and (not bestCost or cost < bestCost) then best, bestCost = e.to, cost end
+      end
+      self.tramKey, self.tramBest = key, best
     end
   end
   if not best then return state end
