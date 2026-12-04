@@ -4,6 +4,29 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Added
+
+- **The whole way, not just the next bit.** Until now the route stopped at
+  the first ship or zeppelin, and a target on another continent only got
+  "Target on another continent". RestedUI now plans the entire journey, with
+  as many changes as it takes: from Ironforge to Darnassus it takes you to
+  Menethil Harbor, onto the ship to Auberdine, onto the next one to
+  Rut'theran Village and through the portal up into the city. Flight, ship,
+  flight works the same way.
+- **Hearth, then sail.** If your hearthstone sets you down next to a harbour,
+  the plan now uses it for targets across the sea as well: hearth first, then
+  the ship or zeppelin.
+- **Ships and zeppelins on the map.** Crossings are drawn as dashed lines, so
+  you can tell at a glance where you walk and where you ride. Zoom out to the
+  Azeroth map to see the whole journey across both continents, stops
+  included.
+- **Docks tell you where it goes next.** Hover the dock on the map and it
+  says on which continent the journey continues; a click opens that map.
+  Where you come ashore, the ring tells you where you arrived from.
+- **The journey in the target's tooltip.** Hovering the target ring lists
+  every leg with its travel time – "1 Walk to Menethil Harbor · 1:20",
+  "2 Take the ship to Auberdine · 4:00" – and highlights the one you are on.
+
 ### Fixed
 
 - **Quest areas without the RestedUI arrow.** Turning off "RestedUI arrow"

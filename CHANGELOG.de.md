@@ -4,6 +4,31 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Der ganze Weg, nicht nur das nächste Stück.** Bisher endete die Route am
+  ersten Schiff oder Zeppelin, und ein Ziel auf einem anderen Kontinent
+  bekam nur „Ziel auf anderem Kontinent“. Jetzt plant RestedUI die komplette
+  Reise, mit so vielen Umstiegen wie nötig: Von Eisenschmiede nach Darnassus
+  geht es zum Hafen von Menethil, mit dem Schiff nach Auberdine, mit
+  dem nächsten nach Rut'theran und durch das Portal hinauf in die Stadt.
+  Flug, Schiff, Flug funktioniert genauso.
+- **Ruhestein, dann aufs Schiff.** Bringt dich der Ruhestein an einen Hafen,
+  nutzt der Plan ihn jetzt auch für Ziele jenseits des Meeres: erst der
+  Ruhestein, dann Schiff oder Zeppelin.
+- **Schiffe und Zeppeline auf der Karte.** Überfahrten sind gestrichelt
+  gezeichnet – so siehst du sofort, wo du läufst und wo du fährst. Auf der
+  Azeroth-Karte siehst du die ganze Reise über beide Kontinente, mit allen
+  Umstiegen.
+- **Die Anlegestelle sagt, wie es weitergeht.** Fährst du auf der Karte über
+  die Anlegestelle, steht dort, auf welchem Kontinent die Reise weitergeht;
+  ein Klick öffnet die Karte dort. Wo du an Land gehst, nennt der Ring, woher
+  du kommst.
+- **Die Reise im Tooltip des Ziels.** Über dem Zielring steht jede Etappe mit
+  ihrer Reisezeit – „1 Zu Fuß nach Menethil Harbor · 1:20“, „2 Nimm das
+  Schiff nach Auberdine · 4:00“ – und die, auf der du gerade bist, ist
+  hervorgehoben.
+
 ### Behoben
 
 - **Questgebiete ohne RestedUI-Pfeil.** Wer „RestedUI-Pfeil“ ausschaltete,
