@@ -32,10 +32,15 @@ function M.Pick(step)
       if u.name and (u.enemy and true or false) == enemy then return u end
     end
   end
+  local function idOf(u)
+    if u.id then return u.id end
+    local npc = step.npc
+    return npc and npc.id and npc.name == u.name and npc.id or nil
+  end
   local u = talk and first(false)
-  if u then return M.WithGameName({ name = u.name, alt = u.alt, marker = M.STAR }, step.npc) end
+  if u then return M.WithGameName({ name = u.name, alt = u.alt, marker = M.STAR }, idOf(u)) end
   u = field and first(true)
-  if u then return { name = u.name, alt = u.alt, marker = M.SKULL } end
+  if u then return M.WithGameName({ name = u.name, alt = u.alt, marker = M.SKULL }, idOf(u)) end
   return nil
 end
 
@@ -46,9 +51,9 @@ function M.gameName(id)
   return ns.CreatureCache and ns.CreatureCache.Name(id) or nil
 end
 
-function M.WithGameName(pick, npc)
-  if not (npc and npc.id and npc.name == pick.name) then return pick end
-  local ok, game = pcall(M.gameName, npc.id)
+function M.WithGameName(pick, id)
+  if not id then return pick end
+  local ok, game = pcall(M.gameName, id)
   if ok and type(game) == "string" and game ~= "" and game ~= pick.name then
     pick.alt2, pick.name = pick.name, game
   end

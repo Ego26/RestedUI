@@ -203,6 +203,18 @@ function Q:GetTaskNpc(task)
   return id, name
 end
 
+-- Gegner-Ziele einer Quest (Nummer + Name): damit bekommt der Totenkopf die Nummer des Gegners
+function Q:GetQuestCreatures(questId)
+  local out = {}
+  if not (self:IsAvailable() and questId) then return out end
+  local o = get("Quest", questId, "objectives")
+  for _, c in ipairs(type(o) == "table" and type(o[1]) == "table" and o[1] or {}) do
+    local id = type(c) == "table" and tonumber(c[1])
+    if id then out[#out + 1] = { id = id, name = self:GetNpcName(id) } end
+  end
+  return out
+end
+
 function Q:GetNpcName(id)
   local name = get("Npc", id, "name")
   return type(name) == "string" and name or nil

@@ -263,12 +263,20 @@ function QSvc:Unguide(questId)
   self:Refresh()
 end
 
+-- Questgeber-Name wie im Spiel (Forever weicht von Questie ab), nur bei NPCs
+local function starterText(s)
+  if not s then return nil end
+  local CC = ns.CreatureCache
+  if s.kind == "npc" and s.id and CC then return CC.NameOr(s.id, s.name) end
+  return s.name
+end
+
 function QSvc:GetNavTarget()
   for _, p in ipairs(self.presteps) do
     if p.guided and p.location then
       return {
         wx = p.location.wx, wy = p.location.wy, instance = p.location.instance,
-        text = p.starter and p.starter.name, radius = 5,
+        text = starterText(p.starter), radius = 5,
       }
     end
   end

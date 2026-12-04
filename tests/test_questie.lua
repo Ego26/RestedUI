@@ -253,4 +253,13 @@ return {
     T.eq(q.races, 77); T.eq(q.classes, 0)
     teardown()
   end,
+
+  ["GetQuestCreatures: alle Gegner-Ziele einer Quest mit Namen"] = function()
+    local db = fakeDB()
+    local Q = load(db)
+    local list = Q:GetQuestCreatures(100)
+    T.eq(#list, 1); T.eq(list[1].id, 10); T.eq(list[1].name, "Tapoke Jahn")
+    T.eq(#Q:GetQuestCreatures(4242), 0)
+    teardown()
+  end,
 }

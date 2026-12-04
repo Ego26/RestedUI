@@ -118,6 +118,11 @@ function Adapter:SetNpcIdLookup(fn)
   mapDeps.npcIdByName = fn
 end
 
+-- Gegner einer Quest (Questie): Nummern für den Totenkopf
+function Adapter:SetQuestCreatures(fn)
+  mapDeps.questCreatures = fn
+end
+
 function Adapter:SetNpcResolver(fn)
   mapDeps.npcResolver = fn
 end

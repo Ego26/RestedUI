@@ -181,4 +181,16 @@ return {
     T.eq(M.Pick(s).name, "Mikhail")
     M.gameName = old
   end,
+
+  ["Totenkopf: Gegner mit Nummer → Name aus dem Spiel"] = function()
+    local M = load()
+    local old = M.gameName
+    M.gameName = function(id) return id == 2534 and "Dunkelfelsen-Wolf" or nil end
+    local pick = M.Pick({ tasks = { { kind = "complete" } },
+      units = { { name = "Dunkeleisenwolf", alt = "Dark Iron Wolf", enemy = true, id = 2534 } } })
+    M.gameName = old
+    T.eq(pick.marker, 8)
+    T.eq(pick.name, "Dunkelfelsen-Wolf")
+    T.truthy(M.Macro(pick):find("/targetexact Dunkeleisenwolf\n", 1, true), "Übersetzung als Rückfall")
+  end,
 }

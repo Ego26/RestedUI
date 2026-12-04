@@ -514,9 +514,18 @@ function GW:LayoutCard(main, y)
       self.chip:SetPoint("TOPLEFT", card, "TOPLEFT", left, -(CARD_PAD + 6))
     end
     -- Titel des NPCs (z. B. „Gastwirt“) vor der Zone: sagt, wo man suchen muss
-    local sub = npc and npc.id and ns.QuestieData and ns.QuestieData:IsAvailable() and ns.QuestieData:GetNpcSubName(npc.id)
-    -- ohne Questie: selbst gelernter Titel
-    if not sub and npc and npc.name and ns.NpcBook then sub = ns.NpcBook.SubByName(ns.gdb.npcs, npc.name) end
+    -- zuerst wie im Spiel (deutsch), dann Questie (oft englisch), sonst selbst gelernt
+    local sub
+    if npc and npc.id and ns.CreatureCache then
+      local okS, s = pcall(ns.CreatureCache.Sub, npc.id)
+      sub = okS and s or nil
+    end
+    if not sub and npc and npc.id and ns.QuestieData and ns.QuestieData:IsAvailable() then
+      sub = ns.QuestieData:GetNpcSubName(npc.id)
+    end
+    if not sub and npc and npc.name and ns.NpcBook then
+      sub = ns.NpcBook.SubByName(ns.gdb.npcs, npc.name) or ns.NpcBook.SubByName(ns.gdb.npcs, shown)
+    end
     local zone = loc and zoneName(loc.mapID)
     self.chip:SetText((sub and zone) and (sub .. " · " .. zone) or sub or zone)
     self.npcSub = sub
@@ -577,8 +586,10 @@ function GW:LayoutCard(main, y)
     -- „Im Gasthaus“/„Im Gebäude“: Gasthaus-Schritt oder selbst gelernt (drinnen angesprochen)
     local npcName = main.npc and main.npc.name
     -- nicht bei Töte-/Sammel-Schritten: dort ist der Name ein Gegner draußen
+    local gameName = main.npc and VM.GameName(main.npc.id, nil)
     local indoor = npcName and ns.NpcBook and not ns.NpcBook.FieldStep(main)
-      and ns.NpcBook.IndoorByName(ns.gdb.npcs, npcName) == true or false
+      and (ns.NpcBook.IndoorByName(ns.gdb.npcs, npcName) == true
+        or (gameName and ns.NpcBook.IndoorByName(ns.gdb.npcs, gameName) == true)) or false
     local ok, shown = pcall(ns.MapPreview.Show, mp, { mapID = loc.mapID, x = loc.x / 100, y = loc.y / 100,
       areas = areas, width = innerW, live = not (self.vm and self.vm.isPreview),
       inn = VM.IsInn(main, self.npcSub), indoor = indoor })

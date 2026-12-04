@@ -33,32 +33,75 @@ function CC.Query(id)
   end)
 end
 
--- Name, wie das Spiel ihn zeigt (Forever übersetzt NPCs anders als RestedXP: „Ausgrabungsleiter Stormpike“
--- statt „Sturmlanze“). Aus derselben Tooltip-Abfrage; fehlt die Kreatur noch, fragt das den Server an.
-local names = {}
-function CC.Name(id)
-  id = tonumber(id)
-  if not id then return nil end
-  if names[id] then return names[id] end
+-- Name und Untertitel, wie das Spiel sie zeigt (Forever übersetzt NPCs anders als RestedXP und Questie:
+-- „Ausgrabungsleiter Stormpike“ statt „Sturmlanze“/„Prospector Stormpike“). Aus derselben Tooltip-Abfrage;
+-- fehlt die Kreatur noch, fragt das den Server an (dann nil, beim nächsten Mal da).
+local info, tried = {}, {}
+
+local function text(s)
+  if type(s) ~= "string" or s == "" or (issecretvalue and issecretvalue(s)) then return nil end
+  return s
+end
+
+local function tipLines(id)
   local link = "unit:Creature-0-0-0-0-" .. id
-  local name
+  local out = {}
   if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
     local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
-    local line = ok and type(data) == "table" and type(data.lines) == "table" and data.lines[1]
-    name = type(line) == "table" and line.leftText or nil
+    local lines = ok and type(data) == "table" and type(data.lines) == "table" and data.lines or {}
+    for i = 1, 2 do out[i] = type(lines[i]) == "table" and text(lines[i].leftText) or nil end
   elseif CreateFrame and WorldFrame then
     scanTip = scanTip or CreateFrame("GameTooltip", "RestedUICreatureScan", nil, "GameTooltipTemplate")
     pcall(function()
       scanTip:SetOwner(WorldFrame, "ANCHOR_NONE")
       scanTip:SetHyperlink(link)
-      local fs = _G.RestedUICreatureScanTextLeft1
-      name = fs and fs:GetText()
+      for i = 1, 2 do
+        local fs = _G["RestedUICreatureScanTextLeft" .. i]
+        out[i] = fs and text(fs:GetText()) or nil
+      end
       scanTip:Hide()
     end)
   end
-  if type(name) ~= "string" or name == "" or (issecretvalue and issecretvalue(name)) then return nil end
-  names[id] = name
-  return name
+  return out
+end
+
+-- Zweite Zeile ist der Titel („<Gastwirtin>“), außer es ist schon die Stufenzeile
+local function subtitle(line)
+  if not line then return nil end
+  local fmt = _G.TOOLTIP_UNIT_LEVEL or _G.UNIT_LEVEL_TEMPLATE or ""
+  local prefix = (fmt:match("^(.-)%%") or ""):gsub("%s+$", "")
+  if prefix ~= "" and line:sub(1, #prefix) == prefix then return nil end
+  return line:match("^<(.+)>$") or line
+end
+
+function CC.Info(id)
+  id = tonumber(id)
+  if not id then return nil end
+  if info[id] then return info[id] end
+  -- unbekannt: höchstens alle QUERY_EVERY s neu fragen (der Pfeil fragt zweimal pro Sekunde)
+  local now = GetTime and GetTime() or 0
+  if tried[id] and now - tried[id] < CC.QUERY_EVERY then return nil end
+  local lines = tipLines(id)
+  if not lines[1] then tried[id] = now; return nil end
+  info[id] = { name = lines[1], sub = subtitle(lines[2]) }
+  return info[id]
+end
+
+function CC.Name(id)
+  local e = CC.Info(id)
+  return e and e.name or nil
+end
+
+function CC.Sub(id)
+  local e = CC.Info(id)
+  return e and e.sub or nil
+end
+
+-- Name aus dem Spiel, sonst fallback (Kreatur unbekannt, keine Nummer, Fehler)
+function CC.NameOr(id, fallback)
+  if not id then return fallback end
+  local ok, name = pcall(CC.Name, id)
+  return ok and name or fallback
 end
 
 local function loaded(model)

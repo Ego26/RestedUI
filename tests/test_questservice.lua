@@ -439,4 +439,16 @@ return {
     T.eq(#ns.QuestService.presteps, 1)
     T.eq(ns.QuestService.presteps[1].questId, 702)
   end,
+
+  ["Navigationsziel des Vorschritts: Questgeber-Name aus dem Spiel"] = function()
+    local ns = load()
+    T.loadAddonFile("RestedUI/Quest/CreatureCache.lua", ns)
+    local old = _G.C_TooltipInfo
+    _G.C_TooltipInfo = { GetHyperlink = function() return { lines = { { leftText = "Ausgrabungsleiter Stormpike" } } } end }
+    ns.QuestService.presteps = { { guided = true, location = { wx = 1, wy = 2, instance = 0 },
+      starter = { kind = "npc", id = 1356, name = "Prospector Stormpike" } } }
+    local t = ns.QuestService:GetNavTarget()
+    _G.C_TooltipInfo = old
+    T.eq(t.text, "Ausgrabungsleiter Stormpike")
+  end,
 }

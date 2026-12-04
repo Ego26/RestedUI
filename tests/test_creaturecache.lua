@@ -106,7 +106,7 @@ return {
 
   -- Name, wie das Spiel ihn zeigt (Forever: „Ausgrabungsleiter Stormpike“, nicht RestedXPs „Sturmlanze“)
   ["Name: aus der Tooltip-Abfrage des Kreatur-Links, gemerkt; unbekannt → nil und anfragen"] = function()
-    withTimers(function()
+    withTimers(function(advance)
       local CC = load()
       local known, asked = false, 0
       _G.C_TooltipInfo = { GetHyperlink = function(link)
@@ -117,11 +117,45 @@ return {
       end }
       T.eq(CC.Name(1356), nil, "Server kennt ihn noch nicht")
       T.eq(asked, 1)
+      -- der Pfeil fragt zweimal pro Sekunde: nicht jedes Mal beim Server anfragen
+      T.eq(CC.Name(1356), nil)
+      T.eq(asked, 1, "höchstens alle QUERY_EVERY s")
       known = true
+      advance(CC.QUERY_EVERY + 0.1)
       T.eq(CC.Name(1356), "Ausgrabungsleiter Stormpike")
       _G.C_TooltipInfo = nil
       T.eq(CC.Name(1356), "Ausgrabungsleiter Stormpike", "gemerkt")
       T.eq(CC.Name(nil), nil)
     end)
+  end,
+
+  ["Sub: Untertitel aus dem Spiel („<Gastwirtin>“), Stufenzeile zählt nicht; NameOr mit Rückfall"] = function()
+local function gameTips()
+      local old = _G.C_TooltipInfo
+      _G.TOOLTIP_UNIT_LEVEL = "Stufe %s"
+      local tips = {
+        [1356] = { "Ausgrabungsleiter Stormpike", "Stufe 35" },
+        [2534] = { "Dunkelfelsen-Wolf", "Stufe 30 Wildtier" },
+        [6740] = { "Innkeeper Allison", "<Gastwirtin>", "Stufe 30" },
+      }
+      _G.C_TooltipInfo = { GetHyperlink = function(link)
+        local id = tonumber(link:match("(%d+)$"))
+        local lines = {}
+        for i, t in ipairs(tips[id] or {}) do lines[i] = { leftText = t } end
+        return { lines = lines }
+      end }
+      return function() _G.C_TooltipInfo = old end
+    end
+        local restore = gameTips()
+    local CC = load()
+    local ok, err = pcall(function()
+      T.eq(CC.Sub(6740), "Gastwirtin")
+      T.eq(CC.Sub(1356), nil, "nur Stufe: kein Titel")
+      T.eq(CC.NameOr(1356, "Ausgrabungsleiter Sturmlanze"), "Ausgrabungsleiter Stormpike")
+      T.eq(CC.NameOr(nil, "Mikhail"), "Mikhail")
+      T.eq(CC.NameOr(9999, "Mikhail"), "Mikhail", "Spiel kennt ihn (noch) nicht")
+    end)
+    restore()
+    T.truthy(ok, tostring(err))
   end,
 }

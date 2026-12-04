@@ -757,4 +757,45 @@ return {
     T.eq(#rows, 2); T.eq(rows[1].task, n)
   end,
 
+
+  -- Punkt 1 und 5: Questgeber und Ziel-Zeile mit dem Namen aus dem Spiel
+  ["Vorschritt und Ziel-Zeile: NPC-Name aus dem Spiel"] = function()
+local function gameTips()
+      local old = _G.C_TooltipInfo
+      _G.TOOLTIP_UNIT_LEVEL = "Stufe %s"
+      local tips = {
+        [1356] = { "Ausgrabungsleiter Stormpike", "Stufe 35" },
+        [2534] = { "Dunkelfelsen-Wolf", "Stufe 30 Wildtier" },
+        [6740] = { "Innkeeper Allison", "<Gastwirtin>", "Stufe 30" },
+      }
+      _G.C_TooltipInfo = { GetHyperlink = function(link)
+        local id = tonumber(link:match("(%d+)$"))
+        local lines = {}
+        for i, t in ipairs(tips[id] or {}) do lines[i] = { leftText = t } end
+        return { lines = lines }
+      end }
+      return function() _G.C_TooltipInfo = old end
+    end
+        local restore = gameTips()
+    local ok, err = pcall(function()
+      _G.GetLocale = function() return "deDE" end
+      local ns = {}
+      T.loadAddonFile("RestedUI/Locale.lua", ns)
+      T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+      T.loadAddonFile("RestedUI/Quest/CreatureCache.lua", ns)
+      T.loadAddonFile("RestedUI/UI/ViewModel.lua", ns)
+      local VM = ns.ViewModel
+      local p = { missingName = "Brief", quest = { name = "Brief" }, chainNames = { "Brief" }, guided = true,
+        starter = { kind = "npc", id = 1356, name = "Prospector Stormpike" }, location = { wx = 1 } }
+      T.eq(VM.PrestepLines(p, "Eisenschmiede").lines[1], "Annehmen bei Ausgrabungsleiter Stormpike (Eisenschmiede)")
+      T.eq((VM.TargetInfo({ p }, nil)), "Ausgrabungsleiter Stormpike")
+      local step = { npc = { id = 1356, name = "Ausgrabungsleiter Sturmlanze" }, tasks = {} }
+      T.eq((VM.TargetInfo({}, step)), "Ausgrabungsleiter Stormpike")
+      -- Gegenstand als Questgeber: keine Kreatur, Name bleibt
+      p.starter = { kind = "object", id = 1356, name = "Steckbrief" }
+      T.eq(VM.PrestepLines(p, "Eisenschmiede").lines[1], "Annehmen bei Steckbrief (Eisenschmiede)")
+    end)
+    restore()
+    T.truthy(ok, tostring(err))
+  end,
 }

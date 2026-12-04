@@ -160,8 +160,9 @@ local function toNpc(entry, deps)
   local name = localName(guide, deps)
   -- ohne Questie: selbst gelernte Nummer zum Namen (Teil 7). Guide-Name dazu: Questie nennt den NPC
   -- oft so, wenn RestedXPs Übersetzung abweicht (Spieltest „Prospector Stormpike“/„Sturmlanze“)
-  return { name = name, alt = guide ~= name and guide or nil,
-    id = deps.npcIdByName and deps.npcIdByName(name) or nil }
+  -- gelernt wird unter dem Spielnamen; Forever lässt viele Namen englisch wie im Guide
+  local id = deps.npcIdByName and (deps.npcIdByName(name) or (guide ~= name and deps.npcIdByName(guide))) or nil
+  return { name = name, alt = guide ~= name and guide or nil, id = id or nil }
 end
 
 -- Namen aus RestedXPs Ziel-Listen (für den Stern auf dem NPC): targets/unitscan freundlich, mobs Gegner
@@ -221,12 +222,48 @@ function Mapping.MapStep(step, deps)
   if deps.npcResolver and not (out.npc and out.npc.id) then
     Mapping.ResolveNpc(out, deps.npcResolver)
   end
+  Mapping.UnitIds(out, deps)
   return out
 end
 
 local function plain(s)
   s = tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):lower()
   return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- Nummern für die Ziel-Namen: damit fragen Stern und Totenkopf den Namen beim Spiel ab (Forever nennt
+-- NPCs und Gegner oft anders als RestedXPs Übersetzung). NPC des Schritts; Gegner der Quest aus Questie,
+-- passend zum Guide-Namen; sonst selbst gelernt (Spiel- oder Guide-Name)
+function Mapping.UnitIds(out, deps)
+  local creatures
+  local function questCreatures()
+    if creatures then return creatures end
+    creatures = {}
+    if not deps.questCreatures then return creatures end
+    for _, t in ipairs(out.tasks) do
+      if t.questId and (t.kind == "complete" or t.kind == "kill") then
+        local ok, list = pcall(deps.questCreatures, t.questId)
+        for _, c in ipairs(ok and type(list) == "table" and list or {}) do
+          local key = c.name and plain(c.name)
+          if key and c.id and not creatures[key] then creatures[key] = c.id end
+        end
+      end
+    end
+    return creatures
+  end
+  for _, u in ipairs(out.units) do
+    if not u.id and out.npc and out.npc.id and u.name == out.npc.name then u.id = out.npc.id end
+    if not u.id and u.enemy then
+      local c = questCreatures()
+      u.id = (u.alt and c[plain(u.alt)]) or c[plain(u.name)]
+    end
+    if not u.id and deps.npcIdByName then
+      local okA, a = pcall(deps.npcIdByName, u.name)
+      local okB, b = true, nil
+      if u.alt then okB, b = pcall(deps.npcIdByName, u.alt) end
+      u.id = (okA and a) or (okB and b) or nil
+    end
+  end
 end
 
 -- NPC-ID über die Quest (Teil 5): Questgeber/Abnehmer/Ziel-Gegner. Hat RestedXP einen Namen,

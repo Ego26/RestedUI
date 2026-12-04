@@ -341,4 +341,29 @@ return {
     T.eq(s.npc.name, "Ausgrabungsleiter Sturmlanze")
     T.eq(s.npc.alt, "Prospector Stormpike")
   end,
+
+  -- Punkt 2: Totenkopf braucht die Nummer des Gegners – aus Questies Gegnern der Quest, passend zum Guide-Namen
+  ["Gegner bekommen ihre Nummer über die Quest (Questie), passend zum Guide-Namen"] = function()
+    local de = { ["Dark Iron Wolf"] = "Dunkeleisenwolf" }
+    local step = { index = 1, elements = {
+      { tag = "complete", questId = 77, obj = 1, text = "Töte Wölfe" },
+      { tag = "mob", mobs = { "Dark Iron Wolf", "Somebody Else" }, text = "x" },
+    } }
+    local s = load().MapStep(step, deps({ creatureName = function(n) return de[n] or n end,
+      questCreatures = function(q) return q == 77 and { { id = 2534, name = "Dark Iron Wolf" } } or {} end }))
+    T.eq(s.units[1].name, "Dunkeleisenwolf"); T.eq(s.units[1].id, 2534)
+    T.eq(s.units[2].id, nil)
+  end,
+
+  -- Punkt 3: ohne Questie gelernt wird unter dem Spielnamen; Forever lässt viele Namen englisch wie im Guide
+  ["ohne Questie: gelernte Nummer auch über den Guide-Namen"] = function()
+    local de = { ["Captain Garran Mumm"] = "Hauptmann Garran Mumm" }
+    local learned = { ["Captain Garran Mumm"] = 8962 }
+    local s = load().MapStep({ index = 1, elements = {
+      { tag = "turnin", questId = 5, text = "x" },
+      { tag = "target", targets = { "Captain Garran Mumm" } },
+    } }, deps({ creatureName = function(n) return de[n] or n end, npcIdByName = function(n) return learned[n] end }))
+    T.eq(s.npc.id, 8962)
+    T.eq(s.units[1].id, 8962)
+  end,
 }

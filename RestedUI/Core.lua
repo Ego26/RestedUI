@@ -355,6 +355,7 @@ function ns.StartNavigation()
   if ns.QuestieData and ns.QuestieData:IsAvailable() then
     A:SetNpcNameLookup(function(id) return ns.QuestieData:GetNpcName(id) end)
     A:SetNpcResolver(function(task) return ns.QuestieData:GetTaskNpc(task) end)
+    A:SetQuestCreatures(function(questId) return ns.QuestieData:GetQuestCreatures(questId) end)
   end
   -- immer: selbst gelernte NPC-Nummern (ohne Questie die einzige Quelle für Porträts)
   if ns.NpcBook then

@@ -27,12 +27,24 @@ function VM.HearthHint(cooldownLeft, stepIndex)
 end
 
 -- Texte der Vorschritt-Karte (Teil 3). zoneText = Zonenname des Questgebers oder nil.
+-- Name einer Kreatur, wie das Spiel ihn zeigt (Forever weicht von Questie/RestedXP ab), sonst wie übergeben
+function VM.GameName(id, name)
+  local CC = ns.CreatureCache
+  return (CC and id and CC.NameOr(id, name)) or name
+end
+
+-- Questgeber: nur NPCs (Gegenstände und Objekte haben keine Kreatur-Nummer)
+local function starterName(s)
+  if not s then return nil end
+  return s.kind == "npc" and VM.GameName(s.id, s.name) or s.name
+end
+
 function VM.PrestepLines(p, zoneText)
   local L = ns.L
   local name = p.missingName or (p.quest and p.quest.name) or "?"
   local out = { title = string.format(p.breadcrumb and L.PRESTEP_BREADCRUMB or L.PRESTEP_MISSING, name),
                 lines = {}, worth = (p.worth and not p.breadcrumb) and true or false }
-  local starterName = p.starter and p.starter.name or "?"
+  local starterName = starterName(p.starter) or "?"
   if p.location then
     if p.starter and p.starter.name then
       out.where = string.format(L.PRESTEP_ACCEPT_AT, starterName, zoneText or "?")
@@ -417,7 +429,7 @@ function VM.TargetInfo(presteps, step)
   for _, p in ipairs(presteps or {}) do
     if p.guided and p.location then
       local name = p.missingName or (p.quest and p.quest.name) or "?"
-      return p.starter and p.starter.name, { { text = string.format(ns.L.MAP_TIP_ACCEPT, name), kind = "accept" } }
+      return starterName(p.starter), { { text = string.format(ns.L.MAP_TIP_ACCEPT, name), kind = "accept" } }
     end
   end
   if not step then return nil, {} end
@@ -425,7 +437,7 @@ function VM.TargetInfo(presteps, step)
   for _, t in ipairs(step.tasks or {}) do
     if not (t.completed or t.skipped) and #tasks < 4 then tasks[#tasks + 1] = { text = t.text, kind = t.icon or t.kind } end
   end
-  return (step.npc and step.npc.name) or step.title, tasks
+  return (step.npc and VM.GameName(step.npc.id, step.npc.name)) or step.title, tasks
 end
 
 -- eine Zeile unter dem Pfeil: erste offene Aufgabe (ohne Farbcodes), sonst der Titel
