@@ -2,7 +2,7 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-04
 
 ### Added
 
@@ -47,10 +47,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   tooltip uses the same symbols.
 - **No more "missing quest" for quests you can't get.** In Mount Hyjal an
   Alliance character was told "Quest missing … Location unknown" for a
-  Horde quest that had slipped into a step both factions share. RestedUI now only asks you to catch up on quests you can actually
-  pick up: quests of the other faction, another race or another class no
-  longer show up – with Questie or QuestieDB this is checked for every quest,
-  without them RestedUI goes by what your faction's guides contain.
+  Horde quest that had slipped into a step both factions share. RestedUI now
+  only asks you to catch up on quests you can actually pick up: quests of the
+  other faction, another race or another class no longer show up – with
+  Questie or QuestieDB this is checked for every quest, without them RestedUI
+  goes by what your faction's guides contain.
 - **Thin borders stay complete at any scale.** At some UI or window scales
   one side of a border vanished – most visibly the gold frame around the
   NPC portrait, which lost its right edge. Borders are now always at least
