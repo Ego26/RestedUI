@@ -2,6 +2,28 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- **Questgebiete ohne RestedUI-Pfeil.** Wer „RestedUI-Pfeil“ ausschaltete,
+  um RestedXPs eigenen Pfeil zu nutzen, verlor damit auch die farbigen
+  Questgebiete auf der Karte, obwohl sie mit dem Pfeil nichts zu tun haben.
+  Sie bleiben jetzt auf Welt- und Minimap, solange „Gebiete auf der Karte“
+  an ist. Alles ausblenden über den Minimap-Knopf blendet sie weiter mit aus.
+
+### Geändert
+
+- **Pfeil aus heißt kein Pfeil.** Wer „RestedUI-Pfeil“ ausschaltete, bekam
+  stattdessen den Pfeil von RestedXP zurück. Jetzt gibt es dann gar keinen
+  Pfeil – genau das, was man mit dem Ausschalten will; auch RestedXPs Pfeil
+  bleibt ausgeblendet.
+- **Pfeil, Weg und Gebiete sind getrennte Schalter.** „Weg auf der Karte“
+  funktioniert jetzt auch ohne Pfeil: Du kannst der Linie auf der Karte
+  folgen und den Bildschirm frei halten. Die Pfeilgröße ist ausgegraut,
+  solange der Pfeil aus ist, die Routen-Einstellungen, solange Pfeil und Weg
+  beide aus sind.
+
 ## [1.2.0] - 2026-12-04
 
 ### Hinzugefügt

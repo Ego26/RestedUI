@@ -3,6 +3,7 @@ local ADDON, ns = ...
 -- RestedUIs eigene Einstellungen als Modell (für das Optionsfenster).
 -- item: key, label (Locale-Schlüssel), kind = toggle|cycle|range|action, path in ns.db,
 -- values/display (cycle), min/max/step/format (range), onChange(value) bzw. run() (action).
+-- needs: ausgegraut, solange es nichts bewirkt – "arrow" nur mit Pfeil, "route" mit Pfeil oder Weg auf der Karte.
 local OO = {}
 ns.OwnOptions = OO
 
@@ -46,21 +47,20 @@ function OO.Sections()
         run = function() if ns.GuideWindow then ns.GuideWindow:ResetSize() end end },
     } },
     { key = "nav", title = "OPT_SEC_NAV", items = {
-      { key = "arrow", label = "NAV_ARROW", kind = "toggle", path = { "nav", "arrow" }, onChange = function(v)
-        if ns.navigationReady then ns.Adapter:SetRXPNavigationVisible(not v) end
-        mapRefresh()
-      end },
+      -- aus = gar kein Pfeil: RestedXPs Pfeil bleibt ebenfalls versteckt (Nutzer)
+      { key = "arrow", label = "NAV_ARROW", kind = "toggle", path = { "nav", "arrow" }, onChange = mapRefresh },
       { key = "arrowScale", label = "OPT_ARROW_SCALE", kind = "range", path = { "nav", "arrowScale" },
-        min = 0.6, max = 1.6, step = 0.1, format = percent,
+        min = 0.6, max = 1.6, step = 0.1, format = percent, needs = "arrow",
         onChange = function() if ns.Arrow then ns.Arrow:ApplyScale() end end },
+      -- Weg und Questgebiete: unabhängig vom Pfeil (Nutzer-Meldung: Pfeil aus → Gebiete waren mit weg)
       { key = "mapLine", label = "NAV_MAPLINE", kind = "toggle", path = { "nav", "mapLine" }, onChange = mapRefresh },
       { key = "areas", label = "NAV_AREAS", kind = "toggle", path = { "nav", "areas" }, onChange = mapRefresh },
       { key = "minSave", label = "OPT_MIN_SAVE", kind = "range", path = { "nav", "minSaveSec" },
-        min = 30, max = 300, step = 10, format = function(v) return v .. " s" end },
+        min = 30, max = 300, step = 10, format = function(v) return v .. " s" end, needs = "route" },
       { key = "learnRadius", label = "OPT_LEARN_RADIUS", kind = "range", path = { "nav", "learnRadius" },
-        min = 50, max = 400, step = 10, format = function(v) return v .. " yd" end },
+        min = 50, max = 400, step = 10, format = function(v) return v .. " yd" end, needs = "route" },
       { key = "learnDetour", label = "OPT_LEARN_DETOUR", kind = "range", path = { "nav", "learnMaxDetourSec" },
-        min = 15, max = 180, step = 5, format = function(v) return v .. " s" end },
+        min = 15, max = 180, step = 5, format = function(v) return v .. " s" end, needs = "route" },
     } },
     { key = "quest", title = "OPT_SEC_QUEST", items = {
       { key = "questEnabled", label = "OPT_QUEST_ENABLED", kind = "toggle", path = { "quest", "enabled" },

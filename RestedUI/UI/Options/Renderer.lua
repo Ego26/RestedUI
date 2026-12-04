@@ -64,6 +64,28 @@ function R:AddOwnItem(page, it, style)
   -- Erklärtext für den Tooltip (Spieltest: zu jeder Einstellung)
   local descKey = it.label .. "_DESC"
   local desc = (L[descKey] ~= descKey) and L[descKey] or nil
+  local c = self:BuildOwnControl(page, it, style, text, desc, get, set, width)
+  -- wirkt gerade nichts (Pfeil bzw. Navigation aus): ausgegraut; Umschalten liest die Seite neu
+  if c and it.needs then
+    local refresh = c.Refresh
+    function c:Refresh()
+      refresh(self)
+      self:SetEnabled(R.NeedsMet(it.needs))
+    end
+    c:Refresh()
+  end
+  return c
+end
+
+-- "arrow": nur mit dem RestedUI-Pfeil; "route": Pfeil oder Weg auf der Karte (Routen-Einstellungen)
+function R.NeedsMet(needs)
+  local nav = ns.db.nav
+  if needs == "arrow" then return nav.arrow and true or false end
+  if needs == "route" then return (nav.arrow or nav.mapLine) and true or false end
+  return true
+end
+
+function R:BuildOwnControl(page, it, style, text, desc, get, set, width)
   if style == "popover" and it.kind == "cycle" then
     if #(it.values or {}) <= 3 then
       local function entries()

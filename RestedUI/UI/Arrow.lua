@@ -203,7 +203,8 @@ function Arrow:Update()
   local f = self.frame
   if not ns.NavShown() or not ns.Navigator.deps then self:ShowStone(false); f:Hide(); return end
   local s = ns.Navigator:Compute(GetTime())
-  if s.status == "none" then self:ShowStone(false); f:Hide(); return end
+  -- Pfeil aus, Weg auf der Karte an: weiter rechnen (Kartenlinie), aber keinen Pfeil zeigen
+  if s.status == "none" or not ns.ArrowShown() then self:ShowStone(false); f:Hide(); return end
   f:Show()
   self:ShowStone(s.hearth and true or false)
   f.hint:SetText(s.hint or "")

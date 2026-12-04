@@ -63,10 +63,24 @@ local function deepCopy(v)
   return t
 end
 
--- Pfeil, Kartenlinien und Zielringe nur mit sichtbarem Guide-Fenster (wie Zygor: Fenster aus → alles weg)
+-- Pfeil, Kartenlinien und Zielringe nur mit sichtbarem Guide-Fenster (wie Zygor: Fenster aus → alles weg).
+-- Pfeil und Weg auf der Karte sind getrennte Schalter (wie Zygor/RestedXP); die Navigation rechnet, solange
+-- einer von beiden an ist. RestedXPs eigene Navigation bleibt immer aus (Nutzer: Pfeil aus = gar kein Pfeil).
 function ns.NavShown()
   local db = ns.db
+  return (db and (db.nav.arrow or db.nav.mapLine) and db.window.shown ~= false) and true or false
+end
+
+function ns.ArrowShown()
+  local db = ns.db
   return (db and db.nav.arrow and db.window.shown ~= false) and true or false
+end
+
+-- Questgebiete auf der Karte: eigene Option, unabhängig vom Pfeil (Nutzer-Meldung: Pfeil aus → Gebiete weg);
+-- „alles ausblenden“ (Minimap-Knopf) gilt auch für sie
+function ns.AreasShown()
+  local db = ns.db
+  return (db and db.nav.areas and db.window.shown ~= false) and true or false
 end
 
 -- Fokusleiste: schmale Form des Guides, also ebenfalls nur bei sichtbarem Guide (Fokus-Modus bleibt gemerkt)
@@ -388,7 +402,7 @@ function ns.StartNavigation()
     if not ok then report(err) end
   end
   if arrowOk then
-    pcall(A.SetRXPNavigationVisible, A, not ns.db.nav.arrow)
+    pcall(A.SetRXPNavigationVisible, A, false)
   end
   -- Heimat setzen wie Zygor: Gastwirt ansprechen → Bestätigungsdialog
   if ns.Gossip then

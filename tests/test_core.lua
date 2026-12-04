@@ -117,11 +117,37 @@ return {
     local ns = newCore()
     ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
     T.eq(ns.NavShown(), true)
+    T.eq(ns.ArrowShown(), true)
     ns.db.window.shown = false
     T.eq(ns.NavShown(), false)
-    ns.db.window.shown = true
+    T.eq(ns.ArrowShown(), false)
+  end,
+
+  -- Pfeil, Weg auf der Karte und Gebiete sind getrennte Schalter (wie Zygor/RestedXP). Pfeil aus = gar kein
+  -- Pfeil (Nutzer); die Navigation rechnet weiter, solange der Weg auf der Karte an ist.
+  ["Pfeil aus, Weg an: Navigation läuft ohne Pfeil"] = function()
+    local ns = newCore()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
     ns.db.nav.arrow = false
-    T.eq(ns.NavShown(), false)
+    T.eq(ns.ArrowShown(), false)
+    T.eq(ns.NavShown(), true, "Weg auf der Karte braucht die Navigation")
+    ns.db.nav.mapLine = false
+    T.eq(ns.NavShown(), false, "weder Pfeil noch Weg: nichts zu rechnen")
+  end,
+
+  -- Nutzer-Meldung: „RestedUI arrow“ aus, „Areas on map“ an → die Gebiete verschwanden mit dem Pfeil.
+  -- Gebiete hängen nur an ihrer eigenen Option; der Minimap-Knopf („alles ausblenden“) gilt weiter für beides.
+  ["Questgebiete unabhängig vom Pfeil, aber weg mit dem Guide-Fenster"] = function()
+    local ns = newCore()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    T.eq(ns.AreasShown(), true)
+    ns.db.nav.arrow = false
+    T.eq(ns.AreasShown(), true, "Pfeil aus: Gebiete bleiben")
+    ns.db.window.shown = false
+    T.eq(ns.AreasShown(), false, "alles ausgeblendet")
+    ns.db.window.shown = true
+    ns.db.nav.areas = false
+    T.eq(ns.AreasShown(), false, "Gebiete selbst aus")
   end,
 
   ["Fokusleiste nur bei Fokus-Modus und sichtbarem Guide"] = function()

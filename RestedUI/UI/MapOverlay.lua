@@ -613,7 +613,7 @@ local function chainLines(kind, state)
 end
 
 local function worldSignature(state)
-  local parts = { tostring(ns.NavShown()), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
+  local parts = { tostring(ns.NavShown()), tostring(ns.AreasShown()), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
     state and state.status or "", tostring(HBD:GetPlayerZone()) }
   local p = state and state.point
   if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
@@ -711,11 +711,14 @@ function MO:RefreshWorld()
   release("world")
   local host = lineHost("world")
   self.worldPinsOnly = host ~= nil and MO.CanvasHidden(host:GetParent())
-  if not ns.NavShown() then return end
+  -- Pfeil aus: RestedXP zeigt Weg und Wegpunkte selbst – Questgebiete gibt es nur bei uns, sie bleiben
+  -- (Nutzer-Meldung). Alles ausgeblendet (Minimap-Knopf): beides weg.
+  local nav, areasOn = ns.NavShown(), ns.AreasShown()
+  if not (nav or areasOn) then return end
   if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
 
   -- Wegpunkte: Nummer je Schritt („2 von 3“), Inhalt des Schritts erst beim Darüberfahren
-  local wps = ns.Adapter:GetMapWaypoints()
+  local wps = nav and ns.Adapter:GetMapWaypoints() or {}
   local total, seen = {}, {}
   for _, w in ipairs(wps) do
     if w.stepIndex then total[w.stepIndex] = (total[w.stepIndex] or 0) + 1 end
@@ -737,7 +740,7 @@ function MO:RefreshWorld()
   end
 
   local ownBlobs = lineHost("world") ~= nil and not self.worldPinsOnly
-  for _, a in ipairs(self.areas or {}) do
+  for _, a in ipairs(areasOn and self.areas or {}) do
     local tip = { kind = "area", data = { tasks = a.tasks }, step = a.step }
     if ownBlobs then
       local r, g, b = Theme.RGBA(a.color or "areaRed")
@@ -747,7 +750,7 @@ function MO:RefreshWorld()
     end
   end
 
-  if db.mapLine then
+  if nav and db.mapLine then
     for _, line in ipairs(ns.Adapter:GetPathLines()) do
       local prev
       for _, p in ipairs(line.points) do
@@ -785,17 +788,17 @@ function MO:RefreshWorld()
     end
   end
 
-  if db.mapLine then chainLines("world", state) end
+  if nav and db.mapLine then chainLines("world", state) end
   -- Kettenpunkte: kleine Ringe, der letzte (Ende des Wegs) etwas größer
-  local chain = state and state.chain or {}
+  local chain = nav and state and state.chain or {}
   for i, c in ipairs(chain) do
     worldPin(Theme.TEX.ring, i == #chain and 15 or 11, "gold", 0.9, c.instance, c.wx, c.wy)
   end
-  if state and state.point and state.point.wx then
+  if nav and state and state.point and state.point.wx then
     worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy, { fn = targetTip })
   end
   -- bei mehrteiliger Route zeigt der Pfeil auf einen Zwischenpunkt: Endziel zusätzlich markieren
-  local legs = state and state.route and state.route.legs
+  local legs = nav and state and state.route and state.route.legs
   local final = legs and legs[#legs] and legs[#legs].to
   if legs and #legs > 1 and final and final.wx then
     worldPin(Theme.TEX.ring, 17, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy,
@@ -815,19 +818,21 @@ end
 function MO:RefreshMini()
   release("mini")
   local db = ns.db.nav
-  if not ns.NavShown() then return end
+  local nav, areasOn = ns.NavShown(), ns.AreasShown()
+  if not (nav or areasOn) then return end
   local pl = player()
   if not pl then return end
   self.lastMini = pl
   self.miniAt = GetTime and GetTime() or 0
   local state = ns.Navigator:GetState()
 
-  for _, a in ipairs(self.areas or {}) do
+  for _, a in ipairs(areasOn and self.areas or {}) do
     if ns.Geo.Distance(pl.wx, pl.wy, a.wx, a.wy) <= MINI_RADIUS + 100 then
       miniPin(Theme.TEX.dot, 22, a.color or "areaRed", 0.45, a.instance, a.wx, a.wy, false,
         { kind = "area", data = { tasks = a.tasks }, step = a.step }, true)
     end
   end
+  if not nav then return end
 
   if db.mapLine then
     -- aktuelle und folgende Abschnitte (Farbe je Reiseart); gekürzt und projiziert wird laufend

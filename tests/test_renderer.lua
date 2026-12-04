@@ -134,6 +134,30 @@ return {
     T.truthy(okW, tostring(errW))
   end,
 
+  -- Ausgegraut, was gerade nichts bewirkt: needs = "arrow" (nur mit Pfeil), "route" (Pfeil oder Weg auf der Karte).
+  -- Umschalten liest die Seite neu → sofort wieder bedienbar. (Schalter statt Regler: Regler brauchen echte Rahmen.)
+  ["ausgegraut nach needs: Pfeil bzw. Navigation"] = function()
+    local ns, restore = load()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    ns.db.nav.arrow = false
+    local R, OO = ns.OptionRenderer, ns.OwnOptions
+    local page = R.NewPage(anyObject(), 300)
+    local c = {}
+    for _, k in ipairs({ "arrow", "mapLine", "areas" }) do c[k] = R:AddOwnItem(page, OO.Find(k), "popover") end
+    c.size = R:AddOwnItem(page, { key = "x1", label = "OPT_ARROW_SCALE", kind = "toggle", path = { "nav", "x1" }, needs = "arrow" }, "popover")
+    c.route = R:AddOwnItem(page, { key = "x2", label = "OPT_MIN_SAVE", kind = "toggle", path = { "nav", "x2" }, needs = "route" }, "popover")
+    T.eq(c.arrow.enabled, true); T.eq(c.mapLine.enabled, true, "Weg geht ohne Pfeil"); T.eq(c.areas.enabled, true)
+    T.eq(c.size.enabled, false, "Pfeilgröße ohne Pfeil gesperrt")
+    T.eq(c.route.enabled, true, "Routen-Regler: Weg ist an")
+    ns.db.nav.mapLine = false
+    page:RefreshValues()
+    T.eq(c.route.enabled, false, "weder Pfeil noch Weg")
+    ns.db.nav.arrow = true
+    page:RefreshValues()
+    T.eq(c.size.enabled, true); T.eq(c.route.enabled, true)
+    restore()
+  end,
+
   ["Info-Seite baut sich auf (Version, Created by ego26)"] = function()
     local ns, restore = load()
     local ok, err = pcall(ns.OptionRenderer.RenderInfo, ns.OptionRenderer, anyObject(), 400)

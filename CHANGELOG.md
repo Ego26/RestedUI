@@ -2,6 +2,26 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- **Quest areas without the RestedUI arrow.** Turning off "RestedUI arrow"
+  to use RestedXP's own arrow also took the coloured quest areas off the
+  map, although they have nothing to do with the arrow. They now stay on
+  the world map and the minimap as long as "Areas on map" is on. Hiding
+  everything with the minimap button still hides them too.
+
+### Changed
+
+- **Arrow off means no arrow.** Turning off "RestedUI arrow" used to bring
+  back RestedXP's arrow instead. Now there is no arrow at all, which is what
+  you want when you turn it off – RestedXP's arrow stays hidden as well.
+- **Arrow, route and areas are separate switches.** "Route on map" now works
+  without the arrow too, so you can follow the line on the map and keep the
+  screen free. The arrow size is greyed out while the arrow is off, and the
+  route settings while both the arrow and the route are off.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added

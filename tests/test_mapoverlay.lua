@@ -23,7 +23,89 @@ local function frame(o)
   return f
 end
 
+-- Karte mit Attrappen starten (keine Weltkarte, keine Minimap → Punkte statt Linien) und mitschreiben,
+-- welche Punkte auf Welt- und Minimap landen. Ein Questgebiet beim Spieler, das Pfeilziel daneben.
+local function mapWithArea(setup)
+  local ns = load()
+  T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+  local world, mini = {}, {}
+  local Pins = {
+    AddWorldMapIconWorld = function(_, _, f, inst, wx, wy) world[#world + 1] = { f = f, wx = wx, wy = wy } end,
+    AddMinimapIconWorld = function(_, _, f, inst, wx, wy) mini[#mini + 1] = { f = f, wx = wx, wy = wy } end,
+    RemoveAllWorldMapIcons = function() for k in pairs(world) do world[k] = nil end end,
+    RemoveAllMinimapIcons = function() for k in pairs(mini) do mini[k] = nil end end,
+  }
+  local HBD = {
+    GetPlayerWorldPosition = function() return 100, 100, 1 end,
+    GetPlayerZone = function() return 1442 end,
+    GetWorldCoordinatesFromZone = function(_, x, y) return x * 1000, y * 1000, 1 end,
+  }
+  local function stub()
+    return setmetatable({}, { __index = function(_, k)
+      if k == "CreateTexture" then return function() return stub() end end
+      return function() end
+    end })
+  end
+  local old = { LibStub = _G.LibStub, CreateFrame = _G.CreateFrame, C_Timer = _G.C_Timer }
+  _G.LibStub = function(name) return name == "HereBeDragons-2.0" and HBD or Pins end
+  _G.CreateFrame = function() return stub() end
+  _G.C_Timer = { After = function() end, NewTicker = function() end }
+  ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+  ns.QuestieData = { IsAvailable = function() return true end, IsAreaTask = function() return true end,
+                     GetAreaPoints = function() return { { x = 0.1, y = 0.1 } } end }
+  ns.Adapter = { GetActiveSteps = function() return { { index = 1, tasks = { { questId = 5, text = "Töte" } } } } end,
+                 GetMapWaypoints = function() return {} end, GetPathLines = function() return {} end }
+  ns.ViewModel = { QuestColors = function() return {} end, AreaMaps = function() return { 1442 } end,
+                   AreaColor = function() return "areaRed" end }
+  ns.Navigator = { leg = 1, GetState = function()
+    return { status = "ok", point = { wx = 150, wy = 150, instance = 1 } } end }
+  setup(ns)
+  local ok, err = pcall(function()
+    ns.MapOverlay:Start()
+    ns.MapOverlay:RefreshWorld()
+    ns.MapOverlay:RefreshMini()
+  end)
+  for k, v in pairs(old) do _G[k] = v end
+  T.truthy(ok, tostring(err))
+  local function count(list, wx, wy)
+    local n = 0
+    for _, p in ipairs(list) do if p.wx == wx and p.wy == wy then n = n + 1 end end
+    return n
+  end
+  return {
+    worldArea = count(world, 100, 100), miniArea = count(mini, 100, 100),
+    worldTarget = count(world, 150, 150), miniTarget = count(mini, 150, 150),
+  }
+end
+
 return {
+  -- Nutzer-Meldung: „I do not want the RestedUI arrow enabled, however I like 'Areas on map' … it seems to
+  -- turn the area highlights off when disabling RestedUI arrow.“ → Gebiete unabhängig vom Pfeil
+  ["Pfeil und Weg aus: Questgebiete bleiben auf Welt- und Minimap, Zielring nicht"] = function()
+    local r = mapWithArea(function(ns) ns.db.nav.arrow = false; ns.db.nav.mapLine = false end)
+    T.eq(r.worldArea, 1, "Gebiet auf der Weltkarte")
+    T.eq(r.miniArea, 1, "Gebiet auf der Minimap")
+    T.eq(r.worldTarget, 0, "ohne Pfeil und Weg kein Zielring")
+    T.eq(r.miniTarget, 0)
+  end,
+
+  ["Pfeil aus, Weg an: Weg mit Zielring und Gebiete"] = function()
+    local r = mapWithArea(function(ns) ns.db.nav.arrow = false end)
+    T.eq(r.worldArea, 1); T.eq(r.miniArea, 1)
+    T.eq(r.worldTarget, 1); T.eq(r.miniTarget, 1)
+  end,
+
+  ["Pfeil an: Gebiete und Zielring"] = function()
+    local r = mapWithArea(function() end)
+    T.eq(r.worldArea, 1); T.eq(r.miniArea, 1)
+    T.eq(r.worldTarget, 1); T.eq(r.miniTarget, 1)
+  end,
+
+  ["alles ausgeblendet (Minimap-Knopf): auch keine Gebiete"] = function()
+    local r = mapWithArea(function(ns) ns.db.window.shown = false end)
+    T.eq(r.worldArea, 0); T.eq(r.miniArea, 0)
+  end,
+
   -- Spieltest mit OpenMap: im Kampf macht es Blizzards Kartenfläche durchsichtig (eigene Ansicht darüber,
   -- nur HereBeDragons-Punkte werden mitgenommen) → Linien/Flecken dann als Kartenpunkte zeichnen
   ["durchsichtige Kartenfläche erkennen"] = function()

@@ -47,6 +47,19 @@ return {
     end
   end,
 
+  -- Nutzer: „wer den Pfeil abschalten will, möchte beide Pfeile deaktivieren (RestedXP und RestedUI)“
+  ["Pfeil aus: RestedXPs Pfeil kommt nicht zurück"] = function()
+    local ns = load()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    local calls = {}
+    ns.navigationReady = true
+    ns.Adapter = { SetRXPNavigationVisible = function(_, v) calls[#calls + 1] = v end }
+    local it = ns.OwnOptions.Find("arrow")
+    it.onChange(false)
+    it.onChange(true)
+    for _, v in ipairs(calls) do T.eq(v, false, "RestedXP-Navigation nie einblenden") end
+  end,
+
   ["Schnellzugriff enthält eigene und RestedXP-Einträge"] = function()
     local ns = load()
     local own, rxp = 0, 0
@@ -81,6 +94,25 @@ return {
       -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
       T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,mapPreview,arrow,mapLine,areas,focus,lock,"
         .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
+    end
+  end,
+
+  -- Nutzer-Meldung: Pfeil aus → „Areas on map“ ging mit aus. Pfeil, Weg und Gebiete sind getrennte Schalter;
+  -- die Pfeilgröße hängt am Pfeil, die Routen-Regler an der Navigation (Pfeil oder Weg)
+  ["Gebiete und Weg unabhängig vom Pfeil, Größe am Pfeil, Routen an der Navigation"] = function()
+    for _, loc in ipairs({ "deDE", "enUS" }) do
+      local ns = load(loc)
+      local where, needs = {}, {}
+      for _, s in ipairs(ns.OwnOptions.Sections()) do
+        for _, it in ipairs(s.items) do where[it.key], needs[it.key] = s.key, it.needs end
+      end
+      T.eq(where.areas, "nav"); T.eq(needs.areas, nil, "Gebiete brauchen den Pfeil nicht")
+      T.eq(where.arrow, "nav"); T.eq(needs.arrow, nil)
+      T.eq(where.mapLine, "nav"); T.eq(needs.mapLine, nil, "Weg auf der Karte geht auch ohne Pfeil")
+      T.eq(needs.arrowScale, "arrow")
+      for _, k in ipairs({ "minSave", "learnRadius", "learnDetour" }) do
+        T.eq(where[k], "nav", k); T.eq(needs[k], "route", k)
+      end
     end
   end,
 
