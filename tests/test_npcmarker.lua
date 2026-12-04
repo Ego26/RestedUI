@@ -9,6 +9,23 @@ local function load()
 end
 
 local function step(tasks, units) return { tasks = tasks, units = units } end
+
+-- Spiel-Attrappe für die Meldungen: Ziel vorhanden, Zeichen-Stand env.idx, Uhr env.now
+local function fakeGame()
+  local env = { msgs = {}, idx = nil, now = 100, keyDown = true }
+  local names = { "UIErrorsFrame", "UnitExists", "UnitName", "UnitGUID", "GetRaidTargetIndex", "GetTime", "GetCVarBool" }
+  local old = {}
+  for _, k in ipairs(names) do old[k] = _G[k] end
+  _G.UIErrorsFrame = { AddMessage = function(_, m) env.msgs[#env.msgs + 1] = m end }
+  _G.UnitExists = function() return true end
+  _G.UnitName = function() return "Major Samuelson" end
+  _G.UnitGUID = function() return "Creature-0-1" end
+  _G.GetRaidTargetIndex = function() return env.idx end
+  _G.GetTime = function() return env.now end
+  _G.GetCVarBool = function(k) return k == "ActionButtonUseKeyDown" and env.keyDown end
+  function env.restore() for _, k in ipairs(names) do _G[k] = old[k] end end
+  return env
+end
 local NIALS = { name = "Captain Nials", enemy = false }
 local KURIER = { name = "Kurier der Verlassenen", enemy = true }
 
@@ -34,48 +51,97 @@ return {
     T.eq(M.MarkText(8, nil, 8), nil)
   end,
 
-  -- Spieltest: schnell hintereinander geklickt → Meldung „entfernt“, obwohl der Stern stand. Die Bestätigung
-  -- des vorigen Klicks wurde dem neuen zugeordnet. Jetzt: erst melden, wenn Klicks und Spiel zur Ruhe
-  -- gekommen sind, und dann den tatsächlichen Stand – genau einmal.
-  ["Nach dem Klick: Meldung mit dem tatsächlichen Stand, auch bei schnellen Klicks"] = function()
+  -- Spieltest: die Meldung kam nicht. Wunsch: sofort beim Klick. /tm schaltet nach dem Stand, den das
+  -- Spiel gerade kennt – derselbe Stand steht direkt nach dem Klick noch da → Ergebnis vorhersagen,
+  -- melden, und nur korrigieren, wenn die Bestätigung des Spiels etwas anderes sagt.
+  ["Markieren: Meldung sofort beim Klick, Korrektur nur bei Abweichung"] = function()
     local M = load()
-    local msgs, timers, idx = {}, {}, nil
-    local old = { UIErrorsFrame = _G.UIErrorsFrame, UnitExists = _G.UnitExists, UnitName = _G.UnitName,
-                  GetRaidTargetIndex = _G.GetRaidTargetIndex, C_Timer = _G.C_Timer }
-    _G.UIErrorsFrame = { AddMessage = function(_, m) msgs[#msgs + 1] = m end }
-    _G.UnitExists = function() return true end
-    _G.UnitName = function() return "Major Samuelson" end
-    _G.GetRaidTargetIndex = function() return idx end
-    _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
-    local function runTimers()
-      local list = timers
-      timers = {}
-      for _, fn in ipairs(list) do fn() end
-    end
+    local env = fakeGame()
     local ok, err = pcall(function()
       M.pick = { name = "Major Samuelson", marker = 1 }
-      -- ein Klick, Spiel bestätigt
-      M.AfterClick()
-      idx = 1
-      M.OnRaidTargetUpdate()
-      T.eq(#msgs, 0, "kurz abwarten, ob noch etwas kommt")
-      runTimers()
-      T.eq(#msgs, 1); T.truthy(msgs[1]:find("marked", 1, true))
-      -- drei schnelle Klicks: an, aus, an – Bestätigungen kommen verspätet
-      M.AfterClick(); M.AfterClick(); idx = nil; M.OnRaidTargetUpdate(); M.AfterClick(); idx = 1
-      M.OnRaidTargetUpdate()
-      runTimers()
-      T.eq(#msgs, 2, "nur eine Meldung für die schnelle Folge")
-      T.truthy(msgs[2]:find("marked", 1, true), "Endstand: gesetzt")
-      -- Klick ohne Bestätigung (Zeichen weg): Sicherheitszeit meldet den Stand
-      M.AfterClick()
-      idx = nil
-      runTimers()
-      T.eq(#msgs, 3); T.truthy(msgs[3]:find("removed", 1, true))
-      runTimers()
-      T.eq(#msgs, 3, "keine doppelte Meldung")
+      M.AfterClick(true)
+      T.eq(#env.msgs, 1, "sofort, ohne zu warten"); T.truthy(env.msgs[1]:find("marked", 1, true))
+      env.idx = 1; M.OnRaidTargetUpdate()
+      T.eq(#env.msgs, 1, "Spiel bestätigt: nichts weiter")
+      M.AfterClick(true)
+      T.eq(#env.msgs, 2); T.truthy(env.msgs[2]:find("removed", 1, true))
+      env.idx = nil; M.OnRaidTargetUpdate()
+      T.eq(#env.msgs, 2)
+      -- schnelle Klicks vor der Bestätigung: /tm sieht beide Male „kein Zeichen“ → bleibt gesetzt
+      M.AfterClick(true); M.AfterClick(true)
+      T.eq(#env.msgs, 4); T.truthy(env.msgs[4]:find("marked", 1, true))
+      env.idx = 1; M.OnRaidTargetUpdate()
+      T.eq(#env.msgs, 4)
+      -- Spiel sagt etwas anderes (abgelehnt): Korrektur mit dem tatsächlichen Stand
+      M.AfterClick(true)
+      T.truthy(env.msgs[5]:find("removed", 1, true))
+      env.idx = 1; M.OnRaidTargetUpdate()
+      T.eq(#env.msgs, 6); T.truthy(env.msgs[6]:find("marked", 1, true))
+      -- späte Ereignisse (anderes Ziel, nach Sekunden) korrigieren nichts mehr
+      env.now = env.now + 10; env.idx = nil; M.OnRaidTargetUpdate()
+      T.eq(#env.msgs, 6)
     end)
-    for k, v in pairs(old) do _G[k] = v end
+    env.restore()
+    T.truthy(ok, tostring(err))
+  end,
+
+  -- Falls das Spiel den neuen Stand schon während des Klicks kennt (Bestätigung kommt vor PostClick),
+  -- gilt der neue Stand – keine verdrehte Meldung
+  ["Markieren: Bestätigung schon während des Klicks → Meldung nach dem neuen Stand"] = function()
+    local M = load()
+    local env = fakeGame()
+    local ok, err = pcall(function()
+      M.pick = { name = "Major Samuelson", marker = 1 }
+      M.BeforeClick(); env.idx = 1; M.OnRaidTargetUpdate(); M.AfterClick(true)
+      T.eq(#env.msgs, 1); T.truthy(env.msgs[1]:find("marked", 1, true))
+      M.BeforeClick(); env.idx = nil; M.OnRaidTargetUpdate(); M.AfterClick(true)
+      T.eq(#env.msgs, 2); T.truthy(env.msgs[2]:find("removed", 1, true))
+      -- ohne Ereignis im Klick: wie gehabt vorhersagen
+      M.BeforeClick(); M.AfterClick(true)
+      T.eq(#env.msgs, 3); T.truthy(env.msgs[3]:find("marked", 1, true))
+    end)
+    env.restore()
+    T.truthy(ok, tostring(err))
+  end,
+
+  -- Der Knopf hört auf Drücken und Loslassen (Aktion bei Tastendruck); das Makro läuft nur bei einem
+  -- davon – nur dieser meldet
+  ["Markieren: genau eine Meldung je Klick, beim Teil, der das Makro ausführt"] = function()
+    local M = load()
+    local env = fakeGame()
+    local ok, err = pcall(function()
+      M.pick = { name = "Major Samuelson", marker = 1 }
+      env.keyDown = true
+      M.AfterClick(true); M.AfterClick(false)
+      T.eq(#env.msgs, 1)
+      env.keyDown = false
+      M.AfterClick(true)
+      T.eq(#env.msgs, 1, "Drücken ohne Aktion")
+      M.AfterClick(false)
+      T.eq(#env.msgs, 2)
+    end)
+    env.restore()
+    T.truthy(ok, tostring(err))
+  end,
+
+  -- Im Kampf liefert Forever den Zeichen-Stand geheim: dann nach dem zuletzt gemeldeten Stand umschalten
+  ["Markieren: geheimer Stand im Kampf → eigener Stand, trotzdem eine Meldung"] = function()
+    local M = load()
+    local env = fakeGame()
+    local SECRET = {}
+    _G.issecretvalue = function(v) return v == SECRET end
+    local ok, err = pcall(function()
+      M.pick = { name = "Major Samuelson", marker = 8 }
+      env.idx = SECRET
+      M.AfterClick(true)
+      T.eq(#env.msgs, 1); T.truthy(env.msgs[1]:find("marked", 1, true))
+      M.AfterClick(true)
+      T.eq(#env.msgs, 2); T.truthy(env.msgs[2]:find("removed", 1, true))
+      M.OnRaidTargetUpdate()
+      T.eq(#env.msgs, 2, "geheime Bestätigung: keine Korrektur")
+    end)
+    _G.issecretvalue = nil
+    env.restore()
     T.truthy(ok, tostring(err))
   end,
 

@@ -31,6 +31,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- **Der Stern antwortet sofort.** Ein Klick auf Stern oder Totenkopf konnte
+  stumm bleiben: RestedUI wartete auf die Bestätigung des Spiels, und
+  unterwegs ging die Meldung verloren. Jetzt erscheint sie im Moment des
+  Klicks, „markiert“ oder „Markierung entfernt“, und wird korrigiert, falls
+  das Spiel ausnahmsweise anders entscheidet. Ein Klick ergibt genau eine
+  Meldung, egal ob deine Aktionen beim Drücken oder beim Loslassen der Taste
+  auslösen. Auch im Kampf, wo das Spiel das Zeichen verbirgt, erfährst du,
+  was passiert ist.
 - **Questgebiete ohne RestedUI-Pfeil.** Wer „RestedUI-Pfeil“ ausschaltete,
   um RestedXPs eigenen Pfeil zu nutzen, verlor damit auch die farbigen
   Questgebiete auf der Karte, obwohl sie mit dem Pfeil nichts zu tun haben.

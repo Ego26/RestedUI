@@ -29,6 +29,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- **The star answers right away.** A click on the star or skull could stay
+  silent: RestedUI waited for the game to confirm the mark, and the message
+  got lost on the way. Now it appears the moment you click, "marked" or "mark
+  removed", and is corrected in the rare case the game decides otherwise. One
+  click gives exactly one message, whether your actions fire on pressing or
+  on releasing the key, and in combat, where the game keeps the mark hidden,
+  you still learn what happened.
 - **Quest areas without the RestedUI arrow.** Turning off "RestedUI arrow"
   to use RestedXP's own arrow also took the coloured quest areas off the
   map, although they have nothing to do with the arrow. They now stay on

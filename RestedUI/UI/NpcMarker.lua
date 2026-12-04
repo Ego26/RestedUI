@@ -84,11 +84,13 @@ function M.Feedback(pick)
   return string.format(ns.L.NPC_MARK_AWAY, pick.name)
 end
 
--- Gesetzt oder entfernt? /tm schaltet um: ein zweiter Klick auf denselben NPC nimmt das Zeichen weg
--- Erst melden, wenn Klicks und Spiel zur Ruhe gekommen sind, dann den tatsächlichen Stand (Spieltest:
--- schnell geklickt → die Bestätigung des vorigen Klicks galt als Antwort auf den neuen → falsche Meldung)
-M.MARK_WAIT = 0.6   -- s nach dem letzten Klick ohne Bestätigung: Stand melden
-M.MARK_SETTLE = 0.15 -- s nach der letzten Bestätigung (RAID_TARGET_UPDATE)
+-- Gesetzt oder entfernt? /tm schaltet nach dem Stand, den das Spiel gerade kennt: hat das Ziel das Zeichen
+-- schon, wird es entfernt, sonst gesetzt. Die Bestätigung (RAID_TARGET_UPDATE) kommt erst vom Server –
+-- direkt nach dem Klick steht also noch derselbe Stand da, den /tm gesehen hat. Daraus die Meldung sofort
+-- (Spieltest: auf die Bestätigung zu warten ließ sie ausbleiben); weicht die Bestätigung ab, korrigieren.
+M.CONFIRM_WINDOW = 3 -- s: so lange gilt eine Bestätigung als Antwort auf den letzten Klick
+M.known = {}         -- zuletzt gemeldeter Stand je Ziel (Rückfall, wenn das Spiel ihn geheim hält)
+
 function M.MarkText(marker, name, index)
   if not (marker and name) then return nil end
   local icon = string.format("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t", marker)
@@ -100,47 +102,84 @@ local function say(msg, r, g, b)
   if msg and UIErrorsFrame then UIErrorsFrame:AddMessage(msg, r, g, b) end
 end
 
--- Stand des Zeichens auf dem Ziel melden (einmal je Klick)
-function M.ReportMark()
-  local w = M.watch
-  if not w then return end
-  M.watch = nil
-  -- im Kampf liefert Forever manche Werte „geheim“: dann Guide-Name bzw. keine Meldung
-  local readable = ns.Geo and ns.Geo.Readable or function(v) return v end
-  local name = readable(UnitName and UnitName("target")) or w.name
-  local rawIdx = GetRaidTargetIndex and GetRaidTargetIndex("target")
-  if rawIdx ~= nil and readable(rawIdx) == nil then return end
-  local idx = rawIdx
-  local text, isSet = M.MarkText(w.marker, name, idx)
-  if isSet then say(text, 0.29, 0.87, 0.5) else say(text, 0.8, 0.8, 0.8) end
+-- geheime Werte (Forever im Kampf) weder vergleichen noch anzeigen: lesbar → Wert, geheim → nil
+local function readable(v)
+  if v ~= nil and issecretvalue and issecretvalue(v) then return nil end
+  return v
 end
 
--- Meldung in `delay` s – ein neuer Klick oder eine neue Bestätigung verschiebt sie
-local armed = 0
-local function arm(delay)
-  armed = armed + 1
-  local token = armed
-  if not (C_Timer and C_Timer.After) then return M.ReportMark() end
-  C_Timer.After(delay, function() if token == armed then M.ReportMark() end end)
+local function now() return GetTime and GetTime() or 0 end
+
+local function report(e)
+  local text = M.MarkText(e.marker, e.name, e.set and e.marker or nil)
+  if e.set then say(text, 0.29, 0.87, 0.5) else say(text, 0.8, 0.8, 0.8) end
 end
 
--- Zeichen geändert (RAID_TARGET_UPDATE): wartet ein Klick darauf, kurz danach melden
-function M.OnRaidTargetUpdate()
-  if M.watch then arm(M.MARK_SETTLE) end
+-- Zeichen-Stand des Ziels: true/false, oder nil, wenn das Spiel ihn geheim hält
+local function targetHasMark(marker)
+  local raw = GetRaidTargetIndex and GetRaidTargetIndex("target")
+  local idx = readable(raw)
+  if raw ~= nil and idx == nil then return nil end
+  return idx == marker
 end
 
--- Nach dem Klick: niemand gefunden → Hinweis; sonst auf die Bestätigung warten
-function M.AfterClick()
+-- Der Knopf hört auf Drücken und Loslassen; das Makro läuft bei dem Teil, den „Aktion bei Tastendruck“
+-- (ActionButtonUseKeyDown) vorgibt. Nur dieser Teil meldet.
+function M.RanMacro(down)
+  if down == nil then return true end
+  local keyDown = GetCVarBool and GetCVarBool("ActionButtonUseKeyDown") and true or false
+  return (down and true or false) == keyDown
+end
+
+-- Vor dem Klick: merken, ob das Spiel noch während des Klicks bestätigt (dann kennt es schon den neuen Stand)
+function M.BeforeClick()
+  M.clicking, M.confirmedInClick = true, false
+end
+
+-- Nach dem Klick: niemand gefunden → Hinweis; sonst sofort melden, was /tm getan hat
+function M.AfterClick(down)
+  local confirmed = M.confirmedInClick
+  M.clicking, M.confirmedInClick = false, false
+  if not M.RanMacro(down) then return end
   local pick = M.pick
   local away = M.Feedback(pick)
-  if away then return say(away, 1, 0.82, 0) end
+  if away then M.expect = nil; return say(away, 1, 0.82, 0) end
   if not (pick and pick.name) then return end
-  M.watch = { marker = pick.marker, name = pick.name }
-  arm(M.MARK_WAIT)
+  local name = readable(UnitName and UnitName("target")) or pick.name
+  local guid = readable(UnitGUID and UnitGUID("target"))
+  local key = guid or name
+  local has = targetHasMark(pick.marker)
+  local set
+  if has == nil then set = not M.known[key]       -- geheim: nach dem zuletzt gemeldeten Stand umschalten
+  elseif confirmed then set = has                 -- Spiel kennt schon den neuen Stand
+  else set = not has end                          -- noch der Stand, nach dem /tm umgeschaltet hat
+  local e = { marker = pick.marker, name = name, guid = guid, key = key, set = set, at = now() }
+  M.known[key] = e.set
+  M.expect = e
+  report(e)
 end
 
-local function postClick()
-  local ok, err = pcall(M.AfterClick)
+-- Bestätigung des Spiels: stimmt sie nicht mit der Meldung überein, den tatsächlichen Stand melden
+function M.OnRaidTargetUpdate()
+  if M.clicking then M.confirmedInClick = true; return end
+  local e = M.expect
+  if not e then return end
+  if now() - e.at > M.CONFIRM_WINDOW then M.expect = nil; return end
+  if e.guid and readable(UnitGUID and UnitGUID("target")) ~= e.guid then return end
+  local has = targetHasMark(e.marker)
+  if has == nil or has == e.set then return end
+  e.set = has
+  M.known[e.key] = has
+  report(e)
+end
+
+local function preClick()
+  local ok, err = pcall(M.BeforeClick)
+  if not ok and ns.ReportError then ns.ReportError(err) end
+end
+
+local function postClick(_, _, down)
+  local ok, err = pcall(M.AfterClick, down)
   if not ok and ns.ReportError then ns.ReportError(err) end
 end
 
@@ -150,6 +189,7 @@ local function secureButton(name, parent)
   local b = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
   b:RegisterForClicks("AnyUp", "AnyDown") -- wie RestedXP/Zygor: beachtet „Aktion bei Tastendruck“
   b:SetAttribute("type", "macro")
+  b:HookScript("PreClick", preClick)
   b:HookScript("PostClick", postClick)
   return b
 end
