@@ -4,6 +4,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Added
+
+- **Hearth with one click.** When the arrow says "Use your hearthstone", it
+  now shows the hearthstone just as it looks in your bags instead of a little
+  house, and clicking it casts it. In combat, where the game doesn't let you
+  hearth anyway, the click rests until the fight is over.
+
 ### Changed
 
 - **QuestieDB is enough.** RestedUI's extras – XP rating of detours,

@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Ruhestein per Klick.** Sagt der Pfeil „Benutze deinen Ruhestein“, zeigt
+  er jetzt den Ruhestein so, wie du ihn aus deinen Taschen kennst, statt
+  eines kleinen Hauses – und ein Klick darauf benutzt ihn. Im Kampf, wo das
+  Spiel den Ruhestein ohnehin nicht zulässt, ruht der Klick bis nach dem
+  Kampf.
+
 ### Geändert
 
 - **QuestieDB reicht.** RestedUIs Extras – XP-Bewertung von Umwegen,

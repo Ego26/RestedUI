@@ -55,6 +55,7 @@ UI\GuideWindow.lua
 UI\FocusBar.lua
 UI\Dock.lua
 UI\NpcMarker.lua
+UI\HearthButton.lua
 UI\RXPFixes.lua
 UI\Arrow.lua
 UI\MapTip.lua

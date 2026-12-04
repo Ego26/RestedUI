@@ -6,6 +6,8 @@ ns.Arrow = Arrow
 
 local W, Theme = ns.W, ns.Theme
 local TICK = 0.05 -- höchstens 20 Aktualisierungen pro Sekunde
+-- Ruhestein-Symbol: das Bild aus dem Spiel (wie in der Tasche), Rand etwas beschnitten
+local HEARTH_ICON = "Interface\\Icons\\INV_Misc_Rune_01"
 local HBD
 
 local function unit() return ns.Geo.Unit() end
@@ -86,6 +88,7 @@ function Arrow:ConnectNavigator()
     hearth = function() return ns.Hearth and ns.Hearth.Info() or nil end,
   })
   if ns.Hearth then ns.Hearth:Start() end
+  if ns.HearthButton then ns.HearthButton:Start() end
   -- Flugpunkt gelernt oder Flugkarte offen (RestedXP trägt bekannte Flugpunkte dabei ein): Liste neu lesen
   -- und sofort neu planen (Spieltest Gadgetzan: Pfeil zeigte nach dem Lernen weiter den Fußweg)
   self.resetNodes = function() nodesAt = -100 end
@@ -130,16 +133,32 @@ function Arrow:Create()
   f.tex:SetPoint("TOP", 0, -16)
   f.tex:SetVertexColor(Theme.RGBA("gold"))
 
+  local function dragStart() if not ns.db.window.locked then f:StartMoving() end end
+  local function dragStop()
+    f:StopMovingOrSizing()
+    local p, _, rp, x, y = f:GetPoint(1)
+    ns.db.nav.arrowPoint = { p, "UIParent", rp, x, y }
+  end
   local grab = CreateFrame("Frame", nil, f)
   grab:SetAllPoints(f.tex)
   grab:EnableMouse(true)
   grab:RegisterForDrag("LeftButton")
-  grab:SetScript("OnDragStart", function() if not ns.db.window.locked then f:StartMoving() end end)
-  grab:SetScript("OnDragStop", function()
-    f:StopMovingOrSizing()
-    local p, _, rp, x, y = f:GetPoint(1)
-    ns.db.nav.arrowPoint = { p, "UIParent", rp, x, y }
-  end)
+  grab:SetScript("OnDragStart", dragStart)
+  grab:SetScript("OnDragStop", dragStop)
+
+  -- Ruhestein: Spiel-Icon im abgerundeten Rahmen; ein Klick darauf benutzt ihn (HearthButton)
+  f.stone = W.Panel(f, 8, "card", "turnin")
+  f.stone:SetSize(50, 50)
+  f.stone:SetPoint("CENTER", f.tex, "CENTER")
+  f.stone.icon = f.stone:CreateTexture(nil, "ARTWORK")
+  f.stone.icon:SetTexture(HEARTH_ICON)
+  f.stone.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  f.stone.icon:SetPoint("TOPLEFT", 4, -4)
+  f.stone.icon:SetPoint("BOTTOMRIGHT", -4, 4)
+  f.stone:Hide()
+  if ns.HearthButton then
+    ns.HearthButton.onDragStart, ns.HearthButton.onDragStop = dragStart, dragStop
+  end
 
   -- was am Ziel zu tun ist (wie RestedXP/Zygor), darunter Entfernung · Zeit
   f.goal = W.Text(f, 12, "semibold", "text")
@@ -169,12 +188,21 @@ function Arrow:Create()
   return f
 end
 
+-- Ruhestein-Modus an/aus: Spiel-Icon mit Klick-Knopf statt Pfeil
+function Arrow:ShowStone(on)
+  local f = self.frame
+  if on then f.tex:Hide() end
+  f.stone:SetShown(on and true or false)
+  if ns.HearthButton then ns.HearthButton:Set(on and f.stone or nil) end
+end
+
 function Arrow:Update()
   local f = self.frame
-  if not ns.NavShown() or not ns.Navigator.deps then f:Hide(); return end
+  if not ns.NavShown() or not ns.Navigator.deps then self:ShowStone(false); f:Hide(); return end
   local s = ns.Navigator:Compute(GetTime())
-  if s.status == "none" then f:Hide(); return end
+  if s.status == "none" then self:ShowStone(false); f:Hide(); return end
   f:Show()
+  self:ShowStone(s.hearth and true or false)
   f.hint:SetText(s.hint or "")
   self:UpdateGoal()
 
@@ -194,17 +222,12 @@ function Arrow:Update()
     self.flying = true
     return
   end
-  -- Ruhestein: Symbol statt Pfeil, darunter Entfernung zum Ziel und Ankunftszeit
+  -- Ruhestein: Spiel-Icon statt Pfeil (ShowStone), darunter Entfernung zum Ziel und Ankunftszeit
   if s.hearth then
-    f.tex:SetTexture(Theme.Icon("hearth"))
-    f.tex:SetRotation(0)
-    f.tex:SetVertexColor(Theme.RGBA("turnin"))
-    f.tex:Show()
     local text = s.dist and ns.Geo.FormatDistance(s.dist, unit()) or ""
     local eta = ns.Geo.FormatTime(s.eta)
     if eta then text = text ~= "" and (text .. "  ·  " .. eta) or eta end
     f.info:SetText(text)
-    self.flying = true
     return
   end
   if self.flying then
