@@ -34,30 +34,46 @@ return {
     T.eq(M.MarkText(8, nil, 8), nil)
   end,
 
-  ["Nach dem Klick: Meldung, sobald das Spiel das Zeichen bestätigt"] = function()
+  -- Spieltest: schnell hintereinander geklickt → Meldung „entfernt“, obwohl der Stern stand. Die Bestätigung
+  -- des vorigen Klicks wurde dem neuen zugeordnet. Jetzt: erst melden, wenn Klicks und Spiel zur Ruhe
+  -- gekommen sind, und dann den tatsächlichen Stand – genau einmal.
+  ["Nach dem Klick: Meldung mit dem tatsächlichen Stand, auch bei schnellen Klicks"] = function()
     local M = load()
     local msgs, timers, idx = {}, {}, nil
     local old = { UIErrorsFrame = _G.UIErrorsFrame, UnitExists = _G.UnitExists, UnitName = _G.UnitName,
                   GetRaidTargetIndex = _G.GetRaidTargetIndex, C_Timer = _G.C_Timer }
     _G.UIErrorsFrame = { AddMessage = function(_, m) msgs[#msgs + 1] = m end }
     _G.UnitExists = function() return true end
-    _G.UnitName = function() return "Junger Schlingendorntiger" end
+    _G.UnitName = function() return "Major Samuelson" end
     _G.GetRaidTargetIndex = function() return idx end
-    _G.C_Timer = { After = function(_, f) timers[#timers + 1] = f end }
+    _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    local function runTimers()
+      local list = timers
+      timers = {}
+      for _, fn in ipairs(list) do fn() end
+    end
     local ok, err = pcall(function()
-      M.pick = { name = "Junger Schlingendorntiger", marker = 8 }
+      M.pick = { name = "Major Samuelson", marker = 1 }
+      -- ein Klick, Spiel bestätigt
       M.AfterClick()
-      T.eq(#msgs, 0, "erst auf die Bestätigung warten")
-      idx = 8
+      idx = 1
       M.OnRaidTargetUpdate()
+      T.eq(#msgs, 0, "kurz abwarten, ob noch etwas kommt")
+      runTimers()
       T.eq(#msgs, 1); T.truthy(msgs[1]:find("marked", 1, true))
-      timers[1]() -- Sicherheitszeit danach: keine zweite Meldung
-      T.eq(#msgs, 1)
-      -- zweiter Klick nimmt das Zeichen weg; keine Bestätigung → Sicherheitszeit meldet den Stand
+      -- drei schnelle Klicks: an, aus, an – Bestätigungen kommen verspätet
+      M.AfterClick(); M.AfterClick(); idx = nil; M.OnRaidTargetUpdate(); M.AfterClick(); idx = 1
+      M.OnRaidTargetUpdate()
+      runTimers()
+      T.eq(#msgs, 2, "nur eine Meldung für die schnelle Folge")
+      T.truthy(msgs[2]:find("marked", 1, true), "Endstand: gesetzt")
+      -- Klick ohne Bestätigung (Zeichen weg): Sicherheitszeit meldet den Stand
       M.AfterClick()
       idx = nil
-      timers[2]()
-      T.eq(#msgs, 2); T.truthy(msgs[2]:find("removed", 1, true))
+      runTimers()
+      T.eq(#msgs, 3); T.truthy(msgs[3]:find("removed", 1, true))
+      runTimers()
+      T.eq(#msgs, 3, "keine doppelte Meldung")
     end)
     for k, v in pairs(old) do _G[k] = v end
     T.truthy(ok, tostring(err))

@@ -58,7 +58,10 @@ function M.Feedback(pick)
 end
 
 -- Gesetzt oder entfernt? /tm schaltet um: ein zweiter Klick auf denselben NPC nimmt das Zeichen weg
-M.MARK_WAIT = 1 -- s: so lange auf die Bestätigung des Spiels warten, dann den Stand melden
+-- Erst melden, wenn Klicks und Spiel zur Ruhe gekommen sind, dann den tatsächlichen Stand (Spieltest:
+-- schnell geklickt → die Bestätigung des vorigen Klicks galt als Antwort auf den neuen → falsche Meldung)
+M.MARK_WAIT = 0.6   -- s nach dem letzten Klick ohne Bestätigung: Stand melden
+M.MARK_SETTLE = 0.15 -- s nach der letzten Bestätigung (RAID_TARGET_UPDATE)
 function M.MarkText(marker, name, index)
   if not (marker and name) then return nil end
   local icon = string.format("|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:0|t", marker)
@@ -85,9 +88,18 @@ function M.ReportMark()
   if isSet then say(text, 0.29, 0.87, 0.5) else say(text, 0.8, 0.8, 0.8) end
 end
 
--- Zeichen geändert (RAID_TARGET_UPDATE): wartet ein Klick darauf, jetzt melden
+-- Meldung in `delay` s – ein neuer Klick oder eine neue Bestätigung verschiebt sie
+local armed = 0
+local function arm(delay)
+  armed = armed + 1
+  local token = armed
+  if not (C_Timer and C_Timer.After) then return M.ReportMark() end
+  C_Timer.After(delay, function() if token == armed then M.ReportMark() end end)
+end
+
+-- Zeichen geändert (RAID_TARGET_UPDATE): wartet ein Klick darauf, kurz danach melden
 function M.OnRaidTargetUpdate()
-  if M.watch then M.ReportMark() end
+  if M.watch then arm(M.MARK_SETTLE) end
 end
 
 -- Nach dem Klick: niemand gefunden → Hinweis; sonst auf die Bestätigung warten
@@ -96,13 +108,8 @@ function M.AfterClick()
   local away = M.Feedback(pick)
   if away then return say(away, 1, 0.82, 0) end
   if not (pick and pick.name) then return end
-  local w = { marker = pick.marker, name = pick.name }
-  M.watch = w
-  if C_Timer and C_Timer.After then
-    C_Timer.After(M.MARK_WAIT, function() if M.watch == w then M.ReportMark() end end)
-  else
-    M.ReportMark()
-  end
+  M.watch = { marker = pick.marker, name = pick.name }
+  arm(M.MARK_WAIT)
 end
 
 local function postClick()
