@@ -311,6 +311,10 @@ function ns.StartQuestCheck()
     end,
     cdb = function() return ns.cdb end,
     settings = function() return ns.db.quest end,
+    playerMasks = function()
+      local q = ns.QuestieData
+      return q and q.PlayerMasks and q:PlayerMasks() or nil
+    end,
   })
 
   -- XP-Rate: kumulierte XP über Stufenaufstiege hinweg

@@ -85,4 +85,17 @@ return {
     local QD = load(questie, fakeAdapter({ guide(1301, "James Hyal") }))
     T.eq(QD:GetQuest(1301).starters[1].name, "Connor Rivers")
   end,
+
+  -- Spieltest Hyjal: „.complete 91794,2“ einer Horde-Quest in einem gemeinsamen Schritt trug die Quest ohne
+  -- Questgeber ins Verzeichnis ein → Allianz bekam „Quest fehlt – Ort unbekannt“. Annehmen steht nur in
+  -- Horde-Schritten, die RestedXP für Allianz gar nicht lädt: für dich gibt es keinen Weg zu der Quest.
+  ["Quest nur als Ziel in deinen Guides, nirgends anzunehmen: unbekannt"] = function()
+    local onlyObjective = { steps = { { elements = {
+      { tag = "complete", questId = 91794, obj = 2 },
+    } } } }
+    local QD = load(nil, fakeAdapter({ onlyObjective, guide(1301, "James Hyal") }), function() return "Die Flaggen unserer Vorfahren" end)
+    T.eq(QD:GetQuest(91794), nil)
+    T.eq(QD:GetPrereqs(91794), nil)
+    T.truthy(QD:GetQuest(1301), "anzunehmende Quest weiter bekannt")
+  end,
 }

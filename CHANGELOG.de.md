@@ -26,6 +26,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- **Kein „Quest fehlt“ mehr für Quests, die du gar nicht bekommst.** Am Hyjal
+  meldete RestedUI einem Allianz-Charakter „Quest fehlt: Die Flaggen unserer
+  Vorfahren – Ort unbekannt“ – eine Horde-Quest, die in einem Schritt steckte,
+  den beide Fraktionen teilen. RestedUI schickt dich jetzt nur noch zu Quests,
+  die du wirklich annehmen kannst: Quests der anderen Fraktion, eines anderen
+  Volks oder einer anderen Klasse tauchen nicht mehr auf – mit Questie oder
+  QuestieDB wird das für jede Quest geprüft, ohne sie richtet sich RestedUI
+  nach den Guides deiner Fraktion.
 - **Dünne Rahmen bleiben bei jeder Skalierung vollständig.** Bei manchen UI-
   oder Fenstergrößen verschwand eine Seite eines Rahmens – am deutlichsten
   beim Goldrahmen ums NPC-Porträt, dem rechts die Kante fehlte. Rahmen sind

@@ -189,6 +189,11 @@ function QSvc:Refresh()
       end
     end
     local impossible = {}
+    local masks
+    if d.playerMasks then
+      local okM, m = pcall(d.playerMasks)
+      masks = okM and m or nil
+    end
     for _, step in ipairs(steps) do
       for _, m in ipairs(ns.QuestCheck.FindMissing(step, d.state, self.getPre, acceptedActive)) do
         local isSkipped = skipped[m.forQuest] or skipped[m.questId]
@@ -196,6 +201,13 @@ function QSvc:Refresh()
         -- Hinweis-Quest, deren Folgequest man schon hat oder erledigt hat: nicht mehr zu bekommen →
         -- keine Karte, Abgabe still überspringen (nur für diese Sitzung, nicht dauerhaft gemerkt)
         local q = self.getQuest(m.questId)
+        -- Weder Questie noch deine Guides kennen einen Weg zu der Quest (z. B. Quest der anderen
+        -- Fraktion in einem gemeinsamen Schritt): keine Karte. Unsicher → nichts überspringen.
+        if not q then isSkipped = true end
+        -- Questie weiß sicher: nicht für dein Volk/deine Klasse → keine Karte, still überspringen
+        if q and not isSkipped and not ns.QuestCheck.ForPlayer(q, masks) then
+          impossible[m.questId], isSkipped = true, true
+        end
         local target = q and q.breadcrumbFor
         if not isSkipped and target and (d.state.inLog(target) or d.state.completed(target)) then
           impossible[m.questId], isSkipped = true, true

@@ -217,4 +217,40 @@ return {
     T.eq((Q:GetTaskNpc({ kind = "accept", questId = 7 })), 10)
     teardown()
   end,
+
+  -- Quest-Check filtert Quests anderer Völker/Klassen: Masken wie Questie (Forever-Völker über Bit 32)
+  ["PlayerMasks: Volk aus QuestieDBs Tabelle, Klasse als Bit"] = function()
+    local db = fakeDB()
+    db.Enum = { raceMaskById = { [1] = 1, [95] = 4294967296 } }
+    local Q = load(db)
+    local oldR, oldC = _G.UnitRace, _G.UnitClass
+    local race, class = 95, 8
+    _G.UnitRace = function() return "Himmelsgeborener", "Skyborne", race end
+    _G.UnitClass = function() return "Magier", "MAGE", class end
+    local ok, err = pcall(function()
+      local m = Q:PlayerMasks()
+      T.eq(m.race, 4294967296, "Forever-Volk: eigenes Bit")
+      T.eq(m.class, 128, "Magier = Klasse 8")
+      race = 2
+      T.eq(Q:PlayerMasks().race, 2, "nicht in der Tabelle: 2^(ID-1)")
+    end)
+    _G.UnitRace, _G.UnitClass = oldR, oldC
+    teardown()
+    T.truthy(ok, tostring(err))
+  end,
+
+  ["GetQuest: Völker- und Klassenmaske dabei"] = function()
+    local db = fakeDB()
+    local get = db.Quest.Get
+    db.Quest.Get = function(id, key)
+      if id == 100 and key == "name" then return "Töte Tapoke" end
+      if id == 100 and key == "requiredRaces" then return 77 end
+      if id == 100 and key == "requiredClasses" then return 0 end
+      return get(id, key)
+    end
+    local Q = load(db)
+    local q = Q:GetQuest(100)
+    T.eq(q.races, 77); T.eq(q.classes, 0)
+    teardown()
+  end,
 }

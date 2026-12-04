@@ -42,7 +42,10 @@ end
 
 local function fromGuides(self, id)
   local q = self:Index()[id]
-  if not q then return nil end
+  -- Nur als Ziel eingetragen (`.complete` ohne Annahme in deinen Guides): RestedXP lädt nur die Schritte
+  -- deiner Fraktion – nirgends anzunehmen heißt, für dich gibt es keinen Weg zu der Quest (Spieltest
+  -- Hyjal: Horde-Quest im gemeinsamen Schritt → „Quest fehlt – Ort unbekannt“ bei Allianz)
+  if not (q and q.starters and q.starters[1]) then return nil end
   return { id = id, name = title(id, q.name), xp = nil, preSingle = {}, preGroup = {}, starters = q.starters,
            objectives = q.objectives }
 end

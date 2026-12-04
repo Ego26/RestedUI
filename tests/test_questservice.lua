@@ -18,6 +18,13 @@ local QUESTS = {
   [1303] = { id = 1303, name = "James Hyal 3", xp = 4000, preSingle = { 1302 }, preGroup = {}, starters = {} },
   [500] = { id = 500, name = "Ohne Ort", xp = 100, preSingle = {}, preGroup = {},
             starters = { { kind = "item", name = "Brief" } } },
+  -- nur Orcs (Volk 2 → Maske 2), nur Krieger (Klasse 1 → Maske 1)
+  [700] = { id = 700, name = "Nur Orcs", xp = 100, preSingle = {}, preGroup = {}, races = 2,
+            starters = { { kind = "npc", name = "Orc", uiMap = 1453, x = 0.3, y = 0 } } },
+  [701] = { id = 701, name = "Nur Krieger", xp = 100, preSingle = {}, preGroup = {}, classes = 1,
+            starters = { { kind = "npc", name = "Lehrer", uiMap = 1453, x = 0.3, y = 0 } } },
+  [702] = { id = 702, name = "Menschen und Orcs", xp = 100, preSingle = {}, preGroup = {}, races = 3,
+            starters = { { kind = "npc", name = "Beide", uiMap = 1453, x = 0.3, y = 0 } } },
 }
 
 local function world(opts)
@@ -51,8 +58,14 @@ local function world(opts)
     xpPerMin = function() return w.xpPerMin end,
     cdb = function() return w.cdb end,
     settings = function() return { enabled = true, maxTimeOnlySec = 180 } end,
+    -- Mensch (Maske 1), Magier (Klasse 8 → Maske 128)
+    playerMasks = function() return opts.masks or { race = 1, class = 128 } end,
   }
   return w
+end
+
+local function stepWith(kind, id)
+  return { { index = 1, tasks = { { kind = kind, questId = id } } } }
 end
 
 return {
@@ -387,5 +400,43 @@ return {
     w.xpPerMin = 1e9
     ns.QuestService:Refresh()
     T.eq(ns.QuestService.presteps[1].guided, true)
+  end,
+
+  -- Spieltest Hyjal: „.complete 91794,2“ (Horde-Quest) ohne Fraktionsangabe in einem gemeinsamen Schritt →
+  -- Allianz bekam „Quest fehlt: Die Flaggen unserer Vorfahren – Ort unbekannt“. Weder Questie noch deine
+  -- (fraktionsgefilterten) Guides kennen einen Weg zu der Quest → nicht für dich, keine Karte.
+  ["Quest ohne jeden bekannten Weg (andere Fraktion): keine Karte, nichts übersprungen"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("complete", 91794) })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 0)
+    T.eq(w.applied[91794], nil, "unsicher → nicht still überspringen")
+  end,
+
+  ["Questie: nur für andere Völker → keine Karte, Ziel still übersprungen"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("turnin", 700) })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 0)
+    T.eq(w.applied[700], true, "sicher nicht zu bekommen → Abgabe überspringen")
+  end,
+
+  ["Questie: nur für andere Klassen → keine Karte"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("complete", 701) })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 0)
+  end,
+
+  ["Questie: dein Volk ist dabei → Karte wie bisher"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("turnin", 702) })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 1)
+    T.eq(ns.QuestService.presteps[1].questId, 702)
   end,
 }

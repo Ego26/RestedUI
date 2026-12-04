@@ -19,6 +19,21 @@ function QC.QuestSeconds(q)
   return math.min(600, n * 180)
 end
 
+-- Bit `bit` (2er-Potenz) in `mask` gesetzt? Ohne bit-Bibliothek: Forever-Völker liegen über Bit 32
+local function hasBit(mask, bit)
+  return math.floor(mask / bit) % 2 == 1
+end
+
+-- Gilt die Quest für dich? q.races/q.classes = Questies Masken (0/nil = alle); masks = { race, class }.
+-- Unbekanntes zählt als „ja“ – lieber eine Karte zu viel als eine fehlende Quest verschweigen.
+function QC.ForPlayer(q, masks)
+  if not (q and masks) then return true end
+  local r, c = tonumber(q.races), tonumber(q.classes)
+  if r and r > 0 and masks.race and not hasBit(r, masks.race) then return false end
+  if c and c > 0 and masks.class and not hasBit(c, masks.class) then return false end
+  return true
+end
+
 local function satisfied(state, id)
   return state.completed(id) or state.inLog(id)
 end

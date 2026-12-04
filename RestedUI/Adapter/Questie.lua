@@ -154,7 +154,25 @@ function Q:GetQuest(id)
     starters = starters, objectives = nObj,
     -- optionale Hinweis-Quest („Brotkrumen“): führt nur zu einer anderen Quest hin
     breadcrumbFor = get("Quest", id, "breadcrumbForQuestId"),
+    -- Masken der Völker/Klassen, die sie bekommen (0/nil = alle)
+    races = get("Quest", id, "requiredRaces"), classes = get("Quest", id, "requiredClasses"),
   }
+end
+
+-- Masken des eigenen Charakters, wie Questie sie verwendet: Volk über QuestieDBs Tabelle (Forever-Völker
+-- haben eigene Bits), Klasse = 2^(Klassen-ID − 1). nil, wenn unbekannt (dann wird nicht gefiltert).
+function Q:PlayerMasks()
+  local out = {}
+  local raceId, classId
+  if UnitRace then raceId = select(3, UnitRace("player")) end  -- „a and f()“ kürzt auf einen Wert
+  local enum = db() and db().Enum
+  local byId = enum and enum.raceMaskById
+  if raceId then
+    out.race = (type(byId) == "table" and byId[raceId]) or (raceId <= 31 and 2 ^ (raceId - 1)) or nil
+  end
+  if UnitClass then classId = select(3, UnitClass("player")) end
+  if classId then out.class = 2 ^ (classId - 1) end
+  return out
 end
 
 -- NPC zu einer Aufgabe: Annahme → Questgeber, Abgabe → Abnehmer, Erledigen/Töten → erster Ziel-Gegner
