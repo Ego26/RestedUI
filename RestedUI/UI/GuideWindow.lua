@@ -527,6 +527,8 @@ function GW:LayoutCard(main, y)
       sub = ns.NpcBook.SubByName(ns.gdb.npcs, npc.name) or ns.NpcBook.SubByName(ns.gdb.npcs, shown)
     end
     local zone = loc and zoneName(loc.mapID)
+    -- so breit wie die Karte neben dem Porträt Platz hat (bei Stern bis unter den Stern)
+    self.chip:SetMaxWidth(cardW - left - CARD_PAD)
     self.chip:SetText((sub and zone) and (sub .. " · " .. zone) or sub or zone)
     self.npcSub = sub
     -- Kopf nur so hoch wie nötig (Spieltest: ohne NPC stand oben eine Porträt-hohe Lücke)

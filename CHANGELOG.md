@@ -2,6 +2,15 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- **Long NPC titles fit on the card.** Since 1.2.0 the line under the NPC's
+  name comes from the game, and some titles are long – "Abgesandter des
+  Scharlachroten Kreuzzugs" ran off the edge of the card and was cut. The
+  line now wraps onto a second line instead.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added

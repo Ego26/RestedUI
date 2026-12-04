@@ -104,4 +104,65 @@ return {
     _G.CreateFrame, _G.GetPhysicalScreenSize = oldCF, oldPS
     T.truthy(ok, tostring(err))
   end,
+
+  -- Spieltest: Untertitel aus dem Spiel („Abgesandter des Scharlachroten Kreuzzugs · Desolace“) lief über die
+  -- Karte hinaus und wurde abgeschnitten → höchstens so breit wie Platz ist, sonst Umbruch in die nächste Zeile
+  ["Chip: zu lang für den Platz → bricht um und wird höher, sonst eine Zeile"] = function()
+    local ns = load("normal")
+    local CHAR, LINE = 6, 13
+    local function fakeText()
+      local t = { w = 0, wrap = false, s = "" }
+      function t:SetFont() return true end
+      function t:SetTextColor() end
+      function t:SetJustifyH() end
+      function t:SetJustifyV() end
+      function t:SetPoint() end
+      function t:ClearAllPoints() end
+      function t:SetWordWrap(on) self.wrap = on end
+      function t:SetWidth(w) self.w = w end
+      function t:SetText(s) self.s = s end
+      local function full(self) return #self.s * CHAR end
+      function t:GetStringWidth()
+        if self.wrap and self.w > 0 then return math.min(full(self), self.w) end
+        return full(self)
+      end
+      function t:GetStringHeight()
+        if self.wrap and self.w > 0 then return math.ceil(full(self) / self.w) * LINE end
+        return LINE
+      end
+      return t
+    end
+    local function fakeFrame()
+      local f = { width = 0, height = 0, shown = true }
+      function f:SetHeight(h) self.height = h end
+      function f:SetWidth(w) self.width = w end
+      function f:GetHeight() return self.height end
+      function f:SetShown(on) self.shown = on end
+      function f:CreateFontString() return fakeText() end
+      function f:CreateTexture()
+        local tex = {}
+        for _, m in ipairs({ "SetTexture", "SetSize", "SetPoint", "SetVertexColor", "ClearAllPoints" }) do tex[m] = function() end end
+        return tex
+      end
+      return f
+    end
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return fakeFrame() end
+    local ok, err = pcall(function()
+      local chip = ns.W.Chip({})
+      chip:SetMaxWidth(112)
+      chip:SetText("Gastwirt") -- 48 breit
+      T.eq(chip.width, 12 + 48); T.eq(chip.height, 14, "eine Zeile")
+      chip:SetText(string.rep("x", 30)) -- 180 breit, Platz für 100
+      T.eq(chip.width, 112, "nicht breiter als erlaubt")
+      T.eq(chip.height, 2 * LINE + 1, "zwei Zeilen (+1: Text beginnt 1 px unter der Kante)")
+      chip:SetText("Kurz") -- wieder eine Zeile
+      T.eq(chip.height, 14)
+      chip:SetMaxWidth(nil)
+      chip:SetText(string.rep("x", 30))
+      T.eq(chip.width, 12 + 180, "ohne Grenze wie bisher")
+    end)
+    _G.CreateFrame = oldCF
+    T.truthy(ok, tostring(err))
+  end,
 }

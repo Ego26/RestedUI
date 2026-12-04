@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- **Lange NPC-Titel passen auf die Karte.** Seit 1.2.0 kommt die Zeile unter
+  dem NPC-Namen aus dem Spiel, und manche Titel sind lang – „Abgesandter des
+  Scharlachroten Kreuzzugs“ lief über den Kartenrand hinaus und wurde
+  abgeschnitten. Die Zeile bricht jetzt in eine zweite Zeile um.
+
 ## [1.2.0] - 2026-12-04
 
 ### Hinzugefügt

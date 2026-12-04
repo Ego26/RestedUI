@@ -391,20 +391,38 @@ function W.ProgressPill(parent, height)
 end
 
 -- Chip (Ort) ----------------------------------------------------------------
+-- Punkt + gedämpfter Text. Mit SetMaxWidth bricht zu langer Text um und der Chip wird höher
+-- (Spieltest: „Abgesandter des Scharlachroten Kreuzzugs · Desolace“ lief über die Karte hinaus).
+local CHIP_H, CHIP_TEXT_X = 14, 12
 function W.Chip(parent)
   local f = CreateFrame("Frame", nil, parent)
-  f:SetHeight(14)
+  f:SetHeight(CHIP_H)
   f.dot = f:CreateTexture(nil, "ARTWORK")
   f.dot:SetTexture(Theme.TEX.circle)
   f.dot:SetSize(6, 6)
-  f.dot:SetPoint("LEFT", 1, 0)
+  f.dot:SetPoint("TOPLEFT", 1, -4) -- mittig zur ersten Zeile
   f.dot:SetVertexColor(Theme.RGBA("gold"))
   f.text = W.Text(f, 11, "regular", "muted")
-  f.text:SetPoint("LEFT", f.dot, "RIGHT", 5, 0)
+  f.text:SetPoint("TOPLEFT", CHIP_TEXT_X, -1)
+  f.text:SetJustifyV("TOP")
   f.text:SetWordWrap(false)
+  function f:SetMaxWidth(w) self.maxW = w end
   function f:SetText(s)
-    self.text:SetText(s or "")
-    self:SetWidth(12 + (self.text:GetStringWidth() or 0))
+    local t = self.text
+    t:SetWordWrap(false)
+    t:SetWidth(0)
+    t:SetText(s or "")
+    local full = t:GetStringWidth() or 0
+    local room = self.maxW and (self.maxW - CHIP_TEXT_X) or nil
+    if room and room > 0 and full > room then
+      t:SetWidth(room)
+      t:SetWordWrap(true)
+      self:SetWidth(self.maxW)
+      self:SetHeight(math.max(CHIP_H, (t:GetStringHeight() or 0) + 1))
+    else
+      self:SetWidth(CHIP_TEXT_X + full)
+      self:SetHeight(CHIP_H)
+    end
     self:SetShown(s ~= nil and s ~= "")
   end
   return f
