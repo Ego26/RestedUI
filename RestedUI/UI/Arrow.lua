@@ -149,7 +149,9 @@ function Arrow:Create()
   -- Ruhestein: Spiel-Icon im abgerundeten Rahmen; ein Klick darauf benutzt ihn (HearthButton)
   f.stone = W.Panel(f, 8, "card", "turnin")
   f.stone:SetSize(50, 50)
-  f.stone:SetPoint("CENTER", f.tex, "CENTER")
+  -- am Fenster, nicht an der Pfeil-Grafik: der sichere Klick-Knopf darf nicht über eine Grafik verankert
+  -- sein (Spieltest: „Cannot anchor protected frames to regions“); Mitte = Mitte des Pfeils (TOP -16, 48 hoch)
+  f.stone:SetPoint("CENTER", f, "TOP", 0, -40)
   f.stone.icon = f.stone:CreateTexture(nil, "ARTWORK")
   f.stone.icon:SetTexture(HEARTH_ICON)
   f.stone.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -193,7 +195,7 @@ function Arrow:ShowStone(on)
   local f = self.frame
   if on then f.tex:Hide() end
   f.stone:SetShown(on and true or false)
-  if ns.HearthButton then ns.HearthButton:Set(on and f.stone or nil) end
+  if ns.HearthButton then pcall(ns.HearthButton.Set, ns.HearthButton, on and f.stone or nil) end
 end
 
 function Arrow:Update()

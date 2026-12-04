@@ -8,6 +8,7 @@ local HB = {}
 ns.HearthButton = HB
 
 HB.ITEM = "item:6948"
+HB.report = function(err) if ns.ReportError then ns.ReportError(err) end end
 
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
 
@@ -53,9 +54,20 @@ function HB:Apply()
     return
   end
   self.button = self.button or create()
-  self.button:ClearAllPoints()
-  self.button:SetAllPoints(anchor)
-  self.button:Show()
+  local b = self.button
+  -- Das Spiel verweigert Anker an Grafiken („Cannot anchor protected frames to regions“, Spieltest):
+  -- dann nur melden und ohne Knopf weiter – der Pfeil selbst darf daran nie scheitern
+  local ok, err = pcall(function()
+    b:ClearAllPoints()
+    b:SetAllPoints(anchor)
+  end)
+  if not ok then
+    b:Hide()
+    pcall(b.ClearAllPoints, b)
+    if HB.report then HB.report(err) end
+    return
+  end
+  b:Show()
 end
 
 -- Kampfbeginn (PLAYER_REGEN_DISABLED, noch erlaubt): Knopf verstecken und vom Pfeil lösen

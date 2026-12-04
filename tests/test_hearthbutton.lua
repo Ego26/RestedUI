@@ -80,4 +80,22 @@ return {
       T.eq(HB.pending, true)
     end)
   end,
+
+  -- Spieltest: „Cannot anchor protected frames to regions“ ließ den ganzen Pfeil scheitern
+  -- (Rückfall auf RestedXPs Pfeil). Ein Fehler am Knopf darf den Pfeil nie mitreißen.
+  ["Spiel verweigert den Anker: kein Fehler nach außen, Knopf bleibt versteckt"] = function()
+    local HB = load()
+    withGame({ on = false }, function()
+      local reported
+      local oldR = HB.report
+      HB.report = function(e) reported = e end
+      local icon = fakeFrame()
+      HB:Set(icon)
+      HB.button.SetAllPoints = function() error("Cannot anchor protected frames to regions") end
+      HB:Set(nil); HB:Set(fakeFrame())
+      T.eq(HB.button.shown, false)
+      T.truthy(reported and reported:find("Cannot anchor"), "Fehler gemeldet, nicht geworfen")
+      HB.report = oldR
+    end)
+  end,
 }
