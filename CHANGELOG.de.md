@@ -41,6 +41,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   weißt, dass die Abgabe klappt. Bisher führte der Pfeil zum NPC, und beim
   Ansprechen passierte nichts. Das gilt für jede Quest, aus ihren eigenen
   Zielen oder, mit Questie, aus ihren Voraussetzungen.
+- **Jeder Ruf-Schritt, nicht nur Abgaben.** RestedXPs Farm-Schritte („Farme
+  bis Freundlich bei Gelkisklan“) und Rufziele während der Quest bekommen
+  dieselbe Leiste und die Zeile „Dein Ruf“ darunter. Mit Questie sagen
+  Quests, die es nur unterhalb einer Rufstufe gibt, wenn du schon darüber
+  bist: „Annahme nur unter Freundlich bei Beutebucht“.
 - **Ein Gruppenfenster statt zwei.** Solange RestedUI die Gruppe zeigt,
   bleibt RestedXPs eigenes Fenster „Active Party Steps“ ausgeblendet, auch
   wenn RestedXPs Guide-Fenster eingeschaltet ist. Schaltest du „Gruppe

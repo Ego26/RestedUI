@@ -200,6 +200,18 @@ return {
     T.eq(m.MapElement({ tag = "turnin", text = "a" }, deps()).completed, false)
   end,
 
+  -- RestedXP-Farmschritt „.reputation 92,friendly“ (functions.lua reputation): Rufziel für ns.RepCheck
+  ["Farmschritt .reputation trägt sein Rufziel"] = function()
+    local m = load()
+    local t = m.MapElement({ tag = "reputation", faction = 92, standing = 5, repValue = 0, operator = true,
+      text = "Farme bis Freundlich bei Gelkisklan" }, deps())
+    T.eq(t.repGoal.faction, 92); T.eq(t.repGoal.standing, 5); T.eq(t.repGoal.value, 0)
+    T.eq(t.repGoal.below, false)
+    T.eq(m.MapElement({ tag = "reputation", faction = 92, standing = 5, operator = false, text = "x" }, deps())
+      .repGoal.below, true)
+    T.eq(m.MapElement({ tag = "turnin", questId = 1, text = "x" }, deps()).repGoal, nil)
+  end,
+
   ["TaskKind bildet Tags ab"] = function()
     local m = load()
     T.eq(m.TaskKind(nil), "note")

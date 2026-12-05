@@ -211,7 +211,8 @@ return {
     local db = fakeDB()
     db.Quest.Get = function(id, key)
       local q = ({ [1382] = { name = "Strange Alliance", objectives = { [4] = { 92, 3000 } } },
-                   [7] = { name = "Cenarion", requiredMinRep = { 609, 9000 } } })[id]
+                   [7] = { name = "Cenarion", requiredMinRep = { 609, 9000 } },
+                   [600] = { name = "Booty", requiredMaxRep = { 21, 3000 } } })[id]
       return q and q[key]
     end
     local Q = load(db)
@@ -219,6 +220,8 @@ return {
     T.eq(Q:GetQuest(1382).repObjective[2], 3000)
     T.eq(Q:GetQuest(1382).minRep, nil)
     T.eq(Q:GetQuest(7).minRep[2], 9000)
+    T.eq(Q:GetQuest(600).maxRep[1], 21, "Annahme nur bis zu einer Stufe")
+    T.eq(Q:GetQuest(7).maxRep, nil)
     teardown()
   end,
 

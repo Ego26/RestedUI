@@ -593,7 +593,7 @@ function ns.DebugDump()
     local okS, steps = pcall(A.GetActiveSteps, A)
     for _, s in ipairs(okS and steps or {}) do
       for _, t in ipairs(s.tasks or {}) do
-        if t.kind == "turnin" or t.kind == "accept" then
+        if t.kind == "turnin" or t.kind == "accept" or t.kind == "complete" or t.repGoal then
           local ok, line = pcall(ns.RepCheck.Diagnose, ns.RepCheck, t)
           out("#" .. tostring(s.index), ok and line or ("rep err " .. tostring(line)))
         end

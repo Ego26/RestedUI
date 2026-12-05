@@ -601,10 +601,16 @@ local function layoutTaskRow(row, item, width)
       row.rep:SetTextColor(Theme.RGBA("warn"))
       row.rep:SetAlpha(1)
     end
-    row.rep:SetText(rep.title or "")
-    row.rep:Show()
-    h = h + math.ceil((row.rep:GetStringHeight() or 12) + 3)
-    below = row.rep
+    -- Farmschritt/Rufziel: die Aufgabe nennt das Ziel schon, dann nur Leiste und Stand
+    if rep.title then
+      row.rep:SetText(rep.title)
+      row.rep:Show()
+      h = h + math.ceil((row.rep:GetStringHeight() or 12) + 3)
+      below = row.rep
+    else
+      row.rep:SetText("")
+      row.rep:Hide()
+    end
     if not rep.met then
       -- schmale Leiste wie der Rufbalken des Spiels: Stand in der aktuellen Stufe
       if rep.progress then

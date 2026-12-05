@@ -159,6 +159,7 @@ function Q:GetQuest(id)
     -- Ruf: Ziel zum Abgeben { Fraktion, Wert } und Voraussetzung zum Annehmen (ns.RepCheck)
     repObjective = type(objectives) == "table" and type(objectives[4]) == "table" and objectives[4] or nil,
     minRep = get("Quest", id, "requiredMinRep"),
+    maxRep = get("Quest", id, "requiredMaxRep"),
   }
 end
 

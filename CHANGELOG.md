@@ -39,6 +39,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   so you know the turn-in will work. Before, the arrow led you to the NPC
   and nothing happened when you talked to them. This works for every quest,
   from the quest's own objectives or, with Questie, from its requirements.
+- **Every reputation step, not just turn-ins.** RestedXP's grind steps
+  ("Grind to Friendly with Gelkis Clan") and reputation objectives while
+  the quest is running get the same bar and "Your standing" line under
+  them. With Questie, quests you can only pick up below a certain standing
+  tell you when you're already past it: "Only available below Friendly
+  with Booty Bay".
 - **One group window, not two.** While RestedUI shows the group, RestedXP's
   own "Active Party Steps" window stays hidden, even with RestedXP's guide
   window switched on. Turn "Show your group" off under Display and

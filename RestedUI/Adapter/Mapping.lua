@@ -129,6 +129,11 @@ function Mapping.MapElement(el, deps)
     icon = (el.tag == "complete" and el.obj and deps.objectiveType)
       and OBJECTIVE_ICON[deps.objectiveType(el.questId, el.obj) or ""] or nil,
     hidden = isMarkerOnly(el),
+    -- Farmschritt „.reputation Fraktion,Stufe[,Wert]“: Ziel für ns.RepCheck (Leiste + eigener Stand);
+    -- operator == false heißt „unter der Stufe“, eine Bedingung statt eines Ziels
+    repGoal = (el.tag == "reputation" and el.faction and el.standing)
+      and { faction = el.faction, standing = el.standing, value = el.repValue or 0, below = el.operator == false }
+      or nil,
     ref = el,
   }
 end

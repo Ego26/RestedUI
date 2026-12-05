@@ -99,4 +99,56 @@ return {
     T.eq(R.Lines("turnin", "X", { met = true, need = 5 }, DE).title, "X: Freundlich reached")
     T.eq(R.Lines("turnin", "X", nil, DE), nil)
   end,
+
+  -- „Es muss halt bei jeder Rufquest so sein“: Farm-Schritte, Rufziele während der Quest, Höchst-Ruf
+  ["Zielwert eines RestedXP-Farmschritts (.reputation Fraktion,Stufe[,Wert])"] = function()
+    local R = load()
+    T.eq(R.GrindTarget(5, 0), 3000, "Freundlich")
+    T.eq(R.GrindTarget(5, 1500), 4500, "1500 in Freundlich")
+    T.eq(R.GrindTarget(5, -500), 2500, "500 vor Freundlich")
+    T.eq(R.GrindTarget(5, 0.5), 6000, "halb durch Freundlich (3000-9000)")
+    T.eq(R.GrindTarget(8, 0.5), 42500, "Ehrfürchtig hat 1000")
+    T.eq(R.GrindTarget(nil, 0), nil)
+  end,
+
+  ["Jede Rufquest: Farm-Schritt, Rufziel in der Quest, Annahme nur bis zu einer Stufe"] = function()
+    local R, ns = load()
+    local saved = { C_Reputation = _G.C_Reputation, GetFactionInfoByID = _G.GetFactionInfoByID }
+    for i = 1, 8 do _G["FACTION_STANDING_LABEL" .. i] = DE[i] end
+    _G.GetFactionInfoByID = nil
+    local gelkis = { name = "Gelkisklan", reaction = 4, currentStanding = 1200, currentReactionThreshold = 0,
+      nextReactionThreshold = 3000 }
+    local booty = { name = "Beutebucht", reaction = 5, currentStanding = 3500, currentReactionThreshold = 3000,
+      nextReactionThreshold = 9000 }
+    _G.C_Reputation = {
+      GetFactionDataByID = function(id) return (id == 92 and gelkis) or (id == 21 and booty) or nil end,
+      GetNumFactions = function() return 1 end,
+      GetFactionDataByIndex = function(i) return i == 1 and gelkis or nil end,
+    }
+    ns.Adapter = { GetQuestObjectives = function(_, id)
+      return id == 1382 and { { type = "monster", text = "Zentaur getötet: 3/10", finished = false },
+        { type = "reputation", text = "Gelkisklan: Neutral / Freundlich", finished = false } } or {}
+    end }
+    -- RestedXP-Farmschritt „Farme bis Freundlich bei Gelkisklan“: der Text steht schon da, darunter Leiste + Stand
+    local s = R:ForTask({ kind = "note", repGoal = { faction = 92, standing = 5, value = 0 } })
+    T.eq(s.met, false); T.eq(s.title, nil)
+    T.eq(s.detail, "Your standing: Neutral 1200/3000 · 1800 to go")
+    T.near(s.progress, 0.4, 0.001)
+    T.eq(R:ForTask({ kind = "note", repGoal = { faction = 92, standing = 5, value = 0 }, completed = true }), nil)
+    T.eq(R:ForTask({ kind = "note", repGoal = { faction = 92, standing = 5, value = 0, below = true } }), nil,
+      "„unter Stufe“ ist eine Bedingung, kein Ziel")
+    -- Questziel „Gelkisklan: Neutral / Freundlich“ als eigener .complete-Schritt (Ziel 2)
+    s = R:ForTask({ kind = "complete", questId = 1382, ref = { obj = 2 } })
+    T.eq(s.title, nil); T.truthy(s.detail and s.detail:find("1800", 1, true), tostring(s.detail))
+    T.eq(R:ForTask({ kind = "complete", questId = 1382, ref = { obj = 1 } }), nil, "Töten-Ziel: kein Ruf")
+    -- Annahme nur bis zu einer Stufe (Questie requiredMaxRep): zu hoch → Hinweis, sonst nichts
+    ns.QuestData = { GetQuest = function(_, id) return id == 600 and { maxRep = { 21, 3000 } } or nil end }
+    s = R:ForTask({ kind = "accept", questId = 600 })
+    T.eq(s.met, false)
+    T.eq(s.title, "Only available below Freundlich with Beutebucht")
+    T.eq(s.detail, "Your standing: Freundlich 500/6000")
+    booty.currentStanding, booty.reaction, booty.currentReactionThreshold, booty.nextReactionThreshold = 2000, 4, 0, 3000
+    T.eq(R:ForTask({ kind = "accept", questId = 600 }), nil, "unter der Grenze: nichts zu sagen")
+    for k, v in pairs(saved) do _G[k] = v end
+  end,
 }
