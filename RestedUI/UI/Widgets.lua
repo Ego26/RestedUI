@@ -17,8 +17,9 @@ end
 
 -- Eigene Symbole gibt es in festen Pixelgrößen (tools/gen_textures.lua). Spieltest: 64 px auf ~13 px wirkte
 -- pixelig, mit Filter TRILINEAR verschwommen, 16 px auf 12,6 px immer noch unscharf. Scharf ist nur 1:1:
--- die nächstliegende Fassung nehmen und so groß anzeigen, dass sie genau so viele Bildschirmpixel ergibt
--- (Bildschirmpixel je Einheit = effektive Skalierung × Bildschirmhöhe / 768). Fremde Texturen bleiben.
+-- die nächstgrößere Fassung nehmen (12 px verloren Details wie die Punkte der Sprechblase) und so groß
+-- anzeigen, dass sie genau so viele Bildschirmpixel ergibt (Bildschirmpixel je Einheit = effektive
+-- Skalierung × Bildschirmhöhe / 768). Fremde Texturen bleiben.
 W.ICON_PX = { 12, 14, 16, 20, 24, 32, 64 }
 
 -- → Pfad der Fassung, ihre Größe in Bildschirmpixeln
@@ -28,10 +29,9 @@ function W.IconVariant(path, size, effectiveScale, physicalHeight)
   if effectiveScale and effectiveScale > 0 and physicalHeight and physicalHeight > 0 then
     want = want * effectiveScale * physicalHeight / 768
   end
-  local best, bestD
+  local best = W.ICON_PX[#W.ICON_PX]
   for _, v in ipairs(W.ICON_PX) do
-    local d = math.abs(math.log(v / math.max(want, 1)))
-    if not bestD or d < bestD then best, bestD = v, d end
+    if v >= want - 0.05 then best = v; break end -- Rundungsrest: 14,0 bleibt 14
   end
   return best == 64 and path or (path .. "_" .. best), best
 end

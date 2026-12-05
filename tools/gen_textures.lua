@@ -229,6 +229,17 @@ local function svgShape(d, viewSize, pad, rule, outerOnly)
   end
 end
 
+-- Kleine Symbole schärfen wie Spielschriften (Spieltest: 12 px 1:1 wirkten noch weich): Kantenpixel, die fast
+-- voll oder fast leer sind, ganz voll bzw. leer; nur echte Halbtöne bleiben. Ab 32 px unverändert.
+local function crisp(inside)
+  return function(x, y)
+    local a = coverage(inside, x, y)
+    if SIZE >= 32 then return a end
+    local c = (a / 255 - 0.5) * 1.3 + 0.5
+    return math.floor(math.max(0, math.min(1, c)) * 255 + 0.5)
+  end
+end
+
 local ICONS = {
   talk = "chat-circle-dots", kill = "sword:outer", collect = "backpack", fly = "bird", hearth = "house",
   ["goto"] = "map-pin", vendor = "coins", train = "book-open", xp = "star", interact = "hand-pointing",
@@ -248,7 +259,8 @@ for name, spec in pairs(ICONS) do
   local d = assert(svg:match('<path d="([^"]+)"'), file)
   for _, v in ipairs(ICON_SIZES) do
     SIZE, SS = v[1], v[2]
-    writeTGA(dir .. "icon_" .. name .. v[3] .. ".tga", svgShape(d, 256, 3 * SIZE / 64, "nonzero", mode == "outer"))
+    writeTGA(dir .. "icon_" .. name .. v[3] .. ".tga", nil,
+      crisp(svgShape(d, 256, 3 * SIZE / 64, "nonzero", mode == "outer")))
   end
 end
 SIZE, SS = 64, 4

@@ -172,11 +172,14 @@ return {
   ["IconVariant: nächstliegende Fassung in Bildschirmpixeln"] = function()
     local ns = load("normal")
     local p = "Interface/AddOns/RestedUI/Media/Textures/icon_done"
-    -- Spieltest: ~0,9 px je Einheit (Fenster 0,9) → 14 Einheiten = 12,6 px → 12er
+    -- Spieltest (/dump: 0,711 bei 1080 → 1 px je Einheit, Fenster 0,9): 14 Einheiten = 12,6 px → aufrunden
+    -- auf 14 (12 px verloren Details wie die Punkte der Sprechblase)
     local path, px = ns.W.IconVariant(p, 14, 0.9, 768)
-    T.eq(path, p .. "_12"); T.eq(px, 12)
-    path, px = ns.W.IconVariant(p, 16, 0.9, 768) -- 14,4 px
     T.eq(path, p .. "_14"); T.eq(px, 14)
+    path, px = ns.W.IconVariant(p, 16, 0.9, 768) -- 14,4 px
+    T.eq(path, p .. "_16"); T.eq(px, 16)
+    path, px = ns.W.IconVariant(p, 14, 1, 768) -- genau 14
+    T.eq(px, 14)
     path, px = ns.W.IconVariant(p, 11, 0.9, 768) -- 9,9 px: kleinste Fassung
     T.eq(path, p .. "_12")
     path, px = ns.W.IconVariant(p, 16, 1, 1440) -- 30 px
@@ -198,8 +201,8 @@ return {
     _G.GetPhysicalScreenSize = function() return 1366, 768 end
     ns.W.SetIcon(tex, "x/icon_leave", 14)
     _G.GetPhysicalScreenSize = nil
-    T.eq(tex.path, "x/icon_leave_12"); T.eq(tex.filter, nil)
-    T.near(tex.w * 0.9, 12, 0.001, "genau 12 Bildschirmpixel"); T.eq(tex.w, tex.h)
+    T.eq(tex.path, "x/icon_leave_14"); T.eq(tex.filter, nil)
+    T.near(tex.w * 0.9, 14, 0.001, "genau 14 Bildschirmpixel"); T.eq(tex.w, tex.h)
     T.eq(tex.snap, true)
   end,
 
@@ -215,6 +218,6 @@ return {
     eff = 0.9 -- Fenster auf 0,9 gestellt
     ns.W.FitBorders()
     _G.GetPhysicalScreenSize = nil
-    T.eq(tex.path, "x/icon_leave_12"); T.near(tex.w * 0.9, 12, 0.001)
+    T.eq(tex.path, "x/icon_leave_14"); T.near(tex.w * 0.9, 14, 0.001)
   end,
 }
