@@ -15,6 +15,14 @@ local function noSnap(tex)
   end
 end
 
+-- Eigene Texturen glatt verkleinern (Spieltest: Symbole pixelig – 64x64 gezeichnet, 11-16 px angezeigt):
+-- Filter TRILINEAR wie die Kartenvorschau, nicht aufs Pixelraster einrasten. Alter Client ohne Filter:
+-- normal setzen.
+function W.SmoothTexture(tex, path)
+  if tex:SetTexture(path, nil, nil, "TRILINEAR") == false then tex:SetTexture(path) end
+  noSnap(tex)
+end
+
 -- 9-Slice aus einer 64x64-Rundrechteck-Textur -------------------------------
 local function placeCorners(s, anchor, inset)
   s.TL:ClearAllPoints(); s.TL:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset, -inset)
@@ -304,7 +312,7 @@ function W.Badge(parent)
     self:SetFill(st.color, 0.16)
     if st.texture then
       -- eigene einfarbige Symbole (Teil 6): weiß gezeichnet, hier in der Art-Farbe
-      self.icon:SetTexture(st.texture)
+      ns.W.SmoothTexture(self.icon, st.texture)
       self.icon:SetVertexColor(Theme.RGBA(st.color))
       self.icon:Show()
       self.glyph:Hide()
@@ -398,7 +406,7 @@ function W.Chip(parent)
   local f = CreateFrame("Frame", nil, parent)
   f:SetHeight(CHIP_H)
   f.dot = f:CreateTexture(nil, "ARTWORK")
-  f.dot:SetTexture(Theme.TEX.circle)
+  ns.W.SmoothTexture(f.dot, Theme.TEX.circle)
   f.dot:SetSize(6, 6)
   f.dot:SetPoint("TOPLEFT", 1, -4) -- mittig zur ersten Zeile
   f.dot:SetVertexColor(Theme.RGBA("gold"))

@@ -12,7 +12,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   would fetch), food and drink running low, ammo for hunters, new spells
   since your last trainer visit. Things that are already fine get a green
   line, such as your hearthstone being set here. Nothing shows when there is
-  nothing to do.
+  nothing to do. The card stays while you walk through town, not just
+  inside the inn, and goes once you leave.
 - **"Go" takes you there.** Each line with an NPC in town (needs Questie)
   has a "Go" button: the arrow leads you to the nearest smith, innkeeper,
   vendor or trainer and returns to the guide as soon as you talk to them.
@@ -49,6 +50,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   own "Active Party Steps" window stays hidden, even with RestedXP's guide
   window switched on. Turn "Show your group" off under Display and
   RestedXP's window comes back.
+
+### Changed
+
+- **Sharper icons.** RestedUI's own icons, the arrow and the map markers
+  are drawn smoothly at small sizes instead of looking pixelated.
 
 ## [1.3.0] - 2026-12-05
 

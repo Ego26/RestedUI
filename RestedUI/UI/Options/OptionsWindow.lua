@@ -32,7 +32,7 @@ function OW:Create()
   header:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
   -- Der Kopf ist 52 px hoch: genug Platz fuer das volle Symbol K3.
   local logo = header:CreateTexture(nil, "ARTWORK")
-  logo:SetTexture(Theme.TEX.logo)
+  ns.W.SmoothTexture(logo, Theme.TEX.logo)
   logo:SetSize(36, 36)
   logo:SetPoint("LEFT", 12, 0)
   local title = W.Text(header, 15, "semibold", "text")

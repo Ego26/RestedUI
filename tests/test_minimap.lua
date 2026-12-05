@@ -30,6 +30,7 @@ local function createButton()
   _G.CreateFrame, _G.UIParent = nil, nil -- kein Font-Preloader in Theme.lua
   local ns = { db = { minimap = { angle = 200 } }, L = { OPT_MINIMAP_TIP = "tip" } }
   T.loadAddonFile("RestedUI/Theme.lua", ns)
+  T.loadAddonFile("RestedUI/UI/Widgets.lua", ns) -- wie in der toc vor dem Knopf (glatte Texturen)
   T.loadAddonFile("RestedUI/UI/MinimapButton.lua", ns)
   local created
   _G.CreateFrame = function() created = stubFrame(); return created end

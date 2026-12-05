@@ -165,4 +165,25 @@ return {
     _G.CreateFrame = oldCF
     T.truthy(ok, tostring(err))
   end,
+
+  -- Spieltest: Symbole wirkten pixelig (64x64 gezeichnet, 11-16 px angezeigt). Eigene Texturen glatt
+  -- verkleinern wie die Kartenvorschau: Filter TRILINEAR, kein Einrasten aufs Pixelraster.
+  ["SmoothTexture: TRILINEAR und ohne Pixelraster, alter Client fällt zurück"] = function()
+    local ns = load("normal")
+    local calls = {}
+    local tex = {
+      SetTexture = function(_, path, h, v, filter) calls[#calls + 1] = { path, filter }; return true end,
+      SetSnapToPixelGrid = function(self, v) self.snap = v end,
+      SetTexelSnappingBias = function(self, v) self.bias = v end,
+    }
+    ns.W.SmoothTexture(tex, "x/icon_done")
+    T.eq(calls[1][1], "x/icon_done"); T.eq(calls[1][2], "TRILINEAR")
+    T.eq(tex.snap, false); T.eq(tex.bias, 0)
+    calls = {}
+    local old = { SetTexture = function(_, path, h, v, filter)
+      calls[#calls + 1] = { path, filter }; return filter == nil
+    end }
+    ns.W.SmoothTexture(old, "p")
+    T.eq(#calls, 2, "ohne Filter nochmal"); T.eq(calls[2][2], nil)
+  end,
 }

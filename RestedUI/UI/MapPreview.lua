@@ -88,7 +88,7 @@ function MP:Create(parent)
   f.overlay:SetAllPoints(f.holder)
   f.overlay:SetFrameLevel(f.holder:GetFrameLevel() + 2)
   f.player = f.overlay:CreateTexture(nil, "OVERLAY", nil, 6)
-  f.player:SetTexture(Theme.TEX.arrow)
+  ns.W.SmoothTexture(f.player, Theme.TEX.arrow)
   f.player:SetSize(15, 15)
   f.player:SetVertexColor(Theme.RGBA("text"))
 

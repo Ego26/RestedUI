@@ -155,7 +155,7 @@ local function createTaskRow(parent)
   row.rep:SetJustifyH("LEFT")
   row.rep:Hide()
   row.repIcon = row:CreateTexture(nil, "ARTWORK")
-  row.repIcon:SetTexture(Theme.Icon("done"))
+  ns.W.SmoothTexture(row.repIcon, Theme.Icon("done"))
   row.repIcon:SetSize(11, 11)
   row.repIcon:SetVertexColor(Theme.RGBA("turnin"))
   row.repIcon:Hide()
@@ -194,7 +194,7 @@ end
 local function createGroupHead(parent)
   local f = CreateFrame("Frame", nil, parent)
   f.dot = f:CreateTexture(nil, "ARTWORK")
-  f.dot:SetTexture(Theme.TEX.circle)
+  ns.W.SmoothTexture(f.dot, Theme.TEX.circle)
   f.dot:SetSize(7, 7)
   f.dot:SetPoint("LEFT", 1, 0)
   f.text = W.Text(f, 12, "semibold", "text")
@@ -253,7 +253,7 @@ local function createSmallRow(parent)
   row.text:SetPoint("TOPLEFT", TEXT_X, -7)
   -- „Hierhin zeigt der Pfeil“ (Nebenbei-Schritt mit dem Pfeilziel)
   row.mark = row:CreateTexture(nil, "OVERLAY")
-  row.mark:SetTexture(Theme.TEX.arrow)
+  ns.W.SmoothTexture(row.mark, Theme.TEX.arrow)
   row.mark:SetSize(12, 12)
   row.mark:SetPoint("TOPRIGHT", -2, -8)
   row.mark:SetVertexColor(Theme.RGBA("gold"))
@@ -298,7 +298,7 @@ function GW:Create()
   header:SetScript("OnDragStop", function() GW:StopMoving() end)
 
   local logo = header:CreateTexture(nil, "ARTWORK")
-  logo:SetTexture(Theme.TEX.logoSmall)
+  ns.W.SmoothTexture(logo, Theme.TEX.logoSmall)
   logo:SetSize(22, 22)
   logo:SetPoint("LEFT", 14, 2)
 
@@ -433,7 +433,7 @@ function GW:Create()
   -- Gruppe (Party): Karte wie „Nebenbei“
   local party = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   party.icon = party:CreateTexture(nil, "ARTWORK")
-  party.icon:SetTexture(Theme.Icon("community"))
+  ns.W.SmoothTexture(party.icon, Theme.Icon("community"))
   party.icon:SetSize(14, 14)
   party.icon:SetVertexColor(Theme.RGBA("muted"))
   party.title = W.Text(party, 12, "semibold", "muted")
@@ -449,7 +449,7 @@ function GW:Create()
   local dep = W.Panel(content, Theme.RADIUS.card, "card", "warn")
   dep:SetBorder("warn", 0.35)
   dep.icon = dep:CreateTexture(nil, "ARTWORK")
-  dep.icon:SetTexture(Theme.Icon("leave"))
+  ns.W.SmoothTexture(dep.icon, Theme.Icon("leave"))
   dep.icon:SetSize(16, 16)
   dep.icon:SetVertexColor(Theme.RGBA("warn"))
   dep.title = W.Text(dep, 13, "semibold", "text")
@@ -461,7 +461,7 @@ function GW:Create()
   dep.okSep:SetVertexColor(wr, wg, wb, 0.18)
   dep.okSep:SetHeight(1)
   dep.okIcon = dep:CreateTexture(nil, "ARTWORK")
-  dep.okIcon:SetTexture(Theme.Icon("done"))
+  ns.W.SmoothTexture(dep.okIcon, Theme.Icon("done"))
   dep.okIcon:SetSize(13, 13)
   dep.okIcon:SetVertexColor(Theme.RGBA("turnin"))
   dep.ok = W.Text(dep, 11, "regular", "turnin")
@@ -945,7 +945,7 @@ function GW:LayoutDeparture(st, y, width)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", dep, "TOPLEFT", CARD_PAD, -h)
     row:SetWidth(inner)
-    row.icon:SetTexture(Theme.Icon(DEP_ICON[it.kind] or "goto"))
+    ns.W.SmoothTexture(row.icon, Theme.Icon(DEP_ICON[it.kind] or "goto"))
     row.icon:SetVertexColor(Theme.RGBA(it.warn and "warn" or "muted"))
     row.text:SetTextColor(Theme.RGBA(it.warn and "text" or "muted"))
     local canGo = it.warn and it.npc ~= nil and it.npc.wx ~= nil
@@ -1478,6 +1478,8 @@ function GW:Toggle()
 end
 
 -- Schriftgröße und Hintergrund-Deckkraft aus den Einstellungen anwenden
+GW.DEP_MIN_ALPHA = 0.9
+
 function GW:ApplyAppearance()
   if not self.frame then return end
   W.ApplyFontScale(W.FontScale())
@@ -1491,7 +1493,10 @@ function GW:ApplyAppearance()
   self.card:SetFill("card", a)
   if self.prestep then self.prestep:SetFill("card", a) end
   if self.sideCard then self.sideCard:SetFill("card", a); self.nextCard:SetFill("card", a) end
-  if self.depCard then self.depCard:SetFill("card", a); self.depCard:SetBorder("warn", 0.35 * a) end
+  -- Hinweiskarte bleibt lesbar, auch bei durchsichtigem Fenster (Spieltest Deckkraft 40 %: Gras schien durch)
+  if self.depCard then
+    self.depCard:SetFill("card", math.max(a, GW.DEP_MIN_ALPHA)); self.depCard:SetBorder("warn", 0.35)
+  end
   if self.partyCard then self.partyCard:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
 

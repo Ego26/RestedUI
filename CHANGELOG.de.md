@@ -12,7 +12,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   grauen Sachen bringen), Essen und Trinken gehen zur Neige, Munition für
   Jäger, neue Zauber seit dem letzten Besuch beim Lehrer. Was schon passt,
   steht grün darunter, etwa dass dein Ruhestein hier gesetzt ist. Gibt es
-  nichts zu tun, erscheint auch nichts.
+  nichts zu tun, erscheint auch nichts. Die Karte bleibt, während du durch
+  den Ort läufst, nicht nur im Gasthaus, und verschwindet, wenn du ihn
+  verlässt.
 - **„Hin“ bringt dich hin.** Jede Zeile mit einem NPC im Ort (braucht
   Questie) hat einen „Hin“-Knopf: Der Pfeil führt zum nächsten Schmied,
   Gastwirt, Händler oder Lehrer und kehrt zum Guide zurück, sobald du mit
@@ -51,7 +53,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   wenn RestedXPs Guide-Fenster eingeschaltet ist. Schaltest du „Gruppe
   zeigen“ unter Darstellung aus, kommt RestedXPs Fenster zurück.
 
-## [1.3.0] - 2026-12-05
+### Geändert
+
+- **Schärfere Symbole.** RestedUIs eigene Symbole, der Pfeil und die
+  Kartenmarken werden klein glatt gezeichnet statt pixelig. - 2026-12-05
 
 ### Hinzugefügt
 

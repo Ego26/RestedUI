@@ -231,7 +231,7 @@ local function styleRow(b, node)
     return HEADER_H
   end
   if node.icon then
-    b.icon:SetTexture(Theme.Icon(node.icon))
+    ns.W.SmoothTexture(b.icon, Theme.Icon(node.icon))
     b.icon:SetVertexColor(Theme.RGBA("muted"))
     b.text:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
   else

@@ -132,7 +132,7 @@ function Arrow:Create()
   f.hint:SetWordWrap(false)
 
   f.tex = f:CreateTexture(nil, "ARTWORK")
-  f.tex:SetTexture(Theme.TEX.arrow)
+  ns.W.SmoothTexture(f.tex, Theme.TEX.arrow)
   f.tex:SetSize(48, 48)
   f.tex:SetPoint("TOP", 0, -16)
   f.tex:SetVertexColor(Theme.RGBA("gold"))
@@ -184,7 +184,7 @@ function Arrow:Create()
   pill:SetHeight(26)
   pill:SetPoint("TOP", f.info, "BOTTOM", 0, -8)
   pill.icon = pill:CreateTexture(nil, "ARTWORK")
-  pill.icon:SetTexture(Theme.Icon("leave"))
+  ns.W.SmoothTexture(pill.icon, Theme.Icon("leave"))
   pill.icon:SetSize(13, 13)
   pill.icon:SetPoint("LEFT", 11, 0)
   pill.icon:SetVertexColor(Theme.RGBA("warn"))
@@ -235,7 +235,7 @@ function Arrow:Update()
 
   -- im Flug: Flugsymbol statt Pfeil, darunter Entfernung zum Ziel und Restflugzeit
   if s.status == "taxi" and s.point then
-    f.tex:SetTexture(Theme.Icon("fly"))
+    ns.W.SmoothTexture(f.tex, Theme.Icon("fly"))
     f.tex:SetRotation(0)
     f.tex:SetVertexColor(Theme.RGBA("turnin"))
     f.tex:Show()
@@ -251,7 +251,7 @@ function Arrow:Update()
   end
   -- unterwegs auf Schiff, Zeppelin oder Tram: Symbol der Fahrt statt Pfeil (Spieltest: Tiefenbahn leer)
   if s.status == "transit" and TRANSIT_ICON[s.kind] then
-    f.tex:SetTexture(Theme.Icon(TRANSIT_ICON[s.kind]))
+    ns.W.SmoothTexture(f.tex, Theme.Icon(TRANSIT_ICON[s.kind]))
     f.tex:SetRotation(0)
     f.tex:SetVertexColor(Theme.RGBA(Theme.TravelColor(s.kind)))
     f.tex:Show()
@@ -269,7 +269,7 @@ function Arrow:Update()
   end
   if self.flying then
     self.flying = false
-    f.tex:SetTexture(Theme.TEX.arrow)
+    ns.W.SmoothTexture(f.tex, Theme.TEX.arrow)
   end
   if s.status ~= "ok" then
     f.tex:Hide()
