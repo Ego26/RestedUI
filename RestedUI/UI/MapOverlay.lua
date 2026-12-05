@@ -5,6 +5,12 @@ local ADDON, ns = ...
 local MO = { world = {}, mini = {}, areaWorld = {} }
 ns.MapOverlay = MO
 
+-- Schrittnummer im Wegpunkt (Nutzer-Kommentar, wie RestedXPs Kartenpins); höchstens dreistellig
+function MO.PinNumber(stepIndex, enabled)
+  if not (enabled and stepIndex) or stepIndex > 999 then return nil end
+  return tostring(stepIndex)
+end
+
 local Theme = ns.Theme
 local HBD, Pins
 local MINI_RADIUS = 400     -- yd: Minimap-Punkte nur im Umkreis
@@ -133,6 +139,8 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f.tex:SetVertexColor(r, g, b, a)
   -- nur Punkte mit Tooltip fangen die Maus (Linien-Anker und Punktlinien nicht)
   f.tip = tip
+  local lbl = rawget(f, "stepLabel")
+  if lbl then lbl:Hide() end -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
   f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
   f:EnableMouse(tip ~= nil)
   f:Show()
@@ -517,6 +525,20 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show
     local list = rings.world
     list[#list + 1] = { inst = instance, wx = wx, wy = wy, r = MO.RingRadius(size) }
   end
+  return f
+end
+
+-- Schrittnummer neben einem Pin (klein, gold, mit Kontur: auf jeder Kartenfarbe lesbar)
+local function pinLabel(f, text)
+  if not text then return end
+  if not rawget(f, "stepLabel") then
+    f.stepLabel = f:CreateFontString(nil, "OVERLAY")
+    f.stepLabel:SetFont(Theme.FONT.bold, 10, "OUTLINE")
+    f.stepLabel:SetPoint("LEFT", f, "RIGHT", 1, 0)
+  end
+  f.stepLabel:SetTextColor(Theme.RGBA("gold"))
+  f.stepLabel:SetText(text)
+  f.stepLabel:Show()
 end
 
 -- Ebenen auf der Minimap: Flecken (+1) < Linien (+2) < Ringe/Punkte (+5)
@@ -709,7 +731,8 @@ end
 
 local function worldSignature(state)
   local parts = { tostring(ns.NavShown()), tostring(ns.AreasShown()), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
-    state and state.status or "", tostring(HBD:GetPlayerZone()) }
+    state and state.status or "", tostring(HBD:GetPlayerZone()),
+    tostring(ns.db.window and ns.db.window.stepNumbers ~= false) }
   local p = state and state.point
   if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
   local r = state and state.route
@@ -830,7 +853,8 @@ function MO:RefreshWorld()
         return { kind = "waypoint", step = si,
                  data = { text = text, title = title, tasks = tasks, n = n, total = si and total[si] } }
       end
-      worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy, tip)
+      local f = worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy, tip)
+      pinLabel(f, MO.PinNumber(si, ns.db.window.stepNumbers ~= false))
     end
   end
 

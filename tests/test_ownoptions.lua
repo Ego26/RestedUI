@@ -92,7 +92,9 @@ return {
       end
       -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster;
       -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
-      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,departure,party,mapPreview,arrow,mapLine,areas,focus,lock,"
+      -- Nutzer-Kommentare (CurseForge): Nebenbei oben, Guide-Auswahl am Titel, Schrittnummern, Questnamen
+      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,sideTop,departure,party,mapPreview,stepNumbers,"
+        .. "questNames,guideHint,arrow,mapLine,areas,focus,lock,"
         .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
     end
   end,
@@ -140,5 +142,17 @@ return {
     -- unbekannter Wert → nächstliegender als Ausgang
     T.eq(OO.Step({ 0, 1, 2, 3 }, 1.4, 1), 2)
     T.eq(OO.Step({ 0, 1, 2, 3 }, nil, 1), 1)
+  end,
+
+  -- Nutzer-Kommentare (CurseForge): jede neue Anzeige mit eigenem Schalter, standardmäßig an
+  ["Neue Schalter: Nebenbei oben, Schrittnummern, Questnamen, Guide-Auswahl am Titel"] = function()
+    local ns = load("deDE")
+    for key, path in pairs({ sideTop = "sideTop", stepNumbers = "stepNumbers", questNames = "questNames",
+                             guideHint = "guideHint" }) do
+      local it = ns.OwnOptions.Find(key)
+      T.truthy(it, key); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], path)
+      T.eq(ns.DEFAULTS.window[path], true, key .. " standardmäßig an")
+    end
+    T.eq(ns.DEFAULTS.window.sideOpen, false, "obere Nebenbei-Leiste zugeklappt")
   end,
 }

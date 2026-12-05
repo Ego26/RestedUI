@@ -110,4 +110,31 @@ return {
       T.eq(a, 0, n .. ": Ecke transparent")
     end
   end,
+
+  -- Symbole 1:1 (W.ICON_PX): jedes Symbol in jeder Größe, sonst zeigt WoW ein leeres/grünes Feld
+  ["Jedes Symbol in allen Pixelgrößen; Winkel ▾ für die Guide-Auswahl zeigt nach unten"] = function()
+    local names = {}
+    local p = io.popen('ls RestedUI/Media/Textures')
+    for f in p:lines() do
+      local n = f:match("^icon_(%a+)%.tga$")
+      if n then names[#names + 1] = n end
+    end
+    p:close()
+    T.truthy(#names >= 25, "Symbole gefunden: " .. #names)
+    local found = false
+    for _, n in ipairs(names) do
+      if n == "caret" then found = true end
+      for _, px in ipairs({ 12, 14, 16, 20, 24, 32 }) do
+        checkBase("RestedUI/Media/Textures/icon_" .. n .. "_" .. px .. ".tga", px)
+      end
+    end
+    T.truthy(found, "icon_caret")
+    -- Spitze unten: unten Mitte deckend, oben Mitte leer (Zeilen von unten gespeichert)
+    local t = checkBase("RestedUI/Media/Textures/icon_caret.tga")
+    local _, _, _, bottom = t.px(32, 64 - 40)
+    local _, _, _, top = t.px(32, 64 - 10)
+    T.truthy(bottom > 200, "Spitze unten deckend: " .. bottom)
+    T.eq(top, 0, "oben leer")
+    checkBase("RestedUI/Media/Textures/r12.tga")
+  end,
 }

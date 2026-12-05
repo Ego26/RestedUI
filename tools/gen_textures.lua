@@ -266,6 +266,25 @@ for name, spec in pairs(ICONS) do
 end
 SIZE, SS = 64, 4
 
+-- Winkel ▾ hinter dem Fenstertitel (Guide-Auswahl, Nutzer-Kommentar): kräftiges „V“, Spitze unten
+local function caretInside(px, py)
+  local k = SIZE / 64
+  local w = 3.6 * k
+  local function seg(ax, ay, bx, by)
+    ax, ay, bx, by = ax * k, ay * k, bx * k, by * k
+    local dx, dy = bx - ax, by - ay
+    local t = math.max(0, math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    local cx, cy = ax + t * dx - px, ay + t * dy - py
+    return cx * cx + cy * cy <= w * w
+  end
+  return seg(16, 22, 32, 38) or seg(32, 38, 48, 22)
+end
+for _, v in ipairs(ICON_SIZES) do
+  SIZE, SS = v[1], v[2]
+  writeTGA(dir .. "icon_caret" .. v[3] .. ".tga", nil, crisp(caretInside))
+end
+SIZE, SS = 64, 4
+
 -- Offizielles Discord-Symbol (Discord-Markenrichtlinien: unverändert, nur in Blurple/Schwarz/Weiß;
 -- erlaubt, um auf einen Discord-Server hinzuweisen). Pfad aus dem offiziellen SVG (24×24, Quelle:
 -- Simple Icons, discord.svg); gefüllt nach gerade/ungerade (Augen sind Löcher).

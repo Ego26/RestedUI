@@ -52,6 +52,26 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   bleibt RestedXPs eigenes Fenster „Active Party Steps“ ausgeblendet, auch
   wenn RestedXPs Guide-Fenster eingeschaltet ist. Schaltest du „Gruppe
   zeigen“ unter Darstellung aus, kommt RestedXPs Fenster zurück.
+- **„Nebenbei“ oben.** Was du unterwegs miterledigen kannst, steht jetzt in
+  einer schmalen Leiste oben im Guide-Fenster, wie bei RestedXP, statt
+  weiter unten unter dem Schritt. Zugeklappt zeigt sie die Namen der
+  Quests, die Aufgabe, zu der der Pfeil gerade führt, und wie viele
+  Aufgaben es insgesamt sind; ein Klick auf die Leiste zeigt alle. Lieber
+  wie vorher? Schalte „Nebenbei oben“ unter Darstellung aus.
+- **Guide wählen, leichter zu finden.** Ein kleiner Pfeil hinter dem
+  Guide-Namen in der Titelleiste zeigt, dass sich dort die Guide-Liste
+  öffnet („Klicken, um einen anderen Guide zu wählen“), und das Zahnrad-Menü
+  beginnt jetzt mit dem Knopf „Guide wählen“. Der Pfeil lässt sich
+  abschalten („Guide-Auswahl am Titel“).
+- **Schrittnummern sind zurück.** Der aktuelle Schritt zeigt seine Nummer
+  über den Aufgaben („Schritt 38 · Gastwirt · Desolace“), die Schritte
+  unter „Danach“ beginnen mit ihrer, und die Wegpunkte auf der Weltkarte
+  tragen die Nummer ihres Schritts. Abschaltbar unter Darstellung
+  („Schrittnummern“).
+- **Die Quest hinter jeder Aufgabe.** Unter den Zielen steht, zu welcher
+  Quest sie gehören, mit einem Punkt in der Farbe der Quest auf der Karte.
+  Ein Klick auf den Namen öffnet
+  die Quest im Questlog. Abschaltbar unter Darstellung („Questnamen“).
 
 ### Geändert
 
@@ -59,7 +79,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Pixelgrößen, und jedes wird auf deinem Bildschirm genau in der Pixelgröße
   gezeigt, für die es gezeichnet ist, mit klaren Kanten und in etwas
   größeren runden Plaketten. Kleine Symbole im Guide-Fenster wirken scharf
-  statt pixelig oder verschwommen. - 2026-12-05
+  statt pixelig oder verschwommen.
+
+## [1.3.0] - 2026-12-05
 
 ### Hinzugefügt
 

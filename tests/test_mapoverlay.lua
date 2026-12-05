@@ -267,4 +267,13 @@ return {
     local canvas = frame({ kids = { frame({ mouse = false, kids = { ring } }), blob, far, hidden, deaf, huge } })
     T.eq(ns.MapOverlay.CoveredBy(ring, canvas), nil)
   end,
+
+  -- Nutzer-Kommentar: Schrittnummern auf der Karte wie bei RestedXP (abschaltbar)
+  ["Kartenpunkte tragen die Schrittnummer, wenn eingeschaltet"] = function()
+    local MO = load().MapOverlay
+    T.eq(MO.PinNumber(38, true), "38")
+    T.eq(MO.PinNumber(38, false), nil)
+    T.eq(MO.PinNumber(nil, true), nil)
+    T.eq(MO.PinNumber(1234, true), nil, "vierstellig passt nicht in den Punkt")
+  end,
 }

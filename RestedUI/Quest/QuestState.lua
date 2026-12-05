@@ -24,6 +24,29 @@ function QS:IsCompleted(id)
   return false
 end
 
+-- Quest im Questlog öffnen (Nutzer-Kommentar: Questname unter der Aufgabe anklickbar). Klassisches Questlog:
+-- öffnen und die Quest auswählen; moderner Client ohne Questlog-Fenster: Questkarte zur Quest. Nicht im Log: false.
+function QS:OpenInLog(id)
+  id = tonumber(id)
+  if not id then return false end
+  id = math.abs(id)
+  local ok, i = pcall(logIndex, id)
+  if not (ok and i and i > 0) then return false end
+  local frame = _G.QuestLogFrame
+  if frame then
+    if not frame:IsShown() and _G.ShowUIPanel then _G.ShowUIPanel(frame) end
+    if _G.QuestLog_SetSelection then _G.QuestLog_SetSelection(i) end
+    if _G.QuestLog_Update then _G.QuestLog_Update() end
+    return true
+  end
+  if _G.QuestMapFrame_OpenToQuestDetails then
+    _G.QuestMapFrame_OpenToQuestDetails(id)
+    return true
+  end
+  if _G.ToggleQuestLog then _G.ToggleQuestLog(); return true end
+  return false
+end
+
 -- Für reine Logik: Funktionen statt API
 function QS:Snapshot()
   return {

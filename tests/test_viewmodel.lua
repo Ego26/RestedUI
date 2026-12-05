@@ -450,6 +450,28 @@ return {
     T.eq(g[3].title, nil, "ohne Quest: keine Überschrift"); T.eq(g[3].items[1].text, "Ereignis")
   end,
 
+  -- Nutzer-Kommentar: „Nebenbei“ stand zu weit unten. Oben als schmale Leiste: eingeklappt nur die
+  -- Questnamen, dazu die Aufgabe, zu der der Pfeil gerade führt; ohne Quest die erste Aufgabe
+  ["SideCollapsed: eingeklappt Questnamen und Pfeil-Aufgabe, aufgeklappt alles, mit Anzahl"] = function()
+    local VM = load()
+    local groups = {
+      { title = "Teure Bedrohung", items = { { text = "a", stepIndex = 30 }, { text = "b", stepIndex = 31 } } },
+      { title = "Syndikat", items = { { text = "c", stepIndex = 32 }, { text = "d", stepIndex = 32 } } },
+      { items = { { text = "e", stepIndex = 33 }, { text = "f", stepIndex = 34 } } },
+    }
+    local open, n = VM.SideCollapsed(groups, true, 32)
+    T.eq(open, groups, "aufgeklappt: unverändert"); T.eq(n, 6)
+    local c, n2 = VM.SideCollapsed(groups, false, 32)
+    T.eq(n2, 6, "Anzahl zählt alle Aufgaben")
+    T.eq(#c, 3)
+    T.eq(c[1].title, "Teure Bedrohung"); T.eq(#c[1].items, 0, "nur der Questname")
+    T.eq(#c[2].items, 1, "Pfeil-Schritt: nur seine erste Aufgabe"); T.eq(c[2].items[1].text, "c")
+    T.eq(#c[3].items, 1, "ohne Quest: erste Aufgabe"); T.eq(c[3].items[1].text, "e")
+    T.eq(#groups[1].items, 2, "Eingabe bleibt unverändert")
+    local _, zero = VM.SideCollapsed({}, false, nil)
+    T.eq(zero, 0)
+  end,
+
   -- Spieltest: in Hillsbrad fehlten die Fundgebiete der Alterac-Quests (nur die eigene Zone wurde
   -- gesammelt). Zonen: die des Spielers und die der aktiven Schritte, jede einmal
   -- Spieltest: Pfeil führte zu einem festen Punkt, obwohl man schon zwischen den Gegnern stand.
@@ -844,5 +866,32 @@ local function gameTips()
     end)
     restore()
     T.truthy(ok, tostring(err))
+  end,
+
+  -- Nutzer-Kommentar: „RXP sagt, was zu tun ist, aber nicht für welche Quest“ → Questname unter der Aufgabe
+  ["QuestLine: Questname für Aufgaben mit Quest, nicht bei Annahme/Abgabe (steht schon im Text)"] = function()
+    local VM = load()
+    local title = function(id) return ({ [1382] = "Seltsame Allianz", [5] = "Kolkarzentauren" })[id] end
+    local q = VM.QuestLine({ kind = "kill", questId = 5 }, title)
+    T.eq(q.questId, 5); T.eq(q.title, "Kolkarzentauren")
+    T.eq(VM.QuestLine({ kind = "complete", questId = -5 }, title).questId, 5, "negative ID: optional")
+    T.eq(VM.QuestLine({ kind = "accept", questId = 5 }, title), nil)
+    T.eq(VM.QuestLine({ kind = "turnin", questId = 5 }, title), nil)
+    T.eq(VM.QuestLine({ kind = "kill" }, title), nil, "ohne Quest")
+    T.eq(VM.QuestLine({ kind = "collect", questId = 99 }, title), nil, "Name unbekannt")
+    T.eq(VM.QuestLine(nil, title), nil)
+  end,
+
+  -- Nutzer-Kommentar: „mit RestedUI verschwinden die Schrittnummern“ → Nummer in der Kartenzeile und vor „Danach“
+  ["Schrittnummern: Kopfzeile der Karte und Zeilen unter „Danach“, abschaltbar"] = function()
+    local VM = load()
+    T.eq(VM.ChipText("Gastwirt", "Desolace", 38, true), "Schritt 38 · Gastwirt · Desolace")
+    T.eq(VM.ChipText(nil, "Desolace", 38, true), "Schritt 38 · Desolace")
+    T.eq(VM.ChipText("Gastwirt", "Desolace", 38, false), "Gastwirt · Desolace")
+    T.eq(VM.ChipText(nil, nil, 38, true), "Schritt 38")
+    T.eq(VM.ChipText(nil, nil, nil, true), nil)
+    T.eq(VM.Numbered("Sprecht mit Bibbly", 39, true), "39 · Sprecht mit Bibbly")
+    T.eq(VM.Numbered("Sprecht mit Bibbly", 39, false), "Sprecht mit Bibbly")
+    T.eq(VM.Numbered("x", nil, true), "x")
   end,
 }

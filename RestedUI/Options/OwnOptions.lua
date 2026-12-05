@@ -37,6 +37,7 @@ function OO.Sections()
       { key = "next", label = "OPT_NEXT", kind = "cycle", path = { "window", "nextCount" }, values = ns.NEXT_COUNTS,
         display = tostring, onChange = refreshWindow },
       { key = "side", label = "SHOW_SIDE", kind = "toggle", path = { "window", "showSide" }, onChange = refreshWindow },
+      { key = "sideTop", label = "SIDE_TOP", kind = "toggle", path = { "window", "sideTop" }, onChange = refreshWindow },
       { key = "departure", label = "DEPARTURE", kind = "toggle", path = { "window", "departure" },
         onChange = function()
           if ns.Departure then ns.Departure.sig = nil; pcall(ns.Departure.Update, ns.Departure) end
@@ -50,6 +51,12 @@ function OO.Sections()
         end },
       { key = "mapPreview", label = "MAP_PREVIEW", kind = "toggle", path = { "window", "mapPreview" },
         onChange = refreshWindow },
+      { key = "stepNumbers", label = "STEP_NUMBERS", kind = "toggle", path = { "window", "stepNumbers" },
+        onChange = function() refreshWindow(); mapRefresh() end },
+      { key = "questNames", label = "QUEST_NAMES", kind = "toggle", path = { "window", "questNames" },
+        onChange = refreshWindow },
+      { key = "guideHint", label = "GUIDE_HINT", kind = "toggle", path = { "window", "guideHint" },
+        onChange = function() if ns.GuideWindow and ns.GuideWindow.UpdateTitleHint then ns.GuideWindow:UpdateTitleHint() end end },
       { key = "focus", label = "FOCUS_MODE", kind = "toggle", path = { "focus", "enabled" },
         onChange = function(v) if ns.FocusBar then ns.FocusBar:SetEnabled(v) end end },
       { key = "showRXP", label = "SHOW_RXP", kind = "toggle", path = { "showRXPWindow" },
@@ -121,7 +128,8 @@ end
 -- Zahnrad-Popover (Teil 6): Gruppen aus denselben Einträgen wie das Optionsfenster
 function OO.PopoverGroups()
   return {
-    { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "departure", "party", "mapPreview" } },
+    { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "sideTop", "departure", "party", "mapPreview",
+      "stepNumbers", "questNames", "guideHint" } },
     { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas" } },
     { title = "OPT_SEC_WINDOW", keys = { "focus", "lock",
       -- RestedXPs eigene Fenster (Spieltest): direkt RestedXPs Einstellungen schalten

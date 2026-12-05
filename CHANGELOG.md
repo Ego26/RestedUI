@@ -50,6 +50,23 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   own "Active Party Steps" window stays hidden, even with RestedXP's guide
   window switched on. Turn "Show your group" off under Display and
   RestedXP's window comes back.
+- **"On the side" at the top.** The tasks you can do along the way now sit
+  in a slim bar at the top of the guide window, as in RestedXP, instead of
+  further down under the current step. Folded up, it shows each quest's
+  name, the task the arrow is leading you to and how many tasks there are
+  in total; click the bar to see them all. Prefer the old place? Switch off
+  "On the side at the top" under Display.
+- **Easier to find: choosing a guide.** A small arrow after the guide name
+  in the title bar shows that it opens the guide list ("Click to choose
+  another guide"), and the gear menu now starts with a "Choose guide"
+  button. The arrow can be switched off ("Guide menu at the title").
+- **Step numbers are back.** The current step shows its number above the
+  tasks ("Step 38 · Innkeeper · Desolace"), the steps under "Up next" start
+  with theirs, and the waypoints on the world map carry the number of
+  their step. Switch off "Step numbers" under Display.
+- **The quest behind each task.** Objectives name the quest they belong to,
+  with a dot in the quest's colour from the map. Click the name to open the quest in your quest
+  log. Switch off "Quest names" under Display.
 
 ### Changed
 

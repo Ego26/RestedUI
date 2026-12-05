@@ -442,6 +442,34 @@ end
 
 -- „Nebenbei“ nach Quest gruppiert: aufeinanderfolgende Schritte derselben Quest unter einem Namen.
 -- → { { questId, title, color, items = { { text, kind, icon, stepIndex, task } } } }
+-- Schrittnummern (Nutzer-Kommentar: „mit RestedUI verschwinden die Nummern“): Zeile unter dem Kartenkopf
+-- („Schritt 38 · Gastwirt · Desolace“) und Zeilen unter „Danach“ („39 · Sprecht mit …“)
+function VM.ChipText(sub, zone, stepIndex, numbers)
+  local parts = {}
+  if numbers and stepIndex then parts[#parts + 1] = string.format(ns.L.STEP_N, stepIndex) end
+  if sub then parts[#parts + 1] = sub end
+  if zone then parts[#parts + 1] = zone end
+  return #parts > 0 and table.concat(parts, " · ") or nil
+end
+
+function VM.Numbered(text, stepIndex, numbers)
+  if not (numbers and stepIndex) then return text end
+  return stepIndex .. " · " .. (text or "")
+end
+
+-- Questname unter einer Aufgabe (Nutzer-Kommentar: „RXP sagt, was zu tun ist, aber nicht für welche Quest“).
+-- Annahme und Abgabe nennen die Quest schon im Text. → { questId, title } oder nil
+local OWN_NAME = { accept = true, turnin = true }
+function VM.QuestLine(task, titleOf)
+  if type(task) ~= "table" or OWN_NAME[task.kind] then return nil end
+  local id = tonumber(task.questId)
+  if not id or id == 0 then return nil end
+  id = math.abs(id)
+  local ok, title = pcall(titleOf, id)
+  if not (ok and type(title) == "string" and title ~= "") then return nil end
+  return { questId = id, title = title }
+end
+
 function VM.SideGroups(steps, titleOf, colors)
   local groups, cur = {}, nil
   for _, s in ipairs(steps or {}) do
@@ -459,6 +487,24 @@ function VM.SideGroups(steps, titleOf, colors)
     end
   end
   return groups
+end
+
+-- „Nebenbei“ oben als schmale Leiste (Nutzer-Kommentar): eingeklappt je Quest nur der Name, dazu die
+-- Aufgabe, zu der der Pfeil führt; Gruppen ohne Quest zeigen ihre erste Aufgabe. Liefert auch die Anzahl.
+function VM.SideCollapsed(groups, open, arrowStep)
+  local count = 0
+  for _, g in ipairs(groups or {}) do count = count + #g.items end
+  if open then return groups, count end
+  local out = {}
+  for _, g in ipairs(groups or {}) do
+    local keep
+    for _, it in ipairs(g.items) do
+      if arrowStep ~= nil and it.stepIndex == arrowStep then keep = it break end
+    end
+    if not keep and not g.title then keep = g.items[1] end
+    out[#out + 1] = { questId = g.questId, title = g.title, color = g.color, items = { keep } }
+  end
+  return out, count
 end
 
 -- Was am Ziel zu tun ist (Pfeil und Kartentooltip): hingeführter Vorschritt (Questgeber +

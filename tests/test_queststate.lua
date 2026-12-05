@@ -53,4 +53,25 @@ return {
     clear()
   end,
 
+
+  -- Nutzer-Kommentar: Questname unter der Aufgabe, Klick öffnet sie im Questlog
+  ["Im Questlog öffnen: klassisches Questlog, Karte des modernen Clients, nicht im Log"] = function()
+    local shown, selected, updated
+    _G.GetQuestLogIndexByID = function(id) return id == 7 and 3 or 0 end
+    _G.QuestLogFrame = { IsShown = function() return shown end }
+    _G.ShowUIPanel = function(f) shown = true end
+    _G.QuestLog_SetSelection = function(i) selected = i end
+    _G.QuestLog_Update = function() updated = true end
+    local QS = load()
+    T.eq(QS:OpenInLog(7), true); T.eq(shown, true); T.eq(selected, 3); T.eq(updated, true)
+    T.eq(QS:OpenInLog(8), false, "nicht im Log: nichts öffnen")
+    _G.QuestLogFrame, _G.ShowUIPanel, _G.QuestLog_SetSelection, _G.QuestLog_Update = nil, nil, nil, nil
+    -- moderner Client: Questkarte zur Quest
+    local opened
+    _G.QuestMapFrame_OpenToQuestDetails = function(id) opened = id end
+    T.eq(QS:OpenInLog(7), true); T.eq(opened, 7)
+    _G.QuestMapFrame_OpenToQuestDetails = nil
+    T.eq(QS:OpenInLog(nil), false)
+    clear()
+  end,
 }

@@ -107,6 +107,8 @@ ns.DEFAULTS = {
     fontSize = "normal", bgAlpha = 1, nextCount = 3, showSide = true, mapPreview = true,
     departure = true, -- „Bevor du gehst“
     party = true, -- Gruppe (Party Steps)
+    -- Nutzer-Kommentare (CurseForge): Nebenbei oben (zugeklappt), Schrittnummern, Questnamen, Guide-Auswahl am Titel
+    sideTop = true, sideOpen = false, stepNumbers = true, questNames = true, guideHint = true,
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,

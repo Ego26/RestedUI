@@ -149,6 +149,34 @@ local function createTaskRow(parent)
   row.note = W.Text(row, 11, "regular", "muted")
   row.note:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -3)
   row.note:SetJustifyH("LEFT")
+  -- Questname unter der Aufgabe (Nutzer-Kommentar), Punkt in der Questfarbe; Klick öffnet das Questlog
+  row.quest = CreateFrame("Button", nil, row)
+  row.quest.dot = row.quest:CreateTexture(nil, "ARTWORK")
+  row.quest.dot:SetTexture(Theme.TEX.circle)
+  row.quest.dot:SetSize(6, 6)
+  row.quest.dot:SetPoint("LEFT", 1, 0)
+  row.quest.text = W.Text(row.quest, 11, "regular", "muted")
+  row.quest.text:SetPoint("LEFT", 11, 0)
+  row.quest.text:SetJustifyH("LEFT")
+  row.quest.text:SetWordWrap(false)
+  row.quest:SetScript("OnEnter", function(b)
+    b.text:SetTextColor(Theme.RGBA("text"))
+    if GameTooltip then
+      GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
+      GameTooltip:SetText(b.title or "", 1, 1, 1)
+      local inLog = ns.QuestState and b.questId and ns.QuestState:IsInLog(b.questId)
+      GameTooltip:AddLine(L(inLog and "QUEST_OPEN_TIP" or "QUEST_NOT_IN_LOG"), 0.7, 0.7, 0.75)
+      GameTooltip:Show()
+    end
+  end)
+  row.quest:SetScript("OnLeave", function(b)
+    b.text:SetTextColor(Theme.RGBA("muted"))
+    if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+  end)
+  row.quest:SetScript("OnClick", function(b)
+    if ns.QuestState and b.questId then ns.QuestState:OpenInLog(b.questId) end
+  end)
+  row.quest:Hide()
   -- Ruf für Abgabe/Annahme (ns.RepCheck): fehlt → orange mit Leiste und eigenem Stand,
   -- erreicht → grüner Haken
   row.rep = W.Text(row, 11, "semibold", "warn")
@@ -327,6 +355,23 @@ function GW:Create()
   self.title:SetPoint("LEFT", 0, 0); self.title:SetPoint("RIGHT")
   self.title:SetWordWrap(false)
   self.titleButton = titleBtn
+  -- Nutzer-Kommentar „wo wähle ich einen anderen Guide?“: Winkel ▾ hinter dem Titel und Tooltip zeigen,
+  -- dass der Titel das Guide-Menü öffnet (Schalter guideHint)
+  self.titleCaret = titleBtn:CreateTexture(nil, "ARTWORK")
+  self.titleCaret:SetVertexColor(Theme.RGBA("muted"))
+  titleBtn:SetScript("OnEnter", function(btn)
+    if ns.db.window.guideHint == false then return end
+    GW.titleCaret:SetVertexColor(Theme.RGBA("text"))
+    if GameTooltip then
+      GameTooltip:SetOwner(btn, "ANCHOR_BOTTOMLEFT")
+      GameTooltip:SetText(L("TITLE_TIP"), 1, 1, 1)
+      GameTooltip:Show()
+    end
+  end)
+  titleBtn:SetScript("OnLeave", function(btn)
+    GW.titleCaret:SetVertexColor(Theme.RGBA("muted"))
+    if GameTooltip and GameTooltip:IsOwned(btn) then GameTooltip:Hide() end
+  end)
 
   -- Fortschritt mit „Schritt x von y“; Klick öffnet die Schrittliste
   self.progress = W.ProgressPill(f, 16)
@@ -428,6 +473,26 @@ function GW:Create()
   self.nextCard = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   self.nextCard:Hide()
   self.sideTitle = W.Text(self.sideCard, 12, "semibold", "muted")
+  -- „Nebenbei“ oben (Schalter): Kopfzeile klappt die Aufgaben auf und zu
+  self.sideCaret = self.sideCard:CreateTexture(nil, "OVERLAY")
+  self.sideCaret:SetVertexColor(Theme.RGBA("muted"))
+  self.sideCaret:Hide()
+  local st = CreateFrame("Button", nil, self.sideCard)
+  st:SetPoint("TOPLEFT", 0, 0)
+  st:SetPoint("TOPRIGHT", 0, 0)
+  st:SetHeight(CARD_PAD + 20) -- Kopfzeile des Abschnitts (SECTION_HEAD)
+  st:SetScript("OnClick", function()
+    ns.db.window.sideOpen = not ns.db.window.sideOpen
+    GW:Refresh()
+  end)
+  st:SetScript("OnEnter", function()
+    GW.sideTitle:SetTextColor(Theme.RGBA("text")); GW.sideCaret:SetVertexColor(Theme.RGBA("text"))
+  end)
+  st:SetScript("OnLeave", function()
+    GW.sideTitle:SetTextColor(Theme.RGBA("muted")); GW.sideCaret:SetVertexColor(Theme.RGBA("muted"))
+  end)
+  st:Hide()
+  self.sideToggle = st
 
   -- Gruppe (Party): Karte wie „Nebenbei“
   local party = W.Panel(content, Theme.RADIUS.card, "card", "sep")
@@ -579,6 +644,23 @@ local function layoutTaskRow(row, item, width)
     row.note:Hide()
   end
   local below = #notes > 0 and row.note or row.text
+  -- Questname (Nutzer-Kommentar), einmal je Quest; Klick öffnet das Questlog
+  local q = item.quest
+  if q then
+    local qw = width - TEXT_X - 2
+    row.quest:ClearAllPoints()
+    row.quest:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
+    row.quest:SetSize(qw, 15)
+    row.quest.text:SetWidth(qw - 11)
+    row.quest.text:SetText(q.title)
+    row.quest.dot:SetVertexColor(Theme.RGBA(item.questColor or "muted"))
+    row.quest.questId, row.quest.title = q.questId, q.title
+    row.quest:Show()
+    h = h + 18
+    below = row.quest
+  else
+    row.quest:Hide()
+  end
   local rep = item.rep
   row.repIcon:Hide(); row.repTrack:Hide(); row.repFill:Hide(); row.repDetail:Hide()
   if rep then
@@ -666,7 +748,9 @@ function GW:LayoutCard(main, y)
   local innerW = cardW - 2 * CARD_PAD
 
   local npc, loc = main.npc, main.location
-  if npc or loc then
+  -- Schrittnummer (Schalter): Kopfzeile auch bei Schritten ohne NPC und Ort
+  local numbers = ns.db.window.stepNumbers ~= false and main.index ~= nil
+  if npc or loc or numbers then
     local hasModel = npc and npc.id and true or false
     self.portrait:SetShown(hasModel)
     if hasModel then
@@ -733,7 +817,7 @@ function GW:LayoutCard(main, y)
     local zone = loc and zoneName(loc.mapID)
     -- so breit wie die Karte neben dem Porträt Platz hat (bei Stern bis unter den Stern)
     self.chip:SetMaxWidth(cardW - left - CARD_PAD)
-    self.chip:SetText((sub and zone) and (sub .. " · " .. zone) or sub or zone)
+    self.chip:SetText(VM.ChipText(sub, zone, main.index, numbers))
     self.npcSub = sub
     -- Kopf nur so hoch wie nötig (Spieltest: ohne NPC stand oben eine Porträt-hohe Lücke)
     local nameH = (npc and npc.name) and self.npcName:GetStringHeight() or nil
@@ -763,8 +847,18 @@ function GW:LayoutCard(main, y)
       for i, t in ipairs(objTasks) do if #prog[i] > 0 then partyOf[t] = prog[i] end end
     end
   end
+  local seenQuest, showQuest = {}, ns.db.window.questNames ~= false
   for _, it in ipairs(items) do
     if it.task and it.name then it.party = partyOf[it.task] end
+    -- Questname unter der Aufgabe (Nutzer-Kommentar), einmal je Quest
+    if showQuest and it.task and not it.summary then
+      local q = VM.QuestLine(it.task, questTitle)
+      if q and not seenQuest[q.questId] then
+        seenQuest[q.questId] = true
+        local colors = self.questColors or {}
+        it.quest, it.questColor = q, colors[q.questId] or colors[-q.questId]
+      end
+    end
     -- Abgabe/Annahme, für die der Ruf noch nicht reicht (Spieltest Uthek die Weise)
     if it.task and ns.RepCheck then
       local okRep, rep = pcall(ns.RepCheck.ForTask, ns.RepCheck, it.task)
@@ -1071,13 +1165,31 @@ end
 
 -- „Nebenbei“ in Gruppen je Quest: Überschrift (Punkt + Name in Questfarbe), Aufgaben eingerückt mit Linie
 local GROUP_HEAD, GROUP_INDENT = 22, 12
-local function layoutSideGroups(self, groups, y, arrowStep)
+-- atTop: oben als Leiste mit Anzahl, per Klick auf- und zuklappbar (eingeklappt nur Questnamen)
+local function layoutSideGroups(self, groups, y, arrowStep, atTop)
   releaseAll(self.sideRows); releaseAll(self.groupHeads); releaseAll(self.groupLines)
   local card = self.sideCard
   if #groups == 0 then card:Hide(); return y end
   local outerY = y
   local rowW
-  y, rowW = openSection(self, card, self.sideTitle, L("ON_THE_SIDE"), y)
+  local title = L("ON_THE_SIDE")
+  if atTop then
+    local open = ns.db.window.sideOpen and true or false
+    local count
+    groups, count = VM.SideCollapsed(groups, open, arrowStep)
+    title = title .. "  ·  " .. (count == 1 and L("SIDE_COUNT_ONE") or string.format(L("SIDE_COUNT"), count))
+    local c = self.sideCaret
+    W.SetIcon(c, Theme.Icon("caret"), 10)
+    -- Pfeil nach unten = aufklappen, nach oben = zuklappen
+    if open then c:SetTexCoord(0, 1, 1, 0) else c:SetTexCoord(0, 1, 0, 1) end
+    c:ClearAllPoints()
+    c:SetPoint("TOPRIGHT", card, "TOPRIGHT", -CARD_PAD, -(CARD_PAD + 3))
+    c:Show()
+    self.sideToggle:Show()
+  else
+    self.sideCaret:Hide(); self.sideToggle:Hide()
+  end
+  y, rowW = openSection(self, card, self.sideTitle, title, y)
   for _, g in ipairs(groups) do
     local indent, top = 0, nil
     if g.title then
@@ -1108,7 +1220,7 @@ local function layoutSideGroups(self, groups, y, arrowStep)
       row.ctx = { stepIndex = it.stepIndex, task = it.task }
       y = y + h
     end
-    if top then
+    if top and y > top then
       local line = acquire(self.groupLines, card)
       line:ClearAllPoints()
       line:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + 3, -(top - 4))
@@ -1149,6 +1261,24 @@ local function layoutSection(self, card, titleFS, rowsPool, titleText, items, y)
   return closeSection(card, y, outerY)
 end
 
+-- Winkel ▾ direkt hinter dem Titeltext (Schalter guideHint); langer Titel wird davor gekürzt
+function GW:UpdateTitleHint()
+  local c, t = self.titleCaret, self.title
+  if not (c and t) then return end
+  local on = ns.db.window.guideHint ~= false
+  t:ClearAllPoints()
+  t:SetPoint("LEFT", 0, 0)
+  t:SetPoint("RIGHT", on and -16 or 0, 0)
+  if not on then c:Hide(); return end
+  W.SetIcon(c, Theme.Icon("caret"), 10)
+  local okW, bw = pcall(self.titleButton.GetWidth, self.titleButton)
+  local maxW = (okW and tonumber(bw) or 200) - 16
+  local w = math.min(math.ceil(t:GetStringWidth() or 0), maxW)
+  c:ClearAllPoints()
+  c:SetPoint("LEFT", t, "LEFT", w + 5, -1)
+  c:Show()
+end
+
 function GW:Refresh()
   local f = self.frame
   if not f then return end
@@ -1183,6 +1313,7 @@ function GW:Refresh()
   self.vm = vm
 
   self.title:SetText(vm.title or L("NO_GUIDE"))
+  self:UpdateTitleHint()
   self.stepLabel:SetText(vm.stepLabel or "")
   self.progress:SetValue(vm.progress or 0)
   -- ohne Guide kein leerer, klickbarer Balken
@@ -1219,6 +1350,13 @@ function GW:Refresh()
     y = H.previewBar
   else
     pv:Hide()
+  end
+
+  -- „Nebenbei“ oben als schmale Leiste (Schalter, Nutzer-Kommentar: stand zu weit unten)
+  local sideTop = ns.db.window.sideTop ~= false
+  if sideTop then
+    self.arrowSide = self:ArrowSideStep()
+    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors or {}), y, self.arrowSide, true)
   end
 
   -- Vorschritt (Teil 3): fehlende Quest vor dem RestedXP-Schritt
@@ -1270,7 +1408,9 @@ function GW:Refresh()
   -- Farbe je Quest wie auf der Karte; „Nebenbei“ nach Quest gruppiert (Spieltest)
   local colors = self.questColors or {}
   self.arrowSide = self:ArrowSideStep()
-  y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors), y, self.arrowSide)
+  if not sideTop then
+    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors), y, self.arrowSide)
+  end
 
   local nextItems = {}
   for _, s in ipairs(vm.next) do
@@ -1278,7 +1418,8 @@ function GW:Refresh()
     local q
     for _, task in ipairs(s.tasks or {}) do if task.questId then q = task.questId break end end
     nextItems[#nextItems + 1] = {
-      text = t and t.text or (s.title or ""), kind = t and t.kind or "note", icon = t and t.icon,
+      text = VM.Numbered(t and t.text or (s.title or ""), s.index, ns.db.window.stepNumbers ~= false),
+      kind = t and t.kind or "note", icon = t and t.icon,
       color = q and colors[q] or nil,
       ctx = { stepIndex = s.index, preview = true },
     }
@@ -1606,6 +1747,17 @@ function GW:BuildSettings()
   local page = R.NewPage(p, inner)
   page.rowH = math.floor(28 * W.FontScale() + 0.5) -- kompakter als im Optionsfenster (32), wächst mit der Schrift
   page:SetPoint("TOPLEFT", POP_PAD, -8)
+  -- Guide wählen ganz oben (Nutzer-Kommentar: bei RestedXP über das Zahnrad, bei uns nicht zu finden)
+  local choose = CreateFrame("Frame", nil, page)
+  choose:SetSize(inner, 34)
+  local chooseBtn = W.Button(choose, L("CHOOSE_GUIDE"), "primary", function()
+    p:Hide()
+    if ns.GuideMenu then ns.GuideMenu:Open(GW.titleButton) end
+  end)
+  chooseBtn:SetPoint("TOPLEFT", 0, -6); chooseBtn:SetPoint("RIGHT", choose, "RIGHT", 0, 0)
+  function choose:Refresh() end
+  page:Add(choose)
+  page:Add(separator(page, inner))
   for gi, g in ipairs(OO.PopoverGroups()) do
     if gi > 1 then page:Add(separator(page, inner)) end
     page:Add(groupTitle(page, inner, L(g.title)))
