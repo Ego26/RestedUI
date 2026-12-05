@@ -93,7 +93,7 @@ function D.Evaluate(s, unitFn)
   end
 
   local ok = {}
-  if s.hub and s.hearth and s.hearth == s.hub then ok[#ok + 1] = string.format(L("DEP_OK_HEARTH"), s.hearth) end
+  if s.hub and s.hearth and s.hearth == s.hub then ok[#ok + 1] = string.format(L("DEP_OK_HEARTH"), D.Place(s.hearth, "dat")) end
   if s.class == "HUNTER" and s.ammo and s.ammo >= D.AMMO_MIN then
     ok[#ok + 1] = string.format(L("DEP_OK_AMMO"), number(s.ammo))
   end
@@ -112,6 +112,20 @@ function D.Visible(o)
     and (o.warnCount or 0) > 0 and not o.dismissed) and true or false
 end
 
+-- Ortsname mitten im Satz: das Spiel liefert ihn mit Artikel („Die Nijelspitze“, „The Crossroads“).
+-- case "acc" („Bevor du die Nijelspitze verlässt“) oder "dat" („Noch 1 Sache in der Nijelspitze“);
+-- die Artikel stehen je Sprache in ARTICLE_ACC/ARTICLE_DAT als „Die=die,Der=den“.
+function D.Place(name, case)
+  if type(name) ~= "string" then return name end
+  local art, rest = name:match("^(%S+)%s+(.+)$")
+  if not art then return name end
+  local list = L(case == "dat" and "ARTICLE_DAT" or "ARTICLE_ACC")
+  for from, to in tostring(list):gmatch("([^=,]+)=([^,]+)") do
+    if from == art then return to .. " " .. rest end
+  end
+  return name
+end
+
 -- Pfeil-Hinweis: „Noch 3 Dinge in Nijel's Point · Reparieren, Taschen, Essen“
 function D.Summary(items, hub)
   local n, words = 0, {}
@@ -122,7 +136,8 @@ function D.Summary(items, hub)
     end
   end
   if n == 0 then return nil end
-  local head = n == 1 and string.format(L("DEP_PILL_ONE"), hub or "") or string.format(L("DEP_PILL"), n, hub or "")
+  local place = D.Place(hub, "dat") or ""
+  local head = n == 1 and string.format(L("DEP_PILL_ONE"), place) or string.format(L("DEP_PILL"), n, place)
   return head .. " · " .. table.concat(words, ", ")
 end
 

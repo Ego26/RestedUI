@@ -160,4 +160,31 @@ return {
     D:Go({ kind = "trainer" }) -- ohne NPC (kein Questie): kein Ziel
     T.eq(D:GetNavTarget(), nil)
   end,
+
+  -- Spieltest Nijelspitze: das Spiel nennt den Ort „Die Nijelspitze“ → mitten im Satz „Bevor du Die Nijelspitze
+  -- verlässt“ und „Noch 1 Sache in Die Nijelspitze“. Artikel passend zum Satz beugen.
+  ["Ortsname mit Artikel passt in den Satz"] = function()
+    local saved = _G.GetLocale
+    _G.GetLocale = function() return "deDE" end
+    local D = load()
+    _G.GetLocale = saved
+    T.eq(D.Place("Die Nijelspitze", "acc"), "die Nijelspitze")
+    T.eq(D.Place("Die Nijelspitze", "dat"), "der Nijelspitze")
+    T.eq(D.Place("Der Hafen von Menethil", "acc"), "den Hafen von Menethil")
+    T.eq(D.Place("Der Hafen von Menethil", "dat"), "dem Hafen von Menethil")
+    T.eq(D.Place("Das Wegekreuz", "dat"), "dem Wegekreuz")
+    T.eq(D.Place("Beutebucht", "dat"), "Beutebucht")
+    T.eq(D.Place("Dieser Ort", "acc"), "Dieser Ort", "nur ganze Artikel")
+    T.eq(D.Place(nil, "acc"), nil)
+    local items = { { kind = "repair", warn = true } }
+    T.eq(D.Summary(items, "Die Nijelspitze"):find("in der Nijelspitze", 1, true) ~= nil, true,
+      D.Summary(items, "Die Nijelspitze"))
+  end,
+
+  ["Englisch: „The“ mitten im Satz klein"] = function()
+    local D = load()
+    T.eq(D.Place("The Crossroads", "acc"), "the Crossroads")
+    T.eq(D.Place("The Crossroads", "dat"), "the Crossroads")
+    T.eq(D.Place("Nijel's Point", "dat"), "Nijel's Point")
+  end,
 }
