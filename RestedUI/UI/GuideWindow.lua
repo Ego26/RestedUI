@@ -9,7 +9,7 @@ local H = VM.H
 local CARD_X = 10
 local CARD_PAD = 12
 local PORTRAIT = 56 -- NPC-3D-Porträt (Teil 5)
-local TEXT_X = 30 -- Badge (20) + Abstand
+local TEXT_X = 34 -- Badge (24, W.BADGE_SIZE) + Abstand
 
 local function L(key) return ns.L[key] end
 
@@ -139,7 +139,7 @@ local function createTaskRow(parent)
   row.sep:SetPoint("TOPLEFT", 0, 0)
   row.sep:SetPoint("TOPRIGHT", 0, 0)
   row.badge = W.Badge(row)
-  row.badge:SetPoint("TOPLEFT", 2, -5)
+  row.badge:SetPoint("TOPLEFT", 2, -3) -- Mitte auf Höhe der ersten Textzeile
   row.text = W.Text(row, 13, "regular", "text")
   row.text:SetPoint("TOPLEFT", TEXT_X, -7)
   -- Fortschritt eines Questziels rechts („4/10“), Guide-Text dazu klein darunter
@@ -246,7 +246,7 @@ local function createSmallRow(parent)
   row.badge = W.Badge(row)
   -- volle Größe (Spieltest: bei 80 % waren die Symbole nicht zu erkennen)
   row.badge:SetScale(1)
-  row.badge:SetPoint("TOPLEFT", 2, -5)
+  row.badge:SetPoint("TOPLEFT", 2, -3) -- Mitte auf Höhe der ersten Textzeile
   -- bis zu drei Zeilen (Spieltest: zwei schnitten zu oft ab); noch länger → voller Text beim Darüberfahren
   row.text = W.Text(row, 13, "regular", "muted")
   row.text:SetPoint("TOPLEFT", TEXT_X, -7)

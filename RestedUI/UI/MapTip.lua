@@ -34,7 +34,7 @@ end
 local function row(f, i)
   local r = f.rows[i]
   if not r then
-    r = { badge = W.Badge(f), text = W.Text(f, 12, "regular", "text") }
+    r = { badge = W.Badge(f, BADGE), text = W.Text(f, 12, "regular", "text") }
     r.badge:SetSize(BADGE, BADGE)
     f.rows[i] = r
   end

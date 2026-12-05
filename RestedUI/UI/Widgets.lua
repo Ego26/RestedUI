@@ -101,6 +101,7 @@ end
 
 local function texFor(radius)
   if radius >= 14 then return Theme.TEX.r14 end
+  if radius >= 12 then return Theme.TEX.r12 end
   if radius >= 10 then return Theme.TEX.r10 end
   return Theme.TEX.r9
 end
@@ -331,22 +332,37 @@ function W.Button(parent, text, style, onClick)
 end
 
 -- Badge (Aufgaben-Symbol) ---------------------------------------------------
-function W.Badge(parent)
+-- Spieltest-Vergleich, Wahl „E“: 16-px-Symbole mit harten Kanten brauchen eine größere Plakette (24 statt 20)
+W.BADGE_SIZE = 24
+-- Symbol in der Plakette: zwei Drittel ihrer Größe (24 → 16; Karten-Tooltip 18 → 12)
+function W.BadgeIconSize(badge)
+  return math.floor((tonumber(badge) or W.BADGE_SIZE) * 2 / 3 + 0.5)
+end
+
+-- Eckradius: halbe Größe, damit die Plakette rund bleibt (Eckformen r9/r10/r12/r14)
+function W.BadgeRadius(size)
+  return math.floor((tonumber(size) or W.BADGE_SIZE) / 2)
+end
+
+-- size: nur für kleinere Plaketten (Karten-Tooltip 18)
+function W.Badge(parent, size)
   local f = CreateFrame("Frame", nil, parent)
-  f:SetSize(20, 20)
-  decoratePanel(f, Theme.RADIUS.button, "muted", nil, 0.16)
+  size = size or W.BADGE_SIZE
+  f:SetSize(size, size)
+  decoratePanel(f, W.BadgeRadius(size), "muted", nil, 0.16)
   f.glyph = W.Text(f, 11, "bold", "muted")
   f.glyph:SetPoint("CENTER", 0, 0)
   f.glyph:SetJustifyH("CENTER")
   f.icon = f:CreateTexture(nil, "ARTWORK")
-  f.icon:SetSize(14, 14) -- Spieltest: 12 px waren zu klein zum Erkennen
+  f.icon:SetSize(W.BadgeIconSize(size), W.BadgeIconSize(size))
   f.icon:SetPoint("CENTER") -- am Pixelraster (W.SetIcon), sonst liegt es auf halben Pixeln und verschwimmt
   function f:SetKind(kind)
     local st = Theme.Style(kind)
     self:SetFill(st.color, 0.16)
     if st.texture then
       -- eigene einfarbige Symbole (Teil 6): weiß gezeichnet, hier in der Art-Farbe
-      ns.W.SetIcon(self.icon, st.texture, 14)
+      local okW, bw = pcall(self.GetWidth, self)
+      ns.W.SetIcon(self.icon, st.texture, W.BadgeIconSize(okW and bw or nil))
       self.icon:SetVertexColor(Theme.RGBA(st.color))
       self.icon:Show()
       self.glyph:Hide()

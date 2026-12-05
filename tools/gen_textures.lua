@@ -63,7 +63,7 @@ end
 
 local dir = "RestedUI/Media/Textures/"
 os.execute('mkdir "RestedUI\\Media\\Textures" 2>nul')
-for _, r in ipairs({ 14, 10, 9 }) do
+for _, r in ipairs({ 14, 12, 10, 9 }) do
   writeTGA(dir .. "r" .. r .. ".tga", function(px, py) return roundedRectInside(px, py, r) end)
 end
 writeTGA(dir .. "circle.tga", circleInside)
@@ -229,13 +229,14 @@ local function svgShape(d, viewSize, pad, rule, outerOnly)
   end
 end
 
--- Kleine Symbole schärfen wie Spielschriften (Spieltest: 12 px 1:1 wirkten noch weich): Kantenpixel, die fast
--- voll oder fast leer sind, ganz voll bzw. leer; nur echte Halbtöne bleiben. Ab 32 px unverändert.
+-- Kleine Symbole schärfen wie Spielschriften (Spieltest: 1:1 wirkten sie noch weich; im Bildvergleich gewählt:
+-- 16 px mit harten Kanten): Kantenpixel, die fast voll oder fast leer sind, ganz voll bzw. leer; nur echte
+-- Halbtöne bleiben. Ab 32 px unverändert.
 local function crisp(inside)
   return function(x, y)
     local a = coverage(inside, x, y)
     if SIZE >= 32 then return a end
-    local c = (a / 255 - 0.5) * 1.3 + 0.5
+    local c = (a / 255 - 0.5) * 2.2 + 0.5 -- Vergleich „E“: harte Kanten
     return math.floor(math.max(0, math.min(1, c)) * 255 + 0.5)
   end
 end

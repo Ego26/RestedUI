@@ -57,8 +57,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 - **Schärfere Symbole.** RestedUIs Symbole gibt es jetzt in mehreren
   Pixelgrößen, und jedes wird auf deinem Bildschirm genau in der Pixelgröße
-  gezeigt, für die es gezeichnet ist. Kleine Symbole im Guide-Fenster wirken
-  scharf statt pixelig oder verschwommen. - 2026-12-05
+  gezeigt, für die es gezeichnet ist, mit klaren Kanten und in etwas
+  größeren runden Plaketten. Kleine Symbole im Guide-Fenster wirken scharf
+  statt pixelig oder verschwommen. - 2026-12-05
 
 ### Hinzugefügt
 

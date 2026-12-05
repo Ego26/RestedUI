@@ -220,4 +220,19 @@ return {
     _G.GetPhysicalScreenSize = nil
     T.eq(tex.path, "x/icon_leave_14"); T.near(tex.w * 0.9, 14, 0.001)
   end,
+
+  -- Spieltest-Vergleich, Wahl „E“: 16-px-Symbole mit harten Kanten in einer größeren Plakette (24 statt 20)
+  ["Plakette 24, Symbol zwei Drittel davon (16; Karten-Tooltip 18 → 12)"] = function()
+    local ns = load("normal")
+    T.eq(ns.W.BADGE_SIZE, 24)
+    T.eq(ns.W.BadgeIconSize(24), 16)
+    T.eq(ns.W.BadgeIconSize(18), 12)
+    T.eq(ns.W.BadgeIconSize(nil), 16)
+    -- rund bleibt sie nur mit halber Größe als Eckradius (24 → 12, Tooltip 18 → 9)
+    T.eq(ns.W.BadgeRadius(24), 12); T.eq(ns.W.BadgeRadius(18), 9)
+    T.truthy(ns.Theme.TEX.r12, "Eckform r12")
+    -- bei Fenster-Skala 0,9 (Spieltest) ergibt das genau die 16er-Fassung
+    local _, px = ns.W.IconVariant("x/icon_talk", ns.W.BadgeIconSize(24), 0.9, 768)
+    T.eq(px, 16)
+  end,
 }

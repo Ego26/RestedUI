@@ -55,8 +55,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 - **Sharper icons.** RestedUI's icons now come in several pixel sizes, and
   each one is shown at exactly the pixel size it was drawn for on your
-  screen. Small icons in the guide window look crisp instead of pixelated
-  or blurry.
+  screen, with crisp edges and in slightly larger round badges. Small icons
+  in the guide window look sharp instead of pixelated or blurry.
 
 ## [1.3.0] - 2026-12-05
 

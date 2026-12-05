@@ -84,6 +84,7 @@ end
 
 Theme.TEX = {
   r14 = MEDIA .. "Textures\\r14",
+  r12 = MEDIA .. "Textures\\r12", -- runde Plakette 24 (W.Badge)
   r10 = MEDIA .. "Textures\\r10",
   r9 = MEDIA .. "Textures\\r9",
   circle = MEDIA .. "Textures\\circle",
