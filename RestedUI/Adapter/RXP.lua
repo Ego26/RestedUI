@@ -437,8 +437,25 @@ local function v2Frames()
   local name = rxp.player and rxp.player.name
   local ps = name and type(state.player) == "table" and state.player[name]
   add(type(ps) == "table" and ps.activeStepFrame)
-  add(state.activePartyStepFrame)
   return out
+end
+
+-- RestedXPs Gruppenfenster („Active Party Steps“): RestedUI zeigt die Gruppe selbst (ns.Party) und
+-- blendet es dann immer aus, auch wenn RestedXPs Guide-Fenster sichtbar ist (Nutzerwunsch)
+local partyHidden = false
+local function partyFrame()
+  local state = rxp and type(rxp.v2) == "table" and rxp.v2.state
+  local f = type(state) == "table" and state.activePartyStepFrame
+  f = type(f) == "table" and (f.frame or f) or nil
+  return (type(f) == "table" and f.SetAlpha) and f or nil
+end
+
+local function hideParty()
+  local f = partyFrame()
+  if f then
+    f:SetAlpha(0)
+    applyHidden(f)
+  end
 end
 
 local function hideV2()
@@ -456,14 +473,16 @@ local function hookV2()
   if v2Hooked or type(rxp.v2) ~= "table" then return end
   v2Hooked = true
   local function schedule()
-    if v2HideScheduled or not rxpHidden then return end
+    if v2HideScheduled or not (rxpHidden or partyHidden) then return end
     v2HideScheduled = true
     C_Timer.After(0, function()
       v2HideScheduled = false
       if rxpHidden then hideV2() end
+      if partyHidden then hideParty() end
     end)
   end
-  for _, method in ipairs({ "UpdateGuideWindow", "UpdateActiveStepsFrame" }) do
+  for _, method in ipairs({ "UpdateGuideWindow", "UpdateActiveStepsFrame", "UpdateActivePartyStepsFrame",
+    "RenderActivePartyStepsFrame", "ShowActivePartyStepsFrame", "RefreshActivePartyTabs" }) do
     if type(rxp.v2[method]) == "function" then hooksecurefunc(rxp.v2, method, schedule) end
   end
 end
@@ -474,6 +493,7 @@ local function reapply()
     applyHidden(rxp.RXPFrame)
     hideV2()
   end
+  if partyHidden then hideParty() end
 end
 
 local function reapplyCurrent()
@@ -1042,6 +1062,62 @@ function Adapter:GetDebugInfo()
     hiddenByUs = rxpHidden,
     hiddenByUser = self:IsRXPHiddenByUser(),
   }
+end
+
+function Adapter:SetRXPPartyHidden(hidden)
+  if not rxp then return end
+  partyHidden = hidden and true or false
+  hookV2()
+  local f = partyFrame()
+  if partyHidden then
+    hideParty()
+  elseif f then
+    f:SetAlpha(1)
+    applyVisible(f)
+  end
+end
+
+-- Gruppe: RestedXPs Nachrichten mitlesen (Prefix „RXPGComms“), ohne selbst etwas zu senden.
+-- cb("announce", name, { guide }) bei ANNOUNCE/REPLY, cb("steps", sender, steps) bei STEP.
+-- AceComm ruft OnCommReceived beim Eintreffen über den Namen auf: ein Nach-Haken genügt.
+local partyHooked = false
+function Adapter:HookParty(cb)
+  local comms = rxp and rxp.comms
+  if partyHooked or type(comms) ~= "table" or type(comms.OnCommReceived) ~= "function"
+    or type(comms.Deserialize) ~= "function" then
+    return partyHooked
+  end
+  partyHooked = true
+  hooksecurefunc(comms, "OnCommReceived", function(c, prefix, data, _, sender)
+    if prefix ~= c._commPrefix then return end
+    local ok, status, obj = pcall(c.Deserialize, c, data)
+    if not (ok and status and type(obj) == "table") then return end
+    if (obj.command == "ANNOUNCE" or obj.command == "REPLY") and type(obj.player) == "table" then
+      local guide = type(obj.guide) == "table" and type(obj.guide.name) == "string" and obj.guide.name or nil
+      pcall(cb, "announce", obj.player.name or sender, { guide = guide })
+    elseif obj.command == "STEP" and type(obj.encodedPayload) == "string" and type(rxp.v2) == "table"
+      and type(rxp.v2.DecodePlayerActiveSteps) == "function" then
+      local okS, steps = pcall(rxp.v2.DecodePlayerActiveSteps, rxp.v2, obj.encodedPayload)
+      if okS and type(steps) == "table" then pcall(cb, "steps", sender, steps) end
+    end
+  end)
+  return true
+end
+
+-- Was RestedXP über ein Mitglied weiß: { isRxp, xp (Prozent), level, class }
+function Adapter:GetPartyPlayer(name)
+  local players = rxp and type(rxp.comms) == "table" and rxp.comms.players
+  local p = type(players) == "table" and players[name]
+  if type(p) ~= "table" then return nil end
+  return { isRxp = p.isRxp and true or false, xp = tonumber(p.xpPercentage), level = tonumber(p.level), class = p.class }
+end
+
+-- Schon empfangene aktive Schritte eines Mitglieds (RestedXP hebt sie auf, z. B. über /reload hinweg)
+function Adapter:GetPartySteps(name)
+  local state = rxp and type(rxp.v2) == "table" and rxp.v2.state
+  local p = type(state) == "table" and type(state.player) == "table" and state.player[name]
+  local steps = type(p) == "table" and p.pendingActivePartySteps
+  return type(steps) == "table" and steps or nil
 end
 
 function Adapter:SetRXPWindowVisible(visible)

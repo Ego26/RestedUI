@@ -21,6 +21,19 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   Repair, Bags, Food"). Click it to open the list.
 - **Switch it off** under Display ("Check before you leave"). Or just click
   "Fine as is": the card stays away until you leave town.
+- **Your group in the guide window.** In a party, a "Group" card lists every
+  member with level and XP and shows where they are: "Same step", "2 steps
+  behind", "1 step ahead" or "Other guide", with their current step
+  underneath. Click someone who is behind or ahead to preview their step.
+  The data comes from RestedXP, so it works for everyone in the group who
+  uses RestedXP; RestedUI itself sends nothing.
+- **Their progress under your tasks.** On the same step, each of your tasks
+  shows how far the others are, names in class colour: "Uranov 15/30 ·
+  Mira 30/30". You can see at a glance who still needs kills.
+- **One group window, not two.** While RestedUI shows the group, RestedXP's
+  own "Active Party Steps" window stays hidden, even with RestedXP's guide
+  window switched on. Turn "Show your group" off under Display and
+  RestedXP's window comes back.
 
 ## [1.3.0] - 2026-12-05
 

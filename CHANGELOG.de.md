@@ -22,6 +22,20 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Point · Reparieren, Taschen, Essen“). Ein Klick darauf öffnet die Liste.
 - **Abschaltbar** mit einem Schalter unter Darstellung. Oder einfach
   „Passt so“ klicken: Dann bleibt die Karte weg, bis du den Ort verlässt.
+- **Deine Gruppe im Guide-Fenster.** In einer Gruppe zeigt die Karte
+  „Gruppe“ jedes Mitglied mit Stufe und XP und wo es gerade steht:
+  „Gleicher Schritt“, „2 Schritte zurück“, „1 Schritt voraus“ oder „Anderer
+  Guide“, darunter sein aktueller Schritt. Ein Klick auf jemanden, der
+  zurück oder voraus ist, zeigt dessen Schritt als Vorschau. Die Daten
+  kommen von RestedXP, es klappt also mit allen in der Gruppe, die RestedXP
+  nutzen; RestedUI selbst sendet nichts.
+- **Ihr Stand unter deinen Aufgaben.** Auf demselben Schritt steht unter
+  jeder deiner Aufgaben, wie weit die anderen sind, Namen in Klassenfarbe:
+  „Uranov 15/30 · Mira 30/30“. So siehst du sofort, wem noch Kills fehlen.
+- **Ein Gruppenfenster statt zwei.** Solange RestedUI die Gruppe zeigt,
+  bleibt RestedXPs eigenes Fenster „Active Party Steps“ ausgeblendet, auch
+  wenn RestedXPs Guide-Fenster eingeschaltet ist. Schaltest du „Gruppe
+  zeigen“ unter Darstellung aus, kommt RestedXPs Fenster zurück.
 
 ## [1.3.0] - 2026-12-05
 

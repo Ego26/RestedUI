@@ -91,6 +91,45 @@ local function createDepRow(parent)
   return row
 end
 
+-- Gruppe: Mitglied mit Name (Klassenfarbe), Stufe · XP, Etikett rechts, darunter Schritt bzw. Ziele
+local function createPartyRow(parent)
+  local row = CreateFrame("Button", nil, parent)
+  row.sep = row:CreateTexture(nil, "ARTWORK")
+  row.sep:SetTexture("Interface\\Buttons\\WHITE8X8")
+  row.sep:SetVertexColor(Theme.RGBA("sep"))
+  row.sep:SetHeight(1)
+  row.sep:SetPoint("TOPLEFT", 0, 0)
+  row.sep:SetPoint("TOPRIGHT", 0, 0)
+  row.name = W.Text(row, 13, "semibold", "text")
+  row.name:SetPoint("TOPLEFT", 0, -9)
+  row.name:SetWordWrap(false)
+  row.meta = W.Text(row, 11, "regular", "muted")
+  row.meta:SetPoint("LEFT", row.name, "RIGHT", 6, 0)
+  row.chip = CreateFrame("Frame", nil, row)
+  W.Decorate(row.chip, 9, "surface")
+  row.chip:SetHeight(18)
+  row.chip:SetPoint("TOPRIGHT", 0, -7)
+  row.chip.text = W.Text(row.chip, 11, "semibold", "muted")
+  row.chip.text:SetPoint("CENTER")
+  row.chip.text:SetWordWrap(false)
+  row.line = W.Text(row, 12, "regular", "text")
+  row.line:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -5)
+  row:SetScript("OnClick", function(self)
+    if self.preview then GW:ShowPreview(self.preview) end
+  end)
+  row:SetScript("OnEnter", function(self)
+    if self.preview and GameTooltip then
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText(string.format(ns.L.PARTY_PREVIEW, self.preview))
+      GameTooltip:Show()
+    end
+  end)
+  row:SetScript("OnLeave", function(self)
+    if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+  end)
+  return row
+end
+
 local function createTaskRow(parent)
   local row = CreateFrame("Button", nil, parent)
   row.sep = row:CreateTexture(nil, "ARTWORK")
@@ -110,6 +149,10 @@ local function createTaskRow(parent)
   row.note = W.Text(row, 11, "regular", "muted")
   row.note:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -3)
   row.note:SetJustifyH("LEFT")
+  -- Gruppe auf demselben Schritt: Stand der anderen an diesem Ziel
+  row.party = W.Text(row, 11, "regular", "muted")
+  row.party:SetJustifyH("LEFT")
+  row.party:Hide()
   -- Linksklick ist für „Pfeil auf dieses Ziel“ (Teil 2) reserviert; Rechtsklick = Menü
   -- Sammelzeile „N Ziele erledigt“: Linksklick klappt die erledigten Ziele auf und zu
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -364,6 +407,19 @@ function GW:Create()
   self.nextCard:Hide()
   self.sideTitle = W.Text(self.sideCard, 12, "semibold", "muted")
 
+  -- Gruppe (Party): Karte wie „Nebenbei“
+  local party = W.Panel(content, Theme.RADIUS.card, "card", "sep")
+  party.icon = party:CreateTexture(nil, "ARTWORK")
+  party.icon:SetTexture(Theme.Icon("community"))
+  party.icon:SetSize(14, 14)
+  party.icon:SetVertexColor(Theme.RGBA("muted"))
+  party.title = W.Text(party, 12, "semibold", "muted")
+  party.count = W.Text(party, 11, "regular", "muted")
+  party.count:SetJustifyH("RIGHT")
+  party.rows = pool(createPartyRow)
+  party:Hide()
+  self.partyCard = party
+
   -- „Bevor du gehst“ (Nav/Departure): orange Karte unter dem Schritt
   local dep = W.Panel(content, Theme.RADIUS.card, "warnBg", "warn")
   dep:SetBorder("warn", 0.35)
@@ -501,6 +557,18 @@ local function layoutTaskRow(row, item, width)
     row.note:SetText("")
     row.note:Hide()
   end
+  local partyText = item.party and ns.Party and ns.Party.ProgressText(item.party, ns.Party.ClassHex, Theme.Hex("turnin"))
+  if partyText then
+    row.party:ClearAllPoints()
+    row.party:SetPoint("TOPLEFT", #notes > 0 and row.note or row.text, "BOTTOMLEFT", 0, -3)
+    row.party:SetWidth(width - TEXT_X - 2)
+    row.party:SetText(partyText)
+    row.party:Show()
+    h = h + math.ceil((row.party:GetStringHeight() or 12) + 3)
+  else
+    row.party:SetText("")
+    row.party:Hide()
+  end
   h = math.max(H.task, h)
   row:SetHeight(h)
   local dim = task and (task.completed or task.skipped)
@@ -599,12 +667,31 @@ function GW:LayoutCard(main, y)
   -- Ziele zuerst (wie Zygor): Ziel mit Fortschritt, Guide-Text darunter, Erledigtes als eine Zeile
   releaseAll(self.taskRows)
   local items, done = VM.ObjectiveRows(main.tasks)
+  -- Gruppe: Stand der Mitglieder auf demselben Schritt je Ziel (nur aktueller Schritt, keine Vorschau)
+  local partyOf = {}
+  if ns.Party and not (self.vm and self.vm.isPreview) and main.index == ns.Adapter:GetCurrentIndex() then
+    local okR, rows = pcall(ns.Party.Rows, ns.Party)
+    if okR and #rows > 0 then
+      local names, objTasks = {}, {}
+      for _, t in ipairs(main.tasks or {}) do
+        if (t.kind == "complete" or t.kind == "collect") and not t.info then
+          names[#names + 1] = (VM.ObjectiveName(t.text))
+          objTasks[#names] = t
+        end
+      end
+      local prog = ns.Party.TaskProgress(rows, names)
+      for i, t in ipairs(objTasks) do if #prog[i] > 0 then partyOf[t] = prog[i] end end
+    end
+  end
+  for _, it in ipairs(items) do if it.task and it.name then it.party = partyOf[it.task] end end
   if GW.showDoneStep ~= main.index then GW.showDone, GW.showDoneStep = false, main.index end
   if #done > 0 then
     items[#items + 1] = { summary = true, text = #done == 1 and ns.L.OBJECTIVES_DONE_ONE
       or string.format(ns.L.OBJECTIVES_DONE, #done) }
     if GW.showDone then
-      for _, o in ipairs(done) do items[#items + 1] = { task = o.task, name = o.name, count = o.count } end
+      for _, o in ipairs(done) do
+        items[#items + 1] = { task = o.task, name = o.name, count = o.count, party = partyOf[o.task] }
+      end
     end
   end
   for _, item in ipairs(items) do
@@ -801,6 +888,63 @@ function GW:LayoutDeparture(st, y, width)
   h = h + math.max(math.ceil(dep.ok:GetStringHeight() or 13), 14) + CARD_PAD
   dep:SetHeight(h)
   dep:Show()
+  return h
+end
+
+-- Gruppe: je Mitglied Name, Stufe · XP, Etikett (gleich/zurück/voraus/anderer Guide), darunter Schritt
+-- oder seine Zähler. Klick auf ein Mitglied im selben Guide: dessen Schritt als Vorschau.
+local PARTY_CHIP = { same = "turnin", behind = "warn", ahead = "gold", other = "muted" }
+function GW:LayoutParty(rows, y, width)
+  local card = self.partyCard
+  local w = width - 2 * CARD_X
+  local inner = w - 2 * CARD_PAD
+  card:ClearAllPoints()
+  card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
+  card:SetWidth(w)
+  card.icon:ClearAllPoints()
+  card.icon:SetPoint("TOPLEFT", CARD_PAD, -(CARD_PAD + 1))
+  card.title:ClearAllPoints()
+  card.title:SetPoint("TOPLEFT", CARD_PAD + 20, -CARD_PAD)
+  card.title:SetText(L("PARTY_TITLE"))
+  card.count:ClearAllPoints()
+  card.count:SetPoint("TOPRIGHT", -CARD_PAD, -(CARD_PAD + 1))
+  card.count:SetText(ns.Party.Count(rows))
+  local h = CARD_PAD + 20 -- Kopfzeile wie die Abschnitte (SECTION_HEAD)
+  releaseAll(card.rows)
+  for _, r in ipairs(rows) do
+    local row = acquire(card.rows, card)
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -h)
+    row:SetWidth(inner)
+    row.name:SetText("|c" .. ns.Party.ClassHex(r.class) .. (r.name or "?") .. "|r")
+    local meta = r.level and tostring(r.level) or ""
+    if r.xp then meta = meta .. "  ·  " .. r.xp .. " %" end
+    row.meta:SetText(meta)
+    local label = ns.Party.Label(r)
+    local token = PARTY_CHIP[r.status]
+    row.chip:SetShown(label ~= nil)
+    if label then
+      row.chip.text:SetText(label)
+      row.chip.text:SetTextColor(Theme.RGBA(token or "muted"))
+      row.chip:SetWidth(math.ceil(row.chip.text:GetStringWidth() or 40) + 16)
+      if token then row.chip:SetFill(token, token == "muted" and 0.12 or 0.14) else row.chip:SetFill("card", 0) end
+    end
+    row.name:SetWidth(math.min(math.ceil(row.name:GetStringWidth() or 80) + 2, inner - 120))
+    local line = ns.Party.StepLine(r)
+    row.line:SetWidth(inner)
+    row.line:SetText(line or "")
+    row.line:SetShown(line ~= nil)
+    row.line:SetTextColor(Theme.RGBA((r.status == "same" or r.status == "behind" or r.status == "ahead") and "text" or "muted"))
+    -- Vorschau nur im selben Guide und auf einem anderen Schritt
+    row.preview = (r.status == "behind" or r.status == "ahead") and r.index or nil
+    local rh = 9 + math.ceil(row.name:GetStringHeight() or 15) + 9
+    if line then rh = rh + math.ceil(row.line:GetStringHeight() or 14) + 5 end
+    row:SetHeight(rh)
+    h = h + rh
+  end
+  h = h + CARD_PAD - 6
+  card:SetHeight(h)
+  card:Show()
   return h
 end
 
@@ -1020,6 +1164,15 @@ function GW:Refresh()
     y = y + self:LayoutDeparture(depState, y, width) + 10
   elseif self.depCard then
     self.depCard:Hide()
+  end
+
+  -- Gruppe: wer auf welchem Schritt ist (nicht in der Vorschau)
+  local okP, partyRows = false, nil
+  if not vm.isPreview and ns.Party then okP, partyRows = pcall(ns.Party.Rows, ns.Party) end
+  if okP and partyRows and #partyRows > 0 then
+    y = y + self:LayoutParty(partyRows, y, width) + 10
+  elseif self.partyCard then
+    self.partyCard:Hide()
   end
 
   -- Farbe je Quest wie auf der Karte; „Nebenbei“ nach Quest gruppiert (Spieltest)
@@ -1243,6 +1396,7 @@ function GW:ApplyAppearance()
   if self.prestep then self.prestep:SetFill("card", a) end
   if self.sideCard then self.sideCard:SetFill("card", a); self.nextCard:SetFill("card", a) end
   if self.depCard then self.depCard:SetFill("warnBg", a); self.depCard:SetBorder("warn", 0.35 * a) end
+  if self.partyCard then self.partyCard:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
 
   -- neue Schriftgröße: Popover und offene Optionsseite mit passenden Maßen neu aufbauen

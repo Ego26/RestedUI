@@ -106,6 +106,7 @@ ns.DEFAULTS = {
     -- width/height = nil: Standardbreite und automatische Höhe
     fontSize = "normal", bgAlpha = 1, nextCount = 3, showSide = true, mapPreview = true,
     departure = true, -- „Bevor du gehst“
+    party = true, -- Gruppe (Party Steps)
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
@@ -419,6 +420,12 @@ function ns.StartNavigation()
   if ns.Departure then
     local ok, err = pcall(ns.Departure.Start, ns.Departure)
     if not ok then report(err) end
+  end
+  -- Gruppe: Schritte der Mitglieder aus RestedXP; RestedXPs eigenes Gruppenfenster dann aus
+  if ns.Party then
+    local ok, err = pcall(ns.Party.Start, ns.Party)
+    if not ok then report(err) end
+    pcall(A.SetRXPPartyHidden, A, ns.Party.Enabled())
   end
   -- Flugziel auf der Flugkarte markieren
   if ns.TaxiHint then

@@ -337,16 +337,36 @@ return {
     local ns = setup({ rxp = rxp })
     ns.Adapter:Init()
     ns.Adapter:SetRXPWindowVisible(false)
-    for _, f in ipairs({ v2win, active, party }) do
+    for _, f in ipairs({ v2win, active }) do
       T.eq(f:GetAlpha(), 0, f._name .. " alpha")
       T.eq(f:IsMouseEnabled(), false, f._name .. " Maus")
       T.eq(f.hideCalls, 0, f._name .. " nie Hide()")
     end
+    T.eq(party:GetAlpha(), 1, "Gruppenfenster hängt an „Gruppe zeigen“, nicht am Guide-Fenster")
     ns.Adapter:SetRXPWindowVisible(true)
-    for _, f in ipairs({ v2win, active, party }) do
+    for _, f in ipairs({ v2win, active }) do
       T.eq(f:GetAlpha(), 1, f._name .. " wieder sichtbar")
       T.eq(f:IsMouseEnabled(), true, f._name .. " Maus zurück")
     end
+    S.uninstall()
+  end,
+
+  ["Gruppenfenster: immer aus, solange RestedUI die Gruppe zeigt – auch bei sichtbarem RestedXP"] = function()
+    local rxp = S.newRXP()
+    local party = S.newFrame("party")
+    rxp.v2 = { state = { activePartyStepFrame = party } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPWindowVisible(true)
+    ns.Adapter:SetRXPPartyHidden(true)
+    T.eq(party:GetAlpha(), 0)
+    T.eq(party:IsMouseEnabled(), false)
+    T.eq(party.hideCalls, 0, "nie Hide()")
+    ns.Adapter:SetRXPWindowVisible(true)
+    T.eq(party:GetAlpha(), 0, "Guide-Fenster einblenden holt es nicht zurück")
+    ns.Adapter:SetRXPPartyHidden(false)
+    T.eq(party:GetAlpha(), 1)
+    T.eq(party:IsMouseEnabled(), true)
     S.uninstall()
   end,
 
@@ -1135,6 +1155,33 @@ return {
     T.eq(ns.Adapter:GetArrowTarget().goalMap, 1455)
     el.step.elements = { el }
     T.eq(ns.Adapter:GetArrowTarget().goalMap, nil)
+    S.uninstall()
+  end,
+
+  ["Gruppe: Meldungen und Schritte der Mitglieder aus RestedXPs Nachrichten, ohne selbst zu senden"] = function()
+    local rxp = S.newRXP()
+    local received = {}
+    rxp.comms = { _commPrefix = "RXPGComms", players = { Mira = { isRxp = true, xpPercentage = 82, class = "HUNTER" } } }
+    function rxp.comms:OnCommReceived(prefix, data, dist, sender) received[#received + 1] = data end
+    function rxp.comms:Deserialize(data) return true, data end -- Attrappe: Tabelle geht durch
+    rxp.v2 = { state = { player = { Mira = { pendingActivePartySteps = { { index = 7 } } } } } }
+    function rxp.v2:DecodePlayerActiveSteps(payload) return payload == "enc" and { { index = 30, text = "x" } } or nil end
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local got = {}
+    T.eq(ns.Adapter:HookParty(function(kind, sender, data) got[#got + 1] = { kind, sender, data } end), true)
+    rxp.comms:OnCommReceived("RXPGComms", { command = "REPLY", player = { name = "Mira" }, guide = { name = "35-37 Desolace" } },
+      "PARTY", "Mira-Forever")
+    rxp.comms:OnCommReceived("RXPGComms", { command = "STEP", encodedPayload = "enc" }, "PARTY", "Mira-Forever")
+    rxp.comms:OnCommReceived("Other", { command = "STEP", encodedPayload = "enc" }, "PARTY", "Mira")
+    T.eq(#received, 3, "RestedXP bekommt alles wie bisher")
+    T.eq(#got, 2)
+    T.eq(got[1][1], "announce"); T.eq(got[1][2], "Mira"); T.eq(got[1][3].guide, "35-37 Desolace")
+    T.eq(got[2][1], "steps"); T.eq(got[2][2], "Mira-Forever"); T.eq(got[2][3][1].index, 30)
+    local p = ns.Adapter:GetPartyPlayer("Mira")
+    T.eq(p.isRxp, true); T.eq(p.xp, 82)
+    T.eq(ns.Adapter:GetPartySteps("Mira")[1].index, 7, "schon empfangene Schritte (nach /reload)")
+    T.eq(ns.Adapter:GetPartyPlayer("Niemand"), nil)
     S.uninstall()
   end,
 }
