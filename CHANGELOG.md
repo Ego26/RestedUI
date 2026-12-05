@@ -4,13 +4,15 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-06
+
 ### Added
 
 - **The next steps on the map.** The steps under "Up next" now show on the
-  world map as dark circles with a gold ring and the step number inside,
-  as they did with RestedXP's own map pins. Hover one to see what the step is about;
-  click it to preview the step in the guide window. As many as "Up next"
-  shows. Switch off "Next steps on map" under Navigation.
+  world map as gold circles with the step number inside, as they did with
+  RestedXP's own map pins. Hover one to see what the step is about; click
+  it to preview the step in the guide window. As many as "Up next" shows.
+  Switch off "Next steps on map" under Navigation.
 
 ## [1.4.1] - 2026-12-06
 

@@ -159,7 +159,7 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f.tip = tip
   local lbl = rawget(f, "stepLabel")
   if lbl then lbl:Hide() end
-  for _, key in ipairs({ "badgeRing", "badgeText" }) do
+  for _, key in ipairs({ "badgeDisc", "badgeText" }) do
     local x = rawget(f, key)
     if x then x:Hide() end
   end -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
@@ -563,19 +563,21 @@ local function pinLabel(f, text)
   f.stepLabel:Show()
 end
 
--- Schritt unter „Danach“ als eigener Kreis (Spieltest: der blasse Punkt war kaum zu sehen und zu treffen):
--- dunkle Fläche, goldener Ring, Nummer darin – wie RestedXPs nummerierte Kartenpunkte
-MO.NEXT_BADGE = 20
+-- Schritt unter „Danach“ als eigener Kreis (Spieltest: der blasse Punkt war kaum zu sehen und zu treffen;
+-- dunkle Münze mit Ring wirkte unruhig): goldene Scheibe mit dunkler Nummer wie der „Weiter“-Knopf,
+-- schmaler dunkler Rand (der Pin selbst) hebt sie von der Karte ab
+MO.NEXT_BADGE = 18
 local function stepBadge(f, text)
-  local ring = rawget(f, "badgeRing")
-  if not ring then
-    ring = f:CreateTexture(nil, "OVERLAY", nil, 2)
-    ring:SetAllPoints()
-    ring:SetTexture(Theme.TEX.ring)
-    f.badgeRing = ring
+  local disc = rawget(f, "badgeDisc")
+  if not disc then
+    disc = f:CreateTexture(nil, "OVERLAY", nil, 2)
+    disc:SetPoint("TOPLEFT", f, "TOPLEFT", 1.5, -1.5)
+    disc:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1.5, 1.5)
+    disc:SetTexture(Theme.TEX.circle)
+    f.badgeDisc = disc
   end
-  ring:SetVertexColor(Theme.RGBA("gold", 0.85))
-  ring:Show()
+  disc:SetVertexColor(Theme.RGBA("gold", 0.9))
+  disc:Show()
   if not text then return end
   local t = rawget(f, "badgeText")
   if not t then
@@ -585,7 +587,7 @@ local function stepBadge(f, text)
   end
   -- dreistellig etwas kleiner, damit die Zahl im Kreis bleibt
   t:SetFont(Theme.FONT.bold, #text >= 3 and 8 or 10, "")
-  t:SetTextColor(Theme.RGBA("gold"))
+  t:SetTextColor(Theme.RGBA("onGold"))
   t:SetText(text)
   t:Show()
 end
@@ -899,7 +901,7 @@ function MO:RefreshWorld()
         local title, tasks = ns.ViewModel.TargetInfo(nil, s)
         return { kind = "waypoint", step = p.step, data = { title = title, tasks = tasks } }
       end
-      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.85, p.instance, p.wx, p.wy, tip)
+      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy, tip)
       stepBadge(f, p.label)
     end
   end
