@@ -1,4 +1,4 @@
-## v1.4.1 — the next steps back on the map, "On the side" folds up again
+## v1.5.0 — the next steps back on the map, "On the side" folds up again
 
 A few changes after the first days with 1.4.0.
 
