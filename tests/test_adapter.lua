@@ -1158,6 +1158,20 @@ return {
     S.uninstall()
   end,
 
+  ["Questziele einer Quest (Art, Text, erfüllt) aus RestedXP"] = function()
+    local rxp = S.newRXP()
+    rxp.GetQuestObjectives = function(id)
+      return id == 1382 and { { type = "reputation", text = "Gelkisklan: Neutral / Freundlich", finished = false } } or nil
+    end
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local list = ns.Adapter:GetQuestObjectives(1382)
+    T.eq(#list, 1); T.eq(list[1].type, "reputation"); T.eq(list[1].finished, false)
+    T.eq(list[1].text, "Gelkisklan: Neutral / Freundlich")
+    T.eq(#ns.Adapter:GetQuestObjectives(5), 0)
+    S.uninstall()
+  end,
+
   ["Gruppe: Meldungen und Schritte der Mitglieder aus RestedXPs Nachrichten, ohne selbst zu senden"] = function()
     local rxp = S.newRXP()
     local received = {}

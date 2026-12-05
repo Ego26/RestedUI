@@ -32,6 +32,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - **Ihr Stand unter deinen Aufgaben.** Auf demselben Schritt steht unter
   jeder deiner Aufgaben, wie weit die anderen sind, Namen in Klassenfarbe:
   „Uranov 15/30 · Mira 30/30“. So siehst du sofort, wem noch Kills fehlen.
+- **Ruf, der noch fehlt.** Lässt sich eine Quest erst ab einem bestimmten
+  Ruf abgeben oder annehmen, steht das jetzt beim Schritt, abgeglichen mit
+  deinem eigenen Ruf: „Abgabe erst mit Freundlich bei Gelkisklan (du:
+  Neutral, noch 1800)“. Bisher führte der Pfeil zum NPC, und beim
+  Ansprechen passierte nichts. Das gilt für jede Quest, aus ihren eigenen
+  Zielen oder, mit Questie, aus ihren Voraussetzungen.
 - **Ein Gruppenfenster statt zwei.** Solange RestedUI die Gruppe zeigt,
   bleibt RestedXPs eigenes Fenster „Active Party Steps“ ausgeblendet, auch
   wenn RestedXPs Guide-Fenster eingeschaltet ist. Schaltest du „Gruppe

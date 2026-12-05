@@ -206,6 +206,22 @@ return {
     teardown()
   end,
 
+  -- Spieltest Uthek die Weise: „Seltsame Allianz“ (1382) braucht Gelkisklan Freundlich zum Abgeben
+  ["Ruf: Ruf-Ziel und Ruf-Voraussetzung einer Quest"] = function()
+    local db = fakeDB()
+    db.Quest.Get = function(id, key)
+      local q = ({ [1382] = { name = "Strange Alliance", objectives = { [4] = { 92, 3000 } } },
+                   [7] = { name = "Cenarion", requiredMinRep = { 609, 9000 } } })[id]
+      return q and q[key]
+    end
+    local Q = load(db)
+    T.eq(Q:GetQuest(1382).repObjective[1], 92)
+    T.eq(Q:GetQuest(1382).repObjective[2], 3000)
+    T.eq(Q:GetQuest(1382).minRep, nil)
+    T.eq(Q:GetQuest(7).minRep[2], 9000)
+    teardown()
+  end,
+
   ["IsAreaTask: nur Töten/Erledigen/Sammeln mit Quest"] = function()
     local Q = load(fakeDB())
     T.eq(Q:IsAreaTask({ kind = "complete", questId = 5 }), true)

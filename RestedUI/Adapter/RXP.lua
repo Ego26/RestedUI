@@ -70,6 +70,20 @@ local function objectiveType(questId, obj)
   return type(o) == "table" and o.type or nil
 end
 
+-- Questziele einer Quest im Log: { type, text, finished } (Spielsprache), leer wenn unbekannt
+function Adapter:GetQuestObjectives(questId)
+  local out = {}
+  if not (rxp and type(rxp.GetQuestObjectives) == "function") then return out end
+  local ok, list = pcall(rxp.GetQuestObjectives, questId)
+  if not (ok and type(list) == "table") then return out end
+  for _, o in ipairs(list) do
+    if type(o) == "table" then
+      out[#out + 1] = { type = o.type, text = o.text, finished = o.finished and true or false }
+    end
+  end
+  return out
+end
+
 -- NPC-/Gegnernamen in Spielsprache über RestedXPs eigene Übersetzung (wie sein Zielmakro)
 local function creatureName(name)
   if not (rxp and type(rxp.GetCreatureName) == "function") then return name end

@@ -43,6 +43,7 @@ Quest\NpcBook.lua
 Quest\Gossip.lua
 Quest\QuestData.lua
 Quest\QuestService.lua
+Quest\RepCheck.lua
 Quest\CreatureCache.lua
 Party.lua
 Options\AceModel.lua

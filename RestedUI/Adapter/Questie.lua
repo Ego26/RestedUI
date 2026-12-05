@@ -156,6 +156,9 @@ function Q:GetQuest(id)
     breadcrumbFor = get("Quest", id, "breadcrumbForQuestId"),
     -- Masken der Völker/Klassen, die sie bekommen (0/nil = alle)
     races = get("Quest", id, "requiredRaces"), classes = get("Quest", id, "requiredClasses"),
+    -- Ruf: Ziel zum Abgeben { Fraktion, Wert } und Voraussetzung zum Annehmen (ns.RepCheck)
+    repObjective = type(objectives) == "table" and type(objectives[4]) == "table" and objectives[4] or nil,
+    minRep = get("Quest", id, "requiredMinRep"),
   }
 end
 

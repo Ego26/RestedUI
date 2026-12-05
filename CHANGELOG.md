@@ -30,6 +30,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 - **Their progress under your tasks.** On the same step, each of your tasks
   shows how far the others are, names in class colour: "Uranov 15/30 ·
   Mira 30/30". You can see at a glance who still needs kills.
+- **Reputation you still need.** If a quest can only be turned in or
+  accepted at a certain reputation, the step now says so, checked against
+  your own standing: "Needs Friendly with Gelkis Clan to turn in (you:
+  Neutral, 1800 to go)". Before, the arrow led you to the NPC and nothing
+  happened when you talked to them. This works for every quest, from the
+  quest's own objectives or, with Questie, from its requirements.
 - **One group window, not two.** While RestedUI shows the group, RestedXP's
   own "Active Party Steps" window stays hidden, even with RestedXP's guide
   window switched on. Turn "Show your group" off under Display and

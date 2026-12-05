@@ -149,6 +149,10 @@ local function createTaskRow(parent)
   row.note = W.Text(row, 11, "regular", "muted")
   row.note:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -3)
   row.note:SetJustifyH("LEFT")
+  -- Ruf fehlt für Abgabe/Annahme (ns.RepCheck), orange
+  row.rep = W.Text(row, 11, "semibold", "warn")
+  row.rep:SetJustifyH("LEFT")
+  row.rep:Hide()
   -- Gruppe auf demselben Schritt: Stand der anderen an diesem Ziel
   row.party = W.Text(row, 11, "regular", "muted")
   row.party:SetJustifyH("LEFT")
@@ -557,10 +561,23 @@ local function layoutTaskRow(row, item, width)
     row.note:SetText("")
     row.note:Hide()
   end
+  local below = #notes > 0 and row.note or row.text
+  if item.rep then
+    row.rep:ClearAllPoints()
+    row.rep:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
+    row.rep:SetWidth(width - TEXT_X - 2)
+    row.rep:SetText(item.rep)
+    row.rep:Show()
+    h = h + math.ceil((row.rep:GetStringHeight() or 12) + 3)
+    below = row.rep
+  else
+    row.rep:SetText("")
+    row.rep:Hide()
+  end
   local partyText = item.party and ns.Party and ns.Party.ProgressText(item.party, ns.Party.ClassHex, Theme.Hex("turnin"))
   if partyText then
     row.party:ClearAllPoints()
-    row.party:SetPoint("TOPLEFT", #notes > 0 and row.note or row.text, "BOTTOMLEFT", 0, -3)
+    row.party:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
     row.party:SetWidth(width - TEXT_X - 2)
     row.party:SetText(partyText)
     row.party:Show()
@@ -683,7 +700,14 @@ function GW:LayoutCard(main, y)
       for i, t in ipairs(objTasks) do if #prog[i] > 0 then partyOf[t] = prog[i] end end
     end
   end
-  for _, it in ipairs(items) do if it.task and it.name then it.party = partyOf[it.task] end end
+  for _, it in ipairs(items) do
+    if it.task and it.name then it.party = partyOf[it.task] end
+    -- Abgabe/Annahme, für die der Ruf noch nicht reicht (Spieltest Uthek die Weise)
+    if it.task and ns.RepCheck then
+      local okRep, rep = pcall(ns.RepCheck.ForTask, ns.RepCheck, it.task)
+      it.rep = okRep and rep or nil
+    end
+  end
   if GW.showDoneStep ~= main.index then GW.showDone, GW.showDoneStep = false, main.index end
   if #done > 0 then
     items[#items + 1] = { summary = true, text = #done == 1 and ns.L.OBJECTIVES_DONE_ONE

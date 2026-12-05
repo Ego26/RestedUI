@@ -421,6 +421,11 @@ function ns.StartNavigation()
     local ok, err = pcall(ns.Departure.Start, ns.Departure)
     if not ok then report(err) end
   end
+  -- Ruf geändert: Hinweise „Abgabe erst mit … “ neu zeichnen
+  if ns.RepCheck then
+    local ok, err = pcall(ns.RepCheck.Start, ns.RepCheck)
+    if not ok then report(err) end
+  end
   -- Gruppe: Schritte der Mitglieder aus RestedXP; RestedXPs eigenes Gruppenfenster dann aus
   if ns.Party then
     local ok, err = pcall(ns.Party.Start, ns.Party)
