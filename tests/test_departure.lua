@@ -187,4 +187,22 @@ return {
     T.eq(D.Place("The Crossroads", "dat"), "the Crossroads")
     T.eq(D.Place("Nijel's Point", "dat"), "Nijel's Point")
   end,
+
+  -- Spieltest Nijelspitze: der Ausruhbereich ist in Classic oft nur das Gasthaus. Ein paar Schritte vor die
+  -- Tür (Richtung Schmied, 94 m) und die Karte war weg. Im Ort bleibt man, solange man in derselben Unterzone
+  -- oder nah an der Stelle ist, an der man zuletzt ausgeruht war.
+  ["Im Ort: auch vor dem Gasthaus, bis man die Unterzone verlässt und weit weg ist"] = function()
+    local D = load()
+    local inn = { wx = 1000, wy = 1000, instance = 1 }
+    local function at(dx) return { wx = 1000 + dx, wy = 1000, instance = 1 } end
+    T.eq(D:TrackTown(false, "Die Nijelspitze", inn), false, "nie ausgeruht: nicht im Ort")
+    T.eq(D:TrackTown(true, "Die Nijelspitze", inn), true)
+    T.eq(D:TrackTown(false, "Die Nijelspitze", at(150)), true, "vor der Tür, gleiche Unterzone")
+    T.eq(D:TrackTown(false, "", at(150)), true, "ohne Unterzone, aber nah")
+    T.eq(D:TrackTown(false, "Die Nijelspitze", at(400)), true, "gleiche Unterzone, Ortsrand")
+    T.eq(D:TrackTown(false, "Sargeron", at(400)), false, "andere Unterzone und weit weg: Ort verlassen")
+    T.eq(D:TrackTown(false, "Die Nijelspitze", at(10)), false, "einmal verlassen bleibt verlassen")
+    T.eq(D:TrackTown(true, "Die Nijelspitze", at(10)), true, "wieder ausgeruht")
+    T.eq(D:TrackTown(false, "", { wx = 1000, wy = 1000, instance = 2 }), false, "andere Welt")
+  end,
 }

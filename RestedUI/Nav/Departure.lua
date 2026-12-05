@@ -16,6 +16,7 @@ D.FAR = 300            -- yd: so weit weg ist das nächste Ziel „außerhalb de
 D.HUB_RADIUS = 250     -- yd: NPCs in diesem Umkreis gehören zum Ort
 D.ERRAND_REACHED = 6   -- yd: beim NPC angekommen
 D.ERRAND_MAX = 180     -- s: danach führt der Pfeil wieder zum Guide
+D.TOWN_RADIUS = 200    -- yd: so weit von der letzten Ausruh-Stelle gilt man noch als im Ort
 D.EVERY = 2            -- s: im Ort so oft neu prüfen
 
 -- NPC-Kennungen (QuestieDB, Classic)
@@ -313,9 +314,30 @@ local function signature(st)
   return table.concat(parts, "|")
 end
 
+-- Im Ort? Der Ausruhbereich ist in Classic oft nur das Gasthaus (Spieltest Nijelspitze: ein paar Schritte
+-- vor die Tür, Karte weg). Wer ausgeruht war, bleibt im Ort, solange er in derselben Unterzone oder nah an
+-- der letzten Ausruh-Stelle ist; einmal verlassen, zählt erst wieder das Ausruhen.
+function D:TrackTown(resting, sub, player)
+  if sub == "" then sub = nil end
+  if resting then
+    self.town = { sub = sub, point = player }
+    return true
+  end
+  local t = self.town
+  if not t then return false end
+  local p = t.point
+  local near = player and p and p.instance == player.instance
+    and ns.Geo.Distance(player.wx, player.wy, p.wx, p.wy) <= D.TOWN_RADIUS
+  local sameSub = sub ~= nil and sub == t.sub and (not (player and p) or p.instance == player.instance)
+  if near or sameSub then return true end
+  self.town = nil
+  return false
+end
+
 function D:Update()
   local player = ns.Geo.PlayerPoint(hbd())
-  local resting = readable(IsResting and IsResting()) and true or false
+  local sub = GetSubZoneText and GetSubZoneText() or nil
+  local resting = self:TrackTown(readable(IsResting and IsResting()) and true or false, sub, player)
   if not resting then self.dismissed = nil end
   local st = { visible = false }
   if enabled() and resting and player then
@@ -415,7 +437,7 @@ function D:Start()
     if elapsed < D.EVERY then return end
     elapsed = 0
     local resting = readable(IsResting and IsResting())
-    if resting or self.state.visible or self.errand then
+    if resting or self.town or self.state.visible or self.errand then
       local ok, err = pcall(self.Update, self)
       if not ok and ns.ReportError then ns.ReportError(err) end
     end
