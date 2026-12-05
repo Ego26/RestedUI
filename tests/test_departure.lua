@@ -1,0 +1,163 @@
+-- „Bevor du gehst“: verlässt man einen Ort mit Gasthaus und das nächste Ziel liegt weit weg, zeigt
+-- RestedUI, was vorher noch fehlt (Reparatur, Taschenplatz, Essen, Munition, Ausbilder).
+local function load()
+  local ns = {}
+  T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+  T.loadAddonFile("RestedUI/Nav/Departure.lua", ns)
+  return ns.Departure, ns
+end
+
+-- Ausgangslage: alles in Ordnung
+local function fine(o)
+  local s = { durability = 0.95, freeSlots = 12, junkCount = 0, junkValue = 0, food = 30, level = 36,
+              class = "WARRIOR", trainedAt = 36, hub = "Nijel's Point", hearth = "Nijel's Point", near = {} }
+  for k, v in pairs(o or {}) do s[k] = v end
+  return s
+end
+
+local function kinds(items)
+  local out = {}
+  for _, it in ipairs(items) do out[#out + 1] = it.kind .. (it.warn and "!" or "") end
+  return table.concat(out, ",")
+end
+
+return {
+  ["Alles in Ordnung: nichts zu melden"] = function()
+    local D = load()
+    local r = D.Evaluate(fine())
+    T.eq(#r.items, 0)
+    T.eq(D.WarnCount(r.items), 0)
+  end,
+
+  ["Rüstung unter 60 %: reparieren, mit Prozent"] = function()
+    local D = load()
+    local r = D.Evaluate(fine({ durability = 0.31 }))
+    T.eq(kinds(r.items), "repair!")
+    T.truthy(r.items[1].text:find("31", 1, true), r.items[1].text)
+    T.eq(#D.Evaluate(fine({ durability = 0.6 })).items, 0, "60 % reicht noch")
+  end,
+
+  ["Taschen: höchstens 2 frei → melden, graue Sachen mit Wert als Hilfe"] = function()
+    local D = load()
+    local r = D.Evaluate(fine({ freeSlots = 1, junkCount = 9, junkValue = 11200 }))
+    T.eq(kinds(r.items), "bags!")
+    T.truthy(r.items[1].text:find("1", 1, true))
+    T.truthy(r.items[1].sub:find("9", 1, true), r.items[1].sub)
+    T.truthy(r.items[1].sub:find("1g 12s", 1, true), r.items[1].sub)
+    T.eq(#D.Evaluate(fine({ freeSlots = 3 })).items, 0)
+  end,
+
+  ["Essen und Trinken: unter 10 melden, ab Stufe 6"] = function()
+    local D = load()
+    T.eq(kinds(D.Evaluate(fine({ food = 4 })).items), "food!")
+    T.eq(#D.Evaluate(fine({ food = 4, level = 5 })).items, 0, "Anfänger regenerieren ohne Essen")
+  end,
+
+  ["Munition nur für Jäger"] = function()
+    local D = load()
+    T.eq(kinds(D.Evaluate(fine({ class = "HUNTER", ammo = 350 })).items), "ammo!")
+    T.eq(#D.Evaluate(fine({ class = "HUNTER", ammo = 1400 })).items, 0)
+    T.eq(#D.Evaluate(fine({ class = "WARRIOR", ammo = 0 })).items, 0)
+  end,
+
+  ["Ausbilder: neue Zauber auf jeder geraden Stufe seit dem letzten Besuch"] = function()
+    local D = load()
+    T.eq(D.TrainerDue(36, 34), 36)
+    T.eq(D.TrainerDue(37, 34), 36)
+    T.eq(D.TrainerDue(37, 36), nil, "nach dem Besuch auf 36 nichts Neues bis 38")
+    T.eq(D.TrainerDue(36, nil), nil, "unbekannt: nichts behaupten")
+    -- Ausbilder hier: zu erledigen (orange), sonst nur ein Hinweis (grau, zählt nicht)
+    local here = D.Evaluate(fine({ trainedAt = 34, near = { trainer = { name = "Bael", dist = 40 } } }))
+    T.eq(kinds(here.items), "trainer!")
+    local away = D.Evaluate(fine({ trainedAt = 34 }))
+    T.eq(kinds(away.items), "trainer")
+    T.eq(D.WarnCount(away.items), 0)
+  end,
+
+  ["Reihenfolge und „Hin“: der passende NPC hängt an der Zeile"] = function()
+    local D = load()
+    local smith = { name = "Christi Galvanis", dist = 40 }
+    local r = D.Evaluate(fine({ durability = 0.2, freeSlots = 0, food = 2,
+      near = { repair = smith, vendor = { name = "Kreldig", dist = 25 }, inn = { name = "Innkeeper Lyshaerya", dist = 30 } } }))
+    T.eq(kinds(r.items), "repair!,bags!,food!")
+    T.eq(r.items[1].npc, smith)
+    T.truthy(r.items[1].sub:find("Christi Galvanis", 1, true))
+    T.eq(r.items[3].npc.name, "Innkeeper Lyshaerya", "Essen beim Gastwirt")
+  end,
+
+  ["Grüne Zeile: was schon passt (Ruhestein hier, Munition genug)"] = function()
+    local D = load()
+    local r = D.Evaluate(fine({ durability = 0.2, class = "HUNTER", ammo = 1400 }))
+    T.truthy(r.ok:find("Nijel's Point", 1, true), r.ok)
+    T.truthy(r.ok:find("1400", 1, true) or r.ok:find("1.400", 1, true) or r.ok:find("1,400", 1, true), r.ok)
+    T.eq(D.Evaluate(fine({ durability = 0.2, hearth = "Theramore" })).ok, nil, "Ruhestein woanders: nicht erwähnen")
+  end,
+
+  ["Sichtbar nur: eingeschaltet, im Ort mit Gasthaus, Ziel weit weg, etwas zu tun, nicht weggeklickt"] = function()
+    local D = load()
+    local base = { enabled = true, resting = true, targetDist = 410, warnCount = 2, dismissed = false }
+    local function with(o) local t = {}; for k, v in pairs(base) do t[k] = v end; for k, v in pairs(o) do t[k] = v end; return t end
+    T.eq(D.Visible(base), true)
+    T.eq(D.Visible(with({ enabled = false })), false)
+    T.eq(D.Visible(with({ resting = false })), false)
+    T.eq(D.Visible(with({ targetDist = 120 })), false, "Ziel noch im Ort")
+    T.eq(D.Visible(with({ targetDist = math.huge })), true, "anderer Kontinent")
+    T.eq(D.Visible({ enabled = true, resting = true, warnCount = 2, dismissed = false }), false, "kein Ziel")
+    T.eq(D.Visible(with({ warnCount = 0 })), false)
+    T.eq(D.Visible(with({ dismissed = true })), false)
+  end,
+
+  ["Pfeil-Hinweis: Anzahl und Stichworte"] = function()
+    local D = load()
+    local r = D.Evaluate(fine({ durability = 0.2, freeSlots = 0, food = 2, trainedAt = 34 }))
+    local text = D.Summary(r.items, "Nijel's Point")
+    T.truthy(text:find("3", 1, true), text)
+    T.truthy(text:find("Nijel's Point", 1, true), text)
+    T.truthy(text:find("Repair", 1, true) and text:find("Bags", 1, true) and text:find("Food", 1, true), text)
+    T.eq(text:find("Trainer", 1, true), nil, "grauer Hinweis zählt nicht")
+    T.truthy(D.Summary({ { kind = "food", warn = true } }, "X"):find("1 thing", 1, true))
+  end,
+
+  ["NPC für „Hin“: nächster passender im Ort, eigene Fraktion, Klassenlehrer nach Klasse"] = function()
+    local D = load()
+    local F = D.FLAGS
+    local npcs = {
+      { name = "Schmied weit", flags = F.REPAIR + F.VENDOR, faction = "AH", wx = 0, wy = 500 },
+      { name = "Schmied", flags = F.REPAIR + F.VENDOR, faction = "A", wx = 0, wy = 40 },
+      { name = "Horde-Schmied", flags = F.REPAIR, faction = "H", wx = 0, wy = 10 },
+      { name = "Wirtin", flags = F.INNKEEPER + F.VENDOR, faction = "AH", wx = 30, wy = 0 },
+      { name = "Magierlehrer", flags = F.TRAINER, faction = "A", sub = "Mage Trainer", wx = 5, wy = 0 },
+      { name = "Kriegerlehrer", flags = F.TRAINER, faction = "A", sub = "Warrior Trainer", wx = 50, wy = 0 },
+    }
+    local me = { wx = 0, wy = 0 }
+    local near = D.NearNpcs(npcs, me, "Alliance", "WARRIOR")
+    T.eq(near.repair.name, "Schmied")
+    T.eq(math.floor(near.repair.dist), 40)
+    T.eq(near.inn.name, "Wirtin")
+    T.eq(near.vendor.name, "Wirtin", "nächster Händler")
+    T.eq(near.trainer.name, "Kriegerlehrer")
+    T.eq(D.NearNpcs(npcs, { wx = 0, wy = 2000 }, "Alliance", "WARRIOR").repair, nil, "zu weit: kein Hin")
+  end,
+
+  ["„Hin“: Pfeil führt zum NPC, Zielzeile nennt ihn, danach zurück zum Guide"] = function()
+    local D, ns = load()
+    local invalidated = 0
+    ns.Navigator = { Invalidate = function() invalidated = invalidated + 1 end }
+    D.Update = function() end -- Spielzustand hier nicht nötig
+    D:Go({ kind = "repair", npc = { name = "Christi Galvanis", wx = 10, wy = 20, instance = 1 } })
+    local p = D:GetNavTarget()
+    T.eq(p.wx, 10); T.eq(p.instance, 1)
+    T.eq(D:ErrandGoal(), "Repair: Christi Galvanis")
+    T.eq(invalidated, 1)
+    D:EndErrand()
+    T.eq(D:GetNavTarget(), nil)
+    T.eq(D:ErrandGoal(), nil)
+    T.eq(invalidated, 2, "Pfeil plant sofort wieder zum Guide-Ziel")
+    D:EndErrand()
+    T.eq(invalidated, 2, "ohne Besorgung nichts tun")
+    D:Go({ kind = "trainer" }) -- ohne NPC (kein Questie): kein Ziel
+    T.eq(D:GetNavTarget(), nil)
+  end,
+}

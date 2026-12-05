@@ -105,6 +105,7 @@ ns.DEFAULTS = {
     point = { "RIGHT", "UIParent", "RIGHT", -40, 0 }, scale = 1, locked = false, collapsed = false, shown = true,
     -- width/height = nil: Standardbreite und automatische Höhe
     fontSize = "normal", bgAlpha = 1, nextCount = 3, showSide = true, mapPreview = true,
+    departure = true, -- „Bevor du gehst“
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
@@ -120,7 +121,7 @@ ns.DEFAULTS = {
   -- Optionen (Teil 4)
   minimap = { angle = 200, hide = false },
 }
-ns.CDEFAULTS = { skippedQuests = {}, hearth = {} }
+ns.CDEFAULTS = { skippedQuests = {}, hearth = {}, departure = {} }
 
 -- Anpassungswerte (Zahnrad-Menü schaltet zyklisch durch)
 ns.FONT_SIZES = { "small", "normal", "large" }
@@ -412,6 +413,11 @@ function ns.StartNavigation()
   -- Stern auf dem NPC des Schritts (Taste und Knopf im Guide-Fenster)
   if ns.NpcMarker then
     local ok, err = pcall(ns.NpcMarker.Start, ns.NpcMarker)
+    if not ok then report(err) end
+  end
+  -- „Bevor du gehst“: was vor dem Aufbruch noch fehlt
+  if ns.Departure then
+    local ok, err = pcall(ns.Departure.Start, ns.Departure)
     if not ok then report(err) end
   end
   -- Flugziel auf der Flugkarte markieren

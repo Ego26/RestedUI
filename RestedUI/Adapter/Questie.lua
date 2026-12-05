@@ -256,3 +256,71 @@ function Q:GetNpcSubName(id)
   local sub = get("Npc", id, "subName")
   return (type(sub) == "string" and sub ~= "") and sub or nil
 end
+
+-- Händler, Reparatur, Gastwirte, Lehrer („Bevor du gehst“). Verzeichnis einmal in Häppchen über mehrere
+-- Frames (alle NPCs durchgehen, nur die Kennung lesen); danach je Karte mit Fundorten.
+local SERVICE_BITS = { 4, 16, 128, 16384 } -- Händler, Lehrer, Gastwirt, Reparatur
+local SERVICE_CHUNK = 400
+local serviceState, serviceList
+
+local function hasBit(flags, b) return math.floor(flags / b) % 2 == 1 end
+
+local function raw(npc, id, key)
+  local f = npc.GetRaw or npc.Get
+  local ok, v = pcall(f, id, key)
+  return ok and v or nil
+end
+
+function Q:StartServiceIndex()
+  local d = db()
+  local npc = d and d.Npc
+  if serviceState or not (npc and npc.GetAllIds and C_Timer and C_Timer.After) then return end
+  local okIds, ids = pcall(npc.GetAllIds)
+  if not (okIds and type(ids) == "table") then return end
+  serviceState = "building"
+  local list, i = {}, 1
+  local function step()
+    local last = math.min(#ids, i + SERVICE_CHUNK - 1)
+    for k = i, last do
+      local id = ids[k]
+      local fl = tonumber(raw(npc, id, "npcFlags")) or 0
+      for _, b in ipairs(SERVICE_BITS) do
+        if hasBit(fl, b) then list[#list + 1] = { id = id, flags = fl }; break end
+      end
+    end
+    i = last + 1
+    if i > #ids then
+      serviceList, serviceState = list, "ready"
+    else
+      C_Timer.After(0, step)
+    end
+  end
+  C_Timer.After(0, step)
+end
+
+-- { id, name, flags, faction ("A"/"H"/"AH"), sub (englischer Titel, z. B. „Warrior Trainer“), x, y (0–1) }
+-- je Fundort auf der Karte; nil, solange das Verzeichnis noch gebaut wird
+function Q:ServiceNpcs(uiMapID)
+  if serviceState ~= "ready" then return nil end
+  local npc = db().Npc
+  local out = {}
+  for _, e in ipairs(serviceList) do
+    local spawns = get("Npc", e.id, "spawns")
+    if type(spawns) == "table" then
+      for areaId, pts in pairs(spawns) do
+        if type(pts) == "table" and uiMapOf(areaId) == uiMapID then
+          for _, p in ipairs(pts) do
+            local x, y = p[1], p[2]
+            if type(x) == "number" and type(y) == "number" and x >= 0 and y >= 0 then
+              local sub = raw(npc, e.id, "subName")
+              out[#out + 1] = { id = e.id, name = self:GetNpcName(e.id), flags = e.flags,
+                faction = get("Npc", e.id, "friendlyToFaction"), sub = type(sub) == "string" and sub or nil,
+                x = x / 100, y = y / 100 }
+            end
+          end
+        end
+      end
+    end
+  end
+  return out
+end

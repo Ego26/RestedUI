@@ -235,6 +235,8 @@ local ICONS = {
   -- Aktionskacheln im Optionsfenster
   community = "users-three", import = "download-simple", feedback = "pencil-simple",
   sliders = "sliders-horizontal", gear = "gear-six",
+  -- „Bevor du gehst“: Reparieren, Essen und Trinken, Munition, Aufbruch
+  repair = "hammer", food = "fork-knife", ammo = "crosshair-simple", leave = "sign-out",
 }
 for name, spec in pairs(ICONS) do
   local file, mode = spec:match("^([^:]+):?(.*)$")

@@ -1,0 +1,408 @@
+local ADDON, ns = ...
+
+-- „Bevor du gehst“: Verlässt man einen Ort mit Gasthaus (IsResting) und das nächste Ziel liegt weit weg,
+-- zeigt RestedUI, was vorher noch fehlt – Reparatur, Taschenplatz, Essen und Trinken, Munition, Ausbilder.
+-- Fehlendes in Orange mit „Hin“ (der Pfeil führt kurz zum passenden NPC), was hier nicht geht in Grau,
+-- was schon passt in einer grünen Zeile. Weder RestedXP noch Zygor prüfen das laufend.
+local D = {}
+ns.Departure = D
+
+D.REPAIR_BELOW = 0.6   -- Haltbarkeit (Summe aller Teile) darunter: reparieren
+D.BAGS_MIN = 2         -- so wenige freie Plätze oder weniger: melden
+D.FOOD_MIN = 10        -- Essen und Trinken (Stück) darunter: melden
+D.FOOD_FROM_LEVEL = 6  -- vorher regeneriert man ohne Essen schnell genug
+D.AMMO_MIN = 600       -- Jäger: drei Stapel
+D.FAR = 300            -- yd: so weit weg ist das nächste Ziel „außerhalb des Ortes“
+D.HUB_RADIUS = 250     -- yd: NPCs in diesem Umkreis gehören zum Ort
+D.ERRAND_REACHED = 6   -- yd: beim NPC angekommen
+D.ERRAND_MAX = 180     -- s: danach führt der Pfeil wieder zum Guide
+D.EVERY = 2            -- s: im Ort so oft neu prüfen
+
+-- NPC-Kennungen (QuestieDB, Classic)
+D.FLAGS = { VENDOR = 4, TRAINER = 16, INNKEEPER = 128, REPAIR = 16384 }
+
+local ORDER = { "repair", "bags", "food", "ammo", "trainer" }
+local NPC_FOR = { repair = "repair", bags = "vendor", food = "inn", ammo = "ammo", trainer = "trainer" }
+
+local function L(k) return ns.L[k] end
+
+function D.Money(copper)
+  copper = math.floor(copper or 0)
+  if GetCoinTextureString then return GetCoinTextureString(copper) end
+  local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+  local parts = {}
+  if g > 0 then parts[#parts + 1] = g .. "g" end
+  if s > 0 then parts[#parts + 1] = s .. "s" end
+  if c > 0 and g == 0 then parts[#parts + 1] = c .. "c" end
+  return #parts > 0 and table.concat(parts, " ") or "0c"
+end
+
+local function number(n)
+  if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
+  return tostring(n)
+end
+
+-- Neue Zauber gibt es in Classic auf jeder geraden Stufe: die höchste gerade Stufe seit dem letzten
+-- Besuch beim Klassenlehrer, oder nil (nichts Neues, oder Besuch unbekannt)
+function D.TrainerDue(level, trainedAt)
+  if not (level and trainedAt) then return nil end
+  local even = level - level % 2
+  if even > trainedAt and even >= 2 then return even end
+  return nil
+end
+
+local function npcSub(npc, unitFn)
+  if not npc then return nil end
+  local dist = npc.dist and ns.Geo and ns.Geo.FormatDistance and ns.Geo.FormatDistance(npc.dist, unitFn and unitFn())
+  return dist and (npc.name .. " · " .. dist) or npc.name
+end
+
+-- s: Momentaufnahme (siehe D:Snapshot) → { items = {kind, warn, text, sub, npc}, ok = Text|nil }
+function D.Evaluate(s, unitFn)
+  local near = s.near or {}
+  local found = {}
+  if s.durability and s.durability < D.REPAIR_BELOW then
+    found.repair = { text = string.format(L("DEP_REPAIR"), math.floor(s.durability * 100 + 0.5)) }
+  end
+  if s.freeSlots and s.freeSlots <= D.BAGS_MIN then
+    local text = s.freeSlots == 1 and L("DEP_BAGS_ONE") or string.format(L("DEP_BAGS"), s.freeSlots)
+    local junk = (s.junkCount or 0) > 0 and string.format(L("DEP_JUNK"), s.junkCount, D.Money(s.junkValue)) or nil
+    found.bags = { text = text, extra = junk }
+  end
+  if s.food and (s.level or 0) >= D.FOOD_FROM_LEVEL and s.food < D.FOOD_MIN then
+    found.food = { text = string.format(L("DEP_FOOD"), s.food) }
+  end
+  if s.class == "HUNTER" and s.ammo and s.ammo < D.AMMO_MIN then
+    found.ammo = { text = string.format(L("DEP_AMMO"), s.ammo) }
+  end
+  local due = D.TrainerDue(s.level, s.trainedAt)
+  if due then
+    found.trainer = { text = string.format(L("DEP_TRAINER"), due), away = not near.trainer }
+  end
+
+  local items = {}
+  for _, kind in ipairs(ORDER) do
+    local f = found[kind]
+    if f then
+      local npc = near[NPC_FOR[kind]] or (kind == "food" and near.vendor) or nil
+      local sub = f.extra
+      if f.away then sub = L("DEP_TRAINER_AWAY")
+      elseif npc then sub = sub and (sub .. " · " .. npcSub(npc, unitFn)) or npcSub(npc, unitFn) end
+      items[#items + 1] = { kind = kind, warn = not f.away, text = f.text, sub = sub, npc = (not f.away) and npc or nil }
+    end
+  end
+
+  local ok = {}
+  if s.hub and s.hearth and s.hearth == s.hub then ok[#ok + 1] = string.format(L("DEP_OK_HEARTH"), s.hearth) end
+  if s.class == "HUNTER" and s.ammo and s.ammo >= D.AMMO_MIN then
+    ok[#ok + 1] = string.format(L("DEP_OK_AMMO"), number(s.ammo))
+  end
+  return { items = items, ok = #ok > 0 and table.concat(ok, " · ") or nil }
+end
+
+function D.WarnCount(items)
+  local n = 0
+  for _, it in ipairs(items or {}) do if it.warn then n = n + 1 end end
+  return n
+end
+
+-- o = { enabled, resting, targetDist (yd, math.huge: anderer Kontinent, nil: kein Ziel), warnCount, dismissed }
+function D.Visible(o)
+  return (o.enabled and o.resting and o.targetDist and o.targetDist > D.FAR
+    and (o.warnCount or 0) > 0 and not o.dismissed) and true or false
+end
+
+-- Pfeil-Hinweis: „Noch 3 Dinge in Nijel's Point · Reparieren, Taschen, Essen“
+function D.Summary(items, hub)
+  local n, words = 0, {}
+  for _, it in ipairs(items or {}) do
+    if it.warn then
+      n = n + 1
+      words[#words + 1] = L("DEP_SHORT_" .. it.kind)
+    end
+  end
+  if n == 0 then return nil end
+  local head = n == 1 and string.format(L("DEP_PILL_ONE"), hub or "") or string.format(L("DEP_PILL"), n, hub or "")
+  return head .. " · " .. table.concat(words, ", ")
+end
+
+-- Nächster passender NPC im Ort je Zweck. npcs: { name, flags, faction ("A"/"H"/"AH"/nil), sub (englisch), wx, wy }
+local function friendly(npc, faction)
+  local f = npc.faction
+  if not f or f == "" then return true end
+  return f:find(faction == "Horde" and "H" or "A", 1, true) ~= nil
+end
+
+local AMMO_SUBS = { "Bowyer", "Gunsmith", "Arrow", "Bullet", "Ammunition", "General Goods", "Trade Supplies" }
+local function sellsAmmo(npc)
+  for _, w in ipairs(AMMO_SUBS) do if npc.sub and npc.sub:find(w, 1, true) then return true end end
+  return false
+end
+
+function D.NearNpcs(npcs, player, faction, classToken)
+  local out = {}
+  if not (player and player.wx) then return out end
+  local trainerSub = classToken and (classToken:sub(1, 1) .. classToken:sub(2):lower() .. " Trainer")
+  local F = D.FLAGS
+  local function offer(kind, npc, d)
+    if not out[kind] or d < out[kind].dist then
+      out[kind] = { name = npc.name, dist = d, wx = npc.wx, wy = npc.wy, instance = npc.instance, id = npc.id }
+    end
+  end
+  for _, npc in ipairs(npcs or {}) do
+    if npc.wx and friendly(npc, faction) then
+      local d = ns.Geo.Distance(player.wx, player.wy, npc.wx, npc.wy)
+      if d <= D.HUB_RADIUS then
+        local fl = npc.flags or 0
+        local function has(b) return math.floor(fl / b) % 2 == 1 end
+        if has(F.REPAIR) then offer("repair", npc, d) end
+        if has(F.VENDOR) then offer("vendor", npc, d) end
+        if has(F.INNKEEPER) then offer("inn", npc, d) end
+        if has(F.VENDOR) and sellsAmmo(npc) then offer("ammo", npc, d) end
+        if has(F.TRAINER) and trainerSub and npc.sub == trainerSub then offer("trainer", npc, d) end
+      end
+    end
+  end
+  return out
+end
+
+-- Spiel ----------------------------------------------------------------------------------------
+
+local function readable(v)
+  if v ~= nil and issecretvalue and issecretvalue(v) then return nil end
+  return v
+end
+
+local function durability()
+  if not GetInventoryItemDurability then return nil end
+  local cur, max = 0, 0
+  for slot = 1, 19 do
+    local c, m = GetInventoryItemDurability(slot)
+    if c and m and m > 0 then cur, max = cur + c, max + m end
+  end
+  return max > 0 and cur / max or nil
+end
+
+local function containerApi()
+  local C = C_Container
+  return {
+    slots = (C and C.GetContainerNumSlots) or GetContainerNumSlots,
+    free = (C and C.GetContainerNumFreeSlots) or GetContainerNumFreeSlots,
+    info = C and C.GetContainerItemInfo,
+  }
+end
+
+-- freie Plätze (nur normale Taschen), graue Sachen (Anzahl, Verkaufswert), Essen und Trinken (Stück)
+function D.ScanBags()
+  local api = containerApi()
+  local free, junk, value, food = 0, 0, 0, 0
+  if not (api.slots and api.free) then return nil end
+  local getInfo = C_Item and C_Item.GetItemInfo or GetItemInfo
+  local instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+  for bag = 0, 4 do
+    local f, bagType = api.free(bag)
+    if f and (bagType == nil or bagType == 0) then free = free + f end
+    for slot = 1, api.slots(bag) or 0 do
+      local it = api.info and api.info(bag, slot)
+      if it and it.itemID then
+        local count = it.stackCount or 1
+        if it.quality == 0 and not it.hasNoValue then
+          junk = junk + 1
+          local price = getInfo and select(11, getInfo(it.itemID))
+          value = value + (tonumber(price) or 0) * count
+        end
+        local classID, subclassID = nil, nil
+        if instant then classID, subclassID = select(6, instant(it.itemID)) end
+        if classID == 0 and subclassID == 5 then food = food + count end
+      end
+    end
+  end
+  return { free = free, junk = junk, value = value, food = food }
+end
+
+local function ammo()
+  if not GetInventoryItemCount then return nil end
+  local ok, n = pcall(GetInventoryItemCount, "player", 0)
+  return ok and tonumber(n) or nil
+end
+
+local function hubName()
+  local sub = GetSubZoneText and GetSubZoneText()
+  if sub and sub ~= "" then return sub end
+  return GetZoneText and GetZoneText() or nil
+end
+
+local HBD
+local function hbd()
+  HBD = HBD or (LibStub and LibStub("HereBeDragons-2.0", true))
+  return HBD
+end
+
+-- NPCs mit Diensten auf der aktuellen Karte, einmal je Karte in Weltkoordinaten umgerechnet
+local npcCache = {}
+local function mapNpcs(uiMapID)
+  if not (uiMapID and ns.QuestieData and ns.QuestieData.ServiceNpcs) then return {} end
+  local cached = npcCache[uiMapID]
+  if cached then return cached end
+  local list = ns.QuestieData:ServiceNpcs(uiMapID)
+  if not list then return {} end -- Verzeichnis wird noch gebaut
+  local h = hbd()
+  local out = {}
+  for _, n in ipairs(list) do
+    local p = h and ns.Geo.ZonePoint(h, uiMapID, n.x, n.y)
+    if p then
+      out[#out + 1] = { id = n.id, name = n.name, flags = n.flags, faction = n.faction, sub = n.sub,
+                        wx = p.wx, wy = p.wy, instance = p.instance }
+    end
+  end
+  npcCache[uiMapID] = out
+  return out
+end
+
+function D:Snapshot(player)
+  local bags = D.ScanBags() or {}
+  local _, class = UnitClass and UnitClass("player")
+  local cdb = ns.cdb or {}
+  cdb.departure = cdb.departure or {}
+  local level = UnitLevel and UnitLevel("player") or nil
+  -- Besuch beim Klassenlehrer unbekannt (frisch installiert): ab jetzt zählen
+  if level and not cdb.departure.trainedAt then cdb.departure.trainedAt = level end
+  local uiMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local near = D.NearNpcs(mapNpcs(uiMap), player, UnitFactionGroup and UnitFactionGroup("player"), class)
+  return {
+    durability = durability(), freeSlots = bags.free, junkCount = bags.junk, junkValue = bags.value,
+    food = bags.food, level = level, class = class, ammo = class == "HUNTER" and ammo() or nil,
+    trainedAt = cdb.departure.trainedAt, hub = hubName(), hearth = GetBindLocation and GetBindLocation() or nil,
+    near = near,
+  }
+end
+
+local function targetDist(player)
+  local t = ns.Adapter and ns.Adapter.GetArrowTarget and ns.Adapter:GetArrowTarget()
+  if not (player and player.wx and t and t.wx) then return nil end
+  if t.instance ~= player.instance then return math.huge end
+  return ns.Geo.Distance(player.wx, player.wy, t.wx, t.wy)
+end
+
+local function enabled()
+  return not (ns.db and ns.db.window and ns.db.window.departure == false)
+end
+
+-- Zustand für Fenster und Pfeil: { visible, items, ok, hub, reason, summary }
+D.state = { visible = false }
+
+local function signature(st)
+  if not st.visible then return "-" end
+  local parts = { st.hub or "", st.reason or "", st.ok or "" }
+  for _, it in ipairs(st.items) do parts[#parts + 1] = it.kind .. (it.text or "") .. (it.sub or "") end
+  return table.concat(parts, "|")
+end
+
+function D:Update()
+  local player = ns.Geo.PlayerPoint(hbd())
+  local resting = readable(IsResting and IsResting()) and true or false
+  if not resting then self.dismissed = nil end
+  local st = { visible = false }
+  if enabled() and resting and player then
+    local dist = targetDist(player)
+    if dist and dist > D.FAR then
+      local s = self:Snapshot(player)
+      local r = D.Evaluate(s, ns.Geo.Unit)
+      local warn = D.WarnCount(r.items)
+      st.visible = D.Visible({ enabled = true, resting = true, targetDist = dist, warnCount = warn,
+        dismissed = self.dismissed ~= nil and self.dismissed == s.hub })
+      if st.visible then
+        st.items, st.ok, st.hub = r.items, r.ok, s.hub
+        st.reason = dist == math.huge and L("DEP_REASON_FAR")
+          or string.format(L("DEP_REASON"), ns.Geo.FormatDistance(dist, ns.Geo.Unit()))
+        st.summary = D.Summary(r.items, s.hub)
+      end
+    end
+  end
+  -- Besorgung erledigt, abgelaufen oder Ort verlassen: Pfeil wieder zum Guide
+  local e = self.errand
+  if e then
+    local now = GetTime and GetTime() or 0
+    local reached = player and e.point.instance == player.instance
+      and ns.Geo.Distance(player.wx, player.wy, e.point.wx, e.point.wy) <= D.ERRAND_REACHED
+    if reached or not resting or now - e.at > D.ERRAND_MAX then self:EndErrand() end
+  end
+  self.state = st
+  local sig = signature(st) .. (self.errand and ("@" .. self.errand.kind) or "")
+  if sig ~= self.sig then
+    self.sig = sig
+    if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:Refresh() end
+  end
+end
+
+-- „Hin“: der Pfeil führt zum NPC der Zeile, bis man dort ist (oder mit ihm spricht)
+function D:Go(item)
+  local npc = item and item.npc
+  if not (npc and npc.wx) then return end
+  self.errand = { kind = item.kind, name = npc.name, at = GetTime and GetTime() or 0,
+    point = { wx = npc.wx, wy = npc.wy, instance = npc.instance, radius = D.ERRAND_REACHED } }
+  if ns.Navigator then ns.Navigator:Invalidate() end
+  self.sig = nil
+  self:Update()
+end
+
+-- Besorgung beendet (angekommen, Händler offen, Ort verlassen, „Passt so“): Pfeil sofort wieder zum Guide
+function D:EndErrand()
+  if not self.errand then return end
+  self.errand = nil
+  self.sig = nil
+  if ns.Navigator then ns.Navigator:Invalidate() end
+end
+
+function D:GetNavTarget()
+  return self.errand and self.errand.point or nil
+end
+
+-- Ziel-Zeile am Pfeil während einer Besorgung: „Reparieren: Christi Galvanis“
+function D:ErrandGoal()
+  local e = self.errand
+  if not e then return nil end
+  return string.format(L("DEP_ERRAND"), L("DEP_SHORT_" .. e.kind), e.name or "")
+end
+
+function D:Dismiss()
+  self.dismissed = self.state and self.state.hub or hubName()
+  self:EndErrand()
+  self:Update()
+end
+
+function D:Start()
+  if self.started or not CreateFrame then return end
+  self.started = true
+  if ns.QuestieData and ns.QuestieData.StartServiceIndex then ns.QuestieData:StartServiceIndex() end
+  local f = CreateFrame("Frame")
+  for _, ev in ipairs({ "PLAYER_UPDATE_RESTING", "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY",
+    "PLAYER_LEVEL_UP", "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA", "TRAINER_SHOW", "MERCHANT_SHOW", "GOSSIP_SHOW",
+    "UNIT_INVENTORY_CHANGED" }) do
+    f:RegisterEvent(ev)
+  end
+  f:SetScript("OnEvent", function(_, event)
+    if event == "TRAINER_SHOW" then
+      -- beim Klassenlehrer (nicht Berufe): ab dieser Stufe nichts Neues mehr offen
+      local trade = IsTradeskillTrainer and IsTradeskillTrainer()
+      if not trade and ns.cdb and UnitLevel then
+        ns.cdb.departure = ns.cdb.departure or {}
+        ns.cdb.departure.trainedAt = UnitLevel("player")
+      end
+    end
+    if event == "MERCHANT_SHOW" or event == "TRAINER_SHOW" or event == "GOSSIP_SHOW" then self:EndErrand() end
+    local ok, err = pcall(self.Update, self)
+    if not ok and ns.ReportError then ns.ReportError(err) end
+  end)
+  local elapsed = 0
+  f:SetScript("OnUpdate", function(_, dt)
+    elapsed = elapsed + dt
+    if elapsed < D.EVERY then return end
+    elapsed = 0
+    local resting = readable(IsResting and IsResting())
+    if resting or self.state.visible or self.errand then
+      local ok, err = pcall(self.Update, self)
+      if not ok and ns.ReportError then ns.ReportError(err) end
+    end
+  end)
+end

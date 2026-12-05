@@ -2,6 +2,26 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Added
+
+- **Before you leave.** When the guide is about to send you out of a town
+  and your next target is far away, a short card appears under the current
+  step: armour at 31 %, only one bag slot left (with what your grey items
+  would fetch), food and drink running low, ammo for hunters, new spells
+  since your last trainer visit. Things that are already fine get a green
+  line, such as your hearthstone being set here. Nothing shows when there is
+  nothing to do.
+- **"Go" takes you there.** Each line with an NPC in town (needs Questie)
+  has a "Go" button: the arrow leads you to the nearest smith, innkeeper,
+  vendor or trainer and returns to the guide as soon as you talk to them.
+- **A hint at the arrow.** While the card is open, a small orange note under
+  the arrow names what's still missing ("3 things left in Nijel's Point ·
+  Repair, Bags, Food"). Click it to open the list.
+- **Switch it off** under Display ("Check before you leave"). Or just click
+  "Fine as is": the card stays away until you leave town.
+
 ## [1.3.0] - 2026-12-05
 
 ### Added

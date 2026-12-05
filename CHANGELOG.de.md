@@ -2,6 +2,27 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Hinzugefügt
+
+- **Bevor du gehst.** Schickt dich der Guide aus einem Ort hinaus und liegt
+  das nächste Ziel weit weg, erscheint unter dem Schritt eine kurze Karte:
+  Rüstung bei 31 %, nur noch ein Taschenplatz frei (samt dem, was deine
+  grauen Sachen bringen), Essen und Trinken gehen zur Neige, Munition für
+  Jäger, neue Zauber seit dem letzten Besuch beim Lehrer. Was schon passt,
+  steht grün darunter, etwa dass dein Ruhestein hier gesetzt ist. Gibt es
+  nichts zu tun, erscheint auch nichts.
+- **„Hin“ bringt dich hin.** Jede Zeile mit einem NPC im Ort (braucht
+  Questie) hat einen „Hin“-Knopf: Der Pfeil führt zum nächsten Schmied,
+  Gastwirt, Händler oder Lehrer und kehrt zum Guide zurück, sobald du mit
+  ihm sprichst.
+- **Hinweis am Pfeil.** Solange die Karte offen ist, nennt ein kleiner
+  oranger Hinweis unter dem Pfeil, was noch fehlt („Noch 3 Dinge in Nijel's
+  Point · Reparieren, Taschen, Essen“). Ein Klick darauf öffnet die Liste.
+- **Abschaltbar** mit einem Schalter unter Darstellung. Oder einfach
+  „Passt so“ klicken: Dann bleibt die Karte weg, bis du den Ort verlässt.
+
 ## [1.3.0] - 2026-12-05
 
 ### Hinzugefügt

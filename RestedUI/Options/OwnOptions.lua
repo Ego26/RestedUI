@@ -37,6 +37,11 @@ function OO.Sections()
       { key = "next", label = "OPT_NEXT", kind = "cycle", path = { "window", "nextCount" }, values = ns.NEXT_COUNTS,
         display = tostring, onChange = refreshWindow },
       { key = "side", label = "SHOW_SIDE", kind = "toggle", path = { "window", "showSide" }, onChange = refreshWindow },
+      { key = "departure", label = "DEPARTURE", kind = "toggle", path = { "window", "departure" },
+        onChange = function()
+          if ns.Departure then ns.Departure.sig = nil; pcall(ns.Departure.Update, ns.Departure) end
+          refreshWindow()
+        end },
       { key = "mapPreview", label = "MAP_PREVIEW", kind = "toggle", path = { "window", "mapPreview" },
         onChange = refreshWindow },
       { key = "focus", label = "FOCUS_MODE", kind = "toggle", path = { "focus", "enabled" },
@@ -110,7 +115,7 @@ end
 -- Zahnrad-Popover (Teil 6): Gruppen aus denselben Einträgen wie das Optionsfenster
 function OO.PopoverGroups()
   return {
-    { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "mapPreview" } },
+    { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "departure", "mapPreview" } },
     { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas" } },
     { title = "OPT_SEC_WINDOW", keys = { "focus", "lock",
       -- RestedXPs eigene Fenster (Spieltest): direkt RestedXPs Einstellungen schalten

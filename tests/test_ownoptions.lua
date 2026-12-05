@@ -92,7 +92,7 @@ return {
       end
       -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster;
       -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
-      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,mapPreview,arrow,mapLine,areas,focus,lock,"
+      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,departure,mapPreview,arrow,mapLine,areas,focus,lock,"
         .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
     end
   end,

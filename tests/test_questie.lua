@@ -41,7 +41,52 @@ end
 
 local function teardown() _G.LibQuestieDB, _G.QuestieLoader = nil, nil end
 
+-- Händler, Lehrer, Gastwirte („Bevor du gehst“): englische Titel aus den Rohdaten, Namen übersetzt
+local function serviceDB()
+  local npcs = {
+    [1] = { name = "Christi", npcFlags = 16384 + 4, friendlyToFaction = "A", spawns = { [11] = { { 66, 6 } } } },
+    [2] = { name = "Bael", npcFlags = 16, subName = "Kriegerlehrer", raw = "Warrior Trainer", friendlyToFaction = "A",
+            spawns = { [11] = { { 60, 7 } }, [12] = { { 1, 1 } } } },
+    [3] = { name = "Murloc", npcFlags = 0, spawns = { [11] = { { 50, 50 } } } },
+    [4] = { name = "Weit weg", npcFlags = 128, spawns = { [12] = { { 20, 20 } } } },
+  }
+  local db = fakeDB()
+  db.Npc = {
+    Get = function(id, key) return npcs[id] and npcs[id][key] end,
+    GetRaw = function(id, key)
+      local n = npcs[id]
+      if not n then return nil end
+      if key == "subName" then return n.raw end
+      return n[key]
+    end,
+    GetAllIds = function() return { 1, 2, 3, 4 } end,
+  }
+  return db
+end
+
 return {
+  ["Dienst-NPCs: Verzeichnis in Häppchen, je Karte mit Fundort, Kennung, Fraktion, englischem Titel"] = function()
+    local Q = load(serviceDB())
+    local oldTimer = _G.C_Timer
+    local queued = {}
+    _G.C_Timer = { After = function(_, fn) queued[#queued + 1] = fn end }
+    local ok, err = pcall(function()
+      T.eq(Q:ServiceNpcs(1437), nil, "noch nicht gebaut")
+      Q:StartServiceIndex()
+      while #queued > 0 do table.remove(queued, 1)() end
+      local list = Q:ServiceNpcs(1437)
+      T.eq(#list, 2, "Murloc ohne Dienst, Gastwirt auf anderer Karte")
+      table.sort(list, function(a, b) return a.id < b.id end)
+      T.eq(list[1].name, "Christi"); T.eq(list[1].flags, 16388); T.eq(list[1].faction, "A")
+      T.near(list[1].x, 0.66); T.near(list[1].y, 0.06)
+      T.eq(list[2].sub, "Warrior Trainer", "englisch, damit die Klasse erkennbar ist")
+      T.eq(#Q:ServiceNpcs(1424), 2)
+    end)
+    _G.C_Timer = oldTimer
+    teardown()
+    T.truthy(ok, tostring(err))
+  end,
+
   ["ohne LibQuestieDB nicht verfügbar, leere Liste, kein Fehler"] = function()
     local Q = load(nil)
     T.eq(Q:IsAvailable(), false)

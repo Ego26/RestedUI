@@ -66,6 +66,31 @@ local function releaseAll(p)
   p.used = 0
 end
 
+-- „Bevor du gehst“: Zeile mit Symbol, Text, Hinweis darunter und „Hin“-Knopf
+local function createDepRow(parent)
+  local row = CreateFrame("Frame", nil, parent)
+  row.sep = row:CreateTexture(nil, "ARTWORK")
+  row.sep:SetTexture("Interface\\Buttons\\WHITE8X8")
+  local r, g, b = Theme.RGBA("warn")
+  row.sep:SetVertexColor(r, g, b, 0.18)
+  row.sep:SetHeight(1)
+  row.sep:SetPoint("TOPLEFT", 0, 0)
+  row.sep:SetPoint("TOPRIGHT", 0, 0)
+  row.icon = row:CreateTexture(nil, "ARTWORK")
+  row.icon:SetSize(16, 16)
+  row.icon:SetPoint("TOPLEFT", 0, -9)
+  row.text = W.Text(row, 12, "regular", "text")
+  row.text:SetPoint("TOPLEFT", 26, -8)
+  row.sub = W.Text(row, 11, "regular", "muted")
+  row.sub:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -2)
+  row.go = W.Button(row, ns.L.DEP_GO, "secondary", function()
+    if row.item and ns.Departure then ns.Departure:Go(row.item) end
+  end)
+  row.go:SetWidth(48)
+  row.go:SetPoint("TOPRIGHT", 0, -6)
+  return row
+end
+
 local function createTaskRow(parent)
   local row = CreateFrame("Button", nil, parent)
   row.sep = row:CreateTexture(nil, "ARTWORK")
@@ -338,6 +363,37 @@ function GW:Create()
   self.nextCard = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   self.nextCard:Hide()
   self.sideTitle = W.Text(self.sideCard, 12, "semibold", "muted")
+
+  -- „Bevor du gehst“ (Nav/Departure): orange Karte unter dem Schritt
+  local dep = W.Panel(content, Theme.RADIUS.card, "warnBg", "warn")
+  dep:SetBorder("warn", 0.35)
+  dep.icon = dep:CreateTexture(nil, "ARTWORK")
+  dep.icon:SetTexture(Theme.Icon("leave"))
+  dep.icon:SetSize(16, 16)
+  dep.icon:SetVertexColor(Theme.RGBA("warn"))
+  dep.title = W.Text(dep, 13, "semibold", "text")
+  dep.reason = W.Text(dep, 11, "regular", "muted")
+  dep.rows = pool(createDepRow)
+  dep.okSep = dep:CreateTexture(nil, "ARTWORK")
+  dep.okSep:SetTexture("Interface\\Buttons\\WHITE8X8")
+  local wr, wg, wb = Theme.RGBA("warn")
+  dep.okSep:SetVertexColor(wr, wg, wb, 0.18)
+  dep.okSep:SetHeight(1)
+  dep.okIcon = dep:CreateTexture(nil, "ARTWORK")
+  dep.okIcon:SetTexture(Theme.Icon("done"))
+  dep.okIcon:SetSize(13, 13)
+  dep.okIcon:SetVertexColor(Theme.RGBA("turnin"))
+  dep.ok = W.Text(dep, 11, "regular", "turnin")
+  dep.dismiss = CreateFrame("Button", nil, dep)
+  dep.dismiss.label = W.Text(dep.dismiss, 11, "regular", "muted")
+  dep.dismiss.label:SetPoint("RIGHT")
+  dep.dismiss.label:SetText(L("DEP_DISMISS"))
+  dep.dismiss:SetSize(math.ceil(dep.dismiss.label:GetStringWidth() or 50) + 4, 22)
+  dep.dismiss:SetScript("OnEnter", function(b) b.label:SetTextColor(Theme.RGBA("text")) end)
+  dep.dismiss:SetScript("OnLeave", function(b) b.label:SetTextColor(Theme.RGBA("muted")) end)
+  dep.dismiss:SetScript("OnClick", function() if ns.Departure then ns.Departure:Dismiss() end end)
+  dep:Hide()
+  self.depCard = dep
   self.nextTitle = W.Text(self.nextCard, 12, "semibold", "muted")
 
   -- Kein Guide
@@ -676,6 +732,78 @@ function GW:LayoutPrestep(p, more, y, width)
   return h
 end
 
+-- „Bevor du gehst“: Kopf (Ort, Grund), je Punkt eine Zeile (orange = zu erledigen, grau = Hinweis),
+-- „Hin“ nur mit bekanntem NPC; unten, was schon passt, und „Passt so“
+local DEP_ICON = { repair = "repair", bags = "vendor", food = "food", ammo = "ammo", trainer = "train" }
+function GW:LayoutDeparture(st, y, width)
+  local dep = self.depCard
+  local w = width - 2 * CARD_X
+  local inner = w - 2 * CARD_PAD
+  dep:ClearAllPoints()
+  dep:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
+  dep:SetWidth(w)
+  dep.icon:ClearAllPoints()
+  dep.icon:SetPoint("TOPLEFT", CARD_PAD, -(CARD_PAD + 1))
+  dep.title:ClearAllPoints()
+  dep.title:SetPoint("TOPLEFT", CARD_PAD + 24, -CARD_PAD)
+  dep.title:SetWidth(inner - 24)
+  dep.title:SetText(string.format(L("DEP_TITLE"), st.hub or ""))
+  dep.reason:ClearAllPoints()
+  dep.reason:SetPoint("TOPLEFT", dep.title, "BOTTOMLEFT", 0, -2)
+  dep.reason:SetWidth(inner - 24)
+  dep.reason:SetText(st.reason or "")
+  local h = CARD_PAD + math.ceil(dep.title:GetStringHeight() or 15) + 2
+    + math.ceil(dep.reason:GetStringHeight() or 13) + 8
+  releaseAll(dep.rows)
+  local errand = ns.Departure and ns.Departure.errand
+  for _, it in ipairs(st.items or {}) do
+    local row = acquire(dep.rows, dep)
+    row.item = it
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", dep, "TOPLEFT", CARD_PAD, -h)
+    row:SetWidth(inner)
+    row.icon:SetTexture(Theme.Icon(DEP_ICON[it.kind] or "goto"))
+    row.icon:SetVertexColor(Theme.RGBA(it.warn and "warn" or "muted"))
+    row.text:SetTextColor(Theme.RGBA(it.warn and "text" or "muted"))
+    local canGo = it.warn and it.npc ~= nil and it.npc.wx ~= nil
+    row.go:SetShown(canGo)
+    if canGo then
+      -- laufende Besorgung: Knopf gefüllt, sonst gold umrandet wie im Mockup
+      row.go:SetStyle(errand and errand.kind == it.kind and "primary" or "secondary")
+      if not (errand and errand.kind == it.kind) then row.go.label:SetTextColor(Theme.RGBA("gold")) end
+    end
+    local textW = inner - 26 - (canGo and 56 or 0)
+    row.text:SetWidth(textW)
+    row.text:SetText(it.text or "")
+    local hasSub = it.sub ~= nil and it.sub ~= ""
+    row.sub:SetWidth(textW)
+    row.sub:SetText(it.sub or "")
+    row.sub:SetShown(hasSub)
+    local rh = 8 + math.ceil(row.text:GetStringHeight() or 14)
+      + (hasSub and (2 + math.ceil(row.sub:GetStringHeight() or 13)) or 0) + 8
+    rh = math.max(rh, canGo and 40 or 32)
+    row:SetHeight(rh)
+    h = h + rh
+  end
+  dep.okSep:ClearAllPoints()
+  dep.okSep:SetPoint("TOPLEFT", dep, "TOPLEFT", CARD_PAD, -h)
+  dep.okSep:SetWidth(inner)
+  h = h + 8
+  dep.okIcon:ClearAllPoints()
+  dep.okIcon:SetPoint("TOPLEFT", dep, "TOPLEFT", CARD_PAD, -(h + 1))
+  dep.okIcon:SetShown(st.ok ~= nil)
+  dep.ok:ClearAllPoints()
+  dep.ok:SetPoint("TOPLEFT", dep, "TOPLEFT", CARD_PAD + 19, -h)
+  dep.ok:SetWidth(inner - 19 - dep.dismiss:GetWidth() - 8)
+  dep.ok:SetText(st.ok or "")
+  dep.dismiss:ClearAllPoints()
+  dep.dismiss:SetPoint("TOPRIGHT", dep, "TOPRIGHT", -CARD_PAD, -(h - 4))
+  h = h + math.max(math.ceil(dep.ok:GetStringHeight() or 13), 14) + CARD_PAD
+  dep:SetHeight(h)
+  dep:Show()
+  return h
+end
+
 -- Schritt des Pfeilziels, wenn es ein Nebenbei-Schritt ist (nur Vorschau: keiner)
 function GW:ArrowSideStep()
   local vm = self.vm
@@ -886,6 +1014,14 @@ function GW:Refresh()
     self.hearthText:Hide()
   end
 
+  -- „Bevor du gehst“: nur für den aktuellen Schritt, im Ort mit Gasthaus und weitem Ziel
+  local depState = not vm.isPreview and ns.Departure and ns.Departure.state
+  if depState and depState.visible then
+    y = y + self:LayoutDeparture(depState, y, width) + 10
+  elseif self.depCard then
+    self.depCard:Hide()
+  end
+
   -- Farbe je Quest wie auf der Karte; „Nebenbei“ nach Quest gruppiert (Spieltest)
   local colors = self.questColors or {}
   self.arrowSide = self:ArrowSideStep()
@@ -1063,6 +1199,15 @@ function GW:ResetSize()
   ns.Fire(ns.E.WINDOW_MOVED)
 end
 
+-- Klick auf den Hinweis am Pfeil: Fenster zeigen (ausgeklappt, aktueller Schritt) mit der Liste
+function GW:FocusDeparture()
+  if not self.frame then return end
+  if not self.frame:IsShown() then self:SetShown(true) end
+  ns.db.window.collapsed = false
+  self:ExitPreview() -- zeichnet neu
+  self:Flash()
+end
+
 -- Zustände ---------------------------------------------------------------------
 function GW:SetCollapsed(collapsed)
   ns.db.window.collapsed = collapsed and true or false
@@ -1097,6 +1242,7 @@ function GW:ApplyAppearance()
   self.card:SetFill("card", a)
   if self.prestep then self.prestep:SetFill("card", a) end
   if self.sideCard then self.sideCard:SetFill("card", a); self.nextCard:SetFill("card", a) end
+  if self.depCard then self.depCard:SetFill("warnBg", a); self.depCard:SetBorder("warn", 0.35 * a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
 
   -- neue Schriftgröße: Popover und offene Optionsseite mit passenden Maßen neu aufbauen

@@ -31,8 +31,10 @@ function Arrow:ConnectNavigator()
   ns.Navigator:SetDeps({
     playerPos = function() return ns.Geo.PlayerPoint(HBD) end,
     target = function()
-      -- gelenkter Vorschritt (Teil 3) vor RestedXPs Ziel, Fundgebiet als Rückfall
-      return (ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget())
+      -- „Hin“ aus „Bevor du gehst“ zuerst (kurz, im Ort), dann gelenkter Vorschritt (Teil 3)
+      -- vor RestedXPs Ziel, Fundgebiet als Rückfall
+      return (ns.Departure and ns.Departure:GetNavTarget())
+        or (ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget())
         or ns.Adapter:GetArrowTarget() or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
     end,
     onTaxi = function() return UnitOnTaxi and UnitOnTaxi("player") end,
@@ -77,6 +79,7 @@ function Arrow:ConnectNavigator()
     speed = function() return ns.Geo.PlayerSpeed() end,
     -- Guide-Kette (.goto-Zwischenpunkte) nur, wenn der Pfeil RestedXPs Ziel folgt
     chain = function()
+      if ns.Departure and ns.Departure:GetNavTarget() then return {} end
       if ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget() then return {} end
       return ns.Adapter:GetArrowChain()
     end,
@@ -174,6 +177,25 @@ function Arrow:Create()
   f.info:SetJustifyH("CENTER")
   f.info:SetShadowOffset(1, -1)
   f.hint:SetShadowOffset(1, -1)
+
+  -- „Bevor du gehst“: kurzer Hinweis unter dem Pfeil, Klick zeigt die Liste im Guide-Fenster
+  local pill = CreateFrame("Button", nil, f)
+  W.Decorate(pill, 13, "warnBg", "warn")
+  pill:SetHeight(26)
+  pill:SetPoint("TOP", f.info, "BOTTOM", 0, -8)
+  pill.icon = pill:CreateTexture(nil, "ARTWORK")
+  pill.icon:SetTexture(Theme.Icon("leave"))
+  pill.icon:SetSize(13, 13)
+  pill.icon:SetPoint("LEFT", 11, 0)
+  pill.icon:SetVertexColor(Theme.RGBA("warn"))
+  pill.text = W.Text(pill, 11, "semibold", "text")
+  pill.text:SetPoint("LEFT", pill.icon, "RIGHT", 7, 0)
+  pill.text:SetWordWrap(false)
+  pill:SetScript("OnClick", function()
+    if ns.GuideWindow and ns.GuideWindow.FocusDeparture then ns.GuideWindow:FocusDeparture() end
+  end)
+  pill:Hide()
+  f.pill = pill
   f:Hide()
   self.frame = f
 
@@ -209,6 +231,7 @@ function Arrow:Update()
   self:ShowStone(s.hearth and true or false)
   f.hint:SetText(s.hint or "")
   self:UpdateGoal()
+  self:UpdatePill(s)
 
   -- im Flug: Flugsymbol statt Pfeil, darunter Entfernung zum Ziel und Restflugzeit
   if s.status == "taxi" and s.point then
@@ -272,12 +295,33 @@ function Arrow:Update()
   end
 end
 
+-- „Bevor du gehst“: Hinweis zeigen, solange die Liste offen ist (nicht im Flug, nicht während „Hin“)
+function Arrow:UpdatePill(s)
+  local pill = self.frame.pill
+  local D = ns.Departure
+  local st = D and D.state
+  local show = st and st.visible and st.summary and not D.errand
+    and s.status ~= "taxi" and s.status ~= "transit"
+  if not show then pill:Hide(); return end
+  if pill.summary ~= st.summary then
+    pill.summary = st.summary
+    -- Stichworte nach dem Punkt gedämpft (Mockup)
+    local text = st.summary:gsub(" · (.*)$", " |c" .. Theme.Hex("muted") .. "· %1|r", 1)
+    pill.text:SetText(text)
+    pill:SetWidth(math.ceil(pill.text:GetStringWidth()) + 11 + 13 + 7 + 14)
+  end
+  pill:Show()
+end
+
 -- Ziel-Zeile höchstens zweimal pro Sekunde neu bestimmen (liest Schritte und Vorschritte)
 local GOAL_EVERY = 0.5
 function Arrow:UpdateGoal()
   local now = GetTime()
   if self.goalAt and now - self.goalAt < GOAL_EVERY then return end
   self.goalAt = now
+  -- „Hin“ läuft: „Reparieren: Christi Galvanis“ statt des Guide-Texts
+  local errand = ns.Departure and ns.Departure:ErrandGoal()
+  if errand then self.frame.goal:SetText(errand); return end
   local QS = ns.QuestService
   local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
   local nav = ns.Navigator and ns.Navigator:GetState()
