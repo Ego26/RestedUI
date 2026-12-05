@@ -882,16 +882,24 @@ local function gameTips()
     T.eq(VM.QuestLine(nil, title), nil)
   end,
 
-  -- Nutzer-Kommentar: „mit RestedUI verschwinden die Schrittnummern“ → Nummer in der Kartenzeile und vor „Danach“
-  ["Schrittnummern: Kopfzeile der Karte und Zeilen unter „Danach“, abschaltbar"] = function()
+  -- Nutzer-Kommentar: „mit RestedUI verschwinden die Schrittnummern“ → Nummer vor „Danach“ (der aktuelle Schritt
+  -- steht schon im Fortschrittsbalken; Spieltest: in der Kartenzeile doppelt)
+  ["Schrittnummern: Zeilen unter „Danach“, abschaltbar"] = function()
     local VM = load()
-    T.eq(VM.ChipText("Gastwirt", "Desolace", 38, true), "Schritt 38 · Gastwirt · Desolace")
-    T.eq(VM.ChipText(nil, "Desolace", 38, true), "Schritt 38 · Desolace")
-    T.eq(VM.ChipText("Gastwirt", "Desolace", 38, false), "Gastwirt · Desolace")
-    T.eq(VM.ChipText(nil, nil, 38, true), "Schritt 38")
-    T.eq(VM.ChipText(nil, nil, nil, true), nil)
+    T.eq(VM.ChipText, nil, "Kartenzeile ohne Nummer")
     T.eq(VM.Numbered("Sprecht mit Bibbly", 39, true), "39 · Sprecht mit Bibbly")
     T.eq(VM.Numbered("Sprecht mit Bibbly", 39, false), "Sprecht mit Bibbly")
     T.eq(VM.Numbered("x", nil, true), "x")
+  end,
+
+  -- Spieltest: aufgeklapptes „Nebenbei“ schob den neuen Schritt aus dem Fenster → bei Schrittwechsel zuklappen
+  ["SideOpenAfter: bleibt offen im selben Schritt, klappt beim Wechsel zu"] = function()
+    local VM = load()
+    T.eq(VM.SideOpenAfter(true, 38, 38), true)
+    T.eq(VM.SideOpenAfter(true, 38, 39), false, "Weiter")
+    T.eq(VM.SideOpenAfter(true, 39, 38), false, "Zurück")
+    T.eq(VM.SideOpenAfter(true, nil, 38), true, "nach dem Laden: gespeicherter Zustand")
+    T.eq(VM.SideOpenAfter(false, 38, 39), false)
+    T.eq(VM.SideOpenAfter(nil, nil, 38), false)
   end,
 }

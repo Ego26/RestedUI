@@ -748,9 +748,7 @@ function GW:LayoutCard(main, y)
   local innerW = cardW - 2 * CARD_PAD
 
   local npc, loc = main.npc, main.location
-  -- Schrittnummer (Schalter): Kopfzeile auch bei Schritten ohne NPC und Ort
-  local numbers = ns.db.window.stepNumbers ~= false and main.index ~= nil
-  if npc or loc or numbers then
+  if npc or loc then
     local hasModel = npc and npc.id and true or false
     self.portrait:SetShown(hasModel)
     if hasModel then
@@ -817,7 +815,7 @@ function GW:LayoutCard(main, y)
     local zone = loc and zoneName(loc.mapID)
     -- so breit wie die Karte neben dem Porträt Platz hat (bei Stern bis unter den Stern)
     self.chip:SetMaxWidth(cardW - left - CARD_PAD)
-    self.chip:SetText(VM.ChipText(sub, zone, main.index, numbers))
+    self.chip:SetText((sub and zone) and (sub .. " · " .. zone) or sub or zone)
     self.npcSub = sub
     -- Kopf nur so hoch wie nötig (Spieltest: ohne NPC stand oben eine Porträt-hohe Lücke)
     local nameH = (npc and npc.name) and self.npcName:GetStringHeight() or nil
@@ -1354,6 +1352,8 @@ function GW:Refresh()
 
   -- „Nebenbei“ oben als schmale Leiste (Schalter, Nutzer-Kommentar: stand zu weit unten)
   local sideTop = ns.db.window.sideTop ~= false
+  ns.db.window.sideOpen = VM.SideOpenAfter(ns.db.window.sideOpen, self.sideStep, cur)
+  self.sideStep = cur
   if sideTop then
     self.arrowSide = self:ArrowSideStep()
     y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors or {}), y, self.arrowSide, true)

@@ -4,6 +4,15 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- **"On the side" folds up again on the next step.** Opened, the list could
+  push the new step out of the window. It now stays open while you're on
+  the same step and folds back into the slim bar when you move on.
+- **The step number is shown once.** The progress bar already reads
+  "Step 38 of 94", so the line under the step title goes back to "Innkeeper
+  · Desolace". Numbers stay under "Up next" and on the map waypoints.
+
 ## [1.4.0] - 2026-12-06
 
 ### Added

@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **„Nebenbei“ klappt beim nächsten Schritt wieder zu.** Aufgeklappt konnte
+  die Liste den neuen Schritt aus dem Fenster schieben. Jetzt bleibt sie
+  offen, solange du im selben Schritt bist, und wird beim Wechsel wieder
+  zur schmalen Leiste.
+- **Die Schrittnummer steht nur einmal da.** Der Fortschrittsbalken zeigt
+  schon „Schritt 38 von 94“, deshalb steht unter dem Schritttitel wieder
+  nur „Gastwirt · Desolace“. Die Nummern unter „Danach“ und an den
+  Wegpunkten der Karte bleiben.
+
 ## [1.4.0] - 2026-12-06
 
 ### Hinzugefügt
