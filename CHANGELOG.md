@@ -4,6 +4,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-06
+
 ### Added
 
 - **Before you leave.** When the guide is about to send you out of a town
@@ -65,8 +67,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   with theirs, and the waypoints on the world map carry the number of
   their step. Switch off "Step numbers" under Display.
 - **The quest behind each task.** Objectives name the quest they belong to,
-  with a dot in the quest's colour from the map. Click the name to open the quest in your quest
-  log. Switch off "Quest names" under Display.
+  with a dot in the quest's colour from the map. Click the name to open the
+  quest in your quest log. Switch off "Quest names" under Display.
 
 ### Changed
 

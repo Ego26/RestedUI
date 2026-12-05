@@ -1,3 +1,59 @@
+## v1.4.0 — ready before you leave town, your group in view, and what you asked for
+
+This update checks your bags and armour before the guide sends you out of
+town, shows where your group is, and tells you when a quest needs more
+reputation. Four of the changes come straight from your comments on
+CurseForge. Thank you for writing them.
+
+### Added
+
+- **Before you leave.** When the guide is about to send you out of a town
+  and your next target is far away, a short card lists what's still to do:
+  armour at 31 %, only one bag slot left (with what your grey items would
+  fetch), food and drink running low, ammo for hunters, new spells at your
+  trainer. Things that are fine get a green line, such as your hearthstone
+  being set here. Nothing to do, nothing shows.
+- **"Go" takes you there.** Each line with an NPC in town (needs Questie)
+  has a "Go" button: the arrow leads you to the nearest smith, innkeeper,
+  vendor or trainer and returns to the guide once you've talked to them.
+  While the card is open, a small note under the arrow names what's
+  missing; click it to open the list. Switch it all off under Display
+  ("Check before you leave"), or click "Fine as is" until you leave town.
+- **Your group in the guide window.** In a party, a "Group" card shows each
+  member with level and XP and where they are: "Same step", "2 steps
+  behind", "1 step ahead" or "Other guide". Click someone behind or ahead to
+  preview their step. On the same step, your tasks show how far the others
+  are: "Uranov 15/30 · Mira 30/30". It uses what RestedXP already shares;
+  RestedUI sends nothing itself, and RestedXP's own "Active Party Steps"
+  window stays hidden.
+- **Reputation you still need.** If a quest can only be turned in or
+  accepted at a certain reputation, the step says so, checked against your
+  own standing: "Needs Friendly with Gelkis Clan to turn in", a slim bar
+  like the game's reputation bar, and "Your standing: Neutral 1200/3000 ·
+  1800 to go". Once you get there, it turns green: "Gelkis Clan: Friendly
+  reached". RestedXP's grind steps and reputation objectives get the same
+  bar.
+- **"On the side" at the top.** The tasks you can do along the way now sit
+  in a slim bar at the top of the window, as in RestedXP. Folded up, it
+  shows the quest names, the task the arrow is leading you to and how many
+  tasks there are; click it to see them all. Switch off "On the side at
+  the top" to keep the old place.
+- **Easier to find: choosing a guide.** A small arrow after the guide name
+  in the title bar shows that a click opens the guide list, and the gear
+  menu now starts with a "Choose guide" button.
+- **Step numbers are back.** "Step 38 · Innkeeper · Desolace" above the
+  tasks, numbers in front of the steps under "Up next", and on the
+  waypoints of the world map. Switch off "Step numbers" under Display.
+- **The quest behind each task.** Objectives name the quest they belong to;
+  click the name to open the quest in your quest log. Switch off "Quest
+  names" under Display.
+
+### Changed
+
+- **Sharper icons.** Icons come in several pixel sizes and are shown at
+  exactly the size they were drawn for on your screen, in slightly larger
+  round badges. Small icons look crisp instead of pixelated or blurry.
+
 ## v1.3.0 — the whole journey, crossings on the map, a star that answers at once
 
 The arrow no longer gives up at the first harbour. RestedUI now plans the

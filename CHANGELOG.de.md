@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+## [1.4.0] - 2026-12-06
+
 ### Hinzugefügt
 
 - **Bevor du gehst.** Schickt dich der Guide aus einem Ort hinaus und liegt
