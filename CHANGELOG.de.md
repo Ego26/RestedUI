@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+## [1.4.1] - 2026-12-06
+
 ### Geändert
 
 - **„Nebenbei“ klappt beim nächsten Schritt wieder zu.** Aufgeklappt konnte

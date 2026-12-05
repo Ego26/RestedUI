@@ -4,6 +4,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-06
+
 ### Changed
 
 - **"On the side" folds up again on the next step.** Opened, the list could
