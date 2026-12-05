@@ -7,8 +7,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 ### Hinzugefügt
 
 - **Die nächsten Schritte auf der Karte.** Die Schritte unter „Danach“
-  erscheinen jetzt auf der Weltkarte als kleinere, blassere Punkte mit
-  ihrer Schrittnummer, wie früher mit RestedXPs eigenen Kartenpunkten.
+  erscheinen jetzt auf der Weltkarte als dunkle Kreise mit goldenem Ring
+  und der Schrittnummer darin, wie früher mit RestedXPs eigenen
+  Kartenpunkten.
   Beim Überfahren siehst du, worum es im Schritt geht; ein Klick zeigt die
   Vorschau im Guide-Fenster. Es sind so viele, wie „Danach“ zeigt.
   Abschaltbar unter Navigation („Nächste Schritte auf der Karte“).

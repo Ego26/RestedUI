@@ -158,7 +158,11 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   -- nur Punkte mit Tooltip fangen die Maus (Linien-Anker und Punktlinien nicht)
   f.tip = tip
   local lbl = rawget(f, "stepLabel")
-  if lbl then lbl:Hide() end -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
+  if lbl then lbl:Hide() end
+  for _, key in ipairs({ "badgeRing", "badgeText" }) do
+    local x = rawget(f, key)
+    if x then x:Hide() end
+  end -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
   f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
   f:EnableMouse(tip ~= nil)
   f:Show()
@@ -547,16 +551,43 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show
 end
 
 -- Schrittnummer neben einem Pin (klein, gold, mit Kontur: auf jeder Kartenfarbe lesbar)
-local function pinLabel(f, text, alpha)
+local function pinLabel(f, text)
   if not text then return end
   if not rawget(f, "stepLabel") then
     f.stepLabel = f:CreateFontString(nil, "OVERLAY")
     f.stepLabel:SetFont(Theme.FONT.bold, 10, "OUTLINE")
     f.stepLabel:SetPoint("LEFT", f, "RIGHT", 1, 0)
   end
-  f.stepLabel:SetTextColor(Theme.RGBA("gold", alpha))
+  f.stepLabel:SetTextColor(Theme.RGBA("gold"))
   f.stepLabel:SetText(text)
   f.stepLabel:Show()
+end
+
+-- Schritt unter „Danach“ als eigener Kreis (Spieltest: der blasse Punkt war kaum zu sehen und zu treffen):
+-- dunkle Fläche, goldener Ring, Nummer darin – wie RestedXPs nummerierte Kartenpunkte
+MO.NEXT_BADGE = 20
+local function stepBadge(f, text)
+  local ring = rawget(f, "badgeRing")
+  if not ring then
+    ring = f:CreateTexture(nil, "OVERLAY", nil, 2)
+    ring:SetAllPoints()
+    ring:SetTexture(Theme.TEX.ring)
+    f.badgeRing = ring
+  end
+  ring:SetVertexColor(Theme.RGBA("gold", 0.85))
+  ring:Show()
+  if not text then return end
+  local t = rawget(f, "badgeText")
+  if not t then
+    t = f:CreateFontString(nil, "OVERLAY", nil, 3)
+    t:SetPoint("CENTER", f, "CENTER", 0, 0)
+    f.badgeText = t
+  end
+  -- dreistellig etwas kleiner, damit die Zahl im Kreis bleibt
+  t:SetFont(Theme.FONT.bold, #text >= 3 and 8 or 10, "")
+  t:SetTextColor(Theme.RGBA("gold"))
+  t:SetText(text)
+  t:Show()
 end
 
 -- Ebenen auf der Minimap: Flecken (+1) < Linien (+2) < Ringe/Punkte (+5)
@@ -855,7 +886,7 @@ function MO:RefreshWorld()
   if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
 
   -- Wegpunkte: Nummer je Schritt („2 von 3“), Inhalt des Schritts erst beim Darüberfahren
-  -- Schritte unter „Danach“: kleiner und blasser als die des aktuellen Schritts, Klick → Vorschau
+  -- Schritte unter „Danach“: eigener Kreis mit Nummer, Tooltip beim Überfahren, Klick → Vorschau
   if nav then
     local numbers = ns.db.window.stepNumbers ~= false
     local n = ns.db.window.nextCount or ns.ViewModel.MAX_NEXT
@@ -868,8 +899,8 @@ function MO:RefreshWorld()
         local title, tasks = ns.ViewModel.TargetInfo(nil, s)
         return { kind = "waypoint", step = p.step, data = { title = title, tasks = tasks } }
       end
-      local f = worldPin(Theme.TEX.dot, 10, "gold", 0.5, p.instance, p.wx, p.wy, tip)
-      pinLabel(f, p.label, 0.75)
+      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.85, p.instance, p.wx, p.wy, tip)
+      stepBadge(f, p.label)
     end
   end
 
