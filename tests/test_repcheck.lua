@@ -33,14 +33,18 @@ return {
     T.eq(R.Evaluate({ value = 3000 }, { value = 3100 }).met, true)
     local r = R.Evaluate({ value = 3000 }, { value = 1200 })
     T.eq(r.met, false); T.eq(r.left, 1800); T.eq(r.need, 5); T.eq(r.have, 4)
+    local b = R.Evaluate({ value = 3000 }, { value = 1200, barMin = 0, barMax = 3000 })
+    T.eq(b.into, 1200); T.eq(b.span, 3000)
     T.eq(R.Evaluate({ value = 3000 }, nil).met, false, "eigener Ruf unbekannt: als offen zeigen")
     T.eq(R.Evaluate({ value = 3000 }, nil).left, nil)
   end,
 
   ["Text: Abgabe und Annahme, mit eigenem Stand"] = function()
     local R = load()
-    local t = R.Text("turnin", "Gelkis Clan", { met = false, need = 5, have = 4, left = 1800 }, DE)
-    T.eq(t, "Needs Freundlich with Gelkis Clan to turn in (you: Neutral, 1800 to go)")
+    local t = R.Text("turnin", "Gelkis Clan", { met = false, need = 5, have = 4, left = 1800, into = 1200, span = 3000 }, DE)
+    T.eq(t, "Needs Freundlich with Gelkis Clan to turn in\nYour standing: Neutral 1200/3000 · 1800 to go")
+    T.eq(R.Text("turnin", "X", { met = false, need = 5, have = 4, left = 1800 }, DE),
+      "Needs Freundlich with X to turn in\nYour standing: Neutral · 1800 to go", "ohne Balkenwerte")
     T.eq(R.Text("accept", "Cenarion Circle", { met = false, need = 6 }, DE), "Needs Wohlwollend with Cenarion Circle to accept")
     T.eq(R.Text("turnin", "X", { met = true }, DE), nil)
   end,

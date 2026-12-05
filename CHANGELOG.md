@@ -32,8 +32,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   Mira 30/30". You can see at a glance who still needs kills.
 - **Reputation you still need.** If a quest can only be turned in or
   accepted at a certain reputation, the step now says so, checked against
-  your own standing: "Needs Friendly with Gelkis Clan to turn in (you:
-  Neutral, 1800 to go)". Before, the arrow led you to the NPC and nothing
+  your own standing: "Needs Friendly with Gelkis Clan to turn in", and
+  underneath "Your standing: Neutral 1200/3000 · 1800 to go". Before, the arrow led you to the NPC and nothing
   happened when you talked to them. This works for every quest, from the
   quest's own objectives or, with Questie, from its requirements.
 - **One group window, not two.** While RestedUI shows the group, RestedXP's

@@ -40,13 +40,21 @@ function R.Evaluate(req, cur)
   out.met = cur.value >= req.value
   out.have = cur.standing or R.StandingOf(cur.value)
   out.left = math.max(0, req.value - cur.value)
+  -- Stand innerhalb der aktuellen Stufe, wie im Rufbalken des Spiels
+  if cur.barMin and cur.barMax and cur.barMax > cur.barMin then
+    out.into, out.span = cur.value - cur.barMin, cur.barMax - cur.barMin
+  end
   return out
 end
 
 function R.Text(kind, faction, res, labels)
   if not res or res.met then return nil end
   local text = string.format(L(kind == "accept" and "REP_ACCEPT" or "REP_TURNIN"), labels[res.need] or "?", faction)
-  if res.have and res.left then text = text .. string.format(L("REP_YOU"), labels[res.have] or "?", res.left) end
+  if res.have and res.left then
+    local standing = labels[res.have] or "?"
+    if res.into and res.span then standing = standing .. " " .. res.into .. "/" .. res.span end
+    text = text .. "\n" .. string.format(L("REP_YOU"), standing, res.left)
+  end
   return text
 end
 
@@ -61,16 +69,18 @@ end
 
 local function factionById(id)
   if not (id and GetFactionInfoByID) then return nil end
-  local ok, name, _, standing, _, _, value = pcall(GetFactionInfoByID, id)
-  if ok and type(name) == "string" and name ~= "" then return { name = name, standing = standing, value = value } end
+  local ok, name, _, standing, barMin, barMax, value = pcall(GetFactionInfoByID, id)
+  if ok and type(name) == "string" and name ~= "" then
+    return { name = name, standing = standing, value = value, barMin = barMin, barMax = barMax }
+  end
   return nil
 end
 
 local function factionByName(name)
   if not (GetNumFactions and GetFactionInfo) then return nil end
   for i = 1, GetNumFactions() do
-    local n, _, standing, _, _, value = GetFactionInfo(i)
-    if n == name then return { name = n, standing = standing, value = value } end
+    local n, _, standing, barMin, barMax, value = GetFactionInfo(i)
+    if n == name then return { name = n, standing = standing, value = value, barMin = barMin, barMax = barMax } end
   end
   return nil
 end

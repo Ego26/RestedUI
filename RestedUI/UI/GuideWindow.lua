@@ -566,7 +566,8 @@ local function layoutTaskRow(row, item, width)
     row.rep:ClearAllPoints()
     row.rep:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
     row.rep:SetWidth(width - TEXT_X - 2)
-    row.rep:SetText(item.rep)
+    -- Hinweis orange, darunter der eigene Ruf gedämpft
+    row.rep:SetText((item.rep:gsub("\n(.*)$", "\n|c" .. Theme.Hex("muted") .. "%1|r", 1)))
     row.rep:Show()
     h = h + math.ceil((row.rep:GetStringHeight() or 12) + 3)
     below = row.rep
