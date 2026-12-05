@@ -73,6 +73,7 @@ function OO.Sections()
       -- Weg und Questgebiete: unabhängig vom Pfeil (Nutzer-Meldung: Pfeil aus → Gebiete waren mit weg)
       { key = "mapLine", label = "NAV_MAPLINE", kind = "toggle", path = { "nav", "mapLine" }, onChange = mapRefresh },
       { key = "areas", label = "NAV_AREAS", kind = "toggle", path = { "nav", "areas" }, onChange = mapRefresh },
+      { key = "nextPins", label = "NAV_NEXT_PINS", kind = "toggle", path = { "nav", "nextPins" }, onChange = mapRefresh },
       { key = "minSave", label = "OPT_MIN_SAVE", kind = "range", path = { "nav", "minSaveSec" },
         min = 30, max = 300, step = 10, format = function(v) return v .. " s" end, needs = "route" },
       { key = "learnRadius", label = "OPT_LEARN_RADIUS", kind = "range", path = { "nav", "learnRadius" },
@@ -130,7 +131,7 @@ function OO.PopoverGroups()
   return {
     { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "sideTop", "departure", "party", "mapPreview",
       "stepNumbers", "questNames", "guideHint" } },
-    { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas" } },
+    { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas", "nextPins" } },
     { title = "OPT_SEC_WINDOW", keys = { "focus", "lock",
       -- RestedXPs eigene Fenster (Spieltest): direkt RestedXPs Einstellungen schalten
       { source = "rxp", path = { "targeting", "enableTargetFrame" }, label = "POP_ACTIVE_TARGETS" },

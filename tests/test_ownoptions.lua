@@ -94,7 +94,7 @@ return {
       -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
       -- Nutzer-Kommentare (CurseForge): Nebenbei oben, Guide-Auswahl am Titel, Schrittnummern, Questnamen
       T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,sideTop,departure,party,mapPreview,stepNumbers,"
-        .. "questNames,guideHint,arrow,mapLine,areas,focus,lock,"
+        .. "questNames,guideHint,arrow,mapLine,areas,nextPins,focus,lock,"
         .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
     end
   end,
@@ -154,5 +154,13 @@ return {
       T.eq(ns.DEFAULTS.window[path], true, key .. " standardmäßig an")
     end
     T.eq(ns.DEFAULTS.window.sideOpen, false, "obere Nebenbei-Leiste zugeklappt")
+  end,
+
+  ["Schalter: Schritte unter „Danach“ auf der Karte, standardmäßig an"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("nextPins")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "nav"); T.eq(it.path[2], "nextPins")
+    T.eq(ns.DEFAULTS.nav.nextPins, true)
+    T.truthy(ns.L.NAV_NEXT_PINS); T.truthy(ns.L.NAV_NEXT_PINS_DESC)
   end,
 }

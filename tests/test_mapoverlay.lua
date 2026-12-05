@@ -42,7 +42,7 @@ local function mapWithArea(setup)
   }
   local function stub()
     return setmetatable({}, { __index = function(_, k)
-      if k == "CreateTexture" then return function() return stub() end end
+      if k == "CreateTexture" or k == "CreateFontString" then return function() return stub() end end
       return function() end
     end })
   end
@@ -54,7 +54,10 @@ local function mapWithArea(setup)
   ns.QuestieData = { IsAvailable = function() return true end, IsAreaTask = function() return true end,
                      GetAreaPoints = function() return { { x = 0.1, y = 0.1 } } end }
   ns.Adapter = { GetActiveSteps = function() return { { index = 1, tasks = { { questId = 5, text = "Töte" } } } } end,
-                 GetMapWaypoints = function() return {} end, GetPathLines = function() return {} end }
+                 GetMapWaypoints = function() return {} end, GetPathLines = function() return {} end,
+                 GetCurrentIndex = function() return 1 end,
+                 -- ein Schritt unter „Danach“ mit Ort (40/40 → Welt 400/400)
+                 GetUpcomingSteps = function() return { { index = 2, location = { mapID = 1442, x = 40, y = 40 } } } end }
   ns.ViewModel = { QuestColors = function() return {} end, AreaMaps = function() return { 1442 } end,
                    AreaColor = function() return "areaRed" end }
   ns.Navigator = { leg = 1, GetState = function()
@@ -75,6 +78,7 @@ local function mapWithArea(setup)
   return {
     worldArea = count(world, 100, 100), miniArea = count(mini, 100, 100),
     worldTarget = count(world, 150, 150), miniTarget = count(mini, 150, 150),
+    worldNext = count(world, 400, 400), miniNext = count(mini, 400, 400),
   }
 end
 
@@ -104,6 +108,15 @@ return {
   ["alles ausgeblendet (Minimap-Knopf): auch keine Gebiete"] = function()
     local r = mapWithArea(function(ns) ns.db.window.shown = false end)
     T.eq(r.worldArea, 0); T.eq(r.miniArea, 0)
+    T.eq(r.worldNext, 0, "auch keine nächsten Schritte")
+  end,
+
+  -- Spieltest: die Schritte unter „Danach“ fehlten auf der Weltkarte
+  ["nächste Schritte als Punkte auf der Weltkarte, nicht auf der Minimap, abschaltbar"] = function()
+    local r = mapWithArea(function() end)
+    T.eq(r.worldNext, 1, "Schritt unter „Danach“ auf der Weltkarte")
+    T.eq(r.miniNext, 0, "Minimap bleibt frei")
+    T.eq(mapWithArea(function(ns) ns.db.nav.nextPins = false end).worldNext, 0, "Schalter aus")
   end,
 
   -- Spieltest mit OpenMap: im Kampf macht es Blizzards Kartenfläche durchsichtig (eigene Ansicht darüber,
@@ -275,5 +288,25 @@ return {
     T.eq(MO.PinNumber(38, false), nil)
     T.eq(MO.PinNumber(nil, true), nil)
     T.eq(MO.PinNumber(1234, true), nil, "vierstellig passt nicht in den Punkt")
+  end,
+
+  -- Spieltest: die Schritte unter „Danach“ fehlten auf der Karte (RestedXPs eigene Pins sind ausgeblendet)
+  ["UpcomingPins: Punkte für die Schritte unter „Danach“ mit Ort, Nummer und Tooltip-Daten"] = function()
+    local MO = load().MapOverlay
+    local steps = {
+      { index = 39, title = "Bibbly", location = { mapID = 1443, x = 50, y = 60 } },
+      { index = 40, title = "ohne Ort" },
+      { index = 41, title = "Festung", location = { mapID = 1443, x = 20, y = 80 } },
+    }
+    local function toWorld(mapID, x, y) return x * 100, y * 100, 1 end
+    local pins = MO.UpcomingPins(steps, toWorld, true, true)
+    T.eq(#pins, 2, "nur Schritte mit Ort")
+    T.eq(pins[1].step, 39); T.eq(pins[1].wx, 50); T.eq(pins[1].wy, 60); T.eq(pins[1].instance, 1)
+    T.eq(pins[1].label, "39")
+    T.eq(pins[2].step, 41); T.eq(pins[2].label, "41")
+    T.eq(MO.UpcomingPins(steps, toWorld, true, false)[1].label, nil, "Schrittnummern aus: Punkt ohne Zahl")
+    T.eq(#MO.UpcomingPins(steps, toWorld, false, true), 0, "Schalter aus")
+    T.eq(#MO.UpcomingPins(steps, function() return nil end, true, true), 0, "Ort nicht umrechenbar")
+    T.eq(#MO.UpcomingPins(nil, toWorld, true, true), 0)
   end,
 }

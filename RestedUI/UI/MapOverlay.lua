@@ -11,6 +11,24 @@ function MO.PinNumber(stepIndex, enabled)
   return tostring(stepIndex)
 end
 
+-- Punkte für die Schritte unter „Danach“ (Spieltest: fehlten auf der Karte, weil RestedXPs eigene Pins
+-- ausgeblendet sind). steps: Schritte mit location {mapID, x, y in 0–100}; toWorld(mapID, x, y) → wx, wy, inst
+function MO.UpcomingPins(steps, toWorld, enabled, numbers)
+  local out = {}
+  if not enabled then return out end
+  for _, s in ipairs(steps or {}) do
+    local loc = s.location
+    if loc and loc.mapID and loc.x and loc.y then
+      local ok, wx, wy, inst = pcall(toWorld, loc.mapID, loc.x / 100, loc.y / 100)
+      if ok and wx and wy then
+        out[#out + 1] = { wx = wx, wy = wy, instance = inst, step = s.index, stepData = s,
+                          label = MO.PinNumber(s.index, numbers) }
+      end
+    end
+  end
+  return out
+end
+
 local Theme = ns.Theme
 local HBD, Pins
 local MINI_RADIUS = 400     -- yd: Minimap-Punkte nur im Umkreis
@@ -529,14 +547,14 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show
 end
 
 -- Schrittnummer neben einem Pin (klein, gold, mit Kontur: auf jeder Kartenfarbe lesbar)
-local function pinLabel(f, text)
+local function pinLabel(f, text, alpha)
   if not text then return end
   if not rawget(f, "stepLabel") then
     f.stepLabel = f:CreateFontString(nil, "OVERLAY")
     f.stepLabel:SetFont(Theme.FONT.bold, 10, "OUTLINE")
     f.stepLabel:SetPoint("LEFT", f, "RIGHT", 1, 0)
   end
-  f.stepLabel:SetTextColor(Theme.RGBA("gold"))
+  f.stepLabel:SetTextColor(Theme.RGBA("gold", alpha))
   f.stepLabel:SetText(text)
   f.stepLabel:Show()
 end
@@ -732,7 +750,8 @@ end
 local function worldSignature(state)
   local parts = { tostring(ns.NavShown()), tostring(ns.AreasShown()), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
     state and state.status or "", tostring(HBD:GetPlayerZone()),
-    tostring(ns.db.window and ns.db.window.stepNumbers ~= false) }
+    tostring(ns.db.window and ns.db.window.stepNumbers ~= false), tostring(ns.db.nav.nextPins ~= false),
+    tostring(ns.db.window and ns.db.window.nextCount), tostring(ns.Adapter:GetCurrentIndex()) }
   local p = state and state.point
   if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
   local r = state and state.route
@@ -836,6 +855,24 @@ function MO:RefreshWorld()
   if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
 
   -- Wegpunkte: Nummer je Schritt („2 von 3“), Inhalt des Schritts erst beim Darüberfahren
+  -- Schritte unter „Danach“: kleiner und blasser als die des aktuellen Schritts, Klick → Vorschau
+  if nav then
+    local numbers = ns.db.window.stepNumbers ~= false
+    local n = ns.db.window.nextCount or ns.ViewModel.MAX_NEXT
+    local okU, upcoming = pcall(ns.Adapter.GetUpcomingSteps, ns.Adapter, ns.Adapter:GetCurrentIndex() or 0, n)
+    local toWorld = function(mapID, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, mapID) end
+    for _, p in ipairs(MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers)) do
+      local s = p.stepData
+      local tip = { step = p.step }
+      tip.fn = function()
+        local title, tasks = ns.ViewModel.TargetInfo(nil, s)
+        return { kind = "waypoint", step = p.step, data = { title = title, tasks = tasks } }
+      end
+      local f = worldPin(Theme.TEX.dot, 10, "gold", 0.5, p.instance, p.wx, p.wy, tip)
+      pinLabel(f, p.label, 0.75)
+    end
+  end
+
   local wps = nav and ns.Adapter:GetMapWaypoints() or {}
   local total, seen = {}, {}
   for _, w in ipairs(wps) do
