@@ -15,12 +15,26 @@ local function noSnap(tex)
   end
 end
 
--- Eigene Texturen glatt verkleinern (Spieltest: Symbole pixelig – 64x64 gezeichnet, 11-16 px angezeigt):
--- Filter TRILINEAR wie die Kartenvorschau, nicht aufs Pixelraster einrasten. Alter Client ohne Filter:
--- normal setzen.
-function W.SmoothTexture(tex, path)
-  if tex:SetTexture(path, nil, nil, "TRILINEAR") == false then tex:SetTexture(path) end
-  noSnap(tex)
+-- Eigene Symbole gibt es in 16, 32 und 64 px (tools/gen_textures.lua). Spieltest: 64 px auf ~13 px verkleinert
+-- wirkte pixelig, mit Filter TRILINEAR verschwommen. Deshalb die Fassung, die zur echten Pixelgröße passt
+-- (Bildschirmpixel je Einheit = effektive Skalierung × Bildschirmhöhe / 768); fremde Texturen bleiben.
+function W.IconVariant(path, size, effectiveScale, physicalHeight)
+  if type(path) ~= "string" or not path:find("icon_%a+$") then return path end
+  local px = size or 64
+  if effectiveScale and effectiveScale > 0 and physicalHeight and physicalHeight > 0 then
+    px = px * effectiveScale * physicalHeight / 768
+  end
+  if px <= 18 then return path .. "_16" end
+  if px <= 36 then return path .. "_32" end
+  return path
+end
+
+-- size: angezeigte Größe in Einheiten (wie SetSize)
+function W.SetIcon(tex, path, size)
+  local okS, scale = pcall(tex.GetEffectiveScale, tex)
+  local ph
+  if GetPhysicalScreenSize then _, ph = GetPhysicalScreenSize() end
+  tex:SetTexture(W.IconVariant(path, size, okS and scale or nil, ph))
 end
 
 -- 9-Slice aus einer 64x64-Rundrechteck-Textur -------------------------------
@@ -312,7 +326,7 @@ function W.Badge(parent)
     self:SetFill(st.color, 0.16)
     if st.texture then
       -- eigene einfarbige Symbole (Teil 6): weiß gezeichnet, hier in der Art-Farbe
-      ns.W.SmoothTexture(self.icon, st.texture)
+      ns.W.SetIcon(self.icon, st.texture, 14)
       self.icon:SetVertexColor(Theme.RGBA(st.color))
       self.icon:Show()
       self.glyph:Hide()
@@ -406,7 +420,7 @@ function W.Chip(parent)
   local f = CreateFrame("Frame", nil, parent)
   f:SetHeight(CHIP_H)
   f.dot = f:CreateTexture(nil, "ARTWORK")
-  ns.W.SmoothTexture(f.dot, Theme.TEX.circle)
+  f.dot:SetTexture(Theme.TEX.circle)
   f.dot:SetSize(6, 6)
   f.dot:SetPoint("TOPLEFT", 1, -4) -- mittig zur ersten Zeile
   f.dot:SetVertexColor(Theme.RGBA("gold"))

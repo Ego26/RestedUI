@@ -53,8 +53,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Changed
 
-- **Sharper icons.** RestedUI's own icons, the arrow and the map markers
-  are drawn smoothly at small sizes instead of looking pixelated.
+- **Sharper icons.** RestedUI's icons now come in three sizes, and each one
+  uses the size that matches how big it really is on your screen. Small
+  icons in the guide window look crisp instead of pixelated.
 
 ## [1.3.0] - 2026-12-05
 

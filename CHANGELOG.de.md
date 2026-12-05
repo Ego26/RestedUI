@@ -55,8 +55,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Geändert
 
-- **Schärfere Symbole.** RestedUIs eigene Symbole, der Pfeil und die
-  Kartenmarken werden klein glatt gezeichnet statt pixelig. - 2026-12-05
+- **Schärfere Symbole.** RestedUIs Symbole gibt es jetzt in drei Größen,
+  und jedes nimmt die, die zu seiner echten Größe auf deinem Bildschirm
+  passt. Kleine Symbole im Guide-Fenster wirken scharf statt pixelig. - 2026-12-05
 
 ### Hinzugefügt
 

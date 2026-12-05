@@ -166,24 +166,30 @@ return {
     T.truthy(ok, tostring(err))
   end,
 
-  -- Spieltest: Symbole wirkten pixelig (64x64 gezeichnet, 11-16 px angezeigt). Eigene Texturen glatt
-  -- verkleinern wie die Kartenvorschau: Filter TRILINEAR, kein Einrasten aufs Pixelraster.
-  ["SmoothTexture: TRILINEAR und ohne Pixelraster, alter Client fällt zurück"] = function()
+  -- Spieltest: Symbole wirkten pixelig (64x64 gespeichert, ~13 px angezeigt), mit TRILINEAR dann verschwommen.
+  -- Lösung: jedes Symbol auch in 16 und 32 px speichern und die Fassung nehmen, die zur echten Pixelgröße passt.
+  ["IconVariant: Fassung nach echter Pixelgröße (16/32/64)"] = function()
     local ns = load("normal")
-    local calls = {}
-    local tex = {
-      SetTexture = function(_, path, h, v, filter) calls[#calls + 1] = { path, filter }; return true end,
-      SetSnapToPixelGrid = function(self, v) self.snap = v end,
-      SetTexelSnappingBias = function(self, v) self.bias = v end,
-    }
-    ns.W.SmoothTexture(tex, "x/icon_done")
-    T.eq(calls[1][1], "x/icon_done"); T.eq(calls[1][2], "TRILINEAR")
-    T.eq(tex.snap, false); T.eq(tex.bias, 0)
-    calls = {}
-    local old = { SetTexture = function(_, path, h, v, filter)
-      calls[#calls + 1] = { path, filter }; return filter == nil
-    end }
-    ns.W.SmoothTexture(old, "p")
-    T.eq(#calls, 2, "ohne Filter nochmal"); T.eq(calls[2][2], nil)
+    local p = "Interface/AddOns/RestedUI/Media/Textures/icon_done"
+    -- 1440p, Fensterskala 0,9 → 1,69 px je Einheit; 1080p, 0,9 → 1,27; 768er-Raster → 1:1
+    T.eq(ns.W.IconVariant(p, 14, 0.9 * 0.533, 1440), p .. "_16", "Spieltest: ~13 px")
+    T.eq(ns.W.IconVariant(p, 14, 1, 768), p .. "_16")
+    T.eq(ns.W.IconVariant(p, 18, 1, 768), p .. "_16", "bis 18 px")
+    T.eq(ns.W.IconVariant(p, 16, 1, 1440), p .. "_32", "4K-artig: 30 px")
+    T.eq(ns.W.IconVariant(p, 30, 1, 1440), p, "56 px: große Fassung")
+    T.eq(ns.W.IconVariant(p, 14), p .. "_16", "ohne Bildschirmdaten: Größe in Einheiten")
+    T.eq(ns.W.IconVariant("Interface/Icons/INV_Misc_Rune_01", 14, 1, 768), "Interface/Icons/INV_Misc_Rune_01",
+      "fremde Texturen bleiben")
+    T.eq(ns.W.IconVariant(nil, 14, 1, 768), nil)
+  end,
+
+  ["SetIcon: setzt die passende Fassung, ohne Filter"] = function()
+    local ns = load("normal")
+    local tex = { GetEffectiveScale = function() return 1 end,
+      SetTexture = function(self, path, h, v, filter) self.path, self.filter = path, filter end }
+    _G.GetPhysicalScreenSize = function() return 1366, 768 end
+    ns.W.SetIcon(tex, "x/icon_leave", 16)
+    _G.GetPhysicalScreenSize = nil
+    T.eq(tex.path, "x/icon_leave_16"); T.eq(tex.filter, nil)
   end,
 }
