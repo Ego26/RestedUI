@@ -444,7 +444,9 @@ function GW:Create()
   self.partyCard = party
 
   -- „Bevor du gehst“ (Nav/Departure): orange Karte unter dem Schritt
-  local dep = W.Panel(content, Theme.RADIUS.card, "warnBg", "warn")
+  -- gleicher Grund wie die anderen Karten (Spieltest: das Braun ließ die Spielwelt durchscheinen);
+  -- Orange nur als Rand, Symbol und Text
+  local dep = W.Panel(content, Theme.RADIUS.card, "card", "warn")
   dep:SetBorder("warn", 0.35)
   dep.icon = dep:CreateTexture(nil, "ARTWORK")
   dep.icon:SetTexture(Theme.Icon("leave"))
@@ -1489,7 +1491,7 @@ function GW:ApplyAppearance()
   self.card:SetFill("card", a)
   if self.prestep then self.prestep:SetFill("card", a) end
   if self.sideCard then self.sideCard:SetFill("card", a); self.nextCard:SetFill("card", a) end
-  if self.depCard then self.depCard:SetFill("warnBg", a); self.depCard:SetBorder("warn", 0.35 * a) end
+  if self.depCard then self.depCard:SetFill("card", a); self.depCard:SetBorder("warn", 0.35 * a) end
   if self.partyCard then self.partyCard:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
 
