@@ -53,9 +53,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Changed
 
-- **Sharper icons.** RestedUI's icons now come in three sizes, and each one
-  uses the size that matches how big it really is on your screen. Small
-  icons in the guide window look crisp instead of pixelated.
+- **Sharper icons.** RestedUI's icons now come in several pixel sizes, and
+  each one is shown at exactly the pixel size it was drawn for on your
+  screen. Small icons in the guide window look crisp instead of pixelated
+  or blurry.
 
 ## [1.3.0] - 2026-12-05
 

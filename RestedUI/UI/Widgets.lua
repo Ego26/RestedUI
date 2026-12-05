@@ -15,26 +15,45 @@ local function noSnap(tex)
   end
 end
 
--- Eigene Symbole gibt es in 16, 32 und 64 px (tools/gen_textures.lua). Spieltest: 64 px auf ~13 px verkleinert
--- wirkte pixelig, mit Filter TRILINEAR verschwommen. Deshalb die Fassung, die zur echten Pixelgröße passt
--- (Bildschirmpixel je Einheit = effektive Skalierung × Bildschirmhöhe / 768); fremde Texturen bleiben.
+-- Eigene Symbole gibt es in festen Pixelgrößen (tools/gen_textures.lua). Spieltest: 64 px auf ~13 px wirkte
+-- pixelig, mit Filter TRILINEAR verschwommen, 16 px auf 12,6 px immer noch unscharf. Scharf ist nur 1:1:
+-- die nächstliegende Fassung nehmen und so groß anzeigen, dass sie genau so viele Bildschirmpixel ergibt
+-- (Bildschirmpixel je Einheit = effektive Skalierung × Bildschirmhöhe / 768). Fremde Texturen bleiben.
+W.ICON_PX = { 12, 14, 16, 20, 24, 32, 64 }
+
+-- → Pfad der Fassung, ihre Größe in Bildschirmpixeln
 function W.IconVariant(path, size, effectiveScale, physicalHeight)
   if type(path) ~= "string" or not path:find("icon_%a+$") then return path end
-  local px = size or 64
+  local want = size or 64
   if effectiveScale and effectiveScale > 0 and physicalHeight and physicalHeight > 0 then
-    px = px * effectiveScale * physicalHeight / 768
+    want = want * effectiveScale * physicalHeight / 768
   end
-  if px <= 18 then return path .. "_16" end
-  if px <= 36 then return path .. "_32" end
-  return path
+  local best, bestD
+  for _, v in ipairs(W.ICON_PX) do
+    local d = math.abs(math.log(v / math.max(want, 1)))
+    if not bestD or d < bestD then best, bestD = v, d end
+  end
+  return best == 64 and path or (path .. "_" .. best), best
 end
 
--- size: angezeigte Größe in Einheiten (wie SetSize)
+-- size: gewünschte Größe in Einheiten; setzt Textur und Größe (1:1 in Bildschirmpixeln) und rastet am
+-- Pixelraster ein
+W.icons = setmetatable({}, { __mode = "k" }) -- Symbol-Texturen für Skalierungswechsel (W.FitBorders)
 function W.SetIcon(tex, path, size)
+  W.icons[tex] = { path, size }
   local okS, scale = pcall(tex.GetEffectiveScale, tex)
+  scale = okS and tonumber(scale) or nil
   local ph
   if GetPhysicalScreenSize then _, ph = GetPhysicalScreenSize() end
-  tex:SetTexture(W.IconVariant(path, size, okS and scale or nil, ph))
+  local file, px = W.IconVariant(path, size, scale, ph)
+  tex:SetTexture(file)
+  if px and scale and scale > 0 and ph and ph > 0 then
+    local units = px * 768 / ph / scale
+    tex:SetSize(units, units)
+  elseif size then
+    tex:SetSize(size, size)
+  end
+  if tex.SetSnapToPixelGrid then tex:SetSnapToPixelGrid(true) end
 end
 
 -- 9-Slice aus einer 64x64-Rundrechteck-Textur -------------------------------
@@ -130,11 +149,13 @@ end
 W.bordered = setmetatable({}, { __mode = "k" })
 function W.FitBorders()
   for frame in pairs(W.bordered) do pcall(frame.FitBorder, frame) end
+  for tex, a in pairs(W.icons) do pcall(W.SetIcon, tex, a[1], a[2]) end
 end
 if CreateFrame then
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("UI_SCALE_CHANGED")
   ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
+  ev:RegisterEvent("PLAYER_ENTERING_WORLD") -- UI-Skala steht erst jetzt sicher fest (Symbole 1:1)
   ev:SetScript("OnEvent", function() W.FitBorders() end)
 end
 
@@ -319,8 +340,7 @@ function W.Badge(parent)
   f.glyph:SetJustifyH("CENTER")
   f.icon = f:CreateTexture(nil, "ARTWORK")
   f.icon:SetSize(14, 14) -- Spieltest: 12 px waren zu klein zum Erkennen
-  f.icon:SetPoint("CENTER")
-  noSnap(f.icon)
+  f.icon:SetPoint("CENTER") -- am Pixelraster (W.SetIcon), sonst liegt es auf halben Pixeln und verschwimmt
   function f:SetKind(kind)
     local st = Theme.Style(kind)
     self:SetFill(st.color, 0.16)

@@ -2,8 +2,9 @@
 -- Aufruf aus dem Repo-Root:  luajit tools/gen_textures.lua
 local SIZE = 64
 local SS = 4 -- Supersampling pro Achse
--- Symbole zusätzlich klein (W.IconVariant): 16 und 32 px, jeweils eigens gerastert statt verkleinert
-local ICON_SIZES = { { 64, 4, "" }, { 32, 8, "_32" }, { 16, 16, "_16" } }
+-- Symbole in festen Pixelgrößen (W.ICON_PX, W.SetIcon zeigt sie 1:1), jeweils eigens gerastert statt verkleinert
+local ICON_SIZES = { { 64, 4, "" }, { 32, 8, "_32" }, { 24, 8, "_24" }, { 20, 12, "_20" }, { 16, 16, "_16" },
+  { 14, 16, "_14" }, { 12, 16, "_12" } }
 
 local function roundedRectInside(px, py, r)
   -- Abstand zum nächstgelegenen Eckmittelpunkt, wenn im Eckbereich

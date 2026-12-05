@@ -432,7 +432,6 @@ function C.ActionGrid(parent, width, items)
     c.tile:SetVertexColor(Theme.RGBA(tint, tileA))
     c.icon = top:CreateTexture(nil, "ARTWORK")
     ns.W.SetIcon(c.icon, it.icon or Theme.Icon("gear"), 18)
-    c.icon:SetSize(18, 18)
     c.icon:SetPoint("CENTER", c.tile, "CENTER")
     c.icon:SetVertexColor(Theme.RGBA(it.iconColor or tint))
     local TEXT_L = 12 + TILE + 12

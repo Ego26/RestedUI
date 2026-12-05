@@ -166,30 +166,55 @@ return {
     T.truthy(ok, tostring(err))
   end,
 
-  -- Spieltest: Symbole wirkten pixelig (64x64 gespeichert, ~13 px angezeigt), mit TRILINEAR dann verschwommen.
-  -- Lösung: jedes Symbol auch in 16 und 32 px speichern und die Fassung nehmen, die zur echten Pixelgröße passt.
-  ["IconVariant: Fassung nach echter Pixelgröße (16/32/64)"] = function()
+  -- Spieltest: Symbole wirkten pixelig (64 px auf ~13 px), mit TRILINEAR verschwommen, mit 16 px auf 12,6 px
+  -- immer noch unscharf. Scharf nur 1:1: feste Fassungen (12/14/16/20/24/32/64 px), die nächstliegende nehmen
+  -- und die Anzeigegröße so setzen, dass sie genau so viele Bildschirmpixel ergibt.
+  ["IconVariant: nächstliegende Fassung in Bildschirmpixeln"] = function()
     local ns = load("normal")
     local p = "Interface/AddOns/RestedUI/Media/Textures/icon_done"
-    -- 1440p, Fensterskala 0,9 → 1,69 px je Einheit; 1080p, 0,9 → 1,27; 768er-Raster → 1:1
-    T.eq(ns.W.IconVariant(p, 14, 0.9 * 0.533, 1440), p .. "_16", "Spieltest: ~13 px")
-    T.eq(ns.W.IconVariant(p, 14, 1, 768), p .. "_16")
-    T.eq(ns.W.IconVariant(p, 18, 1, 768), p .. "_16", "bis 18 px")
-    T.eq(ns.W.IconVariant(p, 16, 1, 1440), p .. "_32", "4K-artig: 30 px")
-    T.eq(ns.W.IconVariant(p, 30, 1, 1440), p, "56 px: große Fassung")
-    T.eq(ns.W.IconVariant(p, 14), p .. "_16", "ohne Bildschirmdaten: Größe in Einheiten")
+    -- Spieltest: ~0,9 px je Einheit (Fenster 0,9) → 14 Einheiten = 12,6 px → 12er
+    local path, px = ns.W.IconVariant(p, 14, 0.9, 768)
+    T.eq(path, p .. "_12"); T.eq(px, 12)
+    path, px = ns.W.IconVariant(p, 16, 0.9, 768) -- 14,4 px
+    T.eq(path, p .. "_14"); T.eq(px, 14)
+    path, px = ns.W.IconVariant(p, 11, 0.9, 768) -- 9,9 px: kleinste Fassung
+    T.eq(path, p .. "_12")
+    path, px = ns.W.IconVariant(p, 16, 1, 1440) -- 30 px
+    T.eq(path, p .. "_32"); T.eq(px, 32)
+    path, px = ns.W.IconVariant(p, 30, 1, 1440) -- 56 px
+    T.eq(path, p); T.eq(px, 64)
+    T.eq(ns.W.IconVariant(p, 14), p .. "_14", "ohne Bildschirmdaten: Größe in Einheiten")
     T.eq(ns.W.IconVariant("Interface/Icons/INV_Misc_Rune_01", 14, 1, 768), "Interface/Icons/INV_Misc_Rune_01",
       "fremde Texturen bleiben")
     T.eq(ns.W.IconVariant(nil, 14, 1, 768), nil)
   end,
 
-  ["SetIcon: setzt die passende Fassung, ohne Filter"] = function()
+  ["SetIcon: Fassung 1:1 in Bildschirmpixeln, am Pixelraster"] = function()
     local ns = load("normal")
-    local tex = { GetEffectiveScale = function() return 1 end,
-      SetTexture = function(self, path, h, v, filter) self.path, self.filter = path, filter end }
+    local tex = { GetEffectiveScale = function() return 0.9 end,
+      SetTexture = function(self, path, h, v, filter) self.path, self.filter = path, filter end,
+      SetSize = function(self, w, h) self.w, self.h = w, h end,
+      SetSnapToPixelGrid = function(self, v) self.snap = v end }
     _G.GetPhysicalScreenSize = function() return 1366, 768 end
-    ns.W.SetIcon(tex, "x/icon_leave", 16)
+    ns.W.SetIcon(tex, "x/icon_leave", 14)
     _G.GetPhysicalScreenSize = nil
-    T.eq(tex.path, "x/icon_leave_16"); T.eq(tex.filter, nil)
+    T.eq(tex.path, "x/icon_leave_12"); T.eq(tex.filter, nil)
+    T.near(tex.w * 0.9, 12, 0.001, "genau 12 Bildschirmpixel"); T.eq(tex.w, tex.h)
+    T.eq(tex.snap, true)
+  end,
+
+  ["SetIcon: nach Skalierungswechsel (W.FitBorders) wieder 1:1"] = function()
+    local ns = load("normal")
+    local eff = 1
+    local tex = { GetEffectiveScale = function() return eff end,
+      SetTexture = function(self, path) self.path = path end,
+      SetSize = function(self, w, h) self.w, self.h = w, h end }
+    _G.GetPhysicalScreenSize = function() return 1366, 768 end
+    ns.W.SetIcon(tex, "x/icon_leave", 14)
+    T.eq(tex.path, "x/icon_leave_14"); T.near(tex.w, 14, 0.001)
+    eff = 0.9 -- Fenster auf 0,9 gestellt
+    ns.W.FitBorders()
+    _G.GetPhysicalScreenSize = nil
+    T.eq(tex.path, "x/icon_leave_12"); T.near(tex.w * 0.9, 12, 0.001)
   end,
 }
