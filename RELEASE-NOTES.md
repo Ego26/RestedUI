@@ -1,4 +1,6 @@
-## v1.5.0 — the next steps back on the map
+## v1.4.1 — the next steps back on the map, "On the side" folds up again
+
+A few changes after the first days with 1.4.0.
 
 ### Added
 
@@ -7,10 +9,6 @@
   RestedXP's own map pins. Hover one to see what the step is about; click
   it to preview the step in the guide window. As many as "Up next" shows.
   Switch off "Next steps on map" under Navigation.
-
-## v1.4.1 — "On the side" folds up again, step number shown once
-
-Two small changes after the first days with 1.4.0.
 
 ### Changed
 

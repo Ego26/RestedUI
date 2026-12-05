@@ -4,7 +4,7 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
-## [1.5.0] - 2026-12-06
+## [1.4.1] - 2026-12-06
 
 ### Added
 
@@ -13,8 +13,6 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   RestedXP's own map pins. Hover one to see what the step is about; click
   it to preview the step in the guide window. As many as "Up next" shows.
   Switch off "Next steps on map" under Navigation.
-
-## [1.4.1] - 2026-12-06
 
 ### Changed
 

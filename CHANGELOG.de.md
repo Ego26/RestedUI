@@ -4,19 +4,16 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
-## [1.5.0] - 2026-12-06
+## [1.4.1] - 2026-12-06
 
 ### Hinzugefügt
 
 - **Die nächsten Schritte auf der Karte.** Die Schritte unter „Danach“
   erscheinen jetzt auf der Weltkarte als goldene Kreise mit der
-  Schrittnummer darin, wie früher mit RestedXPs eigenen
-  Kartenpunkten.
+  Schrittnummer darin, wie früher mit RestedXPs eigenen Kartenpunkten.
   Beim Überfahren siehst du, worum es im Schritt geht; ein Klick zeigt die
   Vorschau im Guide-Fenster. Es sind so viele, wie „Danach“ zeigt.
   Abschaltbar unter Navigation („Nächste Schritte auf der Karte“).
-
-## [1.4.1] - 2026-12-06
 
 ### Geändert
 

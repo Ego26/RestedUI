@@ -3,7 +3,7 @@
 ## Notes: Modern UI for RestedXP guides
 ## Notes-deDE: Modernes UI für RestedXP-Guides
 ## Author: ego26
-## Version: 1.5.0
+## Version: 1.4.1
 ## X-License: GPL-3.0
 ## X-Curse-Project-ID: 1847436
 ## X-Website: https://github.com/Ego26/RestedUI
