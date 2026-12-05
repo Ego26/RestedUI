@@ -39,6 +39,36 @@ return {
     T.eq(R.Evaluate({ value = 3000 }, nil).left, nil)
   end,
 
+  -- Spieltest: nach Neustart kein Hinweis. Forever ist ein moderner Client: Ruf über C_Reputation
+  ["Im Spiel: Uthek-Fall über C_Reputation (moderner Client), alte Funktionen fehlen"] = function()
+    local R, ns = load()
+    local saved = { C_Reputation = _G.C_Reputation, GetFactionInfoByID = _G.GetFactionInfoByID,
+      GetNumFactions = _G.GetNumFactions, GetFactionInfo = _G.GetFactionInfo }
+    for i = 1, 8 do _G["FACTION_STANDING_LABEL" .. i] = DE[i] end
+    _G.GetFactionInfoByID, _G.GetFactionInfo = nil, nil
+    _G.GetNumFactions = function() error("veraltet") end -- Rest einer alten Schnittstelle, darf nichts kaputt machen
+    local gelkis = { name = "Gelkisklan", reaction = 4, currentStanding = 1200, currentReactionThreshold = 0,
+      nextReactionThreshold = 3000, factionID = 92 }
+    _G.C_Reputation = {
+      GetFactionDataByID = function(id) return id == 92 and gelkis or nil end,
+      GetNumFactions = function() return 1 end,
+      GetFactionDataByIndex = function(i) return i == 1 and gelkis or nil end,
+    }
+    ns.Adapter = { GetQuestObjectives = function(_, id)
+      return id == 1382 and { { type = "reputation", text = "Gelkisklan: Neutral / Freundlich", finished = false } } or {}
+    end }
+    local text = R:ForTask({ kind = "turnin", questId = 1382 })
+    T.truthy(text and text:find("Freundlich", 1, true) and text:find("1200/3000", 1, true), tostring(text))
+    -- mit Questie: Fraktion über die ID
+    ns.QuestData = { GetQuest = function(_, id) return id == 1382 and { repObjective = { 92, 3000 } } or nil end }
+    text = R:ForTask({ kind = "turnin", questId = 1382 })
+    T.truthy(text and text:find("1800", 1, true), tostring(text))
+    -- Diagnose für /rui debug nennt jede Station
+    local diag = R:Diagnose({ kind = "turnin", questId = 1382 })
+    T.truthy(diag:find("1382", 1, true) and diag:find("Gelkisklan", 1, true), diag)
+    for k, v in pairs(saved) do _G[k] = v end
+  end,
+
   ["Text: Abgabe und Annahme, mit eigenem Stand"] = function()
     local R = load()
     local t = R.Text("turnin", "Gelkis Clan", { met = false, need = 5, have = 4, left = 1800, into = 1200, span = 3000 }, DE)

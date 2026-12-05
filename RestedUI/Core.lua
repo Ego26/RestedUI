@@ -587,4 +587,17 @@ function ns.DebugDump()
         call(t, "GetHeight"), call(t, "GetAlpha")))
     end
   end
+  -- Ruf-Hinweis: jede Station je Abgabe/Annahme der aktiven Schritte
+  out("RepCheck=" .. tostring(ns.RepCheck ~= nil))
+  if ns.RepCheck and A then
+    local okS, steps = pcall(A.GetActiveSteps, A)
+    for _, s in ipairs(okS and steps or {}) do
+      for _, t in ipairs(s.tasks or {}) do
+        if t.kind == "turnin" or t.kind == "accept" then
+          local ok, line = pcall(ns.RepCheck.Diagnose, ns.RepCheck, t)
+          out("#" .. tostring(s.index), ok and line or ("rep err " .. tostring(line)))
+        end
+      end
+    end
+  end
 end

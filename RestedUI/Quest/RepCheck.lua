@@ -67,20 +67,46 @@ local function labels(female)
   return out
 end
 
+-- Forever ist ein moderner Client: Ruf über C_Reputation (Datensatz), die alten Einzelfunktionen nur als
+-- Rückfall – jeder Aufruf abgesichert (Spieltest: nach Neustart gar kein Hinweis)
+local function fromData(d)
+  if type(d) ~= "table" or type(d.name) ~= "string" or d.name == "" then return nil end
+  return { name = d.name, standing = d.reaction, value = d.currentStanding,
+           barMin = d.currentReactionThreshold, barMax = d.nextReactionThreshold }
+end
+
+local function fromLegacy(ok, name, _, standing, barMin, barMax, value)
+  if not (ok and type(name) == "string" and name ~= "") then return nil end
+  return { name = name, standing = standing, value = value, barMin = barMin, barMax = barMax }
+end
+
 local function factionById(id)
-  if not (id and GetFactionInfoByID) then return nil end
-  local ok, name, _, standing, barMin, barMax, value = pcall(GetFactionInfoByID, id)
-  if ok and type(name) == "string" and name ~= "" then
-    return { name = name, standing = standing, value = value, barMin = barMin, barMax = barMax }
+  if not id then return nil end
+  local C = C_Reputation
+  if C and C.GetFactionDataByID then
+    local ok, d = pcall(C.GetFactionDataByID, id)
+    local f = ok and fromData(d)
+    if f then return f end
   end
+  if GetFactionInfoByID then return fromLegacy(pcall(GetFactionInfoByID, id)) end
   return nil
 end
 
 local function factionByName(name)
-  if not (GetNumFactions and GetFactionInfo) then return nil end
-  for i = 1, GetNumFactions() do
-    local n, _, standing, barMin, barMax, value = GetFactionInfo(i)
-    if n == name then return { name = n, standing = standing, value = value, barMin = barMin, barMax = barMax } end
+  local C = C_Reputation
+  if C and C.GetNumFactions and C.GetFactionDataByIndex then
+    local okN, n = pcall(C.GetNumFactions)
+    for i = 1, (okN and tonumber(n) or 0) do
+      local ok, d = pcall(C.GetFactionDataByIndex, i)
+      if ok and type(d) == "table" and d.name == name then return fromData(d) end
+    end
+  end
+  if GetNumFactions and GetFactionInfo then
+    local okN, n = pcall(GetNumFactions)
+    for i = 1, (okN and tonumber(n) or 0) do
+      local f = fromLegacy(pcall(GetFactionInfo, i))
+      if f and f.name == name then return f end
+    end
   end
   return nil
 end
@@ -98,30 +124,51 @@ local function objectiveRep(questId)
   return nil
 end
 
--- Hinweistext für eine Aufgabe (Abgabe/Annahme) oder nil, wenn nichts fehlt
-function R:ForTask(task)
-  if not (task and task.questId) or task.completed or task.skipped then return nil end
-  local kind = task.kind
-  if kind ~= "turnin" and kind ~= "accept" then return nil end
-  local id = task.questId
-  local q
+-- Alle Stationen für eine Aufgabe (Abgabe/Annahme): Questie-Paar, Questziel des Spiels, Fraktion, Ergebnis
+local function trace(task)
+  local t = { kind = task and task.kind, questId = task and task.questId }
+  if not (task and task.questId) or task.completed or task.skipped then t.skip = "erledigt/keine Quest"; return t end
+  if t.kind ~= "turnin" and t.kind ~= "accept" then t.skip = "keine Abgabe/Annahme"; return t end
+  local id = math.abs(tonumber(task.questId) or 0)
+  t.questId = id
   if ns.QuestData and ns.QuestData.GetQuest then
     local ok, r = pcall(ns.QuestData.GetQuest, ns.QuestData, id)
-    q = ok and r or nil
+    t.q = ok and r or nil
   end
-  local pair = q and (kind == "turnin" and q.repObjective or q.minRep)
-  local faction, req
+  local pair = t.q and (t.kind == "turnin" and t.q.repObjective or t.q.minRep)
   if type(pair) == "table" and tonumber(pair[1]) and tonumber(pair[2]) then
-    faction, req = factionById(tonumber(pair[1])), { value = tonumber(pair[2]) }
+    t.pair = pair
+    t.faction, t.req = factionById(tonumber(pair[1])), { value = tonumber(pair[2]) }
   end
-  if kind == "turnin" then
+  if t.kind == "turnin" then
     local name, need, finished = objectiveRep(id)
-    if finished then return nil end -- das Spiel sagt: erfüllt
-    if name and not req then req = { value = R.ValueOf(need) } end
-    if name and not faction then faction = factionByName(name) or { name = name } end
+    t.objName, t.objNeed, t.objFinished = name, need, finished
+    if finished then t.skip = "Spiel: Ziel erfüllt"; return t end
+    if name and not t.req then t.req = { value = R.ValueOf(need) } end
+    if name and not t.faction then t.faction = factionByName(name) or { name = name } end
   end
-  if not (req and faction and faction.name) then return nil end
-  return R.Text(kind, faction.name, R.Evaluate(req, faction.value and faction or nil), labels())
+  if t.req and t.faction and t.faction.name then
+    t.res = R.Evaluate(t.req, t.faction.value and t.faction or nil)
+    t.text = R.Text(t.kind, t.faction.name, t.res, labels())
+  end
+  return t
+end
+
+-- Hinweistext für eine Aufgabe (Abgabe/Annahme) oder nil, wenn nichts fehlt
+function R:ForTask(task)
+  return trace(task).text
+end
+
+-- /rui debug: jede Station in einer Zeile
+function R:Diagnose(task)
+  local t = trace(task)
+  local f = t.faction
+  return string.format("rep %s q=%s skip=%s questie=%s ziel=%s/%s/%s fraktion=%s wert=%s/%s-%s braucht=%s text=%s",
+    tostring(t.kind), tostring(t.questId), tostring(t.skip),
+    t.pair and (tostring(t.pair[1]) .. ":" .. tostring(t.pair[2])) or "-",
+    tostring(t.objName), tostring(t.objNeed), tostring(t.objFinished),
+    f and tostring(f.name) or "-", f and tostring(f.value) or "-", f and tostring(f.barMin) or "-",
+    f and tostring(f.barMax) or "-", t.req and tostring(t.req.value) or "-", tostring(t.text and (t.text:gsub("\n", " | "))))
 end
 
 -- Ruf geändert: Fenster neu zeichnen (gebündelt)

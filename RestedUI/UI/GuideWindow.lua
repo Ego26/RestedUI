@@ -707,6 +707,11 @@ function GW:LayoutCard(main, y)
     if it.task and ns.RepCheck then
       local okRep, rep = pcall(ns.RepCheck.ForTask, ns.RepCheck, it.task)
       it.rep = okRep and rep or nil
+      -- Fehler nicht verschlucken (Spieltest: Hinweis fehlte ohne jede Meldung), einmal melden
+      if not okRep and not GW.repErrorShown then
+        GW.repErrorShown = true
+        if ns.ReportError then ns.ReportError(rep) end
+      end
     end
   end
   if GW.showDoneStep ~= main.index then GW.showDone, GW.showDoneStep = false, main.index end
