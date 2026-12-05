@@ -34,8 +34,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   „Uranov 15/30 · Mira 30/30“. So siehst du sofort, wem noch Kills fehlen.
 - **Ruf, der noch fehlt.** Lässt sich eine Quest erst ab einem bestimmten
   Ruf abgeben oder annehmen, steht das jetzt beim Schritt, abgeglichen mit
-  deinem eigenen Ruf: „Abgabe erst mit Freundlich bei Gelkisklan“, darunter
-  „Dein Ruf: Neutral 1200/3000 · noch 1800“. Bisher führte der Pfeil zum NPC, und beim
+  deinem eigenen Ruf: „Abgabe erst mit Freundlich bei Gelkisklan“ in Orange,
+  eine schmale Leiste, die sich wie der Rufbalken des Spiels füllt, und
+  darunter „Dein Ruf: Neutral 1200/3000 · noch 1800“. Ist der Ruf erreicht,
+  wird die Zeile grün mit Haken, „Gelkisklan: Freundlich erreicht“, und du
+  weißt, dass die Abgabe klappt. Bisher führte der Pfeil zum NPC, und beim
   Ansprechen passierte nichts. Das gilt für jede Quest, aus ihren eigenen
   Zielen oder, mit Questie, aus ihren Voraussetzungen.
 - **Ein Gruppenfenster statt zwei.** Solange RestedUI die Gruppe zeigt,

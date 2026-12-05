@@ -57,25 +57,46 @@ return {
     ns.Adapter = { GetQuestObjectives = function(_, id)
       return id == 1382 and { { type = "reputation", text = "Gelkisklan: Neutral / Freundlich", finished = false } } or {}
     end }
-    local text = R:ForTask({ kind = "turnin", questId = 1382 })
-    T.truthy(text and text:find("Freundlich", 1, true) and text:find("1200/3000", 1, true), tostring(text))
+    local s = R:ForTask({ kind = "turnin", questId = 1382 })
+    T.eq(s.met, false)
+    T.truthy(s.title:find("Freundlich", 1, true), s.title)
+    T.truthy(s.detail:find("1200/3000", 1, true), tostring(s.detail))
+    T.near(s.progress, 0.4, 0.001)
     -- mit Questie: Fraktion über die ID
     ns.QuestData = { GetQuest = function(_, id) return id == 1382 and { repObjective = { 92, 3000 } } or nil end }
-    text = R:ForTask({ kind = "turnin", questId = 1382 })
-    T.truthy(text and text:find("1800", 1, true), tostring(text))
+    s = R:ForTask({ kind = "turnin", questId = 1382 })
+    T.truthy(s.detail:find("1800", 1, true), tostring(s.detail))
     -- Diagnose für /rui debug nennt jede Station
     local diag = R:Diagnose({ kind = "turnin", questId = 1382 })
     T.truthy(diag:find("1382", 1, true) and diag:find("Gelkisklan", 1, true), diag)
+    -- Spieltest (/rui debug): 3060 Ruf, Spiel meldet das Ziel erfüllt → grüne Zeile „erreicht“
+    gelkis.currentStanding, gelkis.reaction, gelkis.currentReactionThreshold, gelkis.nextReactionThreshold =
+      3060, 5, 3000, 9000
+    ns.Adapter = { GetQuestObjectives = function()
+      return { { type = "reputation", text = "Gelkisklan: Freundlich / Freundlich", finished = true } }
+    end }
+    s = R:ForTask({ kind = "turnin", questId = 1382 })
+    T.eq(s.met, true)
+    T.eq(s.title, "Gelkisklan: Freundlich reached")
+    T.eq(s.detail, nil); T.eq(s.progress, nil)
+    -- erledigte Aufgabe: nichts mehr
+    T.eq(R:ForTask({ kind = "turnin", questId = 1382, completed = true }), nil)
     for k, v in pairs(saved) do _G[k] = v end
   end,
 
-  ["Text: Abgabe und Annahme, mit eigenem Stand"] = function()
+  ["Zeilen: fehlt (Hinweis, Stand, Leiste) oder erreicht"] = function()
     local R = load()
-    local t = R.Text("turnin", "Gelkis Clan", { met = false, need = 5, have = 4, left = 1800, into = 1200, span = 3000 }, DE)
-    T.eq(t, "Needs Freundlich with Gelkis Clan to turn in\nYour standing: Neutral 1200/3000 · 1800 to go")
-    T.eq(R.Text("turnin", "X", { met = false, need = 5, have = 4, left = 1800 }, DE),
-      "Needs Freundlich with X to turn in\nYour standing: Neutral · 1800 to go", "ohne Balkenwerte")
-    T.eq(R.Text("accept", "Cenarion Circle", { met = false, need = 6 }, DE), "Needs Wohlwollend with Cenarion Circle to accept")
-    T.eq(R.Text("turnin", "X", { met = true }, DE), nil)
+    local t = R.Lines("turnin", "Gelkis Clan", { met = false, need = 5, have = 4, left = 1800, into = 1200, span = 3000 }, DE)
+    T.eq(t.met, false)
+    T.eq(t.title, "Needs Freundlich with Gelkis Clan to turn in")
+    T.eq(t.detail, "Your standing: Neutral 1200/3000 · 1800 to go")
+    T.near(t.progress, 0.4, 0.001)
+    local nb = R.Lines("turnin", "X", { met = false, need = 5, have = 4, left = 1800 }, DE)
+    T.eq(nb.detail, "Your standing: Neutral · 1800 to go", "ohne Balkenwerte")
+    T.eq(nb.progress, nil)
+    T.eq(R.Lines("accept", "Cenarion Circle", { met = false, need = 6 }, DE).title,
+      "Needs Wohlwollend with Cenarion Circle to accept")
+    T.eq(R.Lines("turnin", "X", { met = true, need = 5 }, DE).title, "X: Freundlich reached")
+    T.eq(R.Lines("turnin", "X", nil, DE), nil)
   end,
 }

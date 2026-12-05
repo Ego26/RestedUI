@@ -149,10 +149,29 @@ local function createTaskRow(parent)
   row.note = W.Text(row, 11, "regular", "muted")
   row.note:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -3)
   row.note:SetJustifyH("LEFT")
-  -- Ruf fehlt für Abgabe/Annahme (ns.RepCheck), orange
+  -- Ruf für Abgabe/Annahme (ns.RepCheck): fehlt → orange mit Leiste und eigenem Stand,
+  -- erreicht → grüner Haken
   row.rep = W.Text(row, 11, "semibold", "warn")
   row.rep:SetJustifyH("LEFT")
   row.rep:Hide()
+  row.repIcon = row:CreateTexture(nil, "ARTWORK")
+  row.repIcon:SetTexture(Theme.Icon("done"))
+  row.repIcon:SetSize(11, 11)
+  row.repIcon:SetVertexColor(Theme.RGBA("turnin"))
+  row.repIcon:Hide()
+  row.repTrack = row:CreateTexture(nil, "ARTWORK")
+  row.repTrack:SetTexture("Interface\\Buttons\\WHITE8X8")
+  row.repTrack:SetVertexColor(Theme.RGBA("surface"))
+  row.repTrack:SetHeight(4)
+  row.repTrack:Hide()
+  row.repFill = row:CreateTexture(nil, "OVERLAY")
+  row.repFill:SetTexture("Interface\\Buttons\\WHITE8X8")
+  row.repFill:SetVertexColor(Theme.RGBA("warn"))
+  row.repFill:SetHeight(4)
+  row.repFill:Hide()
+  row.repDetail = W.Text(row, 11, "regular", "muted")
+  row.repDetail:SetJustifyH("LEFT")
+  row.repDetail:Hide()
   -- Gruppe auf demselben Schritt: Stand der anderen an diesem Ziel
   row.party = W.Text(row, 11, "regular", "muted")
   row.party:SetJustifyH("LEFT")
@@ -562,15 +581,54 @@ local function layoutTaskRow(row, item, width)
     row.note:Hide()
   end
   local below = #notes > 0 and row.note or row.text
-  if item.rep then
+  local rep = item.rep
+  row.repIcon:Hide(); row.repTrack:Hide(); row.repFill:Hide(); row.repDetail:Hide()
+  if rep then
+    local textW = width - TEXT_X - 2
     row.rep:ClearAllPoints()
-    row.rep:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
-    row.rep:SetWidth(width - TEXT_X - 2)
-    -- Hinweis orange, darunter der eigene Ruf gedämpft
-    row.rep:SetText((item.rep:gsub("\n(.*)$", "\n|c" .. Theme.Hex("muted") .. "%1|r", 1)))
+    if rep.met then
+      -- erreicht: grüner Haken, eine blasse Zeile
+      row.repIcon:ClearAllPoints()
+      row.repIcon:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -4)
+      row.repIcon:Show()
+      row.rep:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 16, -3)
+      row.rep:SetWidth(textW - 16)
+      row.rep:SetTextColor(Theme.RGBA("turnin"))
+      row.rep:SetAlpha(0.85)
+    else
+      row.rep:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
+      row.rep:SetWidth(textW)
+      row.rep:SetTextColor(Theme.RGBA("warn"))
+      row.rep:SetAlpha(1)
+    end
+    row.rep:SetText(rep.title or "")
     row.rep:Show()
     h = h + math.ceil((row.rep:GetStringHeight() or 12) + 3)
     below = row.rep
+    if not rep.met then
+      -- schmale Leiste wie der Rufbalken des Spiels: Stand in der aktuellen Stufe
+      if rep.progress then
+        row.repTrack:ClearAllPoints()
+        row.repTrack:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -5)
+        row.repTrack:SetWidth(textW)
+        row.repTrack:Show()
+        row.repFill:ClearAllPoints()
+        row.repFill:SetPoint("TOPLEFT", row.repTrack, "TOPLEFT", 0, 0)
+        row.repFill:SetWidth(math.max(1, textW * rep.progress))
+        row.repFill:Show()
+        h = h + 9
+        below = row.repTrack
+      end
+      if rep.detail then
+        row.repDetail:ClearAllPoints()
+        row.repDetail:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -4)
+        row.repDetail:SetWidth(textW)
+        row.repDetail:SetText(rep.detail)
+        row.repDetail:Show()
+        h = h + math.ceil((row.repDetail:GetStringHeight() or 12) + 4)
+        below = row.repDetail
+      end
+    end
   else
     row.rep:SetText("")
     row.rep:Hide()

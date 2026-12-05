@@ -47,15 +47,25 @@ function R.Evaluate(req, cur)
   return out
 end
 
-function R.Text(kind, faction, res, labels)
-  if not res or res.met then return nil end
-  local text = string.format(L(kind == "accept" and "REP_ACCEPT" or "REP_TURNIN"), labels[res.need] or "?", faction)
+-- Anzeige unter der Abgabe/Annahme, zwei Zustände:
+--   fehlt:    { met = false, title = "Abgabe erst mit …", detail = "Dein Ruf: Neutral 1200/3000 · noch 1800",
+--               progress = 0.4 (Stand in der aktuellen Stufe, für die Leiste) }
+--   erreicht: { met = true, title = "Gelkisklan: Freundlich erreicht" }
+function R.Lines(kind, faction, res, labels)
+  if not res then return nil end
+  local need = labels[res.need] or "?"
+  if res.met then return { met = true, title = string.format(L("REP_REACHED"), faction, need) } end
+  local out = { met = false,
+    title = string.format(L(kind == "accept" and "REP_ACCEPT" or "REP_TURNIN"), need, faction) }
   if res.have and res.left then
     local standing = labels[res.have] or "?"
-    if res.into and res.span then standing = standing .. " " .. res.into .. "/" .. res.span end
-    text = text .. "\n" .. string.format(L("REP_YOU"), standing, res.left)
+    if res.into and res.span then
+      standing = standing .. " " .. res.into .. "/" .. res.span
+      out.progress = math.max(0, math.min(1, res.into / res.span))
+    end
+    out.detail = string.format(L("REP_YOU"), standing, res.left)
   end
-  return text
+  return out
 end
 
 -- Spiel ------------------------------------------------------------------------------------------
@@ -143,32 +153,35 @@ local function trace(task)
   if t.kind == "turnin" then
     local name, need, finished = objectiveRep(id)
     t.objName, t.objNeed, t.objFinished = name, need, finished
-    if finished then t.skip = "Spiel: Ziel erfüllt"; return t end
     if name and not t.req then t.req = { value = R.ValueOf(need) } end
     if name and not t.faction then t.faction = factionByName(name) or { name = name } end
   end
   if t.req and t.faction and t.faction.name then
     t.res = R.Evaluate(t.req, t.faction.value and t.faction or nil)
-    t.text = R.Text(t.kind, t.faction.name, t.res, labels())
+    -- das Spiel sagt „Ziel erfüllt“: zählt, auch wenn der eigene Ruf nicht lesbar war
+    if t.objFinished then t.res.met = true end
+    t.status = R.Lines(t.kind, t.faction.name, t.res, labels())
   end
   return t
 end
 
--- Hinweistext für eine Aufgabe (Abgabe/Annahme) oder nil, wenn nichts fehlt
+-- Zeile(n) für eine Aufgabe (Abgabe/Annahme) mit Ruf-Bedingung (R.Lines) oder nil
 function R:ForTask(task)
-  return trace(task).text
+  return trace(task).status
 end
 
 -- /rui debug: jede Station in einer Zeile
 function R:Diagnose(task)
   local t = trace(task)
   local f = t.faction
+  local s = t.status
   return string.format("rep %s q=%s skip=%s questie=%s ziel=%s/%s/%s fraktion=%s wert=%s/%s-%s braucht=%s text=%s",
     tostring(t.kind), tostring(t.questId), tostring(t.skip),
     t.pair and (tostring(t.pair[1]) .. ":" .. tostring(t.pair[2])) or "-",
     tostring(t.objName), tostring(t.objNeed), tostring(t.objFinished),
     f and tostring(f.name) or "-", f and tostring(f.value) or "-", f and tostring(f.barMin) or "-",
-    f and tostring(f.barMax) or "-", t.req and tostring(t.req.value) or "-", tostring(t.text and (t.text:gsub("\n", " | "))))
+    f and tostring(f.barMax) or "-", t.req and tostring(t.req.value) or "-",
+    s and (tostring(s.title) .. (s.detail and (" | " .. s.detail) or "")) or "nil")
 end
 
 -- Ruf geändert: Fenster neu zeichnen (gebündelt)
