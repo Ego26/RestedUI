@@ -40,10 +40,11 @@ function GW:GetWidth()
   return clampWidth(ns.db.window.width or VM.DEFAULT_W)
 end
 
-local function applyPoint(frame, point)
+-- dy: Ansicht „Kompakt“ rückt das Fenster um die obere Leiste nach unten (GW:PlaceWindow)
+local function applyPoint(frame, point, dy)
   frame:ClearAllPoints()
   local p = point or ns.DEFAULTS.window.point
-  frame:SetPoint(p[1], UIParent, p[3], p[4], p[5])
+  frame:SetPoint(p[1], UIParent, p[3], p[4], p[5] - (dy or 0))
 end
 
 -- Zeilen-Pools ---------------------------------------------------------------
@@ -1346,6 +1347,13 @@ function GW:Refresh()
   self.progress:SetShown(vm.state == "ok" and parts.chrome ~= "hidden")
   self.grip:SetShown(not ns.db.window.locked and not ns.db.window.collapsed and not compact)
 
+  local shift = compact and (H.header + H.progress + 4) or 0
+  if shift ~= (self.compactShift or 0) then
+    self.compactShift = shift
+    self:PlaceWindow()
+    ns.Fire(ns.E.WINDOW_MOVED)
+  end
+
   local top = compact and COMPACT_PAD or (H.header + H.progress)
   if self.scrollTop ~= top then
     self.scrollTop = top
@@ -1481,10 +1489,11 @@ function GW:Refresh()
   self.scroll.contentHeight = contentH
 
   local fixed = self.sizing and f:GetHeight() or ns.db.window.height
-  -- Kompakt: so hoch wie der Inhalt (eine feste Höhe aus der Normal-Ansicht gilt hier nicht)
+  -- Kompakt: die Höhe der Normal-Ansicht ohne Kopf, Balken und Knöpfe (Spieltest: mit fester Höhe wurde
+  -- Kompakt sonst kaum kürzer); ohne feste Höhe so hoch wie der Inhalt
+  if compact and fixed then fixed = fixed - (H.header + H.progress + H.footer) + 2 * COMPACT_PAD end
   local height, scrollH = VM.WindowHeight(contentH, {
-    top = top, footer = compact and COMPACT_PAD or H.footer, fixedHeight = (not compact) and fixed or nil,
-    maxHeight = H.maxHeight,
+    top = top, footer = compact and COMPACT_PAD or H.footer, fixedHeight = fixed, maxHeight = H.maxHeight,
   })
   self.scroll:SetHeight(scrollH)
   self:ApplyHeight(height)
@@ -1659,8 +1668,17 @@ end
 function GW:StopMoving()
   self.frame:StopMovingOrSizing()
   savePoint(self.frame, ns.db.window)
-  applyPoint(self.frame, ns.db.window.point)
+  -- gespeichert wird die Lage der Normal-Ansicht (Kompakt sitzt um die obere Leiste tiefer)
+  local p = ns.db.window.point
+  if p and (self.compactShift or 0) ~= 0 then p[5] = p[5] + self.compactShift end
+  self:PlaceWindow()
   ns.Fire(ns.E.WINDOW_MOVED)
+end
+
+-- Fenster an die gespeicherte Stelle; in Kompakt um die obere Leiste tiefer, damit sie dort erscheint,
+-- wo in Normal der Kopf sitzt (Spieltest: oben am Bildschirmrand verschwand sie sonst)
+function GW:PlaceWindow()
+  if self.frame then applyPoint(self.frame, ns.db.window.point, self.compactShift) end
 end
 
 local SIZE_TICK = 1 / 30
@@ -1775,7 +1793,7 @@ function GW:ApplyAppearance()
 end
 
 function GW:ApplyPosition()
-  if self.frame then applyPoint(self.frame, ns.db.window.point) end
+  self:PlaceWindow()
   if self.frame then self.frame:SetShown(ns.WindowShown()) end
   ns.Fire(ns.E.WINDOW_MOVED)
   ns.Fire(ns.E.VISIBILITY_CHANGED)
@@ -1801,7 +1819,7 @@ function GW:ResetPosition()
   ns.db.window.point = nil
   ns.db.window.popPoint = nil -- Schnell-Einstellungen wieder am Zahnrad
   ns.ApplyDefaults(ns.db, ns.DEFAULTS)
-  applyPoint(self.frame, ns.db.window.point)
+  self:PlaceWindow()
   ns.Fire(ns.E.WINDOW_MOVED)
 end
 
