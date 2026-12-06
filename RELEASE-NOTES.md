@@ -1,3 +1,45 @@
+## v1.6.0 — three views, tick off by click, a shorter gear menu
+
+Most of this update comes from a comment on CurseForge: a smaller window
+for those who want more of the game in view, and less said twice. Thank
+you for writing it.
+
+### Added
+
+- **Three views: Normal, Compact and Focus.** Pick one under "View" at the
+  top of the gear menu. Compact keeps only "On the side", the current step
+  and its map in the window. Point at the window and the title and
+  progress bar appear above it, "Up next" and the buttons below it,
+  without moving the step. Focus is the old focus mode: just the slim bar
+  with the task and the arrow. Its key binding and `/rui focus` still work
+  and take you back to the view you came from.
+- **Tick off tasks with a click.** Every task in the current step and in
+  "On the side", and every step under "Up next", has a circle in front of
+  it. It ticks itself as soon as the game sees the task done; click it to
+  tick a task by hand, the same as RestedXP's check boxes, and click again
+  to take the tick back. Done objectives now stay ticked in their place
+  instead of folding into one line.
+- **Switch off the NPC portrait.** "NPC portrait" under All settings →
+  Window hides the 3D portrait in the step card; the card gets shorter.
+
+### Changed
+
+- **Focus mode says everything once.** The guide window now disappears in
+  focus mode. The bar at the top shows the current task, the arrow shows
+  the way without repeating it. Click the bar to bring the window back.
+- **A shorter gear menu.** It now holds only what you change on the go:
+  view, font, scale, opacity, "Up next" steps, "On the side", the arrow,
+  the route on the map and the window lock. Everything else is under "All
+  settings".
+
+### Fixed
+
+- **Tooltips in the gear menu no longer cover the entries below.**
+- **Step numbers on the map no longer run together.** Waypoints of the
+  steps you are on are now numbered circles too, with a tooltip. When one
+  sits on the same spot as a step under "Up next", the two circles stand
+  side by side instead of reading as "6866".
+
 ## v1.5.0 — the next steps back on the map, "On the side" folds up again
 
 A few changes after the first days with 1.4.0.

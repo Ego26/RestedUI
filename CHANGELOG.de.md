@@ -2,29 +2,30 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
-## [Unveröffentlicht]
+## [1.6.0] - 2026-12-06
 
 ### Hinzugefügt
 
 - **Drei Ansichten: Normal, Kompakt und Fokus.** Zu wählen unter
   „Ansicht“ ganz oben im Zahnrad-Menü. Kompakt zeigt im Fenster nur
-  „Nebenbei“, den aktuellen Schritt und seine Karte, rund 40 % niedriger.
-  Zeigt die Maus aufs Fenster, erscheinen Titel und Fortschritt darüber,
-  „Danach“ und die Knöpfe darunter, ohne dass der Schritt springt. Fokus
-  ersetzt den bisherigen Schalter „Fokus-Modus“; seine Tastenbelegung und
+  „Nebenbei“, den aktuellen Schritt und seine Karte. Zeigt die Maus aufs
+  Fenster, erscheinen Titel und Fortschritt darüber, „Danach“ und die
+  Knöpfe darunter, ohne dass der Schritt springt. Fokus ersetzt den
+  bisherigen Schalter „Fokus-Modus“; seine Tastenbelegung und
   `/rui focus` funktionieren weiter und führen zurück in die Ansicht, aus
   der du kamst.
-
-- **Aufgaben per Klick abhaken.** Vor jeder Aufgabe im aktuellen Schritt,
-  in „Nebenbei“ und vor jedem Schritt unter „Danach“ steht ein Kreis. Er hakt sich selbst ab, sobald das Spiel die Aufgabe
-  als erledigt sieht; ein Klick hakt von Hand ab, genau wie RestedXPs
-  Kästchen, ein zweiter nimmt den Haken zurück. In „Nebenbei“ abgehakte Aufgaben bleiben bis zum nächsten Schritt abgehakt stehen, ein Fehlklick lässt sich also zurücknehmen. Erledigte Ziele bleiben
-  jetzt abgehakt an ihrer Stelle, statt in einer Zeile zu verschwinden.
-  „Abhaken per Klick“ unter Darstellung schaltet das ab.
-
-- **NPC-Porträt abschaltbar.** „NPC-Porträt“ unter Darstellung blendet das
-  3D-Porträt in der Schrittkarte aus; Name und Ort bleiben, die Karte wird
-  niedriger.
+- **Aufgaben per Klick abhaken.** Vor jeder Aufgabe im aktuellen Schritt
+  und in „Nebenbei“ und vor jedem Schritt unter „Danach“ steht ein Kreis.
+  Er hakt sich selbst ab, sobald das Spiel die Aufgabe als erledigt sieht;
+  ein Klick hakt von Hand ab, genau wie RestedXPs Kästchen, ein zweiter
+  nimmt den Haken zurück. In „Nebenbei“ abgehakte Aufgaben bleiben bis
+  zum nächsten Schritt stehen, ein Fehlklick lässt sich also
+  zurücknehmen. Erledigte Ziele bleiben jetzt abgehakt an ihrer Stelle,
+  statt in einer Zeile zu verschwinden. „Abhaken per Klick“ unter Alle
+  Einstellungen → Fenster schaltet das ab.
+- **NPC-Porträt abschaltbar.** „NPC-Porträt“ unter Alle Einstellungen →
+  Fenster blendet das 3D-Porträt in der Schrittkarte aus; Name und Ort
+  bleiben, die Karte wird niedriger.
 
 ### Geändert
 
@@ -34,7 +35,6 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Pfeil den Weg, ohne die Aufgabe zu wiederholen; ein anderes Ziel, etwa
   eine Nebenbei-Aufgabe, nennt er weiterhin. Ein Klick auf die Leiste holt
   das Fenster zurück, ebenso ein Klick auf einen Punkt der Karte.
-
 - **Kürzeres Zahnrad-Menü.** Es enthält nur noch, was man unterwegs
   umstellt: Ansicht, Schrift, Skalierung, Deckkraft, Danach-Schritte,
   „Nebenbei“, den Pfeil, den Weg auf der Karte und das Sperren des
@@ -45,13 +45,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 - **Tooltips im Zahnrad-Menü verdecken die Einträge darunter nicht mehr.**
   Sie öffnen sich jetzt neben dem Menü, auf Höhe des Eintrags.
-
 - **Schrittnummern auf der Karte laufen nicht mehr ineinander.** Wegpunkte
   der Schritte, an denen du gerade bist, sind jetzt nummerierte Kreise wie
   die unter „Danach“, mit demselben Tooltip beim Darüberfahren. Führen
   beide an dieselbe Stelle, etwa zum selben NPC, stehen die Kreise
-  nebeneinander. Vorher lasen sich Nummern wie 66 und 68 als eine: „6866“,
-  und der Wegpunkt lag unter dem anderen Kreis versteckt.
+  nebeneinander. Vorher lasen sich Nummern wie 66 und 68 als eine,
+  „6866“, und der Wegpunkt lag unter dem anderen Kreis versteckt.
 
 ## [1.5.0] - 2026-12-06
 

@@ -2,29 +2,28 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
-## [Unreleased]
+## [1.6.0] - 2026-12-06
 
 ### Added
 
 - **Three views: Normal, Compact and Focus.** Pick one under "View" at the
   top of the gear menu. Compact keeps only "On the side", the current step
-  and its map in the window, about 40 % shorter. Point at the window and
-  the title and progress bar appear above it, "Up next" and the buttons
-  below it, without moving the step. Focus replaces the old "Focus mode"
-  switch; its key binding and `/rui focus` still work and return you to
-  the view you came from.
-
-- **Tick off tasks with a click.** Every task in the current step, in
-  "On the side" and every step under "Up next" has a circle in front of
-  it. It ticks itself as soon as the game sees the task
-  done; click it to tick a task by hand, the same as RestedXP's check
-  boxes, and click again to take the tick back. A task ticked in \"On the side\" stays there, ticked, until the step changes, so a slip of the mouse is easy to undo. Done objectives now stay
-  ticked in their place instead of folding into one line. "Tick off by
-  click" under Display turns this off.
-
-- **Switch off the NPC portrait.** "NPC portrait" under Display hides the
-  3D portrait in the step card; the name and place stay, and the card gets
-  shorter.
+  and its map in the window. Point at the window and the title and
+  progress bar appear above it, "Up next" and the buttons below it,
+  without moving the step. Focus replaces the old "Focus mode" switch; its
+  key binding and `/rui focus` still work and return you to the view you
+  came from.
+- **Tick off tasks with a click.** Every task in the current step and in
+  "On the side", and every step under "Up next", has a circle in front of
+  it. It ticks itself as soon as the game sees the task done; click it to
+  tick a task by hand, the same as RestedXP's check boxes, and click again
+  to take the tick back. A task ticked in "On the side" stays there until
+  the step changes, so a slip of the mouse is easy to undo. Done
+  objectives now stay ticked in their place instead of folding into one
+  line. "Tick off by click" under All settings → Window turns this off.
+- **Switch off the NPC portrait.** "NPC portrait" under All settings →
+  Window hides the 3D portrait in the step card; the name and place stay,
+  and the card gets shorter.
 
 ### Changed
 
@@ -34,7 +33,6 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   without repeating the task; it still names a different target, such as
   an "On the side" task. Click the bar to bring the window back. Clicking
   a point on the map does the same.
-
 - **A shorter gear menu.** It now holds only what you change on the go:
   view, font, scale, opacity, "Up next" steps, "On the side", the arrow,
   the route on the map and the window lock. Everything else is under "All
@@ -45,13 +43,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 - **Tooltips in the gear menu no longer cover the entries below.** They
   now open beside the menu, level with the entry you point at.
-
 - **Step numbers on the map no longer run together.** Waypoints of the
   steps you are on are now numbered circles like the ones under "Up next",
   with the same tooltip when you point at them. When both lead to the same
-  spot, for example the same NPC, the two circles sit side by side. Before,
-  numbers such as 66 and 68 read as one: "6866", and the waypoint hid under
-  the other circle.
+  spot, for example the same NPC, the two circles sit side by side.
+  Before, numbers such as 66 and 68 read as one, "6866", and the waypoint
+  hid under the other circle.
 
 ## [1.5.0] - 2026-12-06
 
