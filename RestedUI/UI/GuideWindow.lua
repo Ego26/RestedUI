@@ -598,13 +598,15 @@ function GW:Create()
   self.shellTop:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 4)
   self.shellTop:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, 4)
   self.shellTop:SetHeight(H.header + H.progress)
-  self.shellTop:EnableMouse(true)
+  -- Leisten selbst fangen keine Klicks (Spieltest: Guide-Titel und Schrittliste waren nicht klickbar);
+  -- ob die Maus darüber ist, sagt IsMouseOver trotzdem
+  self.shellTop:EnableMouse(false)
   self.shellTop:Hide()
   self.shellBottom = W.Panel(f, Theme.RADIUS.window, "bg", "border")
   self.shellBottom:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -4)
   self.shellBottom:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -4)
   self.shellBottom:SetHeight(H.footer)
-  self.shellBottom:EnableMouse(true)
+  self.shellBottom:EnableMouse(false)
   self.shellBottom:Hide()
   -- Spieltest: Ziehen ruckelte (bei jedem Größen-Ereignis kompletter Neuaufbau samt RestedXP-/Questie-
   -- Abfragen). Jetzt: nur vormerken; neu angeordnet wird höchstens ~30×/s mit gemerkten Daten.
@@ -1463,7 +1465,10 @@ function GW:Refresh()
   end
   if parts.chrome == "outside" then
     -- Kompakt mit Maus: „Danach“ und die Knöpfe unter dem Fenster
-    if self.nextCard:GetParent() ~= self.shellBottom then self.nextCard:SetParent(self.shellBottom) end
+    if self.nextCard:GetParent() ~= self.shellBottom then
+      self.nextCard:SetParent(self.shellBottom)
+      self.nextCard:SetFrameLevel(self.shellBottom:GetFrameLevel() + 2)
+    end
     local nh = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, 0)
     if nh > 0 then
       self.nextCard:ClearAllPoints()
@@ -1472,7 +1477,7 @@ function GW:Refresh()
     end
     self.shellBottom:SetHeight((nh > 0 and (COMPACT_PAD + nh - 4) or 0) + H.footer)
   elseif parts.next then
-    if self.nextCard:GetParent() ~= self.content then self.nextCard:SetParent(self.content) end
+    self:NextCardHome()
     y = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, y)
   else
     releaseAll(self.nextRows)
@@ -1523,11 +1528,24 @@ function GW:PlaceChrome(chrome)
   footer:SetParent(down)
   footer:ClearAllPoints()
   footer:SetPoint("BOTTOMLEFT", down, "BOTTOMLEFT"); footer:SetPoint("BOTTOMRIGHT", down, "BOTTOMRIGHT")
+  -- Knöpfe immer über ihrer Fläche (nach SetParent sonst gleiche Ebene wie die Leiste)
+  header:SetFrameLevel(up:GetFrameLevel() + 5)
+  progress:SetFrameLevel(up:GetFrameLevel() + 5)
+  footer:SetFrameLevel(down:GetFrameLevel() + 5)
+  self.grip:SetFrameLevel(footer:GetFrameLevel() + 5)
   header:SetShown(chrome ~= "hidden")
   self.shellTop:SetShown(chrome == "outside")
   self.shellBottom:SetShown(chrome == "outside")
   -- „Danach“ gehört außer bei „außen“ wieder in den Inhalt
-  if chrome ~= "outside" and self.nextCard:GetParent() ~= self.content then self.nextCard:SetParent(self.content) end
+  if chrome ~= "outside" then self:NextCardHome() end
+end
+
+-- „Danach“ zurück in den Inhalt (nach Kompakt mit Maus), wieder über dem Inhalt
+function GW:NextCardHome()
+  local card = self.nextCard
+  if card:GetParent() == self.content then return end
+  card:SetParent(self.content)
+  card:SetFrameLevel(self.content:GetFrameLevel() + 1)
 end
 
 -- offene Menüs des Fensters halten Kopf und Knöpfe sichtbar
