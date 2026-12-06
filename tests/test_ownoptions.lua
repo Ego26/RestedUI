@@ -93,8 +93,8 @@ return {
       -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster;
       -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
       -- Nutzer-Kommentare (CurseForge): Nebenbei oben, Guide-Auswahl am Titel, Schrittnummern, Questnamen
-      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,sideTop,departure,party,portrait,mapPreview,stepNumbers,"
-        .. "questNames,guideHint,arrow,mapLine,areas,nextPins,focus,lock,"
+      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,side,sideTop,departure,party,portrait,mapPreview,"
+        .. "stepNumbers,questNames,guideHint,arrow,mapLine,areas,nextPins,lock,"
         .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
     end
   end,
@@ -154,6 +154,16 @@ return {
       T.eq(ns.DEFAULTS.window[path], true, key .. " standardmäßig an")
     end
     T.eq(ns.DEFAULTS.window.sideOpen, false, "obere Nebenbei-Leiste zugeklappt")
+  end,
+
+  -- Nutzer-Kommentar (cralor): drei Ansichten statt Fokus-Schalter
+  ["Ansicht: Normal, Kompakt, Fokus als Auswahl"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("view")
+    T.truthy(it); T.eq(it.kind, "cycle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "view")
+    T.eq(table.concat(it.values, ","), "normal,compact,focus")
+    T.eq(it.display("normal"), "Normal"); T.eq(it.display("compact"), "Kompakt"); T.eq(it.display("focus"), "Fokus")
+    T.eq(ns.OwnOptions.Find("focus"), nil, "der alte Fokus-Schalter ist in der Ansicht aufgegangen")
   end,
 
   -- Nutzer-Kommentar (cralor): Schalter für das NPC-Porträt

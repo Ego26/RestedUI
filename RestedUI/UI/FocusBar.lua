@@ -105,6 +105,8 @@ end
 
 function FB:SetEnabled(enabled)
   ns.db.focus.enabled = enabled and true or false
+  local w = ns.db.window
+  w.view, w.lastView = ns.ViewOnFocus(ns.db.focus.enabled, w.view, w.lastView)
   self:Create()
   self.frame:SetShown(ns.FocusShown())
   local GW = ns.GuideWindow

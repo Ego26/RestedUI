@@ -499,6 +499,15 @@ function VM.SideCollapsed(groups, open, arrowStep)
   return out, count
 end
 
+-- Ansicht „Kompakt“ (Nutzer-Kommentar, Mockup): Kopf, Balken, „Danach“ und Knöpfe nur bei Maus, dann
+-- außerhalb des Fensters (darüber/darunter), damit der Schritt nicht springt.
+-- chrome: "inside" (normal), "hidden" (Kompakt ohne Maus), "outside" (Kompakt mit Maus)
+function VM.CompactParts(view, hovered)
+  if view ~= "compact" then return { chrome = "inside", next = true } end
+  if hovered then return { chrome = "outside", next = true } end
+  return { chrome = "hidden", next = false }
+end
+
 -- aufgeklapptes „Nebenbei“ oben klappt beim Schrittwechsel wieder zu (Spieltest: schob den neuen Schritt
 -- aus dem Fenster); nach dem Laden (kein letzter Schritt) gilt der gespeicherte Zustand
 function VM.SideOpenAfter(open, lastStep, curStep)

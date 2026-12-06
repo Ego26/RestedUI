@@ -6,6 +6,14 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Added
 
+- **Three views: Normal, Compact and Focus.** Pick one under "View" at the
+  top of the gear menu. Compact keeps only "On the side", the current step
+  and its map in the window, about 40 % shorter. Point at the window and
+  the title and progress bar appear above it, "Up next" and the buttons
+  below it, without moving the step. Focus replaces the old "Focus mode"
+  switch; its key binding and `/rui focus` still work and return you to
+  the view you came from.
+
 - **Switch off the NPC portrait.** "NPC portrait" under Display hides the
   3D portrait in the step card; the name and place stay, and the card gets
   shorter.

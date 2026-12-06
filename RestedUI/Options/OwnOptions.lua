@@ -58,8 +58,10 @@ function OO.Sections()
         onChange = refreshWindow },
       { key = "guideHint", label = "GUIDE_HINT", kind = "toggle", path = { "window", "guideHint" },
         onChange = function() if ns.GuideWindow and ns.GuideWindow.UpdateTitleHint then ns.GuideWindow:UpdateTitleHint() end end },
-      { key = "focus", label = "FOCUS_MODE", kind = "toggle", path = { "focus", "enabled" },
-        onChange = function(v) if ns.FocusBar then ns.FocusBar:SetEnabled(v) end end },
+      -- drei Ansichten statt Fokus-Schalter (Nutzer-Kommentar): Normal, Kompakt, Fokus
+      { key = "view", label = "VIEW_MODE", kind = "cycle", path = { "window", "view" },
+        values = { "normal", "compact", "focus" }, display = function(v) return ns.L["VIEW_" .. string.upper(v)] end,
+        onChange = function(v) ns.SetView(v) end },
       { key = "showRXP", label = "SHOW_RXP", kind = "toggle", path = { "showRXPWindow" },
         onChange = function(v) if ns.SetRXPWindowShown then ns.SetRXPWindowShown(v) end end },
       { key = "resetSize", label = "RESET_SIZE", kind = "action",
@@ -116,7 +118,7 @@ function OO.QuickItems()
   return {
     { source = "own", key = "arrow" }, { source = "own", key = "mapLine" }, { source = "own", key = "areas" },
     { source = "own", key = "questEnabled" },
-    { source = "own", key = "focus" }, { source = "own", key = "lock" }, { source = "own", key = "font" },
+    { source = "own", key = "view" }, { source = "own", key = "lock" }, { source = "own", key = "font" },
     { source = "rxp", path = { "generalSettings", "showEnabled" } },
     { source = "rxp", path = { "generalSettings", "enableQuestAutomation" } },
     { source = "rxp", path = { "generalSettings", "enableQuestRewardAutomation" } },
@@ -130,10 +132,10 @@ end
 -- Zahnrad-Popover (Teil 6): Gruppen aus denselben Einträgen wie das Optionsfenster
 function OO.PopoverGroups()
   return {
-    { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "sideTop", "departure", "party", "portrait", "mapPreview",
+    { title = "POP_DISPLAY", keys = { "view", "font", "scale", "opacity", "next", "side", "sideTop", "departure", "party", "portrait", "mapPreview",
       "stepNumbers", "questNames", "guideHint" } },
     { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas", "nextPins" } },
-    { title = "OPT_SEC_WINDOW", keys = { "focus", "lock",
+    { title = "OPT_SEC_WINDOW", keys = { "lock",
       -- RestedXPs eigene Fenster (Spieltest): direkt RestedXPs Einstellungen schalten
       { source = "rxp", path = { "targeting", "enableTargetFrame" }, label = "POP_ACTIVE_TARGETS" },
       { source = "rxp", path = { "generalSettings", "disableItemWindow" }, label = "POP_ACTIVE_ITEMS", invert = true },

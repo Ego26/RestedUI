@@ -905,6 +905,20 @@ local function gameTips()
   end,
 
   -- Spieltest: aufgeklapptes „Nebenbei“ schob den neuen Schritt aus dem Fenster → bei Schrittwechsel zuklappen
+  -- Nutzer-Kommentar (cralor), Mockup: Kompakt zeigt Kopf, Balken, „Danach“ und Knöpfe nur bei Maus –
+  -- dann außerhalb des Fensters (darüber/darunter), damit der Schritt nicht springt
+  ["CompactParts: Normal innen, Kompakt ohne Maus versteckt, mit Maus außen"] = function()
+    local VM = load()
+    local n = VM.CompactParts("normal", false)
+    T.eq(n.chrome, "inside"); T.eq(n.next, true)
+    T.eq(VM.CompactParts("normal", true).chrome, "inside")
+    local c = VM.CompactParts("compact", false)
+    T.eq(c.chrome, "hidden"); T.eq(c.next, false)
+    local h = VM.CompactParts("compact", true)
+    T.eq(h.chrome, "outside"); T.eq(h.next, true)
+    T.eq(VM.CompactParts(nil, false).chrome, "inside", "unbekannt: wie Normal")
+  end,
+
   ["SideOpenAfter: bleibt offen im selben Schritt, klappt beim Wechsel zu"] = function()
     local VM = load()
     T.eq(VM.SideOpenAfter(true, 38, 38), true)

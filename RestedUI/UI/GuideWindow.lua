@@ -8,6 +8,7 @@ local W, Theme, VM = ns.W, ns.Theme, ns.ViewModel
 local H = VM.H
 local CARD_X = 10
 local CARD_PAD = 12
+local COMPACT_PAD = 8 -- Ansicht „Kompakt“: Rand oben/unten statt Kopf und Fuß
 local PORTRAIT = 56 -- NPC-3D-Porträt (Teil 5)
 local TEXT_X = 34 -- Badge (24, W.BADGE_SIZE) + Abstand
 
@@ -318,6 +319,7 @@ function GW:Create()
 
   -- Kopf
   local header = CreateFrame("Frame", nil, f)
+  self.header = header
   header:SetPoint("TOPLEFT"); header:SetPoint("TOPRIGHT"); header:SetHeight(H.header)
   header:EnableMouse(true)
   header:RegisterForDrag("LeftButton")
@@ -588,6 +590,21 @@ function GW:Create()
   end)
   grip:SetScript("OnMouseUp", function() GW:StopSizing() end)
   self.grip = grip
+
+  -- Ansicht „Kompakt“: Kopf und Balken erscheinen bei Maus über dem Fenster, „Danach“ und die Knöpfe
+  -- darunter (Mockup) – der Schritt selbst bleibt an seiner Stelle
+  self.shellTop = W.Panel(f, Theme.RADIUS.window, "bg", "border")
+  self.shellTop:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 4)
+  self.shellTop:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, 4)
+  self.shellTop:SetHeight(H.header + H.progress)
+  self.shellTop:EnableMouse(true)
+  self.shellTop:Hide()
+  self.shellBottom = W.Panel(f, Theme.RADIUS.window, "bg", "border")
+  self.shellBottom:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -4)
+  self.shellBottom:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -4)
+  self.shellBottom:SetHeight(H.footer)
+  self.shellBottom:EnableMouse(true)
+  self.shellBottom:Hide()
   -- Spieltest: Ziehen ruckelte (bei jedem Größen-Ereignis kompletter Neuaufbau samt RestedXP-/Questie-
   -- Abfragen). Jetzt: nur vormerken; neu angeordnet wird höchstens ~30×/s mit gemerkten Daten.
   f:SetScript("OnSizeChanged", function() if GW.sizing then GW.sizePending = true end end)
@@ -1321,9 +1338,21 @@ function GW:Refresh()
   local width = self:GetWidth()
   if not self.sizing then f:SetWidth(width) end
   self.content:SetWidth(width)
-  self.grip:SetShown(not ns.db.window.locked and not ns.db.window.collapsed)
+  -- Ansicht „Kompakt“: ohne Maus nur der Inhalt; eingeklappt oder ohne Guide wie Normal
+  local compact = ns.db.window.view == "compact" and not ns.db.window.collapsed and vm.state == "ok"
+  self:WatchHover(compact)
+  local parts = VM.CompactParts(compact and "compact" or "normal", self.hovered)
+  if self.chromeState ~= parts.chrome then self:PlaceChrome(parts.chrome) end
+  self.progress:SetShown(vm.state == "ok" and parts.chrome ~= "hidden")
+  self.grip:SetShown(not ns.db.window.locked and not ns.db.window.collapsed and not compact)
 
-  local top = H.header + H.progress
+  local top = compact and COMPACT_PAD or (H.header + H.progress)
+  if self.scrollTop ~= top then
+    self.scrollTop = top
+    self.scroll:ClearAllPoints()
+    self.scroll:SetPoint("TOPLEFT", 0, -top)
+    self.scroll:SetPoint("TOPRIGHT", 0, -top)
+  end
   if ns.db.window.collapsed then
     self.scroll:Hide(); self.empty:Hide(); self.footer:Hide()
     self:ApplyHeight(top)
@@ -1335,7 +1364,7 @@ function GW:Refresh()
     self:ApplyHeight((VM.Height(vm)))
     return
   end
-  self.empty:Hide(); self.scroll:Show(); self.footer:Show()
+  self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.chrome ~= "hidden")
 
   local y = 0
   local pv = self.previewBar
@@ -1424,7 +1453,23 @@ function GW:Refresh()
       ctx = { stepIndex = s.index, preview = true },
     }
   end
-  y = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, y)
+  if parts.chrome == "outside" then
+    -- Kompakt mit Maus: „Danach“ und die Knöpfe unter dem Fenster
+    if self.nextCard:GetParent() ~= self.shellBottom then self.nextCard:SetParent(self.shellBottom) end
+    local nh = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, 0)
+    if nh > 0 then
+      self.nextCard:ClearAllPoints()
+      self.nextCard:SetPoint("TOPLEFT", self.shellBottom, "TOPLEFT", CARD_X, -COMPACT_PAD)
+      self.nextCard:SetWidth(self:GetWidth() - 2 * CARD_X)
+    end
+    self.shellBottom:SetHeight((nh > 0 and (COMPACT_PAD + nh - 4) or 0) + H.footer)
+  elseif parts.next then
+    if self.nextCard:GetParent() ~= self.content then self.nextCard:SetParent(self.content) end
+    y = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, y)
+  else
+    releaseAll(self.nextRows)
+    self.nextCard:Hide()
+  end
 
   -- Zurück nur, wenn es einen früheren besuchten Schritt gibt
   local canBack = ns.History and ns.History.Back(self:HistoryList(), self.previewCursor, cur) ~= nil
@@ -1436,8 +1481,10 @@ function GW:Refresh()
   self.scroll.contentHeight = contentH
 
   local fixed = self.sizing and f:GetHeight() or ns.db.window.height
+  -- Kompakt: so hoch wie der Inhalt (eine feste Höhe aus der Normal-Ansicht gilt hier nicht)
   local height, scrollH = VM.WindowHeight(contentH, {
-    top = top, footer = H.footer, fixedHeight = fixed, maxHeight = H.maxHeight,
+    top = top, footer = compact and COMPACT_PAD or H.footer, fixedHeight = (not compact) and fixed or nil,
+    maxHeight = H.maxHeight,
   })
   self.scroll:SetHeight(scrollH)
   self:ApplyHeight(height)
@@ -1448,6 +1495,71 @@ function GW:Refresh()
   local atEnd = not vm.isPreview and vm.main and guide and vm.main.index == guide.stepCount and guide.next
   self.nextIsGuide = atEnd and true or false
   self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or L("NEXT"))
+end
+
+-- Ansicht „Kompakt“ ---------------------------------------------------------------
+-- Kopf, Balken und Fuß innen (Normal), versteckt (Kompakt ohne Maus) oder in den Leisten außen (mit Maus)
+function GW:PlaceChrome(chrome)
+  local f, header, progress, footer = self.frame, self.header, self.progress, self.footer
+  self.chromeState = chrome
+  local up = chrome == "outside" and self.shellTop or f
+  header:SetParent(up)
+  header:ClearAllPoints()
+  header:SetPoint("TOPLEFT", up, "TOPLEFT"); header:SetPoint("TOPRIGHT", up, "TOPRIGHT")
+  progress:SetParent(up)
+  progress:ClearAllPoints()
+  progress:SetPoint("TOPLEFT", up, "TOPLEFT", 14, -(H.header + 2))
+  progress:SetPoint("TOPRIGHT", up, "TOPRIGHT", -14, -(H.header + 2))
+  local down = chrome == "outside" and self.shellBottom or f
+  footer:SetParent(down)
+  footer:ClearAllPoints()
+  footer:SetPoint("BOTTOMLEFT", down, "BOTTOMLEFT"); footer:SetPoint("BOTTOMRIGHT", down, "BOTTOMRIGHT")
+  header:SetShown(chrome ~= "hidden")
+  self.shellTop:SetShown(chrome == "outside")
+  self.shellBottom:SetShown(chrome == "outside")
+  -- „Danach“ gehört außer bei „außen“ wieder in den Inhalt
+  if chrome ~= "outside" and self.nextCard:GetParent() ~= self.content then self.nextCard:SetParent(self.content) end
+end
+
+-- offene Menüs des Fensters halten Kopf und Knöpfe sichtbar
+local POPUPS = { "RestedUISettingsPopup", "RestedUIGuideMenu", "RestedUIStepList", "RestedUIContextMenu",
+  "RestedUIOptionList" }
+local function popupOpen()
+  for _, name in ipairs(POPUPS) do
+    local p = _G[name]
+    if p and p.IsShown and p:IsShown() then return true end
+  end
+  return false
+end
+
+-- Maus über Fenster oder Leisten? Kurz nachlaufen lassen, damit der Weg zwischen Fenster und Leiste nicht
+-- zuklappt; bei einem Wechsel neu aufbauen
+local HOVER_GRACE, HOVER_TICK = 0.4, 0.1
+function GW:WatchHover(on)
+  self.hoverDriver = self.hoverDriver or CreateFrame("Frame")
+  local d = self.hoverDriver
+  if not on then
+    if d:GetScript("OnUpdate") then d:SetScript("OnUpdate", nil) end
+    self.hovered, self.hoverUntil = false, nil
+    return
+  end
+  if d:GetScript("OnUpdate") then return end
+  local acc = 0
+  d:SetScript("OnUpdate", function(_, elapsed)
+    acc = acc + elapsed
+    if acc < HOVER_TICK then return end
+    acc = 0
+    local f, top, bottom = GW.frame, GW.shellTop, GW.shellBottom
+    local over = f:IsShown() and (f:IsMouseOver() or (top:IsShown() and top:IsMouseOver())
+      or (bottom:IsShown() and bottom:IsMouseOver()) or popupOpen())
+    local now = GetTime()
+    if over then GW.hoverUntil = now + HOVER_GRACE end
+    local want = now < (GW.hoverUntil or 0)
+    if want ~= (GW.hovered or false) then
+      GW.hovered = want
+      GW:Refresh()
+    end
+  end)
 end
 
 -- Vorschau / Verlauf ------------------------------------------------------------
@@ -1638,6 +1750,7 @@ function GW:ApplyAppearance()
   self.card:SetFill("card", a)
   if self.prestep then self.prestep:SetFill("card", a) end
   if self.sideCard then self.sideCard:SetFill("card", a); self.nextCard:SetFill("card", a) end
+  if self.shellTop then self.shellTop:SetFill("bg", a); self.shellBottom:SetFill("bg", a) end
   -- Hinweiskarte bleibt lesbar, auch bei durchsichtigem Fenster (Spieltest Deckkraft 40 %: Gras schien durch)
   if self.depCard then
     self.depCard:SetFill("card", math.max(a, GW.DEP_MIN_ALPHA)); self.depCard:SetBorder("warn", 0.35)

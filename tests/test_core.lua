@@ -164,6 +164,21 @@ return {
 
   -- Nutzer-Kommentar (cralor): im Fokus standen Fenster, Pille und Pfeil mit denselben Angaben da →
   -- im Fokus ist das Fenster ganz weg (nicht mehr eingeklappt), nur Pille und Pfeil bleiben
+  -- drei Ansichten (Normal, Kompakt, Fokus): Fokus an/aus über Taste, /rui focus, Pille, Profile →
+  -- zurück in die zuletzt benutzte Ansicht
+  ["ViewOnFocus: Fokus merkt sich die vorige Ansicht und kehrt dorthin zurück"] = function()
+    local ns = newCore()
+    T.eq(ns.DEFAULTS.window.view, "normal")
+    local v, last = ns.ViewOnFocus(true, "compact", nil)
+    T.eq(v, "focus"); T.eq(last, "compact")
+    v, last = ns.ViewOnFocus(false, v, last)
+    T.eq(v, "compact"); T.eq(last, "compact")
+    T.eq((ns.ViewOnFocus(false, "focus", nil)), "normal", "ohne gemerkte Ansicht: Normal")
+    T.eq((ns.ViewOnFocus(false, "compact", "normal")), "compact", "Fokus war nicht an: Ansicht bleibt")
+    v, last = ns.ViewOnFocus(true, "focus", "compact")
+    T.eq(v, "focus"); T.eq(last, "compact", "schon im Fokus: Gemerktes bleibt")
+  end,
+
   ["Fenster sichtbar nur ohne Fokus-Modus und wenn der Guide gezeigt wird"] = function()
     local ns = newCore()
     ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)

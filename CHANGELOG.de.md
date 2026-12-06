@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Hinzugefügt
 
+- **Drei Ansichten: Normal, Kompakt und Fokus.** Zu wählen unter
+  „Ansicht“ ganz oben im Zahnrad-Menü. Kompakt zeigt im Fenster nur
+  „Nebenbei“, den aktuellen Schritt und seine Karte, rund 40 % niedriger.
+  Zeigt die Maus aufs Fenster, erscheinen Titel und Fortschritt darüber,
+  „Danach“ und die Knöpfe darunter, ohne dass der Schritt springt. Fokus
+  ersetzt den bisherigen Schalter „Fokus-Modus“; seine Tastenbelegung und
+  `/rui focus` funktionieren weiter und führen zurück in die Ansicht, aus
+  der du kamst.
+
 - **NPC-Porträt abschaltbar.** „NPC-Porträt“ unter Darstellung blendet das
   3D-Porträt in der Schrittkarte aus; Name und Ort bleiben, die Karte wird
   niedriger.

@@ -168,6 +168,11 @@ ns.LOCALES = {
     -- Erklärtexte (Tooltips) der Einstellungen
     FOCUS_MODE_DESC = "Hides the guide window: a slim bar at the top shows only the current task, the arrow shows the way. Click the bar to bring the window back.",
     FOCUS_CLICK = "Click to show the guide window",
+    VIEW_MODE = "View",
+    VIEW_MODE_DESC = "Normal: everything in the window. Compact: only the current step with its map; title, progress, \"Up next\" and the buttons appear when you point at the window. Focus: no window, just a slim bar with the task and the arrow.",
+    VIEW_NORMAL = "Normal",
+    VIEW_COMPACT = "Compact",
+    VIEW_FOCUS = "Focus",
     FONT_SIZE_DESC = "Text size in the guide window.",
     LOCK_DESC = "Prevents moving and resizing the guide window by accident.",
     MAP_PREVIEW_DESC = "Small route map in the step card: you, the route and the target.",
@@ -414,6 +419,11 @@ ns.LOCALES = {
     -- Erklärtexte (Tooltips) der Einstellungen
     FOCUS_MODE_DESC = "Blendet das Guide-Fenster aus: Eine schmale Leiste oben zeigt nur die aktuelle Aufgabe, der Pfeil den Weg. Klick auf die Leiste holt das Fenster zurück.",
     FOCUS_CLICK = "Klicken, um das Guide-Fenster zu zeigen",
+    VIEW_MODE = "Ansicht",
+    VIEW_MODE_DESC = "Normal: alles im Fenster. Kompakt: nur der aktuelle Schritt mit Karte; Titel, Fortschritt, „Danach“ und die Knöpfe erscheinen, wenn die Maus aufs Fenster zeigt. Fokus: kein Fenster, nur eine schmale Leiste mit der Aufgabe und der Pfeil.",
+    VIEW_NORMAL = "Normal",
+    VIEW_COMPACT = "Kompakt",
+    VIEW_FOCUS = "Fokus",
     FONT_SIZE_DESC = "Schriftgröße im Guide-Fenster.",
     LOCK_DESC = "Verhindert, dass das Guide-Fenster versehentlich verschoben oder in der Größe geändert wird.",
     MAP_PREVIEW_DESC = "Kleine Routenkarte in der Schrittkarte: du, der Weg und das Ziel.",

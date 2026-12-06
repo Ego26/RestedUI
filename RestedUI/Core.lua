@@ -89,6 +89,30 @@ function ns.FocusShown()
   return (db and db.focus.enabled and db.window.shown ~= false) and true or false
 end
 
+-- Fokus an/aus (Taste, /rui focus, Pille, Profile) gleicht die Ansicht ab: Fokus merkt sich die vorige
+-- Ansicht und kehrt beim Verlassen dorthin zurück. Rückgabe: neue Ansicht, gemerkte Ansicht
+function ns.ViewOnFocus(enabled, view, last)
+  if enabled then
+    if view ~= "focus" then last = view end
+    return "focus", last
+  end
+  if view == "focus" then return last or "normal", last end
+  return view, last
+end
+
+-- Ansicht wählen (Einstellung „Ansicht“)
+function ns.SetView(v)
+  local db = ns.db
+  if v == "focus" then
+    db.window.view = db.window.lastView or "normal" -- die Auswahl hat schon „focus“ geschrieben
+    if ns.FocusBar then ns.FocusBar:SetEnabled(true) end
+    return
+  end
+  db.window.view, db.window.lastView = v, v
+  if db.focus.enabled and ns.FocusBar then ns.FocusBar:SetEnabled(false) end
+  if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:Refresh() end
+end
+
 -- Guide-Fenster: sichtbar, solange der Guide gezeigt wird und der Fokus-Modus aus ist (im Fokus übernehmen
 -- Pille und Pfeil; Nutzer-Kommentar: Fenster, Pille und Pfeil sagten dasselbe)
 function ns.WindowShown()
@@ -116,6 +140,8 @@ ns.DEFAULTS = {
     party = true, -- Gruppe (Party Steps)
     -- Nutzer-Kommentare (CurseForge): Nebenbei oben (zugeklappt), Schrittnummern, Questnamen, Guide-Auswahl am Titel
     sideTop = true, sideOpen = false, stepNumbers = true, questNames = true, guideHint = true, portrait = true,
+    -- Ansicht: "normal", "compact" (Bedienung nur bei Maus) oder "focus" (Pille + Pfeil)
+    view = "normal",
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
@@ -258,6 +284,8 @@ function ns.Start()
   end
 
   local started, err = pcall(function()
+    -- Ansicht und Fokus-Schalter stimmen überein (ältere Einstellungen kannten nur den Fokus-Schalter)
+    if ns.db.window.view == "focus" then ns.db.focus.enabled = true end
     ns.GuideWindow:Create()
     if ns.db.focus.enabled then ns.FocusBar:SetEnabled(true) end
     ns.Adapter:SetRXPWindowVisible(ns.db.showRXPWindow)
