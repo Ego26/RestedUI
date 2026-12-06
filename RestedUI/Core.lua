@@ -142,6 +142,8 @@ ns.DEFAULTS = {
     sideTop = true, sideOpen = false, stepNumbers = true, questNames = true, guideHint = true, portrait = true,
     -- Ansicht: "normal", "compact" (Bedienung nur bei Maus) oder "focus" (Pille + Pfeil)
     view = "normal",
+    -- Normal: „Danach“ und die Knöpfe als eigenes Feld unter dem Fenster (Nutzerwunsch)
+    nextApart = true,
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,

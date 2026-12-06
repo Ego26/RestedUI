@@ -502,10 +502,30 @@ end
 -- Ansicht „Kompakt“ (Nutzer-Kommentar, Mockup): Kopf, Balken, „Danach“ und Knöpfe nur bei Maus, dann
 -- außerhalb des Fensters (darüber/darunter), damit der Schritt nicht springt.
 -- chrome: "inside" (normal), "hidden" (Kompakt ohne Maus), "outside" (Kompakt mit Maus)
-function VM.CompactParts(view, hovered)
-  if view ~= "compact" then return { chrome = "inside", next = true } end
-  if hovered then return { chrome = "outside", next = true } end
-  return { chrome = "hidden", next = false }
+-- top = Kopf und Balken, bottom = „Danach“ und Knöpfe: im Fenster, außen in einer Leiste oder versteckt;
+-- apart: Normal mit „Danach“ und Knöpfen abgesetzt unter dem Fenster
+function VM.CompactParts(view, hovered, apart)
+  if view ~= "compact" then return { top = "inside", bottom = apart and "outside" or "inside", next = true } end
+  if hovered then return { top = "outside", bottom = "outside", next = true } end
+  return { top = "hidden", bottom = "hidden", next = false }
+end
+
+-- gespeicherte Höhe (Normal mit Kopf und Knöpfen im Fenster) → Höhe des Fensters bei diesen Teilen;
+-- dims = { top = Kopf+Balken, footer = Knöpfe, pad = Rand statt dessen }
+function VM.ChromeFixed(stored, parts, dims)
+  if not stored then return nil end
+  local h = stored
+  if parts.top ~= "inside" then h = h - dims.top + dims.pad end
+  if parts.bottom ~= "inside" then h = h - dims.footer + dims.pad end
+  return h
+end
+
+-- Umkehrung für das Ziehen an der Ecke
+function VM.ChromeStored(height, parts, dims)
+  local h = height
+  if parts.top ~= "inside" then h = h + dims.top - dims.pad end
+  if parts.bottom ~= "inside" then h = h + dims.footer - dims.pad end
+  return h
 end
 
 -- aufgeklapptes „Nebenbei“ oben klappt beim Schrittwechsel wieder zu (Spieltest: schob den neuen Schritt

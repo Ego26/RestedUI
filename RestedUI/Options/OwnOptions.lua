@@ -36,6 +36,8 @@ function OO.Sections()
         display = percent, onChange = appearance },
       { key = "next", label = "OPT_NEXT", kind = "cycle", path = { "window", "nextCount" }, values = ns.NEXT_COUNTS,
         display = tostring, onChange = refreshWindow },
+      { key = "nextApart", label = "NEXT_APART", kind = "toggle", path = { "window", "nextApart" },
+        onChange = refreshWindow },
       { key = "side", label = "SHOW_SIDE", kind = "toggle", path = { "window", "showSide" }, onChange = refreshWindow },
       { key = "sideTop", label = "SIDE_TOP", kind = "toggle", path = { "window", "sideTop" }, onChange = refreshWindow },
       { key = "departure", label = "DEPARTURE", kind = "toggle", path = { "window", "departure" },
@@ -132,7 +134,7 @@ end
 -- Zahnrad-Popover (Teil 6): Gruppen aus denselben Einträgen wie das Optionsfenster
 function OO.PopoverGroups()
   return {
-    { title = "POP_DISPLAY", keys = { "view", "font", "scale", "opacity", "next", "side", "sideTop", "departure", "party", "portrait", "mapPreview",
+    { title = "POP_DISPLAY", keys = { "view", "font", "scale", "opacity", "next", "nextApart", "side", "sideTop", "departure", "party", "portrait", "mapPreview",
       "stepNumbers", "questNames", "guideHint" } },
     { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas", "nextPins" } },
     { title = "OPT_SEC_WINDOW", keys = { "lock",

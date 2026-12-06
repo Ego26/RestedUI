@@ -15,6 +15,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   `/rui focus` funktionieren weiter und führen zurück in die Ansicht, aus
   der du kamst.
 
+- **„Danach“ in Normal abgesetzt.** „Danach“ und die Knöpfe Zurück/Weiter
+  stehen jetzt in einem eigenen Feld knapp unter dem Fenster, der aktuelle
+  Schritt steht für sich. Titel und Fortschrittsbalken bleiben, wo sie
+  waren. Wer das eine Fenster zurück will, schaltet „„Danach“ abgesetzt“
+  unter Darstellung aus.
+
 - **NPC-Porträt abschaltbar.** „NPC-Porträt“ unter Darstellung blendet das
   3D-Porträt in der Schrittkarte aus; Name und Ort bleiben, die Karte wird
   niedriger.

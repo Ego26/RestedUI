@@ -93,7 +93,7 @@ return {
       -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster;
       -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
       -- Nutzer-Kommentare (CurseForge): Nebenbei oben, Guide-Auswahl am Titel, Schrittnummern, Questnamen
-      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,side,sideTop,departure,party,portrait,mapPreview,"
+      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,nextApart,side,sideTop,departure,party,portrait,mapPreview,"
         .. "stepNumbers,questNames,guideHint,arrow,mapLine,areas,nextPins,lock,"
         .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
     end
@@ -164,6 +164,15 @@ return {
     T.eq(table.concat(it.values, ","), "normal,compact,focus")
     T.eq(it.display("normal"), "Normal"); T.eq(it.display("compact"), "Kompakt"); T.eq(it.display("focus"), "Fokus")
     T.eq(ns.OwnOptions.Find("focus"), nil, "der alte Fokus-Schalter ist in der Ansicht aufgegangen")
+  end,
+
+  -- Nutzerwunsch: „Danach“ und Knöpfe in Normal abgesetzt unter dem Fenster
+  ["Schalter: Danach abgesetzt, standardmäßig an"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("nextApart")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "nextApart")
+    T.eq(ns.DEFAULTS.window.nextApart, true)
+    T.truthy(ns.L.NEXT_APART); T.truthy(ns.L.NEXT_APART_DESC)
   end,
 
   -- Nutzer-Kommentar (cralor): Schalter für das NPC-Porträt

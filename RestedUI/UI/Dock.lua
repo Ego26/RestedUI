@@ -147,6 +147,9 @@ function Dock:Update()
   if not (gw and gw:IsShown()) then return end
   local left, top, bottom = gw:GetLeft(), gw:GetTop(), gw:GetBottom()
   if not (left and top and bottom) then return end
+  -- abgesetztes „Danach“ unter dem Fenster gehört zur Höhe dazu
+  local shell = ns.GuideWindow.shellBottom
+  if shell and shell:IsShown() and shell.GetBottom and shell:GetBottom() then bottom = shell:GetBottom() end
   local s = gw:GetEffectiveScale()
   local anchor = { left = left * s, top = top * s, bottom = bottom * s }
 

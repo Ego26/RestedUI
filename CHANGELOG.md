@@ -14,6 +14,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   switch; its key binding and `/rui focus` still work and return you to
   the view you came from.
 
+- **"Up next" sits apart in Normal view.** "Up next" and the Back/Next
+  buttons now have their own box just below the window, so the current
+  step stands on its own. Title and progress bar stay where they were. Turn
+  it off with "\"Up next\" set apart" under Display to get the single
+  window back.
+
 - **Switch off the NPC portrait.** "NPC portrait" under Display hides the
   3D portrait in the step card; the name and place stay, and the card gets
   shorter.

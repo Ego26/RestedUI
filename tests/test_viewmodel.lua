@@ -910,13 +910,38 @@ local function gameTips()
   ["CompactParts: Normal innen, Kompakt ohne Maus versteckt, mit Maus außen"] = function()
     local VM = load()
     local n = VM.CompactParts("normal", false)
-    T.eq(n.chrome, "inside"); T.eq(n.next, true)
-    T.eq(VM.CompactParts("normal", true).chrome, "inside")
+    T.eq(n.top, "inside"); T.eq(n.bottom, "inside"); T.eq(n.next, true)
+    T.eq(VM.CompactParts("normal", true).top, "inside")
     local c = VM.CompactParts("compact", false)
-    T.eq(c.chrome, "hidden"); T.eq(c.next, false)
+    T.eq(c.top, "hidden"); T.eq(c.bottom, "hidden"); T.eq(c.next, false)
     local h = VM.CompactParts("compact", true)
-    T.eq(h.chrome, "outside"); T.eq(h.next, true)
-    T.eq(VM.CompactParts(nil, false).chrome, "inside", "unbekannt: wie Normal")
+    T.eq(h.top, "outside"); T.eq(h.bottom, "outside"); T.eq(h.next, true)
+    T.eq(VM.CompactParts(nil, false).top, "inside", "unbekannt: wie Normal")
+  end,
+
+  -- Nutzerwunsch: in Normal „Danach“ und Knöpfe abgesetzt unter dem Fenster wie in Kompakt mit Maus,
+  -- Kopf und Balken bleiben dran
+  ["CompactParts: Normal abgesetzt – Kopf innen, Danach und Knöpfe außen"] = function()
+    local VM = load()
+    local n = VM.CompactParts("normal", false, true)
+    T.eq(n.top, "inside"); T.eq(n.bottom, "outside"); T.eq(n.next, true)
+    T.eq(VM.CompactParts("compact", false, true).bottom, "hidden", "Kompakt ohne Maus bleibt versteckt")
+    T.eq(VM.CompactParts("compact", true, true).top, "outside")
+  end,
+
+  -- gespeicherte Höhe meint immer die Normal-Ansicht mit Kopf und Knöpfen im Fenster; was außen oder
+  -- versteckt ist, fällt weg, dafür kommt der schmale Rand dazu – und zurück beim Ziehen an der Ecke
+  ["ChromeFixed/ChromeStored: Höhe ohne Kopf/Fuß und zurück"] = function()
+    local VM = load()
+    local d = { top = 60, footer = 44, pad = 8 }
+    T.eq(VM.ChromeFixed(nil, VM.CompactParts("normal", false), d), nil, "ohne feste Höhe nichts")
+    T.eq(VM.ChromeFixed(500, VM.CompactParts("normal", false), d), 500)
+    T.eq(VM.ChromeFixed(500, VM.CompactParts("normal", false, true), d), 500 - 44 + 8)
+    T.eq(VM.ChromeFixed(500, VM.CompactParts("compact", false), d), 500 - 60 - 44 + 16)
+    T.eq(VM.ChromeFixed(500, VM.CompactParts("compact", true, true), d), 500 - 60 - 44 + 16)
+    local p = VM.CompactParts("normal", false, true)
+    T.eq(VM.ChromeStored(VM.ChromeFixed(500, p, d), p, d), 500, "Hin und zurück")
+    T.eq(VM.ChromeStored(500, VM.CompactParts("normal", false), d), 500)
   end,
 
   ["SideOpenAfter: bleibt offen im selben Schritt, klappt beim Wechsel zu"] = function()

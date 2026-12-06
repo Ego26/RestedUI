@@ -1342,11 +1342,14 @@ function GW:Refresh()
   if not self.sizing then f:SetWidth(width) end
   self.content:SetWidth(width)
   -- Ansicht „Kompakt“: ohne Maus nur der Inhalt; eingeklappt oder ohne Guide wie Normal
-  local compact = ns.db.window.view == "compact" and not ns.db.window.collapsed and vm.state == "ok"
+  local open = not ns.db.window.collapsed and vm.state == "ok"
+  local compact = ns.db.window.view == "compact" and open
   self:WatchHover(compact)
-  local parts = VM.CompactParts(compact and "compact" or "normal", self.hovered)
-  if self.chromeState ~= parts.chrome then self:PlaceChrome(parts.chrome) end
-  self.progress:SetShown(vm.state == "ok" and parts.chrome ~= "hidden")
+  -- Normal: „Danach“ und Knöpfe auf Wunsch abgesetzt unter dem Fenster (eingeklappt/ohne Guide nicht)
+  local parts = VM.CompactParts(compact and "compact" or "normal", self.hovered,
+    open and ns.db.window.nextApart ~= false)
+  self:PlaceChrome(parts)
+  self.progress:SetShown(vm.state == "ok" and parts.top ~= "hidden")
   self.grip:SetShown(not ns.db.window.locked and not ns.db.window.collapsed and not compact)
 
   local shift = compact and (H.header + H.progress + 4) or 0
@@ -1356,7 +1359,7 @@ function GW:Refresh()
     ns.Fire(ns.E.WINDOW_MOVED)
   end
 
-  local top = compact and COMPACT_PAD or (H.header + H.progress)
+  local top = parts.top == "inside" and (H.header + H.progress) or COMPACT_PAD
   if self.scrollTop ~= top then
     self.scrollTop = top
     self.scroll:ClearAllPoints()
@@ -1374,7 +1377,7 @@ function GW:Refresh()
     self:ApplyHeight((VM.Height(vm)))
     return
   end
-  self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.chrome ~= "hidden")
+  self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.bottom ~= "hidden")
 
   local y = 0
   local pv = self.previewBar
@@ -1463,8 +1466,8 @@ function GW:Refresh()
       ctx = { stepIndex = s.index, preview = true },
     }
   end
-  if parts.chrome == "outside" then
-    -- Kompakt mit Maus: „Danach“ und die Knöpfe unter dem Fenster
+  if parts.bottom == "outside" then
+    -- Kompakt mit Maus oder Normal abgesetzt: „Danach“ und die Knöpfe unter dem Fenster
     if self.nextCard:GetParent() ~= self.shellBottom then
       self.nextCard:SetParent(self.shellBottom)
       self.nextCard:SetFrameLevel(self.shellBottom:GetFrameLevel() + 2)
@@ -1475,7 +1478,11 @@ function GW:Refresh()
       self.nextCard:SetPoint("TOPLEFT", self.shellBottom, "TOPLEFT", CARD_X, -COMPACT_PAD)
       self.nextCard:SetWidth(self:GetWidth() - 2 * CARD_X)
     end
-    self.shellBottom:SetHeight((nh > 0 and (COMPACT_PAD + nh - 4) or 0) + H.footer)
+    local sh = (nh > 0 and (COMPACT_PAD + nh - 4) or 0) + H.footer
+    if self.shellBottom:GetHeight() ~= sh then
+      self.shellBottom:SetHeight(sh)
+      ns.Fire(ns.E.WINDOW_MOVED) -- angedockte RestedXP-Fenster richten sich nach der Gesamthöhe
+    end
   elseif parts.next then
     self:NextCardHome()
     y = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, y)
@@ -1493,12 +1500,13 @@ function GW:Refresh()
   self.content:SetHeight(contentH)
   self.scroll.contentHeight = contentH
 
-  local fixed = self.sizing and f:GetHeight() or ns.db.window.height
-  -- Kompakt: die Höhe der Normal-Ansicht ohne Kopf, Balken und Knöpfe (Spieltest: mit fester Höhe wurde
-  -- Kompakt sonst kaum kürzer); ohne feste Höhe so hoch wie der Inhalt
-  if compact and fixed then fixed = fixed - (H.header + H.progress + H.footer) + 2 * COMPACT_PAD end
+  -- gespeichert wird die Höhe der Normal-Ansicht mit allem im Fenster; Kompakt und „abgesetzt“ ziehen Kopf
+  -- bzw. Knöpfe ab (Spieltest: mit fester Höhe wurde Kompakt sonst kaum kürzer); ohne feste Höhe so hoch
+  -- wie der Inhalt
+  local fixed = self.sizing and f:GetHeight() or VM.ChromeFixed(ns.db.window.height, parts, self:ChromeDims())
   local height, scrollH = VM.WindowHeight(contentH, {
-    top = top, footer = compact and COMPACT_PAD or H.footer, fixedHeight = fixed, maxHeight = H.maxHeight,
+    top = top, footer = parts.bottom == "inside" and H.footer or COMPACT_PAD, fixedHeight = fixed,
+    maxHeight = H.maxHeight,
   })
   self.scroll:SetHeight(scrollH)
   self:ApplyHeight(height)
@@ -1512,11 +1520,17 @@ function GW:Refresh()
 end
 
 -- Ansicht „Kompakt“ ---------------------------------------------------------------
--- Kopf, Balken und Fuß innen (Normal), versteckt (Kompakt ohne Maus) oder in den Leisten außen (mit Maus)
-function GW:PlaceChrome(chrome)
+function GW:ChromeDims()
+  return { top = H.header + H.progress, footer = H.footer, pad = COMPACT_PAD }
+end
+
+-- Kopf/Balken (parts.top) und Knöpfe (parts.bottom) innen, versteckt oder in den Leisten außen
+function GW:PlaceChrome(parts)
+  local key = parts.top .. "/" .. parts.bottom
+  if self.chromeState == key then return end
+  self.chromeState, self.chromeParts = key, parts
   local f, header, progress, footer = self.frame, self.header, self.progress, self.footer
-  self.chromeState = chrome
-  local up = chrome == "outside" and self.shellTop or f
+  local up = parts.top == "outside" and self.shellTop or f
   header:SetParent(up)
   header:ClearAllPoints()
   header:SetPoint("TOPLEFT", up, "TOPLEFT"); header:SetPoint("TOPRIGHT", up, "TOPRIGHT")
@@ -1524,7 +1538,7 @@ function GW:PlaceChrome(chrome)
   progress:ClearAllPoints()
   progress:SetPoint("TOPLEFT", up, "TOPLEFT", 14, -(H.header + 2))
   progress:SetPoint("TOPRIGHT", up, "TOPRIGHT", -14, -(H.header + 2))
-  local down = chrome == "outside" and self.shellBottom or f
+  local down = parts.bottom == "outside" and self.shellBottom or f
   footer:SetParent(down)
   footer:ClearAllPoints()
   footer:SetPoint("BOTTOMLEFT", down, "BOTTOMLEFT"); footer:SetPoint("BOTTOMRIGHT", down, "BOTTOMRIGHT")
@@ -1533,11 +1547,12 @@ function GW:PlaceChrome(chrome)
   progress:SetFrameLevel(up:GetFrameLevel() + 5)
   footer:SetFrameLevel(down:GetFrameLevel() + 5)
   self.grip:SetFrameLevel(footer:GetFrameLevel() + 5)
-  header:SetShown(chrome ~= "hidden")
-  self.shellTop:SetShown(chrome == "outside")
-  self.shellBottom:SetShown(chrome == "outside")
+  header:SetShown(parts.top ~= "hidden")
+  self.shellTop:SetShown(parts.top == "outside")
+  self.shellBottom:SetShown(parts.bottom == "outside")
   -- „Danach“ gehört außer bei „außen“ wieder in den Inhalt
-  if chrome ~= "outside" then self:NextCardHome() end
+  if parts.bottom ~= "outside" then self:NextCardHome() end
+  ns.Fire(ns.E.WINDOW_MOVED)
 end
 
 -- „Danach“ zurück in den Inhalt (nach Kompakt mit Maus), wieder über dem Inhalt
@@ -1721,7 +1736,9 @@ function GW:StopSizing()
   if self.sizeDriver then self.sizeDriver:SetScript("OnUpdate", nil) end
   self.sizeCache, self.sizePending = nil, false
   ns.db.window.width = clampWidth(math.floor(f:GetWidth() + 0.5))
-  ns.db.window.height = math.max(VM.MIN_H, math.floor(f:GetHeight() + 0.5))
+  -- gespeichert als Höhe der Normal-Ansicht mit Knöpfen im Fenster (siehe ChromeFixed)
+  local parts = self.chromeParts or VM.CompactParts("normal", false)
+  ns.db.window.height = math.max(VM.MIN_H, math.floor(VM.ChromeStored(f:GetHeight(), parts, self:ChromeDims()) + 0.5))
   savePoint(f, ns.db.window)
   applyPoint(f, ns.db.window.point)
   self:Refresh()
