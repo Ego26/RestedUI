@@ -28,6 +28,45 @@ local function base(parent, width, height)
   return f
 end
 
+-- Tooltip neben das ganze Fenster (Zahnrad-Menü oder Optionsfenster) statt über die Zeile – auf die Seite
+-- mit mehr Platz (Spieltest: Tooltips verdeckten die Einträge darunter)
+function C.TipSide(panelCenterX, screenW)
+  return panelCenterX < screenW / 2 and "RIGHT" or "LEFT"
+end
+
+local function outerPanel(f)
+  local p = f
+  while p.GetParent and p:GetParent() and p:GetParent() ~= UIParent do p = p:GetParent() end
+  return p
+end
+
+-- GameTooltip für die Zeile f öffnen, auf Höhe der Zeile neben dem Fenster; im großen Optionsfenster
+-- (breiter als TIP_BESIDE_MAX) wie bisher an der Zeile, sonst läge er weit weg von der Maus
+C.TIP_BESIDE_MAX = 520
+function C.ShowTip(f, title, desc)
+  local panel = outerPanel(f)
+  local okC, cx = pcall(panel.GetCenter, panel)
+  local top, ptop = f:GetTop(), panel:GetTop()
+  local narrow = (panel:GetWidth() or 0) <= C.TIP_BESIDE_MAX
+  if not (narrow and okC and cx and top and ptop and UIParent) then
+    GameTooltip:SetOwner(f, "ANCHOR_TOPLEFT")
+  else
+    GameTooltip:SetOwner(f, "ANCHOR_NONE")
+    GameTooltip:ClearAllPoints()
+    local ps, ts = panel:GetEffectiveScale(), GameTooltip:GetEffectiveScale()
+    local dy = (top * f:GetEffectiveScale() - ptop * ps) / ts
+    local screenW = UIParent:GetWidth() * UIParent:GetEffectiveScale()
+    if C.TipSide(cx * ps, screenW) == "RIGHT" then
+      GameTooltip:SetPoint("TOPLEFT", panel, "TOPRIGHT", 8 * ps / ts, dy)
+    else
+      GameTooltip:SetPoint("TOPRIGHT", panel, "TOPLEFT", -8 * ps / ts, dy)
+    end
+  end
+  GameTooltip:SetText(title or "", 1, 1, 1)
+  if desc and desc ~= "" then GameTooltip:AddLine(desc, nil, nil, nil, true) end
+  GameTooltip:Show()
+end
+
 local function label(f, text, desc, reserve)
   f.label = W.Text(f, 12, "regular", "text")
   f.label:SetPoint("LEFT", 0, 0)
@@ -36,12 +75,7 @@ local function label(f, text, desc, reserve)
   f.label:SetText(text or "")
   if desc and desc ~= "" then
     f:EnableMouse(true)
-    f:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-      GameTooltip:SetText(text or "", 1, 1, 1)
-      GameTooltip:AddLine(desc, nil, nil, nil, true)
-      GameTooltip:Show()
-    end)
+    f:SetScript("OnEnter", function(self) C.ShowTip(self, text, desc) end)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
   end
 end
@@ -476,12 +510,7 @@ function C.ActionGrid(parent, width, items)
       if self.mark then self.mark:SetVertexColor(Theme.RGBA("white", 0.12)) end
       self.tile:SetVertexColor(Theme.RGBA(tint, math.min(1, tileA + 0.1)))
       if self.glow then self.glow:SetVertexColor(Theme.RGBA(tint, 0.45)) end
-      if it.desc and it.desc ~= "" then
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(it.name or "", 1, 1, 1)
-        GameTooltip:AddLine(it.desc, nil, nil, nil, true)
-        GameTooltip:Show()
-      end
+      if it.desc and it.desc ~= "" then C.ShowTip(self, it.name, it.desc) end
     end)
     c:SetScript("OnLeave", function(self)
       self.bg:SetBorder("border"); self.bg:SetFill("surface")

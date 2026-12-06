@@ -31,6 +31,15 @@ end
 return {
   -- Spieltest: „Normal | Kompakt | Fokus“ in festen 168 px wirkte zu knapp → Felder so breit wie das
   -- längste Wort plus Luft, alle gleich breit, höchstens so breit wie Platz ist
+  -- Spieltest: Tooltips lagen über den Einträgen darunter → neben das ganze Fenster, zur freien Seite
+  ["TipSide: Tooltip neben dem Fenster, auf der Seite mit mehr Platz"] = function()
+    local ns, restore = load()
+    local C = ns.OptionControls
+    T.eq(C.TipSide(300, 1920), "RIGHT", "Fenster links → Tooltip rechts daneben")
+    T.eq(C.TipSide(1500, 1920), "LEFT", "Fenster rechts → Tooltip links daneben")
+    restore()
+  end,
+
   ["SegmentWidth: gleich breite Felder nach dem längsten Wort mit Luft"] = function()
     local ns, restore = load()
     local C = ns.OptionControls
