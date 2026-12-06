@@ -35,7 +35,16 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   an "On the side" task. Click the bar to bring the window back. Clicking
   a point on the map does the same.
 
+- **A shorter gear menu.** It now holds only what you change on the go:
+  view, font, scale, opacity, "Up next" steps, "On the side", the arrow,
+  the route on the map and the window lock. Everything else is under "All
+  settings", RestedXP's "Active targets" and "Active items" in its
+  RestedXP tab.
+
 ### Fixed
+
+- **Tooltips in the gear menu no longer cover the entries below.** They
+  now open beside the menu, level with the entry you point at.
 
 - **Step numbers on the map no longer run together.** Waypoints of the
   steps you are on are now numbered circles like the ones under "Up next",

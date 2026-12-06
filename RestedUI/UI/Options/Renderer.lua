@@ -115,30 +115,6 @@ function R:BuildOwnControl(page, it, style, text, desc, get, set, width)
   end
 end
 
--- RestedXP-Einstellung als eigener Schalter (Popover: „Aktive Ziele“/„Aktive Gegenstände“).
--- e = { path = { Reiter, Schlüssel }, label, invert } – invert für „ausblenden“-Einstellungen
-function R:AddRXPToggle(page, e)
-  local app, opts = ns.Adapter:GetRXPOptions()
-  local tab = opts and opts.args and opts.args[e.path[1]]
-  local opt = tab and tab.args and tab.args[e.path[2]]
-  if not opt then return nil end
-  local L = ns.L
-  local function get()
-    local v = AM.Get(app, opts, e.path, opt) and true or false
-    if e.invert then return not v end
-    return v
-  end
-  local function set(v)
-    if e.invert then v = not v end
-    self:SetRXP(page, app, opts, e.path, opt, v)
-    if ns.Dock and ns.Dock.Schedule then ns.Dock:Schedule() end
-  end
-  local desc = L[e.label .. "_DESC"]
-  local c = page:Add(C.Toggle(page, page:GetWidth(), L[e.label], desc ~= e.label .. "_DESC" and desc or nil, get, set))
-  if AM.IsDisabled(opts, e.path, opt) then c:SetEnabled(false) end
-  return c
-end
-
 function R:RenderOwnSection(parent, width, section)
   local page = newPage(parent, width)
   page:Add(C.Header(page, width, ns.L[section.title]))

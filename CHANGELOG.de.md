@@ -35,7 +35,16 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   eine Nebenbei-Aufgabe, nennt er weiterhin. Ein Klick auf die Leiste holt
   das Fenster zurück, ebenso ein Klick auf einen Punkt der Karte.
 
+- **Kürzeres Zahnrad-Menü.** Es enthält nur noch, was man unterwegs
+  umstellt: Ansicht, Schrift, Skalierung, Deckkraft, Danach-Schritte,
+  „Nebenbei“, den Pfeil, den Weg auf der Karte und das Sperren des
+  Fensters. Alles andere steht unter „Alle Einstellungen“, RestedXPs
+  „Aktive Ziele“ und „Aktive Gegenstände“ dort im RestedXP-Reiter.
+
 ### Behoben
+
+- **Tooltips im Zahnrad-Menü verdecken die Einträge darunter nicht mehr.**
+  Sie öffnen sich jetzt neben dem Menü, auf Höhe des Eintrags.
 
 - **Schrittnummern auf der Karte laufen nicht mehr ineinander.** Wegpunkte
   der Schritte, an denen du gerade bist, sind jetzt nummerierte Kreise wie

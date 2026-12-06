@@ -133,14 +133,11 @@ end
 -- Zahnrad-Popover (Teil 6): Gruppen aus denselben Einträgen wie das Optionsfenster
 function OO.PopoverGroups()
   return {
-    { title = "POP_DISPLAY", keys = { "view", "font", "scale", "opacity", "next", "side", "sideTop", "departure", "party", "portrait", "ticks", "mapPreview",
-      "stepNumbers", "questNames", "guideHint" } },
-    { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas", "nextPins" } },
-    { title = "OPT_SEC_WINDOW", keys = { "lock",
-      -- RestedXPs eigene Fenster (Spieltest): direkt RestedXPs Einstellungen schalten
-      { source = "rxp", path = { "targeting", "enableTargetFrame" }, label = "POP_ACTIVE_TARGETS" },
-      { source = "rxp", path = { "generalSettings", "disableItemWindow" }, label = "POP_ACTIVE_ITEMS", invert = true },
-    } },
+    -- nur, was man unterwegs öfter umstellt (Spieltest: 23 Einträge waren zu viele; wie Zygor/RestedXP),
+    -- alles andere unter „Alle Einstellungen“ (RestedXPs Fenster dort im RestedXP-Reiter)
+    { title = "POP_DISPLAY", keys = { "view", "font", "scale", "opacity", "next", "side" } },
+    { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine" } },
+    { title = "OPT_SEC_WINDOW", keys = { "lock" } },
   }
 end
 

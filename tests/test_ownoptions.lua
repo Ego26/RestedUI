@@ -79,23 +79,21 @@ return {
       for _, g in ipairs(groups) do
         T.truthy(ns.L[g.title] ~= g.title, loc .. " Titel " .. g.title)
         for _, k in ipairs(g.keys) do
-          if type(k) == "table" then
-            -- RestedXP-Schalter (Aktive Ziele/Gegenstände): Pfad, Text und Erklärung vorhanden
-            T.eq(k.source, "rxp"); T.eq(#k.path, 2)
-            T.truthy(ns.L[k.label] ~= k.label and ns.L[k.label .. "_DESC"] ~= k.label .. "_DESC", loc .. " Text " .. k.label)
-            keys[#keys + 1] = "rxp:" .. table.concat(k.path, ".") .. (k.invert and "!" or "")
-          else
-            T.truthy(ns.OwnOptions.Find(k), "Schlüssel " .. k)
-            keys[#keys + 1] = k
-          end
+          T.truthy(ns.OwnOptions.Find(k), "Schlüssel " .. k)
+          keys[#keys + 1] = k
         end
       end
-      -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster;
-      -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
-      -- Nutzer-Kommentare (CurseForge): Nebenbei oben, Guide-Auswahl am Titel, Schrittnummern, Questnamen
-      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,side,sideTop,departure,party,portrait,ticks,mapPreview,"
-        .. "stepNumbers,questNames,guideHint,arrow,mapLine,areas,nextPins,lock,"
-        .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
+      -- Spieltest: 23 Einträge waren zu viele (wie Zygor/RestedXP: am Zahnrad nur, was man unterwegs
+      -- umstellt); alles andere unter „Alle Einstellungen“
+      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,side,arrow,mapLine,lock")
+    end
+  end,
+
+  ["Popover: was nicht im Zahnrad-Menü steht, bleibt im Optionsfenster"] = function()
+    local ns = load("deDE")
+    for _, k in ipairs({ "sideTop", "departure", "party", "portrait", "ticks", "mapPreview", "stepNumbers",
+                         "questNames", "guideHint", "areas", "nextPins" }) do
+      T.truthy(ns.OwnOptions.Find(k), "Optionsfenster: " .. k)
     end
   end,
 
