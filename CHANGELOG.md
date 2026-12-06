@@ -20,8 +20,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   Compact when you point at it, only always shown. "Separate boxes" under
   Display brings the single window back.
 
-- **Tick off tasks with a click.** Every task in the current step has a
-  circle in front of it. It ticks itself as soon as the game sees the task
+- **Tick off tasks with a click.** Every task in the current step, in
+  "On the side" and every step under "Up next" has a circle in front of
+  it. It ticks itself as soon as the game sees the task
   done; click it to tick a task by hand, the same as RestedXP's check
   boxes, and click again to take the tick back. Done objectives now stay
   ticked in their place instead of folding into one line. "Tick off by
@@ -39,6 +40,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   without repeating the task; it still names a different target, such as
   an "On the side" task. Click the bar to bring the window back. Clicking
   a point on the map does the same.
+
+### Fixed
+
+- **Step numbers on the map no longer run together.** When a step under
+  "Up next" leads to the same spot as an active waypoint, for example the
+  same NPC, the waypoint's number now sits on the left of the circle.
+  Before, two numbers such as 68 and 66 read as one: "6866".
 
 ## [1.5.0] - 2026-12-06
 

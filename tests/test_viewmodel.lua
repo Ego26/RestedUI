@@ -131,6 +131,16 @@ return {
     T.eq(h, 400); T.eq(s, 285)
   end,
 
+  -- Spieltest: mit „Danach“ unter dem Fenster blieb bei kurzen Schritten unten leerer Platz →
+  -- feste Höhe ist dann nur die Obergrenze
+  ["feste Höhe mit fit: höchstens so hoch, kürzer bei wenig Inhalt"] = function()
+    local VM = load()
+    local h, s = VM.WindowHeight(100, { top = 8, footer = 8, fixedHeight = 400, maxHeight = 620, fit = true })
+    T.eq(h, 116); T.eq(s, 100)
+    h, s = VM.WindowHeight(900, { top = 8, footer = 8, fixedHeight = 400, maxHeight = 620, fit = true })
+    T.eq(h, 400); T.eq(s, 384)
+  end,
+
   ["feste Höhe nie unter 220"] = function()
     local h = load().WindowHeight(100, { top = 71, footer = 44, fixedHeight = 150, maxHeight = 620 })
     T.eq(h, 220)
@@ -842,6 +852,32 @@ return {
     T.eq(VM.TickState({ kind = "note", info = true }), nil)
     T.eq(VM.TickState({ kind = "accept" }), "open")
     T.eq(VM.TickState(nil), nil)
+  end,
+
+  -- „Danach“ zeigt einen Schritt je Zeile: sein Haken steht für alle Aufgaben des Schritts
+  ["StepTickState: Schritt offen, abgehakt, erledigt oder ohne Haken"] = function()
+    local VM = load()
+    local info = { kind = "note", info = true }
+    T.eq(VM.StepTickState({ info }), nil, "nur Anweisungen")
+    T.eq(VM.StepTickState({ info, { kind = "accept" } }), "open")
+    T.eq(VM.StepTickState({ { kind = "accept", skipped = true }, { kind = "complete", completed = true } }), "ticked")
+    T.eq(VM.StepTickState({ { kind = "complete", completed = true }, info }), "done")
+    T.eq(VM.StepTickState({ { kind = "accept", skipped = true }, { kind = "turnin" } }), "open", "eine offen")
+    T.eq(VM.StepTickState(nil), nil)
+  end,
+
+  -- Abhaken trifft nur offene Aufgaben, Zurücknehmen nur von Hand abgehakte – nie Anweisungen oder vom
+  -- Spiel Erledigtes
+  ["TickTargets: was ein Klick ab- bzw. anhakt"] = function()
+    local VM = load()
+    local info = { kind = "note", info = true }
+    local open = { kind = "accept" }
+    local ticked = { kind = "turnin", skipped = true }
+    local done = { kind = "complete", completed = true }
+    local on = VM.TickTargets({ info, open, ticked, done }, true)
+    T.eq(#on, 1); T.eq(on[1], open)
+    local off = VM.TickTargets({ info, open, ticked, done }, false)
+    T.eq(#off, 1); T.eq(off[1], ticked)
   end,
 
   ["ObjectiveRows: ohne Ziele oder ohne Treffer bleibt alles, wie es war"] = function()

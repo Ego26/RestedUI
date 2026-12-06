@@ -21,8 +21,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   aus wie Kompakt mit Maus, nur immer eingeblendet. „Getrennte Felder“
   unter Darstellung bringt das eine Fenster zurück.
 
-- **Aufgaben per Klick abhaken.** Vor jeder Aufgabe im aktuellen Schritt
-  steht ein Kreis. Er hakt sich selbst ab, sobald das Spiel die Aufgabe
+- **Aufgaben per Klick abhaken.** Vor jeder Aufgabe im aktuellen Schritt,
+  in „Nebenbei“ und vor jedem Schritt unter „Danach“ steht ein Kreis. Er hakt sich selbst ab, sobald das Spiel die Aufgabe
   als erledigt sieht; ein Klick hakt von Hand ab, genau wie RestedXPs
   Kästchen, ein zweiter nimmt den Haken zurück. Erledigte Ziele bleiben
   jetzt abgehakt an ihrer Stelle, statt in einer Zeile zu verschwinden.
@@ -40,6 +40,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Pfeil den Weg, ohne die Aufgabe zu wiederholen; ein anderes Ziel, etwa
   eine Nebenbei-Aufgabe, nennt er weiterhin. Ein Klick auf die Leiste holt
   das Fenster zurück, ebenso ein Klick auf einen Punkt der Karte.
+
+### Behoben
+
+- **Schrittnummern auf der Karte laufen nicht mehr ineinander.** Führt
+  ein Schritt unter „Danach“ an dieselbe Stelle wie ein aktiver Wegpunkt,
+  etwa zum selben NPC, steht die Nummer des Wegpunkts jetzt links vom
+  Kreis. Vorher lasen sich zwei Nummern wie 68 und 66 als eine: „6866“.
 
 ## [1.5.0] - 2026-12-06
 

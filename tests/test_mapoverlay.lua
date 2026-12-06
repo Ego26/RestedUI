@@ -290,6 +290,17 @@ return {
     T.eq(MO.PinNumber(1234, true), nil, "vierstellig passt nicht in den Punkt")
   end,
 
+  -- Spieltest: Wegpunkt von Schritt 66 und Kreis von Schritt 68 am selben Ort (Smeed) lasen sich als
+  -- „6866“ → Nummer des Wegpunkts dann links vom Punkt
+  ["LabelSide: Nummer links, wenn ein Danach-Kreis auf dem Wegpunkt liegt"] = function()
+    local MO = load().MapOverlay
+    local badges = { { wx = 100, wy = 200, instance = 1 } }
+    T.eq(MO.LabelSide({ wx = 110, wy = 195, instance = 1 }, badges), "LEFT")
+    T.eq(MO.LabelSide({ wx = 300, wy = 200, instance = 1 }, badges), "RIGHT", "weit weg")
+    T.eq(MO.LabelSide({ wx = 100, wy = 200, instance = 2 }, badges), "RIGHT", "anderer Kontinent")
+    T.eq(MO.LabelSide({ wx = 100, wy = 200, instance = 1 }, {}), "RIGHT")
+  end,
+
   -- Spieltest: die Schritte unter „Danach“ fehlten auf der Karte (RestedXPs eigene Pins sind ausgeblendet)
   ["UpcomingPins: Punkte für die Schritte unter „Danach“ mit Ort, Nummer und Tooltip-Daten"] = function()
     local MO = load().MapOverlay

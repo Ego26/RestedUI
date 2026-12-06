@@ -11,6 +11,20 @@ function MO.PinNumber(stepIndex, enabled)
   return tostring(stepIndex)
 end
 
+-- Seite der Nummer neben einem Wegpunkt: links, wenn ein „Danach“-Kreis darauf liegt (Spieltest: Wegpunkt 66
+-- und Kreis 68 am selben NPC lasen sich als „6866“); radius in Weltmetern (Yards)
+MO.LABEL_CLASH = 50
+function MO.LabelSide(wp, badges, radius)
+  local r = radius or MO.LABEL_CLASH
+  for _, b in ipairs(badges or {}) do
+    if b.instance == wp.instance then
+      local dx, dy = b.wx - wp.wx, b.wy - wp.wy
+      if dx * dx + dy * dy <= r * r then return "LEFT" end
+    end
+  end
+  return "RIGHT"
+end
+
 -- Punkte für die Schritte unter „Danach“ (Spieltest: fehlten auf der Karte, weil RestedXPs eigene Pins
 -- ausgeblendet sind). steps: Schritte mit location {mapID, x, y in 0–100}; toWorld(mapID, x, y) → wx, wy, inst
 function MO.UpcomingPins(steps, toWorld, enabled, numbers)
@@ -551,11 +565,17 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show
 end
 
 -- Schrittnummer neben einem Pin (klein, gold, mit Kontur: auf jeder Kartenfarbe lesbar)
-local function pinLabel(f, text)
+local function pinLabel(f, text, side)
   if not text then return end
   if not rawget(f, "stepLabel") then
     f.stepLabel = f:CreateFontString(nil, "OVERLAY")
     f.stepLabel:SetFont(Theme.FONT.bold, 10, "OUTLINE")
+  end
+  f.stepLabel:ClearAllPoints()
+  if side == "LEFT" then
+    -- Kreis eines „Danach“-Schritts liegt darauf: Nummer links, außerhalb des Kreises
+    f.stepLabel:SetPoint("RIGHT", f, "CENTER", -(MO.NEXT_BADGE / 2 + 2), 0)
+  else
     f.stepLabel:SetPoint("LEFT", f, "RIGHT", 1, 0)
   end
   f.stepLabel:SetTextColor(Theme.RGBA("gold"))
@@ -889,12 +909,14 @@ function MO:RefreshWorld()
 
   -- Wegpunkte: Nummer je Schritt („2 von 3“), Inhalt des Schritts erst beim Darüberfahren
   -- Schritte unter „Danach“: eigener Kreis mit Nummer, Tooltip beim Überfahren, Klick → Vorschau
+  local badges = {}
   if nav then
     local numbers = ns.db.window.stepNumbers ~= false
     local n = ns.db.window.nextCount or ns.ViewModel.MAX_NEXT
     local okU, upcoming = pcall(ns.Adapter.GetUpcomingSteps, ns.Adapter, ns.Adapter:GetCurrentIndex() or 0, n)
     local toWorld = function(mapID, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, mapID) end
-    for _, p in ipairs(MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers)) do
+    badges = MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers)
+    for _, p in ipairs(badges) do
       local s = p.stepData
       local tip = { step = p.step }
       tip.fn = function()
@@ -924,7 +946,7 @@ function MO:RefreshWorld()
                  data = { text = text, title = title, tasks = tasks, n = n, total = si and total[si] } }
       end
       local f = worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy, tip)
-      pinLabel(f, MO.PinNumber(si, ns.db.window.stepNumbers ~= false))
+      pinLabel(f, MO.PinNumber(si, ns.db.window.stepNumbers ~= false), MO.LabelSide(w, badges))
     end
   end
 

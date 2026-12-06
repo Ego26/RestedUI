@@ -693,6 +693,8 @@ function VM.WindowHeight(contentH, opts)
   local height
   if opts.fixedHeight then
     height = math.max(VM.MIN_H, opts.fixedHeight)
+    -- fit: feste Höhe nur als Obergrenze (kein leerer Platz bei kurzen Schritten)
+    if opts.fit then height = math.min(height, opts.top + contentH + opts.footer) end
   else
     height = math.min(opts.top + contentH + opts.footer, opts.maxHeight)
   end
@@ -758,6 +760,29 @@ function VM.TickState(task)
   if task.completed then return "done" end
   if task.skipped then return "ticked" end
   return "open"
+end
+
+-- Haken eines ganzen Schritts („Danach“): nil ohne abhakbare Aufgabe, "open" solange eine offen ist,
+-- "done" wenn das Spiel alle erledigt hat, sonst "ticked"
+function VM.StepTickState(tasks)
+  local any, ticked = false, false
+  for _, t in ipairs(tasks or {}) do
+    local s = VM.TickState(t)
+    if s == "open" then return "open" end
+    if s then any = true end
+    if s == "ticked" then ticked = true end
+  end
+  if not any then return nil end
+  return ticked and "ticked" or "done"
+end
+
+-- Aufgaben, die ein Klick trifft: abhaken (on) nur offene, zurücknehmen nur von Hand abgehakte
+function VM.TickTargets(tasks, on)
+  local out = {}
+  for _, t in ipairs(tasks or {}) do
+    if VM.TickState(t) == (on and "open" or "ticked") then out[#out + 1] = t end
+  end
+  return out
 end
 
 -- rows: offene Zeilen in Reihenfolge ({task} oder Ziel {task, name, count, notes});

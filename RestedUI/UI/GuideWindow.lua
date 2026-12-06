@@ -132,6 +132,56 @@ local function createPartyRow(parent)
   return row
 end
 
+-- Symbol einer Zeile neu zeichnen: row.badgeKind, auf Wunsch in row.badgeColor (Questfarbe in „Danach“)
+local function paintBadge(row)
+  row.badge:SetKind(row.badgeKind or "note")
+  local c = row.badgeColor
+  if c then
+    row.badge:SetFill(c, 0.2)
+    row.badge.icon:SetVertexColor(Theme.RGBA(c))
+    row.badge.glyph:SetTextColor(Theme.RGBA(c))
+  end
+  row.badge:SetAlpha(1)
+end
+
+-- Haken auf dem Symbol (Nutzerwunsch, wie Zygor): Klick hakt von Hand ab bzw. nimmt den Haken zurück
+-- (RestedXPs Kästchen), Maus darüber zeigt den Haken schon blass. row.tickState "open"/"ticked",
+-- row.tickTasks = Aufgaben dahinter (eine Aufgabe oder ein ganzer Schritt in „Danach“)
+local function attachTick(row)
+  local b = CreateFrame("Button", nil, row)
+  b:SetAllPoints(row.badge)
+  b:SetFrameLevel(row:GetFrameLevel() + 3)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b:SetScript("OnEnter", function()
+    if row.tickState == "open" then row.badge:SetKind("done"); row.badge:SetAlpha(0.6) end
+    if GameTooltip then
+      GameTooltip:SetOwner(b, "ANCHOR_LEFT")
+      GameTooltip:SetText(L(row.tickState == "ticked" and "UNTICK_TIP" or "TICK_TIP"), 1, 1, 1)
+      GameTooltip:Show()
+    end
+  end)
+  b:SetScript("OnLeave", function()
+    paintBadge(row)
+    if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+  end)
+  b:SetScript("OnClick", function(_, button)
+    if button == "RightButton" then return row:GetScript("OnClick")(row, button) end -- Menü wie auf der Zeile
+    if row.tickState ~= "open" and row.tickState ~= "ticked" then return end
+    if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+    local on = row.tickState == "open"
+    for _, t in ipairs(VM.TickTargets(row.tickTasks, on)) do ns.Adapter:SetTaskSkipped(t, on) end
+  end)
+  b:Hide()
+  row.tick = b
+end
+
+-- Haken-Zustand einer Zeile setzen; abgehakt zeigt den Haken statt des Symbols
+local function setTick(row, state, tasks)
+  row.tickState, row.tickTasks = state, tasks
+  row.tick:SetShown(state == "open" or state == "ticked")
+  if state == "done" or state == "ticked" then row.badgeKind, row.badgeColor = "done", nil end
+end
+
 local function createTaskRow(parent)
   local row = CreateFrame("Button", nil, parent)
   row.sep = row:CreateTexture(nil, "ARTWORK")
@@ -142,35 +192,7 @@ local function createTaskRow(parent)
   row.sep:SetPoint("TOPRIGHT", 0, 0)
   row.badge = W.Badge(row)
   row.badge:SetPoint("TOPLEFT", 2, -3) -- Mitte auf Höhe der ersten Textzeile
-  -- Haken (Nutzerwunsch, wie Zygor): Klick auf das Symbol hakt von Hand ab bzw. nimmt den Haken zurück
-  -- (RestedXPs Kästchen); Maus darüber zeigt den Haken schon blass
-  row.tick = CreateFrame("Button", nil, row)
-  row.tick:SetAllPoints(row.badge)
-  row.tick:SetFrameLevel(row:GetFrameLevel() + 3)
-  row.tick:SetScript("OnEnter", function(b)
-    local r = b:GetParent()
-    if r.tickState == "open" then r.badge:SetKind("done"); r.badge:SetAlpha(0.6) end
-    if GameTooltip then
-      GameTooltip:SetOwner(b, "ANCHOR_LEFT")
-      GameTooltip:SetText(L(r.tickState == "ticked" and "UNTICK_TIP" or "TICK_TIP"), 1, 1, 1)
-      GameTooltip:Show()
-    end
-  end)
-  row.tick:SetScript("OnLeave", function(b)
-    local r = b:GetParent()
-    r.badge:SetKind(r.badgeKind or "note"); r.badge:SetAlpha(1)
-    if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
-  end)
-  row.tick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  row.tick:SetScript("OnClick", function(b, button)
-    local r = b:GetParent()
-    if button == "RightButton" then return r:GetScript("OnClick")(r, button) end -- Menü wie auf der Zeile
-    if not (r.task and (r.tickState == "open" or r.tickState == "ticked")) then return end
-    if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
-    r.badge:SetAlpha(1)
-    ns.Adapter:SetTaskSkipped(r.task, r.tickState == "open")
-  end)
-  row.tick:Hide()
+  attachTick(row)
   row.text = W.Text(row, 13, "regular", "text")
   row.text:SetPoint("TOPLEFT", TEXT_X, -7)
   -- Fortschritt eines Questziels rechts („4/10“), Guide-Text dazu klein darunter
@@ -306,6 +328,7 @@ local function createSmallRow(parent)
   -- volle Größe (Spieltest: bei 80 % waren die Symbole nicht zu erkennen)
   row.badge:SetScale(1)
   row.badge:SetPoint("TOPLEFT", 2, -3) -- Mitte auf Höhe der ersten Textzeile
+  attachTick(row)
   -- bis zu drei Zeilen (Spieltest: zwei schnitten zu oft ab); noch länger → voller Text beim Darüberfahren
   row.text = W.Text(row, 13, "regular", "muted")
   row.text:SetPoint("TOPLEFT", TEXT_X, -7)
@@ -669,13 +692,11 @@ end
 local function layoutTaskRow(row, item, width)
   local task = item.task
   row.task, row.summary = task, item.summary
-  -- item.tick: Haken-Zustand (nur mit „Abhaken per Klick“); abgehakt zeigt den Haken statt des Symbols
-  local ticked = item.tick == "done" or item.tick == "ticked"
-  row.badgeKind = (item.summary or (task and task.completed) or ticked) and "done" or task.icon or task.kind
-  row.badge:SetKind(row.badgeKind)
-  row.badge:SetAlpha(1)
-  row.tickState = item.tick
-  row.tick:SetShown(item.tick == "open" or item.tick == "ticked")
+  -- item.tick: Haken-Zustand (nur mit „Abhaken per Klick“)
+  row.badgeKind = (item.summary or (task and task.completed)) and "done" or task.icon or task.kind
+  row.badgeColor = nil
+  setTick(row, item.tick, { task })
+  paintBadge(row)
   local countW = 0
   if item.count then
     row.count:SetText(item.count)
@@ -1263,7 +1284,11 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
       local row = acquire(self.sideRows, card)
       row:ClearAllPoints()
       row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + indent, -y)
-      row.badge:SetKind(it.icon or it.kind)
+      row.badgeKind, row.badgeColor = it.icon or it.kind, nil
+      -- Haken: Nebenbei zeigt nur Offenes, abgehakt verschwindet die Zeile
+      setTick(row, ns.db.window.ticks ~= false and VM.TickState(it.task) or nil, { it.task })
+      paintBadge(row)
+      row:SetAlpha(1)
       -- erste Aufgabe des Nebenbei-Schritts, auf den der Pfeil zeigt: Pfeilsymbol und helle Schrift
       local marked = arrowStep ~= nil and it.stepIndex == arrowStep
       arrowStep = (not marked) and arrowStep or nil
@@ -1298,15 +1323,14 @@ local function layoutSection(self, card, titleFS, rowsPool, titleText, items, y)
     local row = acquire(rowsPool, card)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -y)
-    row.badge:SetKind(item.icon or item.kind)
     row.mark:Hide()
     row.text:SetTextColor(Theme.RGBA("muted"))
-    -- „Danach“: Symbol in der Questfarbe – zeigt, zu welcher Quest der Schritt gehört
-    if item.color then
-      row.badge:SetFill(item.color, 0.2)
-      row.badge.icon:SetVertexColor(Theme.RGBA(item.color))
-      row.badge.glyph:SetTextColor(Theme.RGBA(item.color))
-    end
+    -- „Danach“: Symbol in der Questfarbe – zeigt, zu welcher Quest der Schritt gehört; Haken für den
+    -- ganzen Schritt (abgehakt: grüner Haken, Zeile blass)
+    row.badgeKind, row.badgeColor = item.icon or item.kind, item.color
+    setTick(row, item.tick, item.tickTasks)
+    paintBadge(row)
+    row:SetAlpha((item.tick == "ticked" or item.tick == "done") and 0.45 or 1)
     row.text:SetWidth(rowW - TEXT_X - 2)
     row.text:SetText(item.text)
     local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 14) -- wie die Aufgaben oben
@@ -1503,6 +1527,7 @@ function GW:Refresh()
       kind = t and t.kind or "note", icon = t and t.icon,
       color = q and colors[q] or nil,
       ctx = { stepIndex = s.index, preview = true },
+      tick = ns.db.window.ticks ~= false and VM.StepTickState(s.tasks) or nil, tickTasks = s.tasks,
     }
   end
   if parts.bottom == "outside" then
@@ -1546,6 +1571,9 @@ function GW:Refresh()
   local height, scrollH = VM.WindowHeight(contentH, {
     top = top, footer = parts.bottom == "inside" and H.footer or COMPACT_PAD, fixedHeight = fixed,
     maxHeight = H.maxHeight,
+    -- „Danach“ unter dem Fenster füllt nichts mehr auf: eigene Höhe nur als Obergrenze (Spieltest: unten leer);
+    -- beim Ziehen an der Ecke genau die gezogene Höhe
+    fit = parts.bottom ~= "inside" and not self.sizing,
   })
   self.scroll:SetHeight(scrollH)
   self:ApplyHeight(height)
