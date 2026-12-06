@@ -523,6 +523,18 @@ return {
     T.eq(VM.ArrowGoal(nil, {}, true), nil)
   end,
 
+  -- Nutzer-Kommentar (cralor): im Fokus sagten Pille und Pfeil dasselbe → Pfeil-Zeile nur, wenn sie etwas
+  -- anderes sagt (Nebenbei-Ziel, „Hin“, Weiterreise nach dem Flug)
+  ["FocusGoal: Pfeil-Zeile im Fokus nur, wenn sie nicht schon in der Pille steht"] = function()
+    local VM = load()
+    T.eq(VM.FocusGoal("Tötet die Kolkar", "Tötet die |cffef5a4aKolkar|r"), nil, "gleich (Farbcodes egal)")
+    T.eq(VM.FocusGoal("Nebenbei: Tötet die Kurierin", "Tötet die Kolkar"), "Nebenbei: Tötet die Kurierin")
+    T.eq(VM.FocusGoal("Reparieren: Christi", "Tötet die Kolkar"), "Reparieren: Christi")
+    T.eq(VM.FocusGoal("Sprecht mit Bibbly", nil), "Sprecht mit Bibbly", "ohne Pille")
+    T.eq(VM.FocusGoal("", "x"), nil)
+    T.eq(VM.FocusGoal(nil, "x"), nil)
+  end,
+
   ["TargetInfo und ArrowGoal: Ziel für Pfeil und Kartentooltip"] = function()
     local VM = load()
     local step = { title = "Schritt", npc = { name = "Vincent Hyal" }, tasks = {

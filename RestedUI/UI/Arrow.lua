@@ -337,6 +337,8 @@ function Arrow:UpdateGoal()
     side = true
   end
   if side then goal = (goal:gsub("^(.-:)", "|c" .. Theme.Hex("gold") .. "%1|r", 1)) end
+  -- Fokus-Modus: die Pille zeigt die Aufgabe schon
+  if ns.FocusShown() then goal = ns.ViewModel.FocusGoal(goal, ns.FocusBar and ns.FocusBar.taskText) or "" end
   self.frame.goal:SetText(goal)
 end
 

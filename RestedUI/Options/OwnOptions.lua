@@ -49,6 +49,7 @@ function OO.Sections()
           if ns.Adapter and ns.Adapter.SetRXPPartyHidden then pcall(ns.Adapter.SetRXPPartyHidden, ns.Adapter, v) end
           refreshWindow()
         end },
+      { key = "portrait", label = "SHOW_PORTRAIT", kind = "toggle", path = { "window", "portrait" }, onChange = refreshWindow },
       { key = "mapPreview", label = "MAP_PREVIEW", kind = "toggle", path = { "window", "mapPreview" },
         onChange = refreshWindow },
       { key = "stepNumbers", label = "STEP_NUMBERS", kind = "toggle", path = { "window", "stepNumbers" },
@@ -129,7 +130,7 @@ end
 -- Zahnrad-Popover (Teil 6): Gruppen aus denselben Einträgen wie das Optionsfenster
 function OO.PopoverGroups()
   return {
-    { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "sideTop", "departure", "party", "mapPreview",
+    { title = "POP_DISPLAY", keys = { "font", "scale", "opacity", "next", "side", "sideTop", "departure", "party", "portrait", "mapPreview",
       "stepNumbers", "questNames", "guideHint" } },
     { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas", "nextPins" } },
     { title = "OPT_SEC_WINDOW", keys = { "focus", "lock",

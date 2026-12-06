@@ -601,7 +601,7 @@ function GW:Create()
     if GW.vm and GW:ArrowSideStep() ~= GW.arrowSide then GW:Refresh() end
   end)
 
-  f:SetShown(db.shown ~= false)
+  f:SetShown(ns.WindowShown())
   self:ApplyAppearance() -- ruft Refresh
   return f
 end
@@ -749,7 +749,7 @@ function GW:LayoutCard(main, y)
 
   local npc, loc = main.npc, main.location
   if npc or loc then
-    local hasModel = npc and npc.id and true or false
+    local hasModel = npc and npc.id and ns.db.window.portrait ~= false and true or false
     self.portrait:SetShown(hasModel)
     if hasModel then
       -- nur bei anderem NPC neu laden: SetCreature bei jeder Aktualisierung (RestedXP ~2 s,
@@ -1488,6 +1488,7 @@ end
 -- (aktueller Schritt: normale Ansicht)
 function GW:FocusStep(index)
   if not self.frame then return end
+  self:LeaveFocus()
   if not self.frame:IsShown() then self:SetShown(true) end
   ns.db.window.collapsed = false
   if index and index ~= ns.Adapter:GetCurrentIndex() then
@@ -1588,6 +1589,7 @@ end
 -- Klick auf den Hinweis am Pfeil: Fenster zeigen (ausgeklappt, aktueller Schritt) mit der Liste
 function GW:FocusDeparture()
   if not self.frame then return end
+  self:LeaveFocus()
   if not self.frame:IsShown() then self:SetShown(true) end
   ns.db.window.collapsed = false
   self:ExitPreview() -- zeichnet neu
@@ -1600,18 +1602,24 @@ function GW:SetCollapsed(collapsed)
   self:Refresh()
 end
 
--- Fenster ein-/ausblenden; Pfeil und Kartenlinien folgen (ns.NavShown)
+-- Fenster ein-/ausblenden; Pfeil und Kartenlinien folgen (ns.NavShown). Im Fokus-Modus bleibt das
+-- Fenster selbst weg, dann zeigt sich die Fokus-Pille (ns.WindowShown, ns.FocusShown)
 function GW:SetShown(show)
   if not self.frame then return end
-  self.frame:SetShown(show)
   ns.db.window.shown = show and true or false
+  self.frame:SetShown(ns.WindowShown())
   if show then self:Refresh() end
   ns.Fire(ns.E.VISIBILITY_CHANGED)
 end
 
 function GW:Toggle()
   if not self.frame then return end
-  self:SetShown(not self.frame:IsShown())
+  self:SetShown(ns.db.window.shown == false)
+end
+
+-- Klick auf einen Kartenpunkt oder den Hinweis am Pfeil im Fokus-Modus: zurück zum Fenster
+function GW:LeaveFocus()
+  if ns.db.focus.enabled and ns.FocusBar then ns.FocusBar:SetEnabled(false) end
 end
 
 -- Schriftgröße und Hintergrund-Deckkraft aus den Einstellungen anwenden
@@ -1655,7 +1663,7 @@ end
 
 function GW:ApplyPosition()
   if self.frame then applyPoint(self.frame, ns.db.window.point) end
-  if self.frame then self.frame:SetShown(ns.db.window.shown ~= false) end
+  if self.frame then self.frame:SetShown(ns.WindowShown()) end
   ns.Fire(ns.E.WINDOW_MOVED)
   ns.Fire(ns.E.VISIBILITY_CHANGED)
 end

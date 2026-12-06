@@ -4,6 +4,21 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Added
+
+- **Switch off the NPC portrait.** "NPC portrait" under Display hides the
+  3D portrait in the step card; the name and place stay, and the card gets
+  shorter.
+
+### Changed
+
+- **Focus mode says everything once.** The guide window now disappears in
+  focus mode instead of shrinking to its title bar. The bar at the top
+  shows the current task without the zone, and the arrow shows the way
+  without repeating the task; it still names a different target, such as
+  an "On the side" task. Click the bar to bring the window back. Clicking
+  a point on the map does the same.
+
 ## [1.5.0] - 2026-12-06
 
 ### Added

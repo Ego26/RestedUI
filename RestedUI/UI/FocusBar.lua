@@ -1,6 +1,7 @@
 local ADDON, ns = ...
 
--- Fokus-Balken: Pille oben mittig mit nur der aktuellen Aufgabe.
+-- Fokus-Balken: Pille oben mittig mit nur der aktuellen Aufgabe. Im Fokus ist das Guide-Fenster weg und
+-- der Pfeil wiederholt die Aufgabe nicht (Nutzer-Kommentar: alles stand doppelt da); Klick → Fenster zurück
 local FB = {}
 ns.FocusBar = FB
 
@@ -26,7 +27,23 @@ function FB:Create()
   f:SetMovable(true)
   f:EnableMouse(true)
   f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", function(self) if not ns.db.window.locked then self:StartMoving() end end)
+  f:SetScript("OnDragStart", function(self)
+    if not ns.db.window.locked then self.dragged = true; self:StartMoving() end
+  end)
+  f:SetScript("OnMouseUp", function(self, button)
+    if self.dragged then self.dragged = false; return end
+    if button == "LeftButton" then
+      if GameTooltip then GameTooltip:Hide() end
+      FB:SetEnabled(false)
+    end
+  end)
+  f:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText(ns.L.FOCUS_CLICK, 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  f:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   f:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     local p, _, rp, x, y = self:GetPoint(1)
@@ -38,17 +55,6 @@ function FB:Create()
   f.text = W.Text(f, 13, "semibold", "text")
   f.text:SetPoint("LEFT", f.badge, "RIGHT", 10, 0)
   f.text:SetWordWrap(false)
-  f.zone = W.Text(f, 12, "regular", "muted")
-  f.zone:SetPoint("LEFT", f.text, "RIGHT", 10, 0)
-  f.zone:SetWordWrap(false)
-
-  -- Entfernungs-/Zeit-Abzeichen: Teil 2 befüllt es
-  f.dist = W.Panel(f, Theme.RADIUS.button, "gold")
-  f.dist:SetHeight(22)
-  f.dist:SetPoint("LEFT", f.zone, "RIGHT", 10, 0)
-  f.dist.text = W.Text(f.dist, 12, "bold", "onGold")
-  f.dist.text:SetPoint("CENTER")
-  f.dist:Hide()
 
   self.frame = f
   self:ApplyPosition()
@@ -75,12 +81,6 @@ function FB:ResetPosition()
   if self.frame then self:ApplyPosition() end
 end
 
-local function zoneName(mapID)
-  if not (mapID and C_Map and C_Map.GetMapInfo) then return nil end
-  local ok, info = pcall(C_Map.GetMapInfo, mapID)
-  return ok and info and info.name or nil
-end
-
 function FB:Refresh()
   local f = self.frame
   if not (f and f:IsShown()) then return end
@@ -88,6 +88,7 @@ function FB:Refresh()
   local cur = A:GetCurrentIndex()
   local vm = VM.Build(A:GetGuide(), A:GetActiveSteps(), cur, {})
   local task = vm.main and VM.OpenTasks(vm.main)[1]
+  self.taskText = task and task.text or nil -- der Pfeil wiederholt sie im Fokus nicht
   if task then
     f.badge:SetKind(task.icon or task.kind)
     f.badge:Show()
@@ -96,23 +97,22 @@ function FB:Refresh()
     f.badge:Hide()
     f.text:SetText(vm.state == "ok" and (vm.title or "") or ns.L.NO_GUIDE)
   end
-  local loc = vm.main and vm.main.location
-  f.zone:SetText(loc and zoneName(loc.mapID) or "")
+  -- ohne Zone (steht schon im Guide-Titel und auf der Karte)
   local textW = math.min(420, f.text:GetStringWidth() or 0)
   f.text:SetWidth(textW + 2)
-  local zoneW = f.zone:GetStringWidth() or 0
-  local width = 12 + 30 + textW + (zoneW > 0 and (10 + zoneW) or 0) + 16
-  if f.dist:IsShown() then width = width + 10 + f.dist:GetWidth() end
-  f:SetWidth(math.max(160, width))
+  f:SetWidth(math.max(160, 12 + 30 + textW + 16))
 end
 
 function FB:SetEnabled(enabled)
   ns.db.focus.enabled = enabled and true or false
   self:Create()
   self.frame:SetShown(ns.FocusShown())
-  if ns.GuideWindow and ns.GuideWindow.frame then
-    ns.GuideWindow:SetCollapsed(ns.db.focus.enabled)
-    if ns.GuideWindow.UpdateSettings then ns.GuideWindow:UpdateSettings() end
+  local GW = ns.GuideWindow
+  if GW and GW.frame then
+    GW.frame:SetShown(ns.WindowShown())
+    -- früher klappte der Fokus das Fenster ein: beim Verlassen wieder ausgeklappt zeigen
+    if not ns.db.focus.enabled then GW:SetCollapsed(false) end
+    if GW.UpdateSettings then GW:UpdateSettings() end
   end
   self:Refresh()
 end

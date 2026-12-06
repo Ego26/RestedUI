@@ -162,6 +162,20 @@ return {
     T.eq(ns.db.focus.enabled, true)
   end,
 
+  -- Nutzer-Kommentar (cralor): im Fokus standen Fenster, Pille und Pfeil mit denselben Angaben da →
+  -- im Fokus ist das Fenster ganz weg (nicht mehr eingeklappt), nur Pille und Pfeil bleiben
+  ["Fenster sichtbar nur ohne Fokus-Modus und wenn der Guide gezeigt wird"] = function()
+    local ns = newCore()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    T.eq(ns.WindowShown(), true)
+    ns.db.focus.enabled = true
+    T.eq(ns.WindowShown(), false, "Fokus: nur Pille und Pfeil")
+    T.eq(ns.NavShown(), true, "Pfeil und Karte laufen im Fokus weiter")
+    ns.db.focus.enabled = false
+    ns.db.window.shown = false
+    T.eq(ns.WindowShown(), false)
+  end,
+
   ["Fenster ein-/ausblenden meldet sich auf dem Bus"] = function()
     local ns = newCore()
     T.truthy(ns.E.VISIBILITY_CHANGED, "Ereignis fehlt")

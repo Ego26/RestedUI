@@ -4,6 +4,21 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **NPC-Porträt abschaltbar.** „NPC-Porträt“ unter Darstellung blendet das
+  3D-Porträt in der Schrittkarte aus; Name und Ort bleiben, die Karte wird
+  niedriger.
+
+### Geändert
+
+- **Der Fokus-Modus sagt alles nur einmal.** Das Guide-Fenster
+  verschwindet im Fokus-Modus jetzt ganz, statt zur Titelleiste
+  einzuklappen. Die Leiste oben zeigt die aktuelle Aufgabe ohne Zone, der
+  Pfeil den Weg, ohne die Aufgabe zu wiederholen; ein anderes Ziel, etwa
+  eine Nebenbei-Aufgabe, nennt er weiterhin. Ein Klick auf die Leiste holt
+  das Fenster zurück, ebenso ein Klick auf einen Punkt der Karte.
+
 ## [1.5.0] - 2026-12-06
 
 ### Hinzugefügt

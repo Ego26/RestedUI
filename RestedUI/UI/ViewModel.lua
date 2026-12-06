@@ -532,6 +532,14 @@ function VM.ArrowGoal(title, tasks, side)
   return side and string.format(ns.L.ARROW_SIDE, s) or s
 end
 
+-- Fokus-Modus: die Pille zeigt schon die Aufgabe → die Zeile unter dem Pfeil nur, wenn sie etwas anderes
+-- sagt (Nebenbei-Ziel, „Hin“, Weiterreise nach dem Flug); Farbcodes zählen nicht
+function VM.FocusGoal(goal, pillText)
+  if not goal or goal == "" then return nil end
+  if pillText and plainText(goal) == plainText(pillText) then return nil end
+  return goal
+end
+
 -- Pfeilziel in einem Nebenbei-Schritt? RestedXP stellt Nebenbei-Schritte vor den aktuellen und gibt
 -- dem ersten offenen Wegpunkt den Pfeil (GuideWindow.lua:855ff, map.lua:1112ff) – so will es der
 -- Guide (der Autor kann Wegpunkte mit Radius 0 nachrangig machen). RestedUI folgt dem und sagt es nur

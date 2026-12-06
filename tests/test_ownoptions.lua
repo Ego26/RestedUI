@@ -93,7 +93,7 @@ return {
       -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster;
       -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
       -- Nutzer-Kommentare (CurseForge): Nebenbei oben, Guide-Auswahl am Titel, Schrittnummern, Questnamen
-      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,sideTop,departure,party,mapPreview,stepNumbers,"
+      T.eq(table.concat(keys, ","), "font,scale,opacity,next,side,sideTop,departure,party,portrait,mapPreview,stepNumbers,"
         .. "questNames,guideHint,arrow,mapLine,areas,nextPins,focus,lock,"
         .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
     end
@@ -154,6 +154,15 @@ return {
       T.eq(ns.DEFAULTS.window[path], true, key .. " standardmäßig an")
     end
     T.eq(ns.DEFAULTS.window.sideOpen, false, "obere Nebenbei-Leiste zugeklappt")
+  end,
+
+  -- Nutzer-Kommentar (cralor): Schalter für das NPC-Porträt
+  ["Schalter: NPC-Porträt, standardmäßig an"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("portrait")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "portrait")
+    T.eq(ns.DEFAULTS.window.portrait, true)
+    T.truthy(ns.L.SHOW_PORTRAIT); T.truthy(ns.L.SHOW_PORTRAIT_DESC)
   end,
 
   ["Schalter: Schritte unter „Danach“ auf der Karte, standardmäßig an"] = function()

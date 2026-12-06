@@ -89,6 +89,13 @@ function ns.FocusShown()
   return (db and db.focus.enabled and db.window.shown ~= false) and true or false
 end
 
+-- Guide-Fenster: sichtbar, solange der Guide gezeigt wird und der Fokus-Modus aus ist (im Fokus übernehmen
+-- Pille und Pfeil; Nutzer-Kommentar: Fenster, Pille und Pfeil sagten dasselbe)
+function ns.WindowShown()
+  local db = ns.db
+  return (db and db.window.shown ~= false and not db.focus.enabled) and true or false
+end
+
 function ns.ApplyDefaults(tbl, defaults)
   for k, v in pairs(defaults) do
     if tbl[k] == nil then
@@ -108,7 +115,7 @@ ns.DEFAULTS = {
     departure = true, -- „Bevor du gehst“
     party = true, -- Gruppe (Party Steps)
     -- Nutzer-Kommentare (CurseForge): Nebenbei oben (zugeklappt), Schrittnummern, Questnamen, Guide-Auswahl am Titel
-    sideTop = true, sideOpen = false, stepNumbers = true, questNames = true, guideHint = true,
+    sideTop = true, sideOpen = false, stepNumbers = true, questNames = true, guideHint = true, portrait = true,
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
