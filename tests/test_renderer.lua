@@ -29,6 +29,20 @@ local function load()
 end
 
 return {
+  -- Spieltest: „Normal | Kompakt | Fokus“ in festen 168 px wirkte zu knapp → Felder so breit wie das
+  -- längste Wort plus Luft, alle gleich breit, höchstens so breit wie Platz ist
+  ["SegmentWidth: gleich breite Felder nach dem längsten Wort mit Luft"] = function()
+    local ns, restore = load()
+    local C = ns.OptionControls
+    local segW, total = C.SegmentWidth({ 40, 48, 30 }, 168, 12, 400)
+    T.eq(segW, 72, "längstes Wort 48 + 2 × 12"); T.eq(total, 3 * 72 + 4)
+    local s2, t2 = C.SegmentWidth({ 20, 20 }, 168, 12, 400)
+    T.eq(t2, 168, "kurze Wörter: Mindestbreite bleibt"); T.eq(s2, (168 - 4) / 2)
+    local s3, t3 = C.SegmentWidth({ 90, 90, 90 }, 168, 12, 250)
+    T.eq(t3, 250, "nicht breiter als der Platz"); T.eq(s3, (250 - 4) / 3)
+    restore()
+  end,
+
   -- Guide-Menü: Überschriften, Trenner und Aktionen bauen sich ohne fehlende Variablen auf
   ["Guide-Menü baut sich mit Überschrift, Trenner und Import auf"] = function()
     local ns, restore = load()

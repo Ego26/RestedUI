@@ -248,21 +248,25 @@ function C.Select(parent, width, text, desc, entries, get, set)
 end
 
 -- Segmente (Teil 6): wenige Werte nebeneinander, aktiver Wert gold hinterlegt
+-- Breite der Felder: alle gleich breit, so breit wie das längste Wort plus Luft (Spieltest: „Normal |
+-- Kompakt | Fokus“ in festen 168 px wirkte zu knapp), mindestens minTotal, höchstens maxTotal
+function C.SegmentWidth(textWidths, minTotal, pad, maxTotal)
+  local n = math.max(1, #textWidths)
+  local widest = 0
+  for _, w in ipairs(textWidths) do widest = math.max(widest, w) end
+  local total = math.max(minTotal, n * (widest + 2 * pad) + 4)
+  if maxTotal then total = math.min(total, maxTotal) end
+  return (total - 4) / n, total
+end
+
 function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
   local f = base(parent, width)
   label(f, text, desc)
   local list = entries()
-  local cw = S(controlW or 200)
   local track = W.Panel(f, Theme.RADIUS.button, "surface", "border")
-  track:SetSize(cw, 24)
-  track:SetPoint("RIGHT", 0, 0)
-  f.label:SetPoint("RIGHT", f, "RIGHT", -(cw + 12), 0)
   f.segs = {}
-  local segW = (cw - 4) / math.max(1, #list)
   for i, e in ipairs(list) do
     local b = CreateFrame("Button", nil, track)
-    b:SetSize(segW, 20)
-    b:SetPoint("LEFT", 2 + (i - 1) * segW, 0)
     -- goldene Fläche als Texturen auf dem Knopf selbst, Text darüber (eindeutige Ebenen)
     W.Decorate(b, Theme.RADIUS.button, "gold")
     b.text = W.Text(b, 11, "semibold", "muted")
@@ -277,6 +281,19 @@ function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
     b.value = e.value
     b:SetScript("OnClick", function(self) if f.enabled then set(self.value) end end)
     f.segs[i] = b
+  end
+  local widths = {}
+  for i, b in ipairs(f.segs) do widths[i] = b.text:GetStringWidth() or 0 end
+  -- höchstens so breit, dass die Beschriftung links daneben noch ganz passt
+  local labelW = math.ceil(f.label:GetStringWidth() or 0)
+  local room = (width or 0) > 0 and (width - labelW - S(16)) or nil
+  local segW, cw = C.SegmentWidth(widths, math.min(S(controlW or 200), room or math.huge), S(10), room)
+  track:SetSize(cw, 24)
+  track:SetPoint("RIGHT", 0, 0)
+  f.label:SetPoint("RIGHT", f, "RIGHT", -(cw + 12), 0)
+  for i, b in ipairs(f.segs) do
+    b:SetSize(segW, 20)
+    b:SetPoint("LEFT", 2 + (i - 1) * segW, 0)
   end
   f.input = track
   bindTip(f, unpack(f.segs))
