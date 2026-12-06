@@ -460,6 +460,18 @@ return {
     T.eq(g[3].title, nil, "ohne Quest: keine Überschrift"); T.eq(g[3].items[1].text, "Ereignis")
   end,
 
+  -- Fehlklick zurücknehmbar: in „Nebenbei“ abgehakte Aufgaben bleiben bis zum Schrittwechsel stehen
+  ["SideGroups: keep hält abgehakte Aufgaben in der Liste"] = function()
+    local VM = load()
+    local a = { kind = "complete", questId = 564, text = "Berglöwe 6/8", skipped = true }
+    local b = { kind = "complete", questId = 564, text = "Titanischer 1/10" }
+    local steps = { { index = 30, tasks = { a } }, { index = 31, tasks = { b } } }
+    local g = VM.SideGroups(steps, nil, nil)
+    T.eq(#g, 1); T.eq(#g[1].items, 1, "ohne keep: abgehakt fällt weg"); T.eq(g[1].items[1].task, b)
+    g = VM.SideGroups(steps, nil, nil, { [a] = true })
+    T.eq(#g[1].items, 2); T.eq(g[1].items[1].task, a); T.eq(g[1].items[2].task, b)
+  end,
+
   -- Nutzer-Kommentar: „Nebenbei“ stand zu weit unten. Oben als schmale Leiste: eingeklappt nur die
   -- Questnamen, dazu die Aufgabe, zu der der Pfeil gerade führt; ohne Quest die erste Aufgabe
   ["SideCollapsed: eingeklappt Questnamen und Pfeil-Aufgabe, aufgeklappt alles, mit Anzahl"] = function()
@@ -981,15 +993,6 @@ local function gameTips()
     T.eq(VM.CompactParts(nil, false).top, "inside", "unbekannt: wie Normal")
   end,
 
-  -- Nutzerwunsch: Normal mit getrennten Feldern sieht aus wie Kompakt mit Maus, nur immer sichtbar
-  ["CompactParts: Normal getrennt – Kopf darüber, Danach und Knöpfe darunter"] = function()
-    local VM = load()
-    local n = VM.CompactParts("normal", false, true)
-    T.eq(n.top, "outside"); T.eq(n.bottom, "outside"); T.eq(n.next, true)
-    T.eq(VM.CompactParts("compact", false, true).bottom, "hidden", "Kompakt ohne Maus bleibt versteckt")
-    T.eq(VM.CompactParts("compact", true, true).top, "outside")
-  end,
-
   -- gespeicherte Höhe meint immer die Normal-Ansicht mit Kopf und Knöpfen im Fenster; was außen oder
   -- versteckt ist, fällt weg, dafür kommt der schmale Rand dazu – und zurück beim Ziehen an der Ecke
   ["ChromeFixed/ChromeStored: Höhe ohne Kopf/Fuß und zurück"] = function()
@@ -997,10 +1000,9 @@ local function gameTips()
     local d = { top = 60, footer = 44, pad = 8 }
     T.eq(VM.ChromeFixed(nil, VM.CompactParts("normal", false), d), nil, "ohne feste Höhe nichts")
     T.eq(VM.ChromeFixed(500, VM.CompactParts("normal", false), d), 500)
-    T.eq(VM.ChromeFixed(500, VM.CompactParts("normal", false, true), d), 500 - 60 - 44 + 16, "wie Kompakt")
     T.eq(VM.ChromeFixed(500, VM.CompactParts("compact", false), d), 500 - 60 - 44 + 16)
-    T.eq(VM.ChromeFixed(500, VM.CompactParts("compact", true, true), d), 500 - 60 - 44 + 16)
-    local p = VM.CompactParts("normal", false, true)
+    T.eq(VM.ChromeFixed(500, VM.CompactParts("compact", true), d), 500 - 60 - 44 + 16)
+    local p = VM.CompactParts("compact", true)
     T.eq(VM.ChromeStored(VM.ChromeFixed(500, p, d), p, d), 500, "Hin und zurück")
     T.eq(VM.ChromeStored(500, VM.CompactParts("normal", false), d), 500)
   end,

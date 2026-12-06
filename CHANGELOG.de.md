@@ -15,16 +15,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   `/rui focus` funktionieren weiter und führen zurück in die Ansicht, aus
   der du kamst.
 
-- **Normal in drei Feldern.** Titel und Fortschrittsbalken stehen in
-  einem eigenen Feld über dem aktuellen Schritt, „Danach“ und die Knöpfe
-  Zurück/Weiter in einem darunter, so steht der Schritt für sich. Das sieht
-  aus wie Kompakt mit Maus, nur immer eingeblendet. „Getrennte Felder“
-  unter Darstellung bringt das eine Fenster zurück.
-
 - **Aufgaben per Klick abhaken.** Vor jeder Aufgabe im aktuellen Schritt,
   in „Nebenbei“ und vor jedem Schritt unter „Danach“ steht ein Kreis. Er hakt sich selbst ab, sobald das Spiel die Aufgabe
   als erledigt sieht; ein Klick hakt von Hand ab, genau wie RestedXPs
-  Kästchen, ein zweiter nimmt den Haken zurück. Erledigte Ziele bleiben
+  Kästchen, ein zweiter nimmt den Haken zurück. In „Nebenbei“ abgehakte Aufgaben bleiben bis zum nächsten Schritt abgehakt stehen, ein Fehlklick lässt sich also zurücknehmen. Erledigte Ziele bleiben
   jetzt abgehakt an ihrer Stelle, statt in einer Zeile zu verschwinden.
   „Abhaken per Klick“ unter Darstellung schaltet das ab.
 
@@ -43,10 +37,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
-- **Schrittnummern auf der Karte laufen nicht mehr ineinander.** Führt
-  ein Schritt unter „Danach“ an dieselbe Stelle wie ein aktiver Wegpunkt,
-  etwa zum selben NPC, steht die Nummer des Wegpunkts jetzt links vom
-  Kreis. Vorher lasen sich zwei Nummern wie 68 und 66 als eine: „6866“.
+- **Schrittnummern auf der Karte laufen nicht mehr ineinander.** Wegpunkte
+  der Schritte, an denen du gerade bist, sind jetzt nummerierte Kreise wie
+  die unter „Danach“, mit demselben Tooltip beim Darüberfahren. Führen
+  beide an dieselbe Stelle, etwa zum selben NPC, stehen die Kreise
+  nebeneinander. Vorher lasen sich Nummern wie 66 und 68 als eine: „6866“,
+  und der Wegpunkt lag unter dem anderen Kreis versteckt.
 
 ## [1.5.0] - 2026-12-06
 

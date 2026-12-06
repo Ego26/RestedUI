@@ -169,7 +169,10 @@ local function attachTick(row)
     if row.tickState ~= "open" and row.tickState ~= "ticked" then return end
     if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
     local on = row.tickState == "open"
-    for _, t in ipairs(VM.TickTargets(row.tickTasks, on)) do ns.Adapter:SetTaskSkipped(t, on) end
+    for _, t in ipairs(VM.TickTargets(row.tickTasks, on)) do
+      if row.keepTicked and GW.sideKeep then GW.sideKeep[t] = true end
+      ns.Adapter:SetTaskSkipped(t, on)
+    end
   end)
   b:Hide()
   row.tick = b
@@ -1285,10 +1288,12 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
       row:ClearAllPoints()
       row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + indent, -y)
       row.badgeKind, row.badgeColor = it.icon or it.kind, nil
-      -- Haken: Nebenbei zeigt nur Offenes, abgehakt verschwindet die Zeile
-      setTick(row, ns.db.window.ticks ~= false and VM.TickState(it.task) or nil, { it.task })
+      -- Haken: abgehakt bleibt die Zeile blass stehen, bis der Schritt wechselt
+      local ts = ns.db.window.ticks ~= false and VM.TickState(it.task) or nil
+      row.keepTicked = true
+      setTick(row, ts, { it.task })
       paintBadge(row)
-      row:SetAlpha(1)
+      row:SetAlpha((ts == "ticked" or ts == "done") and 0.45 or 1)
       -- erste Aufgabe des Nebenbei-Schritts, auf den der Pfeil zeigt: Pfeilsymbol und helle Schrift
       local marked = arrowStep ~= nil and it.stepIndex == arrowStep
       arrowStep = (not marked) and arrowStep or nil
@@ -1388,8 +1393,10 @@ function GW:Refresh()
     if not self.previewIndex then self.scroll:SetVerticalScroll(0) end
   end
   local fromIndex = preview and preview.index or cur or 0
+  -- in „Nebenbei“ abgehakt: bleibt bis zum nächsten Schritt stehen (Fehlklick zurücknehmbar)
+  if self.sideKeepStep ~= cur then self.sideKeep, self.sideKeepStep = {}, cur end
   local vm = VM.Build(guide, active, cur, A:GetUpcomingSteps(fromIndex, nextCount),
-    { nextCount = nextCount, showSide = db.showSide ~= false, preview = preview or nil })
+    { nextCount = nextCount, showSide = db.showSide ~= false, preview = preview or nil, sideKeep = self.sideKeep })
   self.vm = vm
 
   self.title:SetText(vm.title or L("NO_GUIDE"))
@@ -1407,9 +1414,7 @@ function GW:Refresh()
   local open = not ns.db.window.collapsed and vm.state == "ok"
   local compact = ns.db.window.view == "compact" and open
   self:WatchHover(compact)
-  -- Normal auf Wunsch als drei Felder wie Kompakt mit Maus (eingeklappt/ohne Guide nicht)
-  local parts = VM.CompactParts(compact and "compact" or "normal", self.hovered,
-    open and ns.db.window.split ~= false)
+  local parts = VM.CompactParts(compact and "compact" or "normal", self.hovered)
   self:PlaceChrome(parts)
   self.progress:SetShown(vm.state == "ok" and parts.top ~= "hidden")
   self.grip:SetShown(not ns.db.window.locked and not ns.db.window.collapsed and not compact)
@@ -1461,7 +1466,7 @@ function GW:Refresh()
   self.sideStep = cur
   if sideTop then
     self.arrowSide = self:ArrowSideStep()
-    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors or {}), y, self.arrowSide, true)
+    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors or {}, self.sideKeep), y, self.arrowSide, true)
   end
 
   -- Vorschritt (Teil 3): fehlende Quest vor dem RestedXP-Schritt
@@ -1514,7 +1519,7 @@ function GW:Refresh()
   local colors = self.questColors or {}
   self.arrowSide = self:ArrowSideStep()
   if not sideTop then
-    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors), y, self.arrowSide)
+    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors, self.sideKeep), y, self.arrowSide)
   end
 
   local nextItems = {}

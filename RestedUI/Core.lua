@@ -142,8 +142,6 @@ ns.DEFAULTS = {
     sideTop = true, sideOpen = false, stepNumbers = true, questNames = true, guideHint = true, portrait = true,
     -- Ansicht: "normal", "compact" (Bedienung nur bei Maus) oder "focus" (Pille + Pfeil)
     view = "normal",
-    -- Normal als drei Felder: Kopf darüber, „Danach“ und Knöpfe darunter (Nutzerwunsch)
-    split = true,
     -- Haken vor jeder Aufgabe, Klick hakt von Hand ab; Erledigtes bleibt abgehakt stehen (Nutzerwunsch)
     ticks = true,
   },

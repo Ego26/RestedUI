@@ -14,17 +14,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   switch; its key binding and `/rui focus` still work and return you to
   the view you came from.
 
-- **Normal view in three boxes.** Title and progress bar sit in a box of
-  their own above the current step, "Up next" and the Back/Next buttons in
-  one below it, so the step you are on stands apart. It looks just like
-  Compact when you point at it, only always shown. "Separate boxes" under
-  Display brings the single window back.
-
 - **Tick off tasks with a click.** Every task in the current step, in
   "On the side" and every step under "Up next" has a circle in front of
   it. It ticks itself as soon as the game sees the task
   done; click it to tick a task by hand, the same as RestedXP's check
-  boxes, and click again to take the tick back. Done objectives now stay
+  boxes, and click again to take the tick back. A task ticked in \"On the side\" stays there, ticked, until the step changes, so a slip of the mouse is easy to undo. Done objectives now stay
   ticked in their place instead of folding into one line. "Tick off by
   click" under Display turns this off.
 
@@ -43,10 +37,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
-- **Step numbers on the map no longer run together.** When a step under
-  "Up next" leads to the same spot as an active waypoint, for example the
-  same NPC, the waypoint's number now sits on the left of the circle.
-  Before, two numbers such as 68 and 66 read as one: "6866".
+- **Step numbers on the map no longer run together.** Waypoints of the
+  steps you are on are now numbered circles like the ones under "Up next",
+  with the same tooltip when you point at them. When both lead to the same
+  spot, for example the same NPC, the two circles sit side by side. Before,
+  numbers such as 66 and 68 read as one: "6866", and the waypoint hid under
+  the other circle.
 
 ## [1.5.0] - 2026-12-06
 

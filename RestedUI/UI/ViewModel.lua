@@ -462,10 +462,20 @@ function VM.QuestLine(task, titleOf)
   return { questId = id, title = title }
 end
 
-function VM.SideGroups(steps, titleOf, colors)
+-- keep: {[task] = true} – in „Nebenbei“ von Hand abgehakt, bleibt bis zum Schrittwechsel stehen
+-- (Fehlklick zurücknehmbar)
+local function sideTasks(s, keep)
+  local out = {}
+  for _, t in ipairs(s and s.tasks or {}) do
+    if not (t.completed or t.skipped) or (keep and keep[t]) then out[#out + 1] = t end
+  end
+  return out
+end
+
+function VM.SideGroups(steps, titleOf, colors, keep)
   local groups, cur = {}, nil
   for _, s in ipairs(steps or {}) do
-    local open = VM.OpenTasks(s)
+    local open = sideTasks(s, keep)
     if #open > 0 then
       local q = stepQuest(s)
       if not cur or cur.questId ~= q then
@@ -503,12 +513,8 @@ end
 -- außerhalb des Fensters (darüber/darunter), damit der Schritt nicht springt.
 -- chrome: "inside" (normal), "hidden" (Kompakt ohne Maus), "outside" (Kompakt mit Maus)
 -- top = Kopf und Balken, bottom = „Danach“ und Knöpfe: im Fenster, außen in einer Leiste oder versteckt;
--- split: Normal als drei Felder – Kopf darüber, „Danach“ und Knöpfe darunter (wie Kompakt mit Maus)
-function VM.CompactParts(view, hovered, split)
-  if view ~= "compact" then
-    local where = split and "outside" or "inside"
-    return { top = where, bottom = where, next = true }
-  end
+function VM.CompactParts(view, hovered)
+  if view ~= "compact" then return { top = "inside", bottom = "inside", next = true } end
   if hovered then return { top = "outside", bottom = "outside", next = true } end
   return { top = "hidden", bottom = "hidden", next = false }
 end
@@ -865,7 +871,7 @@ function VM.Build(guide, activeSteps, currentIndex, upcoming, opts)
   vm.main = main
 
   for _, s in ipairs(activeSteps or {}) do
-    if showSide and s ~= main and #VM.OpenTasks(s) > 0 then vm.side[#vm.side + 1] = s end
+    if showSide and s ~= main and #sideTasks(s, opts and opts.sideKeep) > 0 then vm.side[#vm.side + 1] = s end
   end
 
   for i = 1, math.min(nextCount, #(upcoming or {})) do

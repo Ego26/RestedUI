@@ -93,7 +93,7 @@ return {
       -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster;
       -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
       -- Nutzer-Kommentare (CurseForge): Nebenbei oben, Guide-Auswahl am Titel, Schrittnummern, Questnamen
-      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,split,side,sideTop,departure,party,portrait,ticks,mapPreview,"
+      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,side,sideTop,departure,party,portrait,ticks,mapPreview,"
         .. "stepNumbers,questNames,guideHint,arrow,mapLine,areas,nextPins,lock,"
         .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
     end
@@ -164,15 +164,6 @@ return {
     T.eq(table.concat(it.values, ","), "normal,compact,focus")
     T.eq(it.display("normal"), "Normal"); T.eq(it.display("compact"), "Kompakt"); T.eq(it.display("focus"), "Fokus")
     T.eq(ns.OwnOptions.Find("focus"), nil, "der alte Fokus-Schalter ist in der Ansicht aufgegangen")
-  end,
-
-  -- Nutzerwunsch: in Normal Kopf, Schritt und „Danach“ als drei getrennte Felder
-  ["Schalter: getrennte Felder, standardmäßig an"] = function()
-    local ns = load("deDE")
-    local it = ns.OwnOptions.Find("split")
-    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "split")
-    T.eq(ns.DEFAULTS.window.split, true)
-    T.truthy(ns.L.SPLIT_BOXES); T.truthy(ns.L.SPLIT_BOXES_DESC)
   end,
 
   -- Nutzerwunsch (wie Zygor): Haken vor jeder Aufgabe, Klick hakt von Hand ab

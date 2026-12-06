@@ -11,18 +11,20 @@ function MO.PinNumber(stepIndex, enabled)
   return tostring(stepIndex)
 end
 
--- Seite der Nummer neben einem Wegpunkt: links, wenn ein „Danach“-Kreis darauf liegt (Spieltest: Wegpunkt 66
--- und Kreis 68 am selben NPC lasen sich als „6866“); radius in Weltmetern (Yards)
-MO.LABEL_CLASH = 50
-function MO.LabelSide(wp, badges, radius)
-  local r = radius or MO.LABEL_CLASH
+-- Wegpunkt-Kreis neben einen „Danach“-Kreis am selben Ort rücken (Spieltest: Wegpunkt 66 und Kreis 68 beim
+-- selben NPC lasen sich als „6866“, der Punkt lag unter dem Kreis); Versatz in Pixeln nach links,
+-- radius in Weltmetern (Yards)
+MO.NEXT_BADGE = 18
+MO.PIN_CLASH = 50
+function MO.PinShift(wp, badges, radius)
+  local r = radius or MO.PIN_CLASH
   for _, b in ipairs(badges or {}) do
     if b.instance == wp.instance then
       local dx, dy = b.wx - wp.wx, b.wy - wp.wy
-      if dx * dx + dy * dy <= r * r then return "LEFT" end
+      if dx * dx + dy * dy <= r * r then return -(MO.NEXT_BADGE + 2) end
     end
   end
-  return "RIGHT"
+  return 0
 end
 
 -- Punkte für die Schritte unter „Danach“ (Spieltest: fehlten auf der Karte, weil RestedXPs eigene Pins
@@ -171,8 +173,7 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f.tex:SetVertexColor(r, g, b, a)
   -- nur Punkte mit Tooltip fangen die Maus (Linien-Anker und Punktlinien nicht)
   f.tip = tip
-  local lbl = rawget(f, "stepLabel")
-  if lbl then lbl:Hide() end
+  if (rawget(f, "shiftX") or 0) ~= 0 then MO.ShiftPin(f, 0) end -- versetzter Kreis (Pins werden wiederverwendet)
   for _, key in ipairs({ "badgeDisc", "badgeText" }) do
     local x = rawget(f, key)
     if x then x:Hide() end
@@ -564,29 +565,10 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show
   return f
 end
 
--- Schrittnummer neben einem Pin (klein, gold, mit Kontur: auf jeder Kartenfarbe lesbar)
-local function pinLabel(f, text, side)
-  if not text then return end
-  if not rawget(f, "stepLabel") then
-    f.stepLabel = f:CreateFontString(nil, "OVERLAY")
-    f.stepLabel:SetFont(Theme.FONT.bold, 10, "OUTLINE")
-  end
-  f.stepLabel:ClearAllPoints()
-  if side == "LEFT" then
-    -- Kreis eines „Danach“-Schritts liegt darauf: Nummer links, außerhalb des Kreises
-    f.stepLabel:SetPoint("RIGHT", f, "CENTER", -(MO.NEXT_BADGE / 2 + 2), 0)
-  else
-    f.stepLabel:SetPoint("LEFT", f, "RIGHT", 1, 0)
-  end
-  f.stepLabel:SetTextColor(Theme.RGBA("gold"))
-  f.stepLabel:SetText(text)
-  f.stepLabel:Show()
-end
 
 -- Schritt unter „Danach“ als eigener Kreis (Spieltest: der blasse Punkt war kaum zu sehen und zu treffen;
 -- dunkle Münze mit Ring wirkte unruhig): goldene Scheibe mit dunkler Nummer wie der „Weiter“-Knopf,
 -- schmaler dunkler Rand (der Pin selbst) hebt sie von der Karte ab
-MO.NEXT_BADGE = 18
 local function stepBadge(f, text)
   local disc = rawget(f, "badgeDisc")
   if not disc then
@@ -610,6 +592,25 @@ local function stepBadge(f, text)
   t:SetTextColor(Theme.RGBA("onGold"))
   t:SetText(text)
   t:Show()
+end
+
+-- Kreis samt Nummer und Mausfläche um dx Pixel versetzen; der Pin selbst bleibt am Weltpunkt
+function MO.ShiftPin(f, dx)
+  f.shiftX = dx
+  f.tex:ClearAllPoints()
+  f.tex:SetPoint("TOPLEFT", f, "TOPLEFT", dx, 0)
+  f.tex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", dx, 0)
+  local disc, t = rawget(f, "badgeDisc"), rawget(f, "badgeText")
+  if disc then
+    disc:ClearAllPoints()
+    disc:SetPoint("TOPLEFT", f, "TOPLEFT", 1.5 + dx, -1.5)
+    disc:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1.5 + dx, 1.5)
+  end
+  if t then
+    t:ClearAllPoints()
+    t:SetPoint("CENTER", f, "CENTER", dx, 0)
+  end
+  if f.SetHitRectInsets then f:SetHitRectInsets(dx, -dx, 0, 0) end
 end
 
 -- Ebenen auf der Minimap: Flecken (+1) < Linien (+2) < Ringe/Punkte (+5)
@@ -945,8 +946,11 @@ function MO:RefreshWorld()
         return { kind = "waypoint", step = si,
                  data = { text = text, title = title, tasks = tasks, n = n, total = si and total[si] } }
       end
-      local f = worldPin(Theme.TEX.dot, 12, "gold", 0.9, w.instance, w.wx, w.wy, tip)
-      pinLabel(f, MO.PinNumber(si, ns.db.window.stepNumbers ~= false), MO.LabelSide(w, badges))
+      -- wie die „Danach“-Kreise (Spieltest: kleiner Punkt mit Nummer daneben, ohne Tooltip auf der Nummer)
+      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, w.instance, w.wx, w.wy, tip)
+      stepBadge(f, MO.PinNumber(si, ns.db.window.stepNumbers ~= false))
+      local dx = MO.PinShift(w, badges)
+      if dx ~= 0 then MO.ShiftPin(f, dx) end
     end
   end
 

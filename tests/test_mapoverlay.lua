@@ -291,14 +291,14 @@ return {
   end,
 
   -- Spieltest: Wegpunkt von Schritt 66 und Kreis von Schritt 68 am selben Ort (Smeed) lasen sich als
-  -- „6866“ → Nummer des Wegpunkts dann links vom Punkt
-  ["LabelSide: Nummer links, wenn ein Danach-Kreis auf dem Wegpunkt liegt"] = function()
+  -- „6866“, der Punkt lag unter dem Kreis → Wegpunkt als eigener Kreis daneben (links)
+  ["PinShift: Wegpunkt-Kreis rückt neben einen Danach-Kreis am selben Ort"] = function()
     local MO = load().MapOverlay
     local badges = { { wx = 100, wy = 200, instance = 1 } }
-    T.eq(MO.LabelSide({ wx = 110, wy = 195, instance = 1 }, badges), "LEFT")
-    T.eq(MO.LabelSide({ wx = 300, wy = 200, instance = 1 }, badges), "RIGHT", "weit weg")
-    T.eq(MO.LabelSide({ wx = 100, wy = 200, instance = 2 }, badges), "RIGHT", "anderer Kontinent")
-    T.eq(MO.LabelSide({ wx = 100, wy = 200, instance = 1 }, {}), "RIGHT")
+    T.eq(MO.PinShift({ wx = 110, wy = 195, instance = 1 }, badges), -(MO.NEXT_BADGE + 2))
+    T.eq(MO.PinShift({ wx = 300, wy = 200, instance = 1 }, badges), 0, "weit weg")
+    T.eq(MO.PinShift({ wx = 100, wy = 200, instance = 2 }, badges), 0, "anderer Kontinent")
+    T.eq(MO.PinShift({ wx = 100, wy = 200, instance = 1 }, {}), 0)
   end,
 
   -- Spieltest: die Schritte unter „Danach“ fehlten auf der Karte (RestedXPs eigene Pins sind ausgeblendet)
