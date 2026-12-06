@@ -93,7 +93,7 @@ return {
       -- kompakt (Spieltest: „ewig lang“): RestedXP-Fenster nur noch im Optionsfenster;
       -- „Aktive Ziele“/„Aktive Gegenstände“ steuern RestedXPs eigene Fenster (Spieltest)
       -- Nutzer-Kommentare (CurseForge): Nebenbei oben, Guide-Auswahl am Titel, Schrittnummern, Questnamen
-      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,nextApart,side,sideTop,departure,party,portrait,mapPreview,"
+      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,split,side,sideTop,departure,party,portrait,ticks,mapPreview,"
         .. "stepNumbers,questNames,guideHint,arrow,mapLine,areas,nextPins,lock,"
         .. "rxp:targeting.enableTargetFrame,rxp:generalSettings.disableItemWindow!")
     end
@@ -166,13 +166,22 @@ return {
     T.eq(ns.OwnOptions.Find("focus"), nil, "der alte Fokus-Schalter ist in der Ansicht aufgegangen")
   end,
 
-  -- Nutzerwunsch: „Danach“ und Knöpfe in Normal abgesetzt unter dem Fenster
-  ["Schalter: Danach abgesetzt, standardmäßig an"] = function()
+  -- Nutzerwunsch: in Normal Kopf, Schritt und „Danach“ als drei getrennte Felder
+  ["Schalter: getrennte Felder, standardmäßig an"] = function()
     local ns = load("deDE")
-    local it = ns.OwnOptions.Find("nextApart")
-    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "nextApart")
-    T.eq(ns.DEFAULTS.window.nextApart, true)
-    T.truthy(ns.L.NEXT_APART); T.truthy(ns.L.NEXT_APART_DESC)
+    local it = ns.OwnOptions.Find("split")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "split")
+    T.eq(ns.DEFAULTS.window.split, true)
+    T.truthy(ns.L.SPLIT_BOXES); T.truthy(ns.L.SPLIT_BOXES_DESC)
+  end,
+
+  -- Nutzerwunsch (wie Zygor): Haken vor jeder Aufgabe, Klick hakt von Hand ab
+  ["Schalter: Abhaken per Klick, standardmäßig an"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("ticks")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "ticks")
+    T.eq(ns.DEFAULTS.window.ticks, true)
+    T.truthy(ns.L.TICKS); T.truthy(ns.L.TICKS_DESC); T.truthy(ns.L.TICK_TIP); T.truthy(ns.L.UNTICK_TIP)
   end,
 
   -- Nutzer-Kommentar (cralor): Schalter für das NPC-Porträt

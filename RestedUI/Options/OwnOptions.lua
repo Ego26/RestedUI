@@ -36,7 +36,7 @@ function OO.Sections()
         display = percent, onChange = appearance },
       { key = "next", label = "OPT_NEXT", kind = "cycle", path = { "window", "nextCount" }, values = ns.NEXT_COUNTS,
         display = tostring, onChange = refreshWindow },
-      { key = "nextApart", label = "NEXT_APART", kind = "toggle", path = { "window", "nextApart" },
+      { key = "split", label = "SPLIT_BOXES", kind = "toggle", path = { "window", "split" },
         onChange = refreshWindow },
       { key = "side", label = "SHOW_SIDE", kind = "toggle", path = { "window", "showSide" }, onChange = refreshWindow },
       { key = "sideTop", label = "SIDE_TOP", kind = "toggle", path = { "window", "sideTop" }, onChange = refreshWindow },
@@ -51,6 +51,7 @@ function OO.Sections()
           if ns.Adapter and ns.Adapter.SetRXPPartyHidden then pcall(ns.Adapter.SetRXPPartyHidden, ns.Adapter, v) end
           refreshWindow()
         end },
+      { key = "ticks", label = "TICKS", kind = "toggle", path = { "window", "ticks" }, onChange = refreshWindow },
       { key = "portrait", label = "SHOW_PORTRAIT", kind = "toggle", path = { "window", "portrait" }, onChange = refreshWindow },
       { key = "mapPreview", label = "MAP_PREVIEW", kind = "toggle", path = { "window", "mapPreview" },
         onChange = refreshWindow },
@@ -134,7 +135,7 @@ end
 -- Zahnrad-Popover (Teil 6): Gruppen aus denselben Einträgen wie das Optionsfenster
 function OO.PopoverGroups()
   return {
-    { title = "POP_DISPLAY", keys = { "view", "font", "scale", "opacity", "next", "nextApart", "side", "sideTop", "departure", "party", "portrait", "mapPreview",
+    { title = "POP_DISPLAY", keys = { "view", "font", "scale", "opacity", "next", "split", "side", "sideTop", "departure", "party", "portrait", "ticks", "mapPreview",
       "stepNumbers", "questNames", "guideHint" } },
     { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine", "areas", "nextPins" } },
     { title = "OPT_SEC_WINDOW", keys = { "lock",

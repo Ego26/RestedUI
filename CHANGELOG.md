@@ -14,11 +14,18 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   switch; its key binding and `/rui focus` still work and return you to
   the view you came from.
 
-- **"Up next" sits apart in Normal view.** "Up next" and the Back/Next
-  buttons now have their own box just below the window, so the current
-  step stands on its own. Title and progress bar stay where they were. Turn
-  it off with "\"Up next\" set apart" under Display to get the single
-  window back.
+- **Normal view in three boxes.** Title and progress bar sit in a box of
+  their own above the current step, "Up next" and the Back/Next buttons in
+  one below it, so the step you are on stands apart. It looks just like
+  Compact when you point at it, only always shown. "Separate boxes" under
+  Display brings the single window back.
+
+- **Tick off tasks with a click.** Every task in the current step has a
+  circle in front of it. It ticks itself as soon as the game sees the task
+  done; click it to tick a task by hand, the same as RestedXP's check
+  boxes, and click again to take the tick back. Done objectives now stay
+  ticked in their place instead of folding into one line. "Tick off by
+  click" under Display turns this off.
 
 - **Switch off the NPC portrait.** "NPC portrait" under Display hides the
   3D portrait in the step card; the name and place stay, and the card gets

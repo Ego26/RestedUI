@@ -15,11 +15,18 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   `/rui focus` funktionieren weiter und führen zurück in die Ansicht, aus
   der du kamst.
 
-- **„Danach“ in Normal abgesetzt.** „Danach“ und die Knöpfe Zurück/Weiter
-  stehen jetzt in einem eigenen Feld knapp unter dem Fenster, der aktuelle
-  Schritt steht für sich. Titel und Fortschrittsbalken bleiben, wo sie
-  waren. Wer das eine Fenster zurück will, schaltet „„Danach“ abgesetzt“
-  unter Darstellung aus.
+- **Normal in drei Feldern.** Titel und Fortschrittsbalken stehen in
+  einem eigenen Feld über dem aktuellen Schritt, „Danach“ und die Knöpfe
+  Zurück/Weiter in einem darunter, so steht der Schritt für sich. Das sieht
+  aus wie Kompakt mit Maus, nur immer eingeblendet. „Getrennte Felder“
+  unter Darstellung bringt das eine Fenster zurück.
+
+- **Aufgaben per Klick abhaken.** Vor jeder Aufgabe im aktuellen Schritt
+  steht ein Kreis. Er hakt sich selbst ab, sobald das Spiel die Aufgabe
+  als erledigt sieht; ein Klick hakt von Hand ab, genau wie RestedXPs
+  Kästchen, ein zweiter nimmt den Haken zurück. Erledigte Ziele bleiben
+  jetzt abgehakt an ihrer Stelle, statt in einer Zeile zu verschwinden.
+  „Abhaken per Klick“ unter Darstellung schaltet das ab.
 
 - **NPC-Porträt abschaltbar.** „NPC-Porträt“ unter Darstellung blendet das
   3D-Porträt in der Schrittkarte aus; Name und Ort bleiben, die Karte wird

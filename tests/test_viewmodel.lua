@@ -818,6 +818,32 @@ return {
     T.eq(done[1].task, oShells); T.eq(done[1].notes[1], shells, "Text nur bei erledigtem Ziel: wandert mit")
   end,
 
+  -- Nutzerwunsch (wie Zygor): erledigte Ziele bleiben abgehakt an ihrer Stelle statt in der Sammelzeile
+  ["ObjectiveRows: keepDone – erledigte Ziele bleiben in der Reihenfolge stehen"] = function()
+    local VM = load()
+    local a = { kind = "complete", questId = 1, text = "Wolfsfell: 5/5", completed = true }
+    local b = { kind = "complete", questId = 1, text = "Bärenklaue: 1/4" }
+    local c = { kind = "collect", questId = 1, text = "Spinnenbein: 3/3", skipped = true }
+    local rows, done = VM.ObjectiveRows({ a, b, c }, true)
+    T.eq(#rows, 3); T.eq(#done, 0)
+    T.eq(rows[1].task, a); T.eq(rows[1].name, "Wolfsfell"); T.eq(rows[2].task, b); T.eq(rows[3].task, c)
+    local rows2, done2 = VM.ObjectiveRows({ a, b, c })
+    T.eq(#rows2, 1, "ohne keepDone wie bisher"); T.eq(#done2, 2)
+  end,
+
+  -- Haken vor der Aufgabe: Anweisungen (info) haben keinen, vom Spiel erledigt ist fest,
+  -- von Hand abgehakt (skipped) lässt sich zurücknehmen
+  ["TickState: open, ticked, done, nil für Anweisungen"] = function()
+    local VM = load()
+    T.eq(VM.TickState({ kind = "complete" }), "open")
+    T.eq(VM.TickState({ kind = "accept", skipped = true }), "ticked")
+    T.eq(VM.TickState({ kind = "complete", completed = true }), "done")
+    T.eq(VM.TickState({ kind = "complete", completed = true, skipped = true }), "done")
+    T.eq(VM.TickState({ kind = "note", info = true }), nil)
+    T.eq(VM.TickState({ kind = "accept" }), "open")
+    T.eq(VM.TickState(nil), nil)
+  end,
+
   ["ObjectiveRows: ohne Ziele oder ohne Treffer bleibt alles, wie es war"] = function()
     local VM = load()
     local a = { kind = "accept", text = "Nimm an" }
@@ -919,12 +945,11 @@ local function gameTips()
     T.eq(VM.CompactParts(nil, false).top, "inside", "unbekannt: wie Normal")
   end,
 
-  -- Nutzerwunsch: in Normal „Danach“ und Knöpfe abgesetzt unter dem Fenster wie in Kompakt mit Maus,
-  -- Kopf und Balken bleiben dran
-  ["CompactParts: Normal abgesetzt – Kopf innen, Danach und Knöpfe außen"] = function()
+  -- Nutzerwunsch: Normal mit getrennten Feldern sieht aus wie Kompakt mit Maus, nur immer sichtbar
+  ["CompactParts: Normal getrennt – Kopf darüber, Danach und Knöpfe darunter"] = function()
     local VM = load()
     local n = VM.CompactParts("normal", false, true)
-    T.eq(n.top, "inside"); T.eq(n.bottom, "outside"); T.eq(n.next, true)
+    T.eq(n.top, "outside"); T.eq(n.bottom, "outside"); T.eq(n.next, true)
     T.eq(VM.CompactParts("compact", false, true).bottom, "hidden", "Kompakt ohne Maus bleibt versteckt")
     T.eq(VM.CompactParts("compact", true, true).top, "outside")
   end,
@@ -936,7 +961,7 @@ local function gameTips()
     local d = { top = 60, footer = 44, pad = 8 }
     T.eq(VM.ChromeFixed(nil, VM.CompactParts("normal", false), d), nil, "ohne feste Höhe nichts")
     T.eq(VM.ChromeFixed(500, VM.CompactParts("normal", false), d), 500)
-    T.eq(VM.ChromeFixed(500, VM.CompactParts("normal", false, true), d), 500 - 44 + 8)
+    T.eq(VM.ChromeFixed(500, VM.CompactParts("normal", false, true), d), 500 - 60 - 44 + 16, "wie Kompakt")
     T.eq(VM.ChromeFixed(500, VM.CompactParts("compact", false), d), 500 - 60 - 44 + 16)
     T.eq(VM.ChromeFixed(500, VM.CompactParts("compact", true, true), d), 500 - 60 - 44 + 16)
     local p = VM.CompactParts("normal", false, true)

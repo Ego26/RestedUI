@@ -142,6 +142,35 @@ local function createTaskRow(parent)
   row.sep:SetPoint("TOPRIGHT", 0, 0)
   row.badge = W.Badge(row)
   row.badge:SetPoint("TOPLEFT", 2, -3) -- Mitte auf Höhe der ersten Textzeile
+  -- Haken (Nutzerwunsch, wie Zygor): Klick auf das Symbol hakt von Hand ab bzw. nimmt den Haken zurück
+  -- (RestedXPs Kästchen); Maus darüber zeigt den Haken schon blass
+  row.tick = CreateFrame("Button", nil, row)
+  row.tick:SetAllPoints(row.badge)
+  row.tick:SetFrameLevel(row:GetFrameLevel() + 3)
+  row.tick:SetScript("OnEnter", function(b)
+    local r = b:GetParent()
+    if r.tickState == "open" then r.badge:SetKind("done"); r.badge:SetAlpha(0.6) end
+    if GameTooltip then
+      GameTooltip:SetOwner(b, "ANCHOR_LEFT")
+      GameTooltip:SetText(L(r.tickState == "ticked" and "UNTICK_TIP" or "TICK_TIP"), 1, 1, 1)
+      GameTooltip:Show()
+    end
+  end)
+  row.tick:SetScript("OnLeave", function(b)
+    local r = b:GetParent()
+    r.badge:SetKind(r.badgeKind or "note"); r.badge:SetAlpha(1)
+    if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+  end)
+  row.tick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row.tick:SetScript("OnClick", function(b, button)
+    local r = b:GetParent()
+    if button == "RightButton" then return r:GetScript("OnClick")(r, button) end -- Menü wie auf der Zeile
+    if not (r.task and (r.tickState == "open" or r.tickState == "ticked")) then return end
+    if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+    r.badge:SetAlpha(1)
+    ns.Adapter:SetTaskSkipped(r.task, r.tickState == "open")
+  end)
+  row.tick:Hide()
   row.text = W.Text(row, 13, "regular", "text")
   row.text:SetPoint("TOPLEFT", TEXT_X, -7)
   -- Fortschritt eines Questziels rechts („4/10“), Guide-Text dazu klein darunter
@@ -640,7 +669,13 @@ end
 local function layoutTaskRow(row, item, width)
   local task = item.task
   row.task, row.summary = task, item.summary
-  row.badge:SetKind((item.summary or (task and task.completed)) and "done" or task.icon or task.kind)
+  -- item.tick: Haken-Zustand (nur mit „Abhaken per Klick“); abgehakt zeigt den Haken statt des Symbols
+  local ticked = item.tick == "done" or item.tick == "ticked"
+  row.badgeKind = (item.summary or (task and task.completed) or ticked) and "done" or task.icon or task.kind
+  row.badge:SetKind(row.badgeKind)
+  row.badge:SetAlpha(1)
+  row.tickState = item.tick
+  row.tick:SetShown(item.tick == "open" or item.tick == "ticked")
   local countW = 0
   if item.count then
     row.count:SetText(item.count)
@@ -848,7 +883,9 @@ function GW:LayoutCard(main, y)
 
   -- Ziele zuerst (wie Zygor): Ziel mit Fortschritt, Guide-Text darunter, Erledigtes als eine Zeile
   releaseAll(self.taskRows)
-  local items, done = VM.ObjectiveRows(main.tasks)
+  -- „Abhaken per Klick“: erledigte Ziele bleiben abgehakt an ihrer Stelle, keine Sammelzeile
+  local ticks = ns.db.window.ticks ~= false
+  local items, done = VM.ObjectiveRows(main.tasks, ticks)
   -- Gruppe: Stand der Mitglieder auf demselben Schritt je Ziel (nur aktueller Schritt, keine Vorschau)
   local partyOf = {}
   if ns.Party and not (self.vm and self.vm.isPreview) and main.index == ns.Adapter:GetCurrentIndex() then
@@ -868,6 +905,7 @@ function GW:LayoutCard(main, y)
   local seenQuest, showQuest = {}, ns.db.window.questNames ~= false
   for _, it in ipairs(items) do
     if it.task and it.name then it.party = partyOf[it.task] end
+    if ticks then it.tick = VM.TickState(it.task) end
     -- Questname unter der Aufgabe (Nutzer-Kommentar), einmal je Quest
     if showQuest and it.task and not it.summary then
       local q = VM.QuestLine(it.task, questTitle)
@@ -1345,14 +1383,15 @@ function GW:Refresh()
   local open = not ns.db.window.collapsed and vm.state == "ok"
   local compact = ns.db.window.view == "compact" and open
   self:WatchHover(compact)
-  -- Normal: „Danach“ und Knöpfe auf Wunsch abgesetzt unter dem Fenster (eingeklappt/ohne Guide nicht)
+  -- Normal auf Wunsch als drei Felder wie Kompakt mit Maus (eingeklappt/ohne Guide nicht)
   local parts = VM.CompactParts(compact and "compact" or "normal", self.hovered,
-    open and ns.db.window.nextApart ~= false)
+    open and ns.db.window.split ~= false)
   self:PlaceChrome(parts)
   self.progress:SetShown(vm.state == "ok" and parts.top ~= "hidden")
   self.grip:SetShown(not ns.db.window.locked and not ns.db.window.collapsed and not compact)
 
-  local shift = compact and (H.header + H.progress + 4) or 0
+  -- Kopf außen oder versteckt: Fenster um die obere Leiste tiefer, damit sie dort sitzt, wo sonst der Kopf ist
+  local shift = parts.top ~= "inside" and (H.header + H.progress + 4) or 0
   if shift ~= (self.compactShift or 0) then
     self.compactShift = shift
     self:PlaceWindow()

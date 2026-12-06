@@ -503,9 +503,12 @@ end
 -- außerhalb des Fensters (darüber/darunter), damit der Schritt nicht springt.
 -- chrome: "inside" (normal), "hidden" (Kompakt ohne Maus), "outside" (Kompakt mit Maus)
 -- top = Kopf und Balken, bottom = „Danach“ und Knöpfe: im Fenster, außen in einer Leiste oder versteckt;
--- apart: Normal mit „Danach“ und Knöpfen abgesetzt unter dem Fenster
-function VM.CompactParts(view, hovered, apart)
-  if view ~= "compact" then return { top = "inside", bottom = apart and "outside" or "inside", next = true } end
+-- split: Normal als drei Felder – Kopf darüber, „Danach“ und Knöpfe darunter (wie Kompakt mit Maus)
+function VM.CompactParts(view, hovered, split)
+  if view ~= "compact" then
+    local where = split and "outside" or "inside"
+    return { top = where, bottom = where, next = true }
+  end
   if hovered then return { top = "outside", bottom = "outside", next = true } end
   return { top = "hidden", bottom = "hidden", next = false }
 end
@@ -748,9 +751,19 @@ local function matches(tokens, objName)
   return false
 end
 
+-- Haken vor der Aufgabe: nil (Anweisung, kein Haken), "done" (vom Spiel erledigt), "ticked" (von Hand
+-- abgehakt, zurücknehmbar) oder "open"
+function VM.TickState(task)
+  if not task or task.info then return nil end
+  if task.completed then return "done" end
+  if task.skipped then return "ticked" end
+  return "open"
+end
+
 -- rows: offene Zeilen in Reihenfolge ({task} oder Ziel {task, name, count, notes});
--- done: erledigte Ziele ({task, name, count, notes}) für die Sammelzeile
-function VM.ObjectiveRows(tasks)
+-- done: erledigte Ziele ({task, name, count, notes}) für die Sammelzeile;
+-- keepDone: erledigte Ziele bleiben abgehakt an ihrer Stelle (done bleibt leer)
+function VM.ObjectiveRows(tasks, keepDone)
   local objs, byTask = {}, {}
   for _, t in ipairs(tasks or {}) do
     if isObjective(t) then
@@ -786,7 +799,7 @@ function VM.ObjectiveRows(tasks)
   for _, t in ipairs(tasks or {}) do
     local o = byTask[t]
     if o then
-      if t.completed or t.skipped then done[#done + 1] = o else rows[#rows + 1] = o end
+      if (t.completed or t.skipped) and not keepDone then done[#done + 1] = o else rows[#rows + 1] = o end
     elseif not moved[t] then
       rows[#rows + 1] = { task = t }
     end
