@@ -47,12 +47,8 @@ local function natural(fs)
   return fs:GetStringWidth() or 0
 end
 
--- owner: Kartenpunkt; title/lines/footer aus PinTip; clickable → Klick-Hinweis zeigen
-function MapTip:Show(owner, title, lines, footer, clickable)
-  local f = self.frame or create()
-  self.frame = f
-  lines = lines or {}
-
+-- Texte setzen und messen → Innenbreite, Breite der Fußzeile, Klick-Hinweis (Text oder nil)
+local function measure(f, title, lines, footer, clickable)
   f.title:SetText(title or "")
   local want = natural(f.title)
   for i, l in ipairs(lines) do
@@ -74,13 +70,11 @@ function MapTip:Show(owner, title, lines, footer, clickable)
   f.click:SetText(clickable or "")
   local footW = (footer and natural(f.foot) or 0) + (clickable and natural(f.click) or 0)
   want = math.max(want, footW + ((footer and clickable) and 16 or 0))
-  local inner = math.floor(math.min(MAX_W, math.max(MIN_W, want)) + 0.5)
+  return math.floor(math.min(MAX_W, math.max(MIN_W, want)) + 0.5), footW, clickable
+end
 
-  -- Aufbau von oben: Titel, Zeilen, Trenner + Fußzeile
-  f.title:SetWidth(inner)
-  f.title:ClearAllPoints()
-  f.title:SetPoint("TOPLEFT", PAD, -PAD)
-  local y = PAD + f.title:GetStringHeight()
+-- Zeilen ab y untereinander → neues y
+local function placeRows(f, lines, inner, y)
   for i, r in ipairs(f.rows) do
     local l = lines[i]
     r.badge:SetShown(l ~= nil and not l.header)
@@ -108,32 +102,51 @@ function MapTip:Show(owner, title, lines, footer, clickable)
       y = y + math.max(BADGE, textTop + th)
     end
   end
-  local hasFoot = (footer ~= nil and footer ~= "") or clickable
+  return y
+end
+
+-- Trenner, Fußzeile (Entfernung · Zeit) und Klick-Hinweis ab y → neues y
+local function placeFooter(f, footer, clickable, footW, inner, y)
+  local hasText = footer ~= nil and footer ~= ""
+  local hasFoot = hasText or clickable
   f.sep:SetShown(hasFoot)
   f.foot:SetShown(hasFoot)
   f.click:SetShown(hasFoot)
-  if hasFoot then
-    y = y + 10
-    f.sep:ClearAllPoints()
-    f.sep:SetPoint("TOPLEFT", PAD, -y)
-    f.sep:SetPoint("TOPRIGHT", -PAD, -y)
-    y = y + 9
-    f.foot:ClearAllPoints()
-    f.foot:SetPoint("TOPLEFT", PAD, -y)
-    f.click:ClearAllPoints()
-    -- passen Fußzeile und Klick-Hinweis nicht nebeneinander, kommt der Hinweis darunter
-    -- (Spieltest: „Wegpunkt 3 von 5 dieses Schritts“ lief in „Klicken: Schritt öffnen“)
-    local hasText = footer ~= nil and footer ~= ""
-    if hasText and clickable and footW + 16 > inner then
-      f.foot:SetWidth(inner)
-      y = y + f.foot:GetStringHeight() + 4
-      f.click:SetPoint("TOPRIGHT", -PAD, -y)
-      y = y + f.click:GetStringHeight()
-    else
-      f.click:SetPoint("TOPRIGHT", -PAD, -y)
-      y = y + math.max(f.foot:GetStringHeight(), f.click:GetStringHeight())
-    end
+  if not hasFoot then return y end
+  y = y + 10
+  f.sep:ClearAllPoints()
+  f.sep:SetPoint("TOPLEFT", PAD, -y)
+  f.sep:SetPoint("TOPRIGHT", -PAD, -y)
+  y = y + 9
+  f.foot:ClearAllPoints()
+  f.foot:SetPoint("TOPLEFT", PAD, -y)
+  f.click:ClearAllPoints()
+  -- passen Fußzeile und Klick-Hinweis nicht nebeneinander, kommt der Hinweis darunter
+  -- (Spieltest: „Wegpunkt 3 von 5 dieses Schritts“ lief in „Klicken: Schritt öffnen“)
+  if hasText and clickable and footW + 16 > inner then
+    f.foot:SetWidth(inner)
+    y = y + f.foot:GetStringHeight() + 4
+    f.click:SetPoint("TOPRIGHT", -PAD, -y)
+    return y + f.click:GetStringHeight()
   end
+  f.click:SetPoint("TOPRIGHT", -PAD, -y)
+  return y + math.max(f.foot:GetStringHeight(), f.click:GetStringHeight())
+end
+
+-- owner: Kartenpunkt; title/lines/footer aus PinTip; clickable → Klick-Hinweis zeigen
+function MapTip:Show(owner, title, lines, footer, clickable)
+  local f = self.frame or create()
+  self.frame = f
+  lines = lines or {}
+  local inner, footW
+  inner, footW, clickable = measure(f, title, lines, footer, clickable)
+
+  -- Aufbau von oben: Titel, Zeilen, Trenner + Fußzeile
+  f.title:SetWidth(inner)
+  f.title:ClearAllPoints()
+  f.title:SetPoint("TOPLEFT", PAD, -PAD)
+  local y = placeRows(f, lines, inner, PAD + f.title:GetStringHeight())
+  y = placeFooter(f, footer, clickable, footW, inner, y)
   f:SetSize(inner + PAD * 2, y + PAD)
 
   f:ClearAllPoints()

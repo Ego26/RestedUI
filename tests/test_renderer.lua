@@ -274,6 +274,34 @@ return {
     T.truthy(clickY < footY, "Klick-Hinweis unter der Fußzeile: " .. tostring(footY) .. " / " .. tostring(clickY))
   end,
 
+  -- Absicherung beim Aufteilen von MapTip:Show: Texte 200 breit, 14 hoch → Größe, Symbole, Trenner
+  ["Karten-Tooltip: Kopfzeile ohne Symbol, Aufgabe mit Symbol, ohne Fußzeile kein Trenner"] = function()
+    local ns, restore = load()
+    local function measured()
+      local o = anyObject()
+      rawset(o, "GetStringWidth", function() return 200 end)
+      rawset(o, "GetStringHeight", function() return 14 end)
+      rawset(o, "SetSize", function(self, w, h) rawset(self, "size", { w, h }) end)
+      rawset(o, "SetShown", function(self, on) rawset(self, "shown", on and true or false) end)
+      rawset(o, "CreateFontString", function() return measured() end)
+      rawset(o, "CreateTexture", function() return measured() end)
+      return o
+    end
+    _G.CreateFrame = function() return measured() end
+    T.loadAddonFile("RestedUI/UI/MapTip.lua", ns)
+    local lines = { { header = true, text = "Schritt 86" }, { kind = "kill", text = "Töte 5 Defias" } }
+    local ok, err = pcall(ns.MapTip.Show, ns.MapTip, anyObject(), "Titel", lines, nil, false)
+    restore()
+    T.truthy(ok, tostring(err))
+    local f = ns.MapTip.frame
+    T.eq(f.rows[1].badge.shown, false, "Kopfzeile ohne Symbol")
+    T.eq(f.rows[2].badge.shown, true, "Aufgabe mit Symbol")
+    T.eq(f.sep.shown, false, "ohne Fußzeile kein Trenner")
+    -- breiteste Zeile: Symbol 18 + 8 + Text 200; Höhe: Titel, Kopfzeile, Aufgabe (Symbol 18) + Ränder
+    T.eq(f.size[1], 226 + 24)
+    T.eq(f.size[2], 12 + 14 + 6 + 14 + 6 + 18 + 12)
+  end,
+
   -- Kartenvorschau: Aufbau samt Maus-Handlern (Zoom, Ziehen, Rechtsklick) ohne fehlende Variablen
   ["Kartenvorschau baut sich auf, Mausrad ohne Ansicht tut nichts"] = function()
     local ns, restore = load()
