@@ -1155,7 +1155,27 @@ end
 -- „Bevor du gehst“: Kopf (Ort, Grund), je Punkt eine Zeile (orange = zu erledigen, grau = Hinweis),
 -- „Hin“ nur mit bekanntem NPC; unten, was schon passt, und „Passt so“
 local DEP_ICON = { repair = "repair", bags = "vendor", food = "food", ammo = "ammo", trainer = "train" }
+-- Hinweis für neue Charaktere an parent (Inhalt oder Fenster) bei y; liefert die belegte Höhe
 GW.CHAR_HINT_SECS = 20
+function GW:PlaceCharHint(parent, y, vm)
+  local ch = self.charHintBar
+  if not (ns.Profiles and ns.Profiles.CharHintDue(ns.cdb, ns.db.window.charHint) and not (vm and vm.isPreview)) then
+    ch:Hide()
+    return 0
+  end
+  local obj = ns.Profiles.dbObj
+  local prof = obj and obj.GetCurrentProfile and obj:GetCurrentProfile() or ns.Profiles.DEFAULT
+  ch.text:SetText(string.format(L("CHAR_HINT_TEXT"), ns.Profiles.DisplayName(prof)))
+  if ch:GetParent() ~= parent then ch:SetParent(parent) end
+  ch:SetFrameLevel(parent:GetFrameLevel() + 5)
+  ch:ClearAllPoints()
+  ch:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
+  ch:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+  ch:Show()
+  self.charHintAt = self.charHintAt or GetTime()
+  return H.charHint
+end
+
 function GW:CharHintDone()
   if ns.Profiles then ns.Profiles.CharHintDone(ns.cdb) end
   self.charHintAt = nil
@@ -1545,7 +1565,13 @@ function GW:Refresh()
 
   if vm.state ~= "ok" then
     self.scroll:Hide(); self.footer:Hide(); self.empty:Show()
-    self:ApplyHeight((VM.Height(vm)))
+    -- Spieltest: neuer Charakter hat meist noch keinen Guide – der Hinweis gehört auch hierher
+    local base = H.header + H.progress
+    local hint = self:PlaceCharHint(f, base, vm)
+    self.empty:ClearAllPoints()
+    self.empty:SetPoint("TOPLEFT", 0, -(base + hint))
+    self.empty:SetPoint("TOPRIGHT", 0, -(base + hint))
+    self:ApplyHeight(VM.Height(vm) + hint)
     return
   end
   self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.bottom ~= "hidden")
@@ -1564,20 +1590,7 @@ function GW:Refresh()
     fb:Hide()
   end
   -- neuer Charakter: Hinweis-Zeile (unter der Flugleiste)
-  local ch = self.charHintBar
-  if ns.Profiles and ns.Profiles.CharHintDue(ns.cdb, ns.db.window.charHint) and not vm.isPreview then
-    local obj = ns.Profiles.dbObj
-    local prof = obj and obj.GetCurrentProfile and obj:GetCurrentProfile() or ns.Profiles.DEFAULT
-    ch.text:SetText(string.format(L("CHAR_HINT_TEXT"), ns.Profiles.DisplayName(prof)))
-    ch:ClearAllPoints()
-    ch:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -y)
-    ch:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
-    ch:Show()
-    self.charHintAt = self.charHintAt or GetTime()
-    y = y + H.charHint
-  else
-    ch:Hide()
-  end
+  y = y + self:PlaceCharHint(self.content, y, vm)
   local pv = self.previewBar
   if vm.isPreview then
     pv:ClearAllPoints()
