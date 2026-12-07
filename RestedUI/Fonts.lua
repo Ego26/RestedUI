@@ -74,18 +74,22 @@ end
 function Fonts.Covers(measure)
   local nd = measure(Fonts.NOTDEF)
   local wi, ww = measure("i"), measure("W")
-  if type(nd) ~= "number" or type(wi) ~= "number" or type(ww) ~= "number" then return nil end
-  if wi <= 0 and ww <= 0 then return nil end -- Schrift noch nicht geladen
-  if wi == ww and wi == nd then return nil end -- alle Zeichen gleich breit: nicht zu unterscheiden
+  local info = { nd = nd, wi = wi, ww = ww, misses = {} }
+  if type(nd) ~= "number" or type(wi) ~= "number" or type(ww) ~= "number" then
+    info.reason = "unmeasurable"
+    return nil, info
+  end
+  if wi <= 0 and ww <= 0 then info.reason = "unloaded"; return nil, info end -- Schrift noch nicht geladen
+  -- alle Zeichen gleich breit: nicht zu unterscheiden
+  if wi == ww and wi == nd then info.reason = "monospace"; return nil, info end
   -- Fehlende Zeichen fehlen gruppenweise (Harry P: alle Umlaute, Symbolschriften: alle Buchstaben). Ein
   -- einzelner Gleichstand ist Zufall (Spieltest: Expressways „–“ ist genau so breit wie sein Kästchen).
-  local misses = 0
   for _, ch in ipairs(Fonts.RequiredChars()) do
     local w = measure(ch)
-    if type(w) ~= "number" then return nil end
-    if w <= 0 or w == nd then misses = misses + 1 end
+    if type(w) ~= "number" then info.reason = "unmeasurable"; return nil, info end
+    if w <= 0 or w == nd then info.misses[#info.misses + 1] = ch end
   end
-  return misses < 2
+  return #info.misses < 2, info
 end
 
 -- Auswahlliste { {value, text} } in Anzeige-Reihenfolge. covers(path) → true/false/nil (Fonts.Covers

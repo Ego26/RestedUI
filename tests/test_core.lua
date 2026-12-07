@@ -75,6 +75,7 @@ return {
   ["ParseSlash erkennt Befehle unabhängig von Groß-/Kleinschreibung"] = function()
     local ns = newCore()
     T.eq(ns.ParseSlash(""), "toggle")
+    T.eq(ns.ParseSlash("fonts"), "fonts", "Diagnose der Schriftprüfung")
     T.eq(ns.ParseSlash(nil), "toggle")
     T.eq(ns.ParseSlash("focus"), "focus")
     T.eq(ns.ParseSlash("rxp"), "rxp")

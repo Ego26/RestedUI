@@ -525,6 +525,62 @@ function W.FontCovers(path)
   return r
 end
 
+-- /rui fonts: Messung jeder Schrift zum Nachsehen (warum fehlt eine in der Liste?). Misst zweimal: am
+-- versteckten Text der Prüfung und an einem sichtbaren außerhalb des Bildschirms.
+local function reportLine(fs, path)
+  if not pcall(fs.SetFont, fs, path, 16, "") then return "SetFont fehlgeschlagen" end
+  local ok, info = ns.Fonts.Covers(function(text)
+    fs:SetText(text)
+    return fs:GetStringWidth()
+  end)
+  info = info or {}
+  local function n(v) return type(v) == "number" and string.format("%.2f", v) or tostring(v) end
+  local line = string.format("%s nd=%s i=%s W=%s", tostring(ok), n(info.nd), n(info.wi), n(info.ww))
+  if info.reason then line = line .. " (" .. info.reason .. ")" end
+  if info.misses and #info.misses > 0 then
+    line = line .. " fehlt " .. #info.misses .. ": " .. table.concat(info.misses, "")
+  end
+  return line
+end
+
+function W.FontReport()
+  local out = {}
+  if not (CreateFrame and UIParent and ns.Fonts and ns.Fonts.Covers) then return out end
+  local hidden = CreateFrame("Frame", nil, UIParent)
+  hidden:Hide()
+  local shown = CreateFrame("Frame", nil, UIParent)
+  shown:SetPoint("TOP", UIParent, "BOTTOM", 0, -5000)
+  shown:SetSize(400, 40)
+  shown:Show()
+  local hfs, sfs = hidden:CreateFontString(), shown:CreateFontString()
+  sfs:SetAllPoints()
+  local fonts = {
+    { "Inter", ns.Fonts.Path("inter", "regular", "modern") },
+    { "Friz Quadrata", ns.Fonts.Path("friz") },
+    { "Arial Narrow", ns.Fonts.Path("arialn") },
+  }
+  local lsm = ns.Fonts.LSM()
+  if lsm and lsm.List then
+    for _, name in ipairs(lsm:List("font") or {}) do
+      fonts[#fonts + 1] = { name, lsm:Fetch("font", name, true) }
+    end
+  end
+  out[1] = "RestedUI Schriften (" .. tostring(GetLocale and GetLocale()) .. "): "
+    .. table.concat(ns.Fonts.RequiredChars(), "")
+  for _, f in ipairs(fonts) do
+    local name, path = f[1], f[2]
+    if type(path) == "string" and path ~= "" then
+      preload(path)
+      out[#out + 1] = name .. " [" .. tostring(covered[path]) .. "] " .. path
+      out[#out + 1] = "  versteckt: " .. reportLine(hfs, path)
+      out[#out + 1] = "  sichtbar: " .. reportLine(sfs, path)
+    end
+  end
+  hidden:Hide()
+  shown:Hide()
+  return out
+end
+
 -- unklare Messungen sofort wiederholen dürfen (neue Schrift angemeldet)
 function W.ForgetFontCovers() unclearAt = {} end
 

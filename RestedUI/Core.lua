@@ -206,7 +206,8 @@ function ns.Cycle(list, current)
 end
 
 -- Slash-Befehle ------------------------------------------------------------
-local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true, debug = true, unskip = true, options = true }
+local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true, debug = true, unskip = true, options = true,
+  fonts = true }
 
 function ns.ParseSlash(msg)
   local cmd = tostring(msg or ""):match("^%s*(%S*)") or ""
@@ -238,6 +239,10 @@ function ns.HandleSlash(msg)
   local action = ns.ParseSlash(msg)
   if action == "debug" then
     if ns.DebugDump then ns.DebugDump() end
+    return
+  end
+  if action == "fonts" then -- Diagnose der Schriftprüfung (welche Schrift warum fehlt)
+    if ns.W and ns.W.FontReport then for _, line in ipairs(ns.W.FontReport()) do print(line) end end
     return
   end
   if not (ns.Adapter and ns.Adapter:IsReady()) and action ~= "help" then

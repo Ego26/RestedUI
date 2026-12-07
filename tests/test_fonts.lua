@@ -165,4 +165,18 @@ return {
     T.eq(ns.Fonts.Covers(without({ "·", "7" })), false, "Ziffern zählen")
     T.eq(ns.Fonts.Covers(without({ "√", "≈" })), true, "nicht benutzt: egal")
   end,
+  -- /rui fonts: was die Messung im Spiel sieht (Spieltest: Expressway & Co. fehlten trotz vollständiger Datei)
+  ["Covers liefert die Einzelheiten der Messung"] = function()
+    local ns = load()
+    local NOTDEF = ns.Fonts.NOTDEF
+    local ok, info = ns.Fonts.Covers(function(t)
+      if t == NOTDEF or t == "ä" or t == "ö" then return 9 end
+      return #t + 3
+    end)
+    T.eq(ok, false)
+    T.eq(info.nd, 9); T.eq(info.wi, 4); T.eq(info.ww, 4)
+    T.eq(table.concat(info.misses, ""), "äö")
+    local _, info2 = ns.Fonts.Covers(function() return 0 end)
+    T.eq(info2.reason, "unloaded")
+  end,
 }

@@ -286,6 +286,41 @@ return {
     if not ok then error(err, 0) end
   end,
 
+  ["FontReport nennt je Schrift Ergebnis und fehlende Zeichen"] = function()
+    local ns = load("normal")
+    local NOTDEF = ns.Fonts.NOTDEF
+    local oldCF, oldUI, oldGL, oldLS = _G.CreateFrame, _G.UIParent, _G.GetLocale, _G.LibStub
+    _G.UIParent, _G.GetLocale = {}, function() return "deDE" end
+    local m = {
+      List = function() return { "Harry P", "Expressway" } end,
+      Fetch = function(_, _, name) return name == "Harry P" and "Fonts/harry.ttf" or "Fonts/exp.ttf" end,
+    }
+    _G.LibStub = function() return m end
+    _G.CreateFrame = function()
+      local f = mockFrame()
+      function f:Show() end
+      function f:CreateFontString()
+        local fs = fontString()
+        function fs:SetAllPoints() end
+        function fs:GetStringWidth()
+          if self.text == NOTDEF then return 9 end
+          if self.path == "Fonts/harry.ttf" and (self.text == "ä" or self.text == "ö") then return 9 end
+          return #(self.text or "") + 3
+        end
+        return fs
+      end
+      return f
+    end
+    local ok, err = pcall(function()
+      local text = table.concat(ns.W.FontReport(), " | ")
+      T.truthy(text:find("Harry P", 1, true), text)
+      T.truthy(text:find("äö", 1, true), "fehlende Zeichen genannt: " .. text)
+      T.truthy(text:find("Expressway", 1, true), text)
+    end)
+    _G.CreateFrame, _G.UIParent, _G.GetLocale, _G.LibStub = oldCF, oldUI, oldGL, oldLS
+    if not ok then error(err, 0) end
+  end,
+
   ["Spät registrierte LSM-Schrift greift per Callback"] = function()
     local paths, cb = {}, nil
     local lsm = {
