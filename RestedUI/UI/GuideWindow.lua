@@ -368,22 +368,8 @@ local function createSmallRow(parent)
 end
 
 -- Aufbau -----------------------------------------------------------------------
-function GW:Create()
-  if self.frame then return self.frame end
-  local db = ns.db.window
-
-  local f = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border")
-  W.Shadow(f, 18)
-  f:SetWidth(self:GetWidth())
-  f:SetFrameStrata("MEDIUM")
-  f:SetClampedToScreen(true)
-  f:SetMovable(true)
-  f:EnableMouse(true)
-  f:SetScale(db.scale or 1)
-  applyPoint(f, db.point)
-  self.frame = f
-
-  -- Kopf
+-- Kopf: Logo, Guide-Titel (öffnet das Guide-Menü), Zahnrad, Einklappen; darunter der Fortschrittsbalken
+local function buildHeader(self, f)
   local header = CreateFrame("Frame", nil, f)
   self.header = header
   header:SetPoint("TOPLEFT"); header:SetPoint("TOPRIGHT"); header:SetHeight(H.header)
@@ -447,8 +433,10 @@ function GW:Create()
   self.progress:SetPoint("TOPRIGHT", -14, -(H.header + 2))
   self.progress:SetScript("OnClick", function(btn) if ns.StepList then ns.StepList:Toggle(btn) end end)
   self.stepLabel = self.progress.label
+end
 
-  -- Inhalt (scrollbar)
+-- Inhalt (scrollbar); gibt die Inhaltsfläche zurück
+local function buildScroll(self, f)
   local scroll = CreateFrame("ScrollFrame", nil, f)
   scroll:SetPoint("TOPLEFT", 0, -(H.header + H.progress))
   scroll:SetPoint("TOPRIGHT", 0, -(H.header + H.progress))
@@ -464,8 +452,11 @@ function GW:Create()
   scroll:SetScrollChild(content)
   self.scroll, self.content = scroll, content
   self.scrollDecor = W.ScrollDecor(scroll, function() return scroll.contentHeight end, "bg", CARD_X)
+  return content
+end
 
-  -- Hauptkarte
+-- Hauptkarte: Porträt, NPC-Name, Chip; dazu die Zeilen-Pools aller Karten
+local function buildStepCard(self, content)
   local card = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   card:EnableMouse(true)
   card:SetScript("OnMouseUp", function(_, button)
@@ -475,6 +466,29 @@ function GW:Create()
   end)
   self.card = card
 
+  local portrait = W.Panel(card, Theme.RADIUS.card, "card", "gold")
+  portrait:SetSize(PORTRAIT, PORTRAIT)
+  portrait:SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
+  local model = CreateFrame("PlayerModel", nil, portrait)
+  model:SetPoint("TOPLEFT", 2, -2)
+  model:SetPoint("BOTTOMRIGHT", -2, 2)
+  self.portrait, self.model = portrait, model
+
+  self.npcName = W.Text(card, 15, "semibold", "heading")
+  self.npcName:SetWordWrap(false)
+  self.chip = W.Chip(card)
+
+  self.taskRows = pool(createTaskRow)
+  self.sideRows = pool(createSmallRow)
+  self.groupHeads = pool(createGroupHead)
+  self.sideStripes = pool(createStripe)
+  self.nextStripes = pool(createStripe)
+  self.cardHeads = pool(createGroupHead)
+  self.cardStripes = pool(createStripe)
+  self.nextRows = pool(createSmallRow)
+end
+
+local function buildPreviewBar(self, content)
   -- Vorschau-Kopf (Zygor-artiges „Zurück“: früheren Schritt ansehen, ohne RestedXP zu ändern)
   local pv = CreateFrame("Frame", nil, content)
   pv:SetHeight(H.previewBar)
@@ -488,7 +502,9 @@ function GW:Create()
   pv.back:SetPoint("TOPRIGHT", -10, -22)
   pv:Hide()
   self.previewBar = pv
+end
 
+local function buildFlightBar(self, content)
   -- Flugleiste (Nutzer-Kommentar: Fluguhr fehlte): Flugsymbol, „Flug nach … · 1:42“, dünner Fortschritt;
   -- zählt selbst herunter, ohne das Fenster neu aufzubauen
   local fb = CreateFrame("Frame", nil, content)
@@ -528,7 +544,9 @@ function GW:Create()
   end)
   fb:Hide()
   self.flightBar = fb
+end
 
+local function buildCharCard(self, content)
   -- neuer Charakter (Nutzerwunsch, Mockup „Karte im Fenster“): Karte im Stil von „Bevor du gehst“ mit
   -- [Behalten] [Eigenes Profil]; bleibt, bis man sich entscheidet (Spieltest: nach 20 s weg brachte nichts).
   -- Nach „Eigenes Profil“ die Bestätigung mit [OK].
@@ -546,28 +564,9 @@ function GW:Create()
   for _, b in ipairs({ ch.keep, ch.own, ch.ok }) do b:SetHeight(24) end
   ch:Hide()
   self.charCard = ch
+end
 
-  local portrait = W.Panel(card, Theme.RADIUS.card, "card", "gold")
-  portrait:SetSize(PORTRAIT, PORTRAIT)
-  portrait:SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
-  local model = CreateFrame("PlayerModel", nil, portrait)
-  model:SetPoint("TOPLEFT", 2, -2)
-  model:SetPoint("BOTTOMRIGHT", -2, 2)
-  self.portrait, self.model = portrait, model
-
-  self.npcName = W.Text(card, 15, "semibold", "heading")
-  self.npcName:SetWordWrap(false)
-  self.chip = W.Chip(card)
-
-  self.taskRows = pool(createTaskRow)
-  self.sideRows = pool(createSmallRow)
-  self.groupHeads = pool(createGroupHead)
-  self.sideStripes = pool(createStripe)
-  self.nextStripes = pool(createStripe)
-  self.cardHeads = pool(createGroupHead)
-  self.cardStripes = pool(createStripe)
-  self.nextRows = pool(createSmallRow)
-
+local function buildPrestep(self, content)
   -- Vorschritt-Karte: Kartenfläche, schmaler Warnbalken links
   local ps = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   ps.accent = ps:CreateTexture(nil, "ARTWORK")
@@ -589,13 +588,18 @@ function GW:Create()
   end)
   ps:Hide()
   self.prestep = ps
+end
 
+-- Ruhestein-Hinweis unter dem Schritt
+local function buildHearthHint(self, content)
   self.hearthText = W.Text(content, 11, "regular", "accept")
   self.hearthText:SetWordWrap(true)
   self.hearthText:Hide()
   -- Ruhestein-Restzeit läuft: alle 5 s neu zeichnen, solange der Hinweis sichtbar ist
   C_Timer.NewTicker(5, function() if GW.hearthShown then GW:Refresh() end end)
+end
 
+local function buildSideAndNext(self, content)
   -- „Nebenbei“ und „Danach“ je auf einer Karte wie der Schritt (Spieltest: Hintergrund passte nicht)
   self.sideCard = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   self.sideCard:Hide()
@@ -626,7 +630,10 @@ function GW:Create()
   end)
   st:Hide()
   self.sideToggle = st
+  self.nextTitle = W.Text(self.nextCard, 12, "semibold", "headingMuted")
+end
 
+local function buildPartyCard(self, content)
   -- Gruppe (Party): Karte wie „Nebenbei“
   local party = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   party.icon = party:CreateTexture(nil, "ARTWORK")
@@ -638,7 +645,9 @@ function GW:Create()
   party.rows = pool(createPartyRow)
   party:Hide()
   self.partyCard = party
+end
 
+local function buildDepCard(self, content)
   -- „Bevor du gehst“ (Nav/Departure): orange Karte unter dem Schritt
   -- gleicher Grund wie die anderen Karten (Spieltest: das Braun ließ die Spielwelt durchscheinen);
   -- Orange nur als Rand, Symbol und Text
@@ -665,8 +674,9 @@ function GW:Create()
   dep.dismiss:SetScript("OnClick", function() if ns.Departure then ns.Departure:Dismiss() end end)
   dep:Hide()
   self.depCard = dep
-  self.nextTitle = W.Text(self.nextCard, 12, "semibold", "headingMuted")
+end
 
+local function buildEmpty(self, f)
   -- Kein Guide
   local empty = CreateFrame("Frame", nil, f)
   empty:SetPoint("TOPLEFT", 0, -(H.header + H.progress))
@@ -680,7 +690,9 @@ function GW:Create()
   choose:SetSize(160, 28)
   choose:SetPoint("TOP", emptyText, "BOTTOM", 0, -14)
   self.empty, self.emptyText, self.chooseButton = empty, emptyText, choose
+end
 
+local function buildFooter(self, f)
   -- Fuß
   local footer = CreateFrame("Frame", nil, f)
   footer:SetPoint("BOTTOMLEFT"); footer:SetPoint("BOTTOMRIGHT"); footer:SetHeight(H.footer)
@@ -696,7 +708,10 @@ function GW:Create()
   self.nextButton:SetPoint("LEFT", footer, "CENTER", 4, 2)
   self.nextButton:SetPoint("RIGHT", -12, 2)
   self.footer = footer
+end
 
+local function buildGrip(self, f)
+  local footer = self.footer
   -- Größe per Ecke rechts unten
   f:SetResizable(true)
   if f.SetResizeBounds then
@@ -721,7 +736,9 @@ function GW:Create()
   end)
   grip:SetScript("OnMouseUp", function() GW:StopSizing() end)
   self.grip = grip
+end
 
+local function buildShells(self, f)
   -- Ansicht „Kompakt“: Kopf und Balken erscheinen bei Maus über dem Fenster, „Danach“ und die Knöpfe
   -- darunter (Mockup) – der Schritt selbst bleibt an seiner Stelle
   self.shellTop = W.Panel(f, Theme.RADIUS.window, "bg", "border")
@@ -738,6 +755,39 @@ function GW:Create()
   self.shellBottom:SetHeight(H.footer)
   self.shellBottom:EnableMouse(false)
   self.shellBottom:Hide()
+end
+
+function GW:Create()
+  if self.frame then return self.frame end
+  local db = ns.db.window
+
+  local f = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border")
+  W.Shadow(f, 18)
+  f:SetWidth(self:GetWidth())
+  f:SetFrameStrata("MEDIUM")
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:SetScale(db.scale or 1)
+  applyPoint(f, db.point)
+  self.frame = f
+
+  buildHeader(self, f)
+  local content = buildScroll(self, f)
+  buildStepCard(self, content)
+  buildPreviewBar(self, content)
+  buildFlightBar(self, content)
+  buildCharCard(self, content)
+  buildPrestep(self, content)
+  buildHearthHint(self, content)
+  buildSideAndNext(self, content)
+  buildPartyCard(self, content)
+  buildDepCard(self, content)
+  buildEmpty(self, f)
+  buildFooter(self, f)
+  buildGrip(self, f)
+  buildShells(self, f)
+
   -- Spieltest: Ziehen ruckelte (bei jedem Größen-Ereignis kompletter Neuaufbau samt RestedXP-/Questie-
   -- Abfragen). Jetzt: nur vormerken; neu angeordnet wird höchstens ~30×/s mit gemerkten Daten.
   -- HookScript: im Blizzard-Look hängt hier schon die Rahmen-Anpassung (BackdropTemplateMixin)

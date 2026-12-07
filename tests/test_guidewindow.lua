@@ -339,6 +339,23 @@ return {
     T.truthy(GW.scroll.contentHeight > plain, "Leiste belegt Platz")
   end,
 
+  -- „Bevor du gehst“: Karte unter dem Schritt mit Ort im Titel und je Besorgung eine Zeile
+  ["Bevor du gehst: Karte mit Ort und Besorgungen"] = function()
+    local plain = build().scroll.contentHeight
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.Departure = {
+        Place = function(name) return name end,
+        state = { visible = true, hub = "Beutebucht", reason = "Dein nächstes Ziel ist 665 m entfernt",
+          items = { { kind = "vendor", text = "Nur 0 Taschenplätze frei", warn = true } }, ok = "Rest erledigt" },
+      }
+    end)
+    T.eq(GW.depCard.shown, true)
+    T.eq(GW.depCard.title.label, "Bevor du Beutebucht verlässt")
+    T.truthy(rowWith(GW.depCard.rows, "text", "Nur 0 Taschenplätze frei"), "Besorgung als Zeile")
+    T.truthy(GW.scroll.contentHeight > plain, "Karte belegt Platz")
+  end,
+
   -- letzter Schritt mit Nachfolger: Weiter-Knopf wird „Nächster Guide“
   ["Weiter-Knopf am Guide-Ende: Nächster Guide"] = function()
     local GW = build(function(ns, created)
