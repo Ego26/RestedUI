@@ -68,10 +68,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   inside their dots. Dots never lie on top of each other any more, and
   every step keeps its own dot, so a click always opens that step: steps
   at the same place, or dots that would touch when you zoom out, line up
-  side by side in step order. The dot the line leads to is numbered too
-  and always stays where it is; zoom in and the others move back to their
-  places. Your own arrow on the map is never covered either: dots under it
-  step aside. The numbers sit exactly in the middle of their dots.
+  side by side in step order, centred on the spot they belong to, so a
+  dot never wanders off its place. The dot the line leads to is numbered
+  too and always stays where it is; zoom in and the others move back to
+  their places. Your own arrow lies on top and the line starts just past
+  it, nothing gets pushed aside. Later steps are drawn a little fainter,
+  like in RestedXP. The numbers sit exactly in the middle of their dots.
 - The arrow and the map line lead to the step you are doing, like Zygor.
   RestedXP sends the arrow to an "On the side" goal first; that goal now
   keeps its own dot on the map, and the line no longer seems to end at an

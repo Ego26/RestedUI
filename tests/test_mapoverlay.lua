@@ -213,13 +213,14 @@ return {
   end,
   -- Punkte nie übereinander, nie zusammengelegt (Nutzer): berührende Punkte rücken in eine Reihe nach Nummer,
   -- der wichtigste bleibt an seinem Ort. offsets[i] = { dx, dy } in Bildschirmeinheiten.
-  ["Layout: berührende Punkte stehen nebeneinander, der wichtigere bleibt an seinem Ort"] = function()
+  -- Spieltest: Reihen rutschten vom Ort weg (Anker am Rand) → ohne Linienziel steht die Reihe mittig
+  ["Layout: berührende Punkte stehen nebeneinander, die Reihe mittig auf ihren echten Lagen"] = function()
     local MO = load().MapOverlay
     local off = select(2, MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 80 },
                                       { x = 15, y = 4, h = 20, prio = 1, num = 81 } }))
-    T.eq(off[2][1], 0); T.eq(off[2][2], 0, "Wegpunkt (prio 1) bleibt")
-    T.eq(off[1][1], 15 - 23 - 0, "80 links daneben (Nummernfolge), 3 Pixel Abstand")
-    T.eq(off[1][2], 4, "in derselben Zeile")
+    T.eq(off[1][1], 7.5 - 11.5 - 0, "80 links (Nummernfolge), Mitte der Reihe = Mitte der Lagen")
+    T.eq(off[2][1], 7.5 + 11.5 - 15, "81 rechts, 3 Pixel Abstand")
+    T.eq(off[1][2], 2); T.eq(off[2][2], -2, "in derselben Zeile, mittig")
     off = select(2, MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 80 },
                                 { x = 23, y = 0, h = 20, prio = 2, num = 81 } }))
     T.eq(off[1][1], 0); T.eq(off[2][1], 0, "3 Pixel Abstand: bleiben an ihrem Ort")
@@ -246,16 +247,27 @@ return {
     local _, again = MO.Layout(items)
     T.eq(again[3][1], off[3][1])
   end,
-  -- Spieltest: der eigene Spielerpfeil lag auf der 86 (man stand am Ziel) → er ist ein fester Punkt, den nichts
-  -- verdeckt; Schrittpunkte rücken links daneben
-  ["Layout: Spielerpfeil bleibt, Punkte darunter rücken daneben (Abstand nach Größe)"] = function()
+  ["Layout: zwei Schritte am selben NPC stehen mittig auf dem NPC"] = function()
     local MO = load().MapOverlay
-    local _, off = MO.Layout({ { x = 0, y = 0, h = 20, prio = 0, num = 86 },
-                               { x = 0, y = 0, h = 26, prio = -1 },
-                               { x = 10, y = 0, h = 20, prio = 2, num = 87 } })
-    T.eq(off[2][1], 0, "Spieler bleibt")
-    T.eq(off[1][1], -(13 + 10 + 3) - (10 + 10 + 3), "86 ganz links")
-    T.eq(off[3][1], -(13 + 10 + 3) - 10, "87 direkt links vom Spieler")
+    local _, off = MO.Layout({ { x = 10, y = 5, h = 20, prio = 2, num = 89 },
+                               { x = 10, y = 5, h = 20, prio = 1, num = 86 } })
+    T.eq(off[2][1], -11.5, "86 links der Mitte"); T.eq(off[1][1], 11.5, "89 rechts der Mitte")
+    T.eq(off[1][2], 0); T.eq(off[2][2], 0)
+  end,
+  -- Spieltest: der eigene Pfeil schob 86/89 auf die falsche Seite → Pfeil liegt obenauf, die Linie beginnt
+  -- erst hinter ihm (wie Zygor), nichts weicht aus
+  ["LiveShorten: Linie beginnt PLAYER_GAP Bildschirmpunkte hinter dem Spieler"] = function()
+    local MO = load().MapOverlay
+    local x1, y1, x2, y2 = MO.LiveShorten(0, 0, 100, 0, 5, 2)
+    T.eq(x1, MO.PLAYER_GAP / 2, "Abstand in Kartenpunkten = Bildschirmpunkte / Kartenskala")
+    T.eq(y1, 0); T.eq(x2, 95); T.eq(y2, 0)
+    T.eq(MO.LiveShorten(0, 0, 3, 0, 0, 1), nil, "steht man am Ziel, keine Linie")
+  end,
+  -- wie RestedXP: spätere Schritte blasser, der nächste fast voll
+  ["FadeAlpha: je später der Schritt, desto blasser, nie unter 0.55"] = function()
+    local MO = load().MapOverlay
+    T.eq(MO.FadeAlpha(1), 0.9); T.eq(MO.FadeAlpha(2), 0.8); T.eq(MO.FadeAlpha(4), 0.6)
+    T.eq(MO.FadeAlpha(5), 0.55); T.eq(MO.FadeAlpha(9), 0.55)
   end,
   ["Layout: Ringe weichen Punkten und anderen Ringen, Punkte verschwinden nie"] = function()
     local MO = load().MapOverlay
@@ -283,7 +295,7 @@ return {
     T.truthy(ok, tostring(err))
     local by = {}
     for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
-    T.eq(by[89].alpha, 1); T.eq(by[86].alpha, 1, "beide sichtbar, jeder eigener Punkt (Klick öffnet seinen Schritt)")
+    T.eq(by[89].alpha, 1, "Linienziel voll"); T.eq(by[86].alpha, 0.9, "beide sichtbar, jeder eigener Punkt (Klick öffnet seinen Schritt)")
     T.eq(rawget(by[89], "shiftX") or 0, 0, "Punkt am Linienziel bleibt")
     T.near(by[86].shiftX, -22.5, 1e-9, "86 links daneben")
     T.eq(by[86].badgeLabel, "86"); T.eq(by[89].badgeLabel, "89")
@@ -298,6 +310,7 @@ return {
     for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
     T.truthy(by[86], "Ziel hat einen Punkt mit Nummer")
     T.eq(rawget(by[86], "shiftX") or 0, 0); T.eq(by[89].shiftX, 23)
+    T.eq(by[86].alpha, 1, "Linienziel voll"); T.eq(by[89].alpha, 0.9, "nächster „Danach“-Schritt etwas blasser")
   end,
   -- Spieltest: Zahlen nicht immer mittig – Zahl und Scheibe wurden getrennt gerundet. Jetzt der ganze Punkt
   -- gemeinsam: Scheibe in ganzen Pixeln mit Kante auf dem Raster, Zahl in ihrer Mitte (≤ ½ Pixel daneben)

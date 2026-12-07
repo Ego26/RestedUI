@@ -239,13 +239,6 @@ function MO.DeclutterWorld()
       end
     end
   end
-  -- eigener Spielerpfeil: fester Punkt, den nichts verdeckt (Spieltest: lag auf der 86, als man am Ziel stand)
-  if items[1] and MO.PlayerSpot then
-    local ok, spot = pcall(MO.PlayerSpot)
-    if ok and spot then
-      items[#items + 1] = { x = spot.x, y = spot.y, h = MO.NEXT_BADGE * 1.3 * items[1].s, prio = -1 }
-    end
-  end
   local hidden, offsets = MO.Layout(items)
   for i, f in ipairs(frames) do
     local o = offsets[i]
@@ -319,7 +312,7 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
   f.dotPrio = nil -- nimmt an „nie übereinander“ teil (MO.DeclutterWorld), setzt worldPin
   f.badgeNums = nil
-  if rawget(f, "cluttered") then f.cluttered = nil; f:SetAlpha(1) end
+  f.cluttered = nil; f:SetAlpha(1) -- auch „Danach“-Punkte sind blasser (MO.FadeAlpha)
   f:EnableMouse(tip ~= nil)
   f:Show()
   return f
@@ -378,8 +371,8 @@ function MO.RingRadius(size) return size * RING_OUTER end
 
 -- Punkte dürfen nie übereinander liegen und werden nie zusammengelegt – jeder Schritt behält seinen Punkt
 -- (Nutzer: ein zusammengelegter Punkt öffnet nur einen Schritt). Punkte, die sich auf dem Bildschirm berühren,
--- rücken in eine Reihe nach Schrittnummer; der wichtigste (kleinste prio: Linienziel, aktueller Schritt) bleibt an
--- seinem Ort. Berührt eine Reihe weitere Punkte, kommen sie dazu. Ein Durchgang nur aus den echten Lagen (kein
+-- rücken in eine Reihe nach Schrittnummer; das Linienziel (prio 0) bleibt an seinem Ort, sonst steht die Reihe
+-- mittig auf den echten Lagen. Berührt eine Reihe weitere Punkte, kommen sie dazu. Ein Durchgang nur aus den echten Lagen (kein
 -- Nachlaufen beim Zoomen). Ringe (ring = true) weichen Punkten und früheren Ringen.
 -- items { x, y, h, prio, num?, ring? } in Bildschirmeinheiten → hidden { [i] = true } (nur Ringe),
 -- offsets { [i] = { dx, dy } } (Punkte)
@@ -423,6 +416,14 @@ function MO.Layout(items)
     local first, last = g.members[1], g.members[#g.members]
     g.left, g.right = g.pos[first] - items[first].h / 2, g.pos[last] + items[last].h / 2
     g.y, g.hh = an.y, hh
+    -- ohne Linienziel: Reihe mittig auf den echten Lagen (Spieltest: vom Rand verankert rutschte sie vom Ort weg)
+    if (an.prio or 9) > 0 and #g.members > 1 then
+      local sx, sy = 0, 0
+      for _, m in ipairs(g.members) do sx, sy = sx + items[m].x, sy + items[m].y end
+      local shift = sx / #g.members - (g.left + g.right) / 2
+      for _, m in ipairs(g.members) do g.pos[m] = g.pos[m] + shift end
+      g.left, g.right, g.y = g.left + shift, g.right + shift, sy / #g.members
+    end
   end
   for _, g in ipairs(groups) do arrange(g) end
   local function touch(a, b)
@@ -496,6 +497,18 @@ function MO.Shorten(ax, ay, bx, by, ra, rb)
   if len <= ra + rb + 0.5 then return nil end
   local ux, uy = dx / len, dy / len
   return ax + ux * ra, ay + uy * ra, bx - ux * rb, by - uy * rb
+end
+
+-- Linie vom Spieler: beginnt erst hinter dem eigenen Pfeil (wie Zygor; der Pfeil liegt obenauf, Punkte weichen
+-- ihm nicht mehr aus). PLAYER_GAP in Bildschirmpunkten, scale = Kartenskala
+MO.PLAYER_GAP = 10
+function MO.LiveShorten(x, y, bx, by, rb, scale)
+  return MO.Shorten(x, y, bx, by, MO.PLAYER_GAP / (scale or 1), rb)
+end
+
+-- wie RestedXP: spätere „Danach“-Punkte blasser (i = 1 ist der nächste Schritt)
+function MO.FadeAlpha(i)
+  return math.max(0.55, math.floor((1 - 0.1 * i) * 100 + 0.5) / 100)
 end
 
 -- gezeichnete Ringe je Karte (Weltpunkt + Radius in Pin-Pixeln), damit Linien davor enden
@@ -614,18 +627,6 @@ local function toMap(mapID, azeroth, wx, wy, inst)
   return HBD:GetZoneCoordinatesFromWorld(wx, wy, mapID, true)
 end
 
--- Spielerpfeil auf der offenen Weltkarte in Bildschirmeinheiten { x, y } oder nil (nicht auf dieser Karte)
-function MO.PlayerSpot()
-  local wm, host = _G.WorldMapFrame, lineHosts.world
-  local pl = player()
-  if not (wm and wm.GetMapID and host and pl and pl.wx) then return nil end
-  local mapID = wm:GetMapID()
-  local x, y = toMap(mapID, mapID == MO.AZEROTH_MAP, pl.wx, pl.wy, pl.instance)
-  if not (x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1) then return nil end
-  local canvas = host:GetParent()
-  local es = canvas:GetEffectiveScale()
-  return { x = (canvas:GetLeft() + x * canvas:GetWidth()) * es, y = (canvas:GetTop() - y * canvas:GetHeight()) * es }
-end
 
 -- Weltkarte: alle Abschnitte auf die gezeigte Karte. Ebenen: Flecken < Linien < Pins (AREA_POI)
 local function renderWorld()
@@ -675,9 +676,13 @@ local function renderWorld()
       local ax, ay = toMap(mapID, azeroth, sx, sy, s.inst)
       local bx, by = toMap(mapID, azeroth, s.bx, s.by, instB)
       if ax and ay and bx and by then
-        local ra = s.live and 0 or ringAt("world", s.inst, s.ax, s.ay) * pinScale
         local rb = ringAt("world", instB, s.bx, s.by) * pinScale
-        local x1, y1, x2, y2 = MO.Shorten(ax * W, -ay * H, bx * W, -by * H, ra, rb)
+        local x1, y1, x2, y2
+        if s.live then
+          x1, y1, x2, y2 = MO.LiveShorten(ax * W, -ay * H, bx * W, -by * H, rb, scale)
+        else
+          x1, y1, x2, y2 = MO.Shorten(ax * W, -ay * H, bx * W, -by * H, ringAt("world", s.inst, s.ax, s.ay) * pinScale, rb)
+        end
         local edge, line
         if x1 and s.dash then
           -- Schiff, Zeppelin, Tram: gestrichelt (Striche in Bildschirmpunkten, unabhängig vom Zoom)
@@ -693,7 +698,7 @@ local function renderWorld()
         end
         if s.live then
           h.live[#h.live + 1] = { edge, line, mapID = mapID, az = azeroth, inst = s.inst, W = W, H = H,
-                                  bx = bx * W, by = -by * H, rb = rb }
+                                  bx = bx * W, by = -by * H, rb = rb, scale = scale }
         end
       end
     end
@@ -714,7 +719,7 @@ local function followWorld()
     if pl.instance == e.inst then
       local x, y = toMap(e.mapID, e.az, pl.wx, pl.wy, pl.instance)
       local x1, y1, x2, y2
-      if x and y then x1, y1, x2, y2 = MO.Shorten(x * e.W, -y * e.H, e.bx, e.by, 0, e.rb) end
+      if x and y then x1, y1, x2, y2 = MO.LiveShorten(x * e.W, -y * e.H, e.bx, e.by, e.rb, e.scale) end
       if e[1] then
         for k = 1, 2 do
           e[k]:SetShown(x1 ~= nil)
@@ -1210,7 +1215,7 @@ function MO:RefreshWorld()
     local okU, upcoming = pcall(ns.Adapter.GetUpcomingSteps, ns.Adapter, ns.Adapter:GetCurrentIndex() or 0, n)
     local toWorld = function(mapID, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, mapID) end
     badges = MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers)
-    for _, p in ipairs(badges) do
+    for i, p in ipairs(badges) do
       local tip = { step = p.step }
       local s = p.stepData
       tip.fn = function()
@@ -1219,6 +1224,7 @@ function MO:RefreshWorld()
       end
       local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy, tip)
       p.frame = f
+      f:SetAlpha(MO.FadeAlpha(i))
       stepBadge(f, { p.step }, numbers)
     end
   end
@@ -1338,7 +1344,7 @@ function MO:RefreshWorld()
     elseif hit then
       -- dieser Punkt ist das Ziel: geht allen vor (Spieltest: herausgezoomt verschwand er, die Linie endete im
       -- Nichts)
-      if hit.frame then hit.frame.dotPrio = 0 end
+      if hit.frame then hit.frame.dotPrio = 0; hit.frame:SetAlpha(1) end
       -- Linie endet am Rand des Punkts statt in der Zahl
       local list = rings.world
       list[#list + 1] = { inst = p.instance, wx = p.wx, wy = p.wy, r = MO.NEXT_BADGE / 2 }

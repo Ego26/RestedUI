@@ -72,11 +72,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   ihre Punkte. Punkte liegen nie mehr übereinander, und jeder Schritt
   behält seinen eigenen Punkt, ein Klick öffnet also immer genau diesen
   Schritt: Schritte am selben Ort oder Punkte, die sich beim Herauszoomen
-  berühren würden, stehen nebeneinander in Schrittfolge. Der Punkt, zu dem
+  berühren würden, stehen nebeneinander in Schrittfolge, mittig auf ihrem
+  Ort, damit kein Punkt von seiner Stelle wegrutscht. Der Punkt, zu dem
   die Linie führt, trägt auch seine Nummer und bleibt immer an seiner
-  Stelle; beim Hineinzoomen rücken die anderen zurück an ihren Ort. Auch
-  dein eigener Pfeil auf der Karte wird nie verdeckt: Punkte darunter
-  rücken zur Seite. Die Zahlen sitzen genau in der Mitte ihrer Punkte.
+  Stelle; beim Hineinzoomen rücken die anderen zurück an ihren Ort. Dein
+  eigener Pfeil liegt obenauf und die Linie beginnt kurz dahinter, nichts
+  wird weggeschoben. Spätere Schritte sind etwas blasser, wie bei
+  RestedXP. Die Zahlen sitzen genau in der Mitte ihrer Punkte.
 - Pfeil und Kartenlinie führen zum Schritt, den du gerade machst, wie bei
   Zygor. RestedXP schickt den Pfeil zuerst zu einem Nebenbei-Ziel; das
   behält jetzt einen eigenen Punkt auf der Karte, und die Linie endet nicht
