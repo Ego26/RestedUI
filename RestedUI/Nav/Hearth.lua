@@ -75,6 +75,28 @@ function H.Travel(active)
   return nil
 end
 
+-- Schon am Ziel eines Boot-/Zeppelin-Schritts (Zonen-/Unterzonenname passt)? Dann ist sein Anleger kein Ziel
+-- mehr (Spieltest: per Ruhestein in Booty Bay, der Schritt blieb stehen, der Pfeil schickte zurück nach Ratschet).
+-- Auch erledigte Aufgaben zählen: RestedXP lässt den Wegpunkt am letzten Schritt eines Guides stehen.
+function H.AtTravelDest(active, zones)
+  for _, s in ipairs(active or {}) do
+    for _, t in ipairs(s.tasks or {}) do
+      local place = type(t) == "table" and not t.info and H.TravelPlace(t.text)
+      if place then
+        for _, z in ipairs(zones or {}) do
+          if type(z) == "string" and samePlace(z, place) then return place end
+        end
+      end
+    end
+  end
+  return nil
+end
+
+function H.Zones()
+  return { GetRealZoneText and GetRealZoneText(), GetSubZoneText and GetSubZoneText(),
+           GetMinimapZoneText and GetMinimapZoneText() }
+end
+
 -- Spieltest: „Nehmt das Boot nach Booty Bay“, obwohl der Ruhestein in Booty Bay steht → wie Zygor: der
 -- Ruhestein ist die Reise. Offene Boot-/Zeppelin-Aufgabe zum Heimatort in einem aktiven Schritt oder nil
 function H.BoatHome(active, bind)
@@ -181,9 +203,7 @@ function H:CheckArrival()
   if pl and pl.wx and pl.instance == det.instance then
     near = ns.Geo.Distance(pl.wx, pl.wy, det.wx, det.wy) <= H.ARRIVE_RADIUS
   end
-  local zones = { GetRealZoneText and GetRealZoneText(), GetSubZoneText and GetSubZoneText(),
-                  GetMinimapZoneText and GetMinimapZoneText() }
-  local t = H.Arrived(active, bind, zones, near)
+  local t = H.Arrived(active, bind, H.Zones(), near)
   if t then A:CompleteTask(t) end
 end
 

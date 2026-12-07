@@ -35,7 +35,7 @@ function Arrow:ConnectNavigator()
       -- vor RestedXPs Ziel, Fundgebiet als Rückfall
       return (ns.Departure and ns.Departure:GetNavTarget())
         or (ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget())
-        or ns.Adapter:GetArrowTarget() or Arrow:DetourTarget() or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
+        or Arrow:GuideTarget() or Arrow:DetourTarget() or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
     end,
     onTaxi = function() return UnitOnTaxi and UnitOnTaxi("player") end,
     nodes = function()
@@ -314,6 +314,21 @@ function Arrow:UpdatePill(s)
     pill:SetWidth(math.ceil(pill.text:GetStringWidth()) + 11 + 13 + 7 + 14)
   end
   pill:Show()
+end
+
+-- RestedXPs Ziel – außer du bist schon am Ziel eines Boot-/Zeppelin-Schritts (dann nicht zurück zum Anleger;
+-- einmal pro Sekunde geprüft, liest Schritte und Zonennamen)
+function Arrow:GuideTarget()
+  local t = ns.Adapter:GetArrowTarget()
+  if not (t and ns.Hearth and ns.Hearth.AtTravelDest) then return t end
+  local now = GetTime()
+  if not (self.arrivedAt and now - self.arrivedAt < 1) then
+    self.arrivedAt = now
+    local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
+    self.arrived = ok and ns.Hearth.AtTravelDest(steps, ns.Hearth.Zones()) or nil
+  end
+  if self.arrived then return nil end
+  return t
 end
 
 -- Ruhestein-Schritt, aber der Ruhestein führt woanders hin: zum Ort des nächsten Schritts

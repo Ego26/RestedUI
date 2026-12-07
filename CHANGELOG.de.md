@@ -79,7 +79,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - Schickt dich der Guide mit Boot oder Zeppelin genau dorthin, wo dein
   Ruhestein gesetzt ist, sagt der Pfeil wie bei Zygor „Ruhestein nach Booty
   Bay (statt Boot)“, solange der Ruhestein bereit ist. Bei Ankunft gilt
-  der Schritt als erledigt. Im Guide-Fenster steht das unter der Aufgabe,
+  der Schritt als erledigt, und dort angekommen schickt dich der Pfeil
+  nie zurück zum Anleger oder zu dem Flug, der dich hingebracht hätte.
+  Im Guide-Fenster steht das unter der Aufgabe,
   und die Kartenlinie zeigt weiter den Weg zum Boot, falls du den
   Ruhestein lieber aufheben willst. RestedXP schickt dich immer zum
   Anleger.

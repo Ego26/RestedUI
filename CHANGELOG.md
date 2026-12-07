@@ -73,7 +73,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 - When the guide sends you by boat or zeppelin to the place your
   hearthstone is set to, the arrow says "Hearth to Booty Bay (instead of
   the boat)", like Zygor, as long as the hearthstone is ready. The step
-  counts as done once you arrive. The guide window says so under the
+  counts as done once you arrive, and once you're there the arrow never
+  sends you back to the dock or to the flight that would have taken you
+  to it. The guide window says so under the
   task, and the map line still shows the way to the boat in case you'd
   rather keep your hearthstone. RestedXP always sends you to the dock.
   "Use the hearthstone smartly" under All settings → Navigation turns

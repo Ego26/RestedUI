@@ -26,6 +26,18 @@ return {
     T.eq(p, "Undercity"); T.eq(k, "zeppelin")
     T.eq(H.Travel({ { tasks = { { text = "Nehmt das Boot nach Booty Bay", completed = true } } } }), nil)
   end,
+  -- Spieltest: per Ruhestein in Booty Bay, Schritt „Nehmt das Boot nach Booty Bay“ blieb stehen → der Pfeil
+  -- schickte mit dem Schiff zurück nach Ratschet. Am Ziel der Überfahrt gilt ihr Anleger nicht mehr als Ziel
+  ["AtTravelDest: schon am Ziel des Boot-Schritts (auch wenn der Haken schon gesetzt ist)"] = function()
+    local H = load()
+    local boat = { kind = "goto", text = "Nehmt das Boot nach Booty Bay" }
+    T.eq(H.AtTravelDest({ { tasks = { boat } } }, { "Schlingendorntal", "Booty Bay" }), "Booty Bay")
+    boat.completed = true
+    T.eq(H.AtTravelDest({ { tasks = { boat } } }, { "Schlingendorntal", "Booty Bay" }), "Booty Bay")
+    T.eq(H.AtTravelDest({ { tasks = { boat } } }, { "Das Brachland", "Ratschet" }), nil, "noch am Anleger")
+    T.eq(H.AtTravelDest({ { tasks = { { text = "Sprich mit X" } } } }, { "Booty Bay" }), nil)
+    T.eq(H.AtTravelDest(nil, { "Booty Bay" }), nil)
+  end,
   ["BoatHome: offene Boot-Aufgabe zum Heimatort"] = function()
     local H = load()
     local boat = { kind = "goto", text = "Nehmt das Boot nach Booty Bay" }
