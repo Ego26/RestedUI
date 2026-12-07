@@ -123,12 +123,19 @@ return {
   -- nur HereBeDragons-Punkte werden mitgenommen) → Linien/Flecken dann als Kartenpunkte zeichnen
   ["Schrittnummer: ganze Pixel, passt in die Scheibe, mehr Stellen kleiner"] = function()
     local MO = load().MapOverlay
-    T.eq(MO.BadgeFontPx("7", 16), 9)
-    T.eq(MO.BadgeFontPx("80", 16), 8)
-    T.eq(MO.BadgeFontPx("123", 16), 7)
-    T.eq(MO.BadgeFontPx("80", 20), 10)
-    T.eq(MO.BadgeFontPx("123", 12), 6, "nie unter 6")
-    T.eq(MO.BadgeFontPx("80", nil), 8, "ohne Skala: 16")
+    T.eq(MO.BadgeFontPx("7", 17), 11)
+    T.eq(MO.BadgeFontPx("80", 17), 10)
+    T.eq(MO.BadgeFontPx("123", 17), 8)
+    T.eq(MO.BadgeFontPx("80", 16), 9)
+    T.eq(MO.BadgeFontPx("123", 12), 8, "nie unter 8 (Spieltest: kaum lesbar)")
+    T.eq(MO.BadgeFontPx("80", nil), 10, "ohne Skala: 17")
+  end,
+  ["Schrittnummer auf ganze Pixel: linke und untere Kante der Zahl rasten ein"] = function()
+    local MO = load().MapOverlay
+    T.near(MO.SnapPx(10.3, 11), 0.2, 1e-9, "Kante 4,8 → 5")
+    T.eq(MO.SnapPx(10, 12), 0)
+    T.eq(MO.SnapPx(10, 11), 0.5, "ungerade Breite: halbes Pixel")
+    T.near(MO.SnapPx(7.9, 6), 0.1, 1e-9)
   end,
   ["durchsichtige Kartenfläche erkennen"] = function()
     local ns = load()

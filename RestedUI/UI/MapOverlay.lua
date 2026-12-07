@@ -14,7 +14,7 @@ end
 -- Wegpunkt-Kreis neben einen „Danach“-Kreis am selben Ort rücken (Spieltest: Wegpunkt 66 und Kreis 68 beim
 -- selben NPC lasen sich als „6866“, der Punkt lag unter dem Kreis); Versatz in Pixeln nach links,
 -- radius in Weltmetern (Yards)
-MO.NEXT_BADGE = 18
+MO.NEXT_BADGE = 20 -- Spieltest: bei 18 waren die Zahlen zu klein oder zu groß für die Scheibe
 MO.PIN_CLASH = 50
 function MO.PinShift(wp, badges, radius)
   local r = radius or MO.PIN_CLASH
@@ -158,10 +158,34 @@ end
 -- verkleinerte 64er-Kreis war pixelig). Erst sicher, wenn die Nadel auf der Karte hängt: beim Zeigen erneut.
 -- Schriftgröße der Schrittnummer in ganzen Bildschirmpixeln (Spieltest: Zahlen unscharf und zu groß für
 -- die Scheibe); discPx = Scheibe in Pixeln, mehr Stellen → kleiner
-local BADGE_K = { 0.56, 0.5, 0.44 }
+local BADGE_K = { 0.62, 0.56, 0.47 }
 function MO.BadgeFontPx(label, discPx)
   local k = BADGE_K[math.min(#(label or ""), 3)] or BADGE_K[1]
-  return math.max(6, math.floor((discPx or 16) * k + 0.5))
+  return math.max(8, math.floor((discPx or 17) * k + 0.5))
+end
+
+-- Verschiebung in Pixeln, damit ein Stück der Breite sizePx um centerPx mit der Kante auf einem ganzen Pixel
+-- liegt (Schrift zwischen zwei Pixeln wird weich gezeichnet)
+function MO.SnapPx(centerPx, sizePx)
+  local edge = centerPx - sizePx / 2
+  return math.floor(edge + 0.5) - edge
+end
+
+-- Zahl der Scheibe aufs Pixelraster legen; die Nadel selbst sitzt an beliebiger Stelle der Karte
+local function snapBadgeText(f, ph)
+  local t, label = rawget(f, "badgeText"), rawget(f, "badgeLabel")
+  if not (t and label) then return end
+  local cx, cy = f:GetCenter()
+  local s = f:GetEffectiveScale()
+  if not (cx and s and s > 0 and ph) then return end
+  local per = s * ph / 768
+  local dx = rawget(f, "shiftX") or 0
+  local ox = MO.SnapPx((cx + dx) * per, (t:GetStringWidth() or 0) * per) / per
+  local oy = MO.SnapPx(cy * per, (t:GetStringHeight() or 0) * per) / per
+  if rawget(f, "snapX") == dx + ox and rawget(f, "snapY") == oy then return end
+  f.snapX, f.snapY = dx + ox, oy
+  t:ClearAllPoints()
+  t:SetPoint("CENTER", f, "CENTER", dx + ox, oy)
 end
 
 local function crispCircles(f)
@@ -181,6 +205,18 @@ local function crispCircles(f)
     local perUnit = (scale and scale > 0 and ph and ph > 0) and scale * ph / 768 or 1
     local px = MO.BadgeFontPx(label, (size - 3) * perUnit)
     t:SetFont(Theme.FONT.bold, px / perUnit, "")
+    f.snapX = nil
+  end
+end
+
+-- Karte verschoben/gezoomt: Zahlen wieder auf ganze Pixel (jedes Bild, nur bei offener Karte)
+function MO.SnapBadges()
+  if not GetPhysicalScreenSize then return end
+  local _, ph = GetPhysicalScreenSize()
+  local p = pools.world
+  for i = 1, p.used do
+    local f = p.items[i]
+    if f and rawget(f, "badgeLabel") and f:IsVisible() then pcall(snapBadgeText, f, ph) end
   end
 end
 
@@ -658,6 +694,7 @@ function MO.ShiftPin(f, dx)
   if t then
     t:ClearAllPoints()
     t:SetPoint("CENTER", f, "CENTER", dx, 0)
+    f.snapX = nil
   end
   if f.SetHitRectInsets then f:SetHitRectInsets(dx, -dx, 0, 0) end
 end
@@ -1194,7 +1231,7 @@ function MO:Start()
     h:GetParent():HookScript("OnSizeChanged", function() MO.Draw(renderWorld) end)
     local acc = 0
     h:SetScript("OnUpdate", function(self, elapsed)
-      if not MO.disabled then MO.Draw(followWorld) end
+      if not MO.disabled then MO.Draw(followWorld); MO.SnapBadges() end
       acc = acc + elapsed
       if acc < 0.2 then return end
       acc = 0
