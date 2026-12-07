@@ -79,6 +79,7 @@ local function mapWithArea(setup)
     worldArea = count(world, 100, 100), miniArea = count(mini, 100, 100),
     worldTarget = count(world, 150, 150), miniTarget = count(mini, 150, 150),
     worldNext = count(world, 400, 400), miniNext = count(mini, 400, 400),
+    miniTotal = #mini,
   }
 end
 
@@ -418,6 +419,64 @@ return {
     T.eq(n[6], nil, "ohne Schritt keine Nummer")
     local m = MO.NumberedWaypoints(wps, nil)
     T.eq(m[1], true); T.eq(m[2], nil)
+  end,
+
+  -- Spieltest: auf der Minimap lagen Gebietsflecken über dem Spielerpfeil (den zeichnet die Minimap selbst,
+  -- Addon-Punkte liegen immer darüber) → Punkte, die den Pfeil in der Mitte berühren, fast durchsichtig
+  ["Minimap: Punkte über dem Spielerpfeil werden durchsichtig"] = function()
+    local MO = load().MapOverlay
+    local function pin(x, y, size)
+      local f = { x = x, y = y, size = size, alpha = 1, shown = true }
+      function f:GetCenter() return self.x, self.y end
+      function f:GetWidth() return self.size end
+      function f:GetEffectiveScale() return 1 end
+      function f:IsShown() return self.shown end
+      function f:SetAlpha(a) self.alpha = a end
+      return f
+    end
+    local mm = { GetCenter = function() return 100, 100 end, GetEffectiveScale = function() return 1 end }
+    local over, edge, away, hidden = pin(105, 100, 22), pin(100, 118, 22), pin(100, 120, 22), pin(100, 100, 22)
+    hidden.shown = false
+    MO.FadePlayerSpot({ over, edge, away, hidden }, mm)
+    T.truthy(over.alpha < 0.3, "Fleck auf dem Pfeil fast durchsichtig")
+    T.truthy(edge.alpha < 0.3, "berührt den Pfeil noch (11 + 8 > 18)")
+    T.eq(away.alpha, 1, "daneben unverändert")
+    T.eq(hidden.alpha, 1, "versteckte Punkte bleiben unberührt")
+    -- Spieler läuft weg: Fleck wieder voll sichtbar
+    over.x = 140
+    MO.FadePlayerSpot({ over }, mm)
+    T.eq(over.alpha, 1)
+    -- andere Skala (Minimap-Pins skaliert): in Bildschirmpunkten rechnen
+    local small = pin(210, 200, 22)
+    function small:GetEffectiveScale() return 0.5 end
+    MO.FadePlayerSpot({ small }, mm)
+    T.truthy(small.alpha < 0.3, "auf dem Bildschirm 105/100 (halbe Skala) → liegt auf dem Pfeil")
+    T.truthy(MO.FadePlayerSpot({}, nil) == nil, "ohne Minimap nichts tun")
+  end,
+
+  -- Im Kampf ist die Position geheim: Minimap-Linien (hier ohne Linienfläche als Punkte) verrutschten mit
+  -- dem Spieler, weil sie an der letzten lesbaren Stelle hingen → im Kampf weg, Gebiet und Zielring bleiben
+  ["Minimap im Kampf: keine Weg-Punkte, Gebiet und Ziel bleiben"] = function()
+    local function withRoute(ns)
+      ns.Navigator.GetState = function()
+        return { status = "ok", point = { wx = 150, wy = 150, instance = 1 },
+                 route = { mode = "walk", legs = { { kind = "walk", to = { wx = 150, wy = 150, instance = 1 } } } } }
+      end
+    end
+    local live = mapWithArea(withRoute)
+    T.truthy(live.miniTotal > live.miniArea + live.miniTarget, "außerhalb des Kampfs: Weg-Punkte da")
+    local r = mapWithArea(function(ns)
+      withRoute(ns)
+      local orig = ns.Geo.PlayerPoint
+      ns.Geo.PlayerPoint = function(h)
+        local p = orig(h)
+        if p then p.stale = true end
+        return p
+      end
+    end)
+    T.eq(r.miniArea, 1, "Gebiet bleibt")
+    T.eq(r.miniTarget, 1, "Zielring bleibt")
+    T.eq(r.miniTotal, r.miniArea + r.miniTarget, "keine Weg-Punkte im Kampf")
   end,
 
   -- Ohne OpenMap (normale Spielkarte): im Kampf hing die Linie ab dir an der Stelle vor dem Kampf fest

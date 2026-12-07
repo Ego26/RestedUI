@@ -112,6 +112,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   its dots even ran across your character). Until the fight ends, the map
   now leaves out the part that starts at you; the target and the rest of
   the route stay.
+- On the minimap, route lines and dots now step aside while you fight.
+  With your position hidden, they hung at the spot where the fight began
+  and slid across the minimap as you moved. They return as soon as the
+  fight ends; quest areas and the target ring stay.
+- Your arrow on the minimap is no longer buried under quest areas and
+  route dots. The minimap draws its own arrow below everything addons put
+  on it, so RestedUI's dots that touch the arrow now turn almost clear.
 - Map tips no longer list the same step twice. When a step's target and
   one of its waypoints sat on the same spot, the dot said "2 steps here"
   and showed that step two times; it now shows the step once, as a normal

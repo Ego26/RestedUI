@@ -467,6 +467,31 @@ local RING_OUTER = 30 / 64
 local MINI_PLAYER_GAP = 8 -- px: halbe Größe des Spielerpfeils auf der Minimap
 function MO.RingRadius(size) return size * RING_OUTER end
 
+-- Den Spielerpfeil zeichnet die Minimap selbst, Addon-Punkte liegen immer darüber (Spieltest: Gebietsflecken
+-- verdeckten ihn). Der Spieler steht immer in der Mitte → Punkte, die ihn berühren, fast durchsichtig.
+-- In Bildschirmpunkten gerechnet (Pins und Minimap können unterschiedlich skaliert sein).
+local PLAYER_SPOT_ALPHA = 0.15
+function MO.FadePlayerSpot(frames, mm)
+  if not (mm and frames) then return end
+  local cx, cy = mm:GetCenter()
+  if not cx then return end
+  local ms = mm:GetEffectiveScale()
+  cx, cy = cx * ms, cy * ms
+  for _, f in ipairs(frames) do
+    if f:IsShown() then
+      local x, y = f:GetCenter()
+      local a = 1
+      if x then
+        local fs = f:GetEffectiveScale()
+        local dx, dy = x * fs - cx, y * fs - cy
+        local d = math.sqrt(dx * dx + dy * dy)
+        if d < f:GetWidth() * fs / 2 + MINI_PLAYER_GAP * ms then a = PLAYER_SPOT_ALPHA end
+      end
+      f:SetAlpha(a)
+    end
+  end
+end
+
 -- Punkte liegen nie übereinander. Berühren sie sich auf dem Bildschirm (auch über Nachbarn), werden sie EIN Punkt
 -- wie bei RestedXP („86+“; Nutzer 2026-12-07 – Reihen rutschten vom Ort weg). Er steht am Linienziel (prio 0),
 -- sonst am aktuellen Schritt (prio 1), sonst am frühesten; die anderen sind darin (Tooltip-Liste, Klick → Auswahl).
@@ -890,7 +915,7 @@ local function renderMini()
   local mm = _G.Minimap
   if not (lineHosts.mini and mm and segs.mini[1]) then return end
   local pl = player()
-  if not pl then return end -- Instanz o. Ä.: keine Position → keine Linien
+  if not pl or pl.stale then return end -- Instanz o. Ä. oder Kampf (Position geheim): keine Linien
   local R = miniRadius()
   local hw, hh = mm:GetWidth() / 2, mm:GetHeight() / 2
   local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
@@ -1615,7 +1640,9 @@ function MO:RefreshMini()
   end
   if not nav then return end
 
-  if db.mapLine then
+  -- im Kampf (Position geheim) keine Wege: sie hingen an der letzten lesbaren Stelle und verrutschten
+  local lines = db.mapLine and not pl.stale
+  if lines then
     -- aktuelle und folgende Abschnitte (Farbe je Reiseart); gekürzt und projiziert wird laufend
     -- in renderMini, damit die Linie beim Laufen, Zoomen und Drehen sauber am Rand endet
     for _, leg in ipairs(routeLegs(state, pl)) do
@@ -1635,7 +1662,7 @@ function MO:RefreshMini()
       end
     end
   end
-  if db.mapLine then chainLines("mini", state) end
+  if lines then chainLines("mini", state) end
   for _, c in ipairs(state and state.chain or {}) do
     if ns.Geo.Distance(pl.wx, pl.wy, c.wx, c.wy) <= MINI_RADIUS + 100 then
       miniPin(Theme.TEX.ring, 9, "gold", 0.9, c.instance, c.wx, c.wy, false)
@@ -1704,7 +1731,7 @@ function MO:Start()
   -- Minimap: Linien jedes Bild kürzen und projizieren (Laufen, Zoomen, Drehen), Anfang beim Spieler
   if lineHost("mini") then
     lineHosts.mini:SetScript("OnUpdate", function()
-      if not MO.disabled then MO.Draw(renderMini) end
+      if not MO.disabled then MO.Draw(renderMini); pcall(MO.FadePlayerSpot, pools.mini.items, _G.Minimap) end
     end)
   end
   -- Minimap-Punkte folgen dem Spieler
@@ -1715,6 +1742,7 @@ function MO:Start()
     local last = MO.lastMini
     local zoom = _G.Minimap and _G.Minimap:GetZoom()
     if pl and (not last or last.instance ~= pl.instance or zoom ~= MO.lastZoom
+      or (last.stale or false) ~= (pl.stale or false) -- Kampf an/aus: Wege weg bzw. wieder da
       or ns.Geo.Distance(pl.wx, pl.wy, last.wx, last.wy) > MOVE_REFRESH) then
       MO.lastZoom = zoom
       local ok, err = pcall(MO.RefreshMini, MO)

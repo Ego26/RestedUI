@@ -120,6 +120,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   liefen ihre Punkte sogar über deine Figur). Bis der Kampf vorbei ist,
   fehlt jetzt das Stück, das bei dir beginnt; Ziel und restliche Route
   bleiben.
+- Auf der Minimap treten Routenlinien und -punkte im Kampf beiseite. Weil
+  das Spiel deine Position verbirgt, hingen sie an der Stelle vom
+  Kampfbeginn und rutschten beim Laufen über die Minimap. Nach dem Kampf
+  sind sie sofort wieder da; Questgebiete und der Zielring bleiben.
+- Dein Pfeil auf der Minimap verschwindet nicht mehr unter Questgebieten
+  und Routenpunkten. Die Minimap zeichnet ihren Pfeil unter alles, was
+  Addons darauf legen; Punkte von RestedUI, die ihn berühren, werden
+  deshalb fast durchsichtig.
 - Kartentipps zeigen denselben Schritt nicht mehr doppelt. Lagen Ziel und
   ein Wegpunkt eines Schritts an derselben Stelle, hieß es „2 Schritte
   hier“ mit zweimal demselben Schritt; jetzt steht er einmal da, als
