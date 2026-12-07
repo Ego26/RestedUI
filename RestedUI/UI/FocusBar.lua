@@ -63,9 +63,8 @@ function FB:Create()
 
   self.frame = f
   self:ApplyPosition()
-  ns.On(ns.E.GUIDE_CHANGED, function() FB:Refresh() end)
-  ns.On(ns.E.STEP_CHANGED, function() FB:Refresh() end)
-  ns.On(ns.E.TASKS_UPDATED, function() FB:Refresh() end)
+  local refresh = ns.Coalesce(function() FB:Refresh() end)
+  for _, e in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED" }) do ns.On(ns.E[e], refresh) end
   -- Guide ein-/ausgeblendet (Minimap-Knopf, /rui): Leiste folgt
   ns.On(ns.E.VISIBILITY_CHANGED, function()
     f:SetShown(ns.FocusShown())

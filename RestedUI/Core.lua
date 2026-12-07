@@ -35,6 +35,22 @@ function ns.On(event, fn)
   list[#list + 1] = fn
 end
 
+-- fn höchstens einmal pro Frame: RestedXP meldet Guide, Schritt und Aufgaben oft im selben Frame, neu
+-- aufgebaut wird einmal im nächsten
+function ns.Coalesce(fn)
+  local queued = false
+  local function run()
+    queued = false
+    local ok, err = pcall(fn)
+    if not ok then ns.ReportError(err) end
+  end
+  return function()
+    if queued then return end
+    queued = true
+    C_Timer.After(0, run)
+  end
+end
+
 function ns.Off(event, fn)
   local list = listeners[event]
   if not list then return end

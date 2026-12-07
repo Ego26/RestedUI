@@ -740,11 +740,10 @@ function GW:Create()
   -- HookScript: im Blizzard-Look hängt hier schon die Rahmen-Anpassung (BackdropTemplateMixin)
   f:HookScript("OnSizeChanged", function() if GW.sizing then GW.sizePending = true end end)
 
-  ns.On(ns.E.GUIDE_CHANGED, function() GW:Refresh() end)
-  ns.On(ns.E.STEP_CHANGED, function() GW:Refresh() end)
-  ns.On(ns.E.TASKS_UPDATED, function() GW:Refresh() end)
-  ns.On(ns.E.PRESTEP_CHANGED, function() GW:Refresh() end)
-  ns.On(ns.E.FLIGHT_CHANGED, function() GW:Refresh() end)
+  local refresh = ns.Coalesce(function() GW:Refresh() end)
+  for _, e in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "PRESTEP_CHANGED", "FLIGHT_CHANGED" }) do
+    ns.On(ns.E[e], refresh)
+  end
   -- Pfeil wechselt auf/von einem Nebenbei-Schritt: Markierung in der Liste nachziehen
   ns.On(ns.E.NAV_CHANGED, function()
     if GW.vm and GW:ArrowSideStep() ~= GW.arrowSide then GW:Refresh() end

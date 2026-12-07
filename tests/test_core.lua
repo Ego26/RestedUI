@@ -6,6 +6,27 @@ local function newCore()
 end
 
 return {
+  -- Performance: RestedXP meldet Guide, Schritt und Aufgaben oft im selben Frame → einmal neu aufbauen
+  ["Coalesce: mehrere Aufrufe im selben Frame → einmal ausgeführt, Fehler gemeldet"] = function()
+    local ns = newCore()
+    local timers, savedTimer = {}, _G.C_Timer
+    _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    local runs = 0
+    local f = ns.Coalesce(function() runs = runs + 1 end)
+    f(); f(); f()
+    T.eq(#timers, 1, "ein Timer"); T.eq(runs, 0, "erst im nächsten Frame")
+    timers[1]()
+    T.eq(runs, 1)
+    f()
+    T.eq(#timers, 2, "danach wieder planbar")
+    local reported
+    ns.ReportError = function(e) reported = e end
+    local bad = ns.Coalesce(function() error("kaputt") end)
+    bad(); timers[3]()
+    _G.C_Timer = savedTimer
+    T.truthy(reported and tostring(reported):find("kaputt"), "Fehler gemeldet")
+  end,
+
   -- Info-Seite und Optionsfenster zeigen die Version aus der .toc (## Version)
   ["Version: aus der .toc (C_AddOns, sonst alte API, sonst ?)"] = function()
     local ns = newCore()

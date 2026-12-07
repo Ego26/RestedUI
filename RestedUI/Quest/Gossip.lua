@@ -126,9 +126,8 @@ function G.Start()
     local ok, err = pcall(G.CheckBound)
     if not ok and ns.ReportError then ns.ReportError(err) end
   end
-  ns.On(ns.E.STEP_CHANGED, check)
-  ns.On(ns.E.GUIDE_CHANGED, check)
-  ns.On(ns.E.TASKS_UPDATED, check)
+  local later = ns.Coalesce(G.CheckBound)
+  for _, e in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED", "TASKS_UPDATED" }) do ns.On(ns.E[e], later) end
   check()
   local f = CreateFrame("Frame")
   f:RegisterEvent("GOSSIP_SHOW")
