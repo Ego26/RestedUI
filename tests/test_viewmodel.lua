@@ -1040,18 +1040,21 @@ local function gameTips()
 
   ["Kein Guide: gezogene Höhe bleibt, Inhalt mittig im freien Platz"] = function()
     local VM = load()
-    local body = VM.H.noguideBody
-    -- ohne gespeicherte Höhe: so hoch wie nötig, Inhalt direkt unter dem Kopf
-    local h, off = VM.EmptyLayout(nil, 40, 0)
-    T.eq(h, 40 + body); T.eq(off, 40)
-    -- gezogen auf 300: Fenster bleibt 300 hoch (Spieltest: schrumpfte beim Loslassen), Inhalt mittig
-    h, off = VM.EmptyLayout(300, 40, 0)
-    T.eq(h, 300); T.eq(off, 40 + math.floor((300 - 40 - body) / 2))
-    -- Hinweiskarte darüber: Inhalt mittig im Rest
-    h, off = VM.EmptyLayout(300, 40, 100)
-    T.eq(h, 300); T.eq(off, 140 + math.floor((300 - 140 - body) / 2))
-    -- gespeicherte Höhe zu klein für Karte + Inhalt: Fenster wächst
-    h, off = VM.EmptyLayout(150, 40, 100)
-    T.eq(h, 140 + body); T.eq(off, 140)
+    local block = 56 -- Text + Abstand + Knopf
+    local pad = VM.EMPTY_PAD
+    -- ohne gespeicherte Höhe: so hoch wie nötig, gleich viel Luft über und unter dem Block
+    local h, y = VM.EmptyLayout(nil, 44, 0, block)
+    T.eq(h, 44 + pad + block + pad); T.eq(y, 44 + pad)
+    -- gezogen auf 300: Fenster bleibt 300 hoch (Spieltest: schrumpfte beim Loslassen), Block genau mittig
+    -- zwischen Kopf und Fensterrand (Spieltest: saß zu tief)
+    h, y = VM.EmptyLayout(300, 44, 0, block)
+    T.eq(h, 300)
+    T.eq(y - 44, 300 - (y + block), "oben gleich viel Luft wie unten")
+    -- Karte darüber: Block mittig im Rest
+    h, y = VM.EmptyLayout(300, 44, 100, block)
+    T.eq(h, 300); T.eq(y - 144, 300 - (y + block))
+    -- gespeicherte Höhe zu klein für Karte + Block: Fenster wächst
+    h, y = VM.EmptyLayout(150, 44, 100, block)
+    T.eq(h, 144 + pad + block + pad); T.eq(y, 144 + pad)
   end,
 }

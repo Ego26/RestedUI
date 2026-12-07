@@ -660,13 +660,13 @@ function GW:Create()
   empty:SetPoint("TOPRIGHT", 0, -(H.header + H.progress))
   empty:SetHeight(H.noguideBody)
   local emptyText = W.Text(empty, 13, "regular", "muted")
-  emptyText:SetPoint("TOP", 0, -14)
+  emptyText:SetPoint("TOP", 0, 0) -- Block ohne eigene Ränder; Lage rechnet VM.EmptyLayout
   emptyText:SetJustifyH("CENTER")
   emptyText:SetText(L("NO_GUIDE"))
   local choose = W.Button(empty, L("CHOOSE_GUIDE"), "primary", function(btn) if ns.GuideMenu then ns.GuideMenu:Open(btn) end end)
   choose:SetSize(160, 28)
   choose:SetPoint("TOP", emptyText, "BOTTOM", 0, -14)
-  self.empty = empty
+  self.empty, self.emptyText, self.chooseButton = empty, emptyText, choose
 
   -- Fuß
   local footer = CreateFrame("Frame", nil, f)
@@ -1607,10 +1607,13 @@ function GW:Refresh()
   if vm.state ~= "ok" then
     self.scroll:Hide(); self.footer:Hide(); self.empty:Show()
     -- Spieltest: neuer Charakter hat meist noch keinen Guide – der Hinweis gehört auch hierher
-    local base = H.header + H.progress
+    -- nur der Kopf zählt: der Balken darunter ist ohne Guide unsichtbar (Spieltest: Block saß zu tief)
+    local base = H.header
     local hint = self:PlaceCharHint(f, base, vm, 8)
     local stored = self.sizing and f:GetHeight() or ns.db.window.height
-    local height, off = VM.EmptyLayout(stored, base, hint)
+    local block = math.ceil(self.emptyText:GetStringHeight() or 16) + 14 + math.ceil(self.chooseButton:GetHeight() or 28)
+    local height, off = VM.EmptyLayout(stored, base, hint, block)
+    self.empty:SetHeight(block)
     self.empty:ClearAllPoints()
     self.empty:SetPoint("TOPLEFT", 0, -off)
     self.empty:SetPoint("TOPRIGHT", 0, -off)

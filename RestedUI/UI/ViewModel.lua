@@ -706,13 +706,16 @@ function VM.HoldGap(lastOkAt, now)
   return (lastOkAt ~= nil and now - lastOkAt < VM.GAP_HOLD) and true or false
 end
 
--- Kein Guide: Fensterhöhe und Abstand des Inhalts von oben. stored = gezogene Höhe (nil = automatisch),
--- top = Kopf und Balken, hint = Hinweiskarte darüber. Gezogene Höhe bleibt (Spieltest: das Fenster
--- schrumpfte beim Loslassen unter die Mindesthöhe), der Inhalt sitzt mittig im freien Platz.
-function VM.EmptyLayout(stored, top, hint)
-  local natural = top + hint + VM.H.noguideBody
+-- Kein Guide: Fensterhöhe und Lage des Blocks („Kein Guide geladen“ + Knopf) von oben.
+-- stored = gezogene Höhe (nil = automatisch), top = Kopf (der Balken ist ohne Guide unsichtbar und zählt
+-- nicht), hint = Karte darüber, block = Höhe von Text und Knopf. Gezogene Höhe bleibt (Spieltest: das
+-- Fenster schrumpfte beim Loslassen), der Block sitzt genau mittig im freien Platz (Spieltest: saß zu tief).
+VM.EMPTY_PAD = 24
+function VM.EmptyLayout(stored, top, hint, block)
+  local free = top + hint
+  local natural = free + 2 * VM.EMPTY_PAD + block
   local h = math.max(natural, stored or 0)
-  return h, top + hint + math.floor((h - natural) / 2)
+  return h, free + math.floor((h - free - block) / 2)
 end
 
 function VM.ScrollThumb(contentH, viewH, offset, trackH)
