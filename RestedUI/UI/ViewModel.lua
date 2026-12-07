@@ -242,6 +242,16 @@ local function distFooter(dist, eta, unit)
   return t and (s .. " · " .. t) or s
 end
 
+-- Aufgaben als Tooltip-Zeilen { text, kind } an out anhängen (Text ohne Farbcodes; leere und noch ladende weg)
+local function taskLines(tasks, out)
+  for _, task in ipairs(tasks or {}) do
+    local isTable = type(task) == "table"
+    local s = plainText(isTable and task.text or task or "")
+    if s ~= "" and not (isTable and task.loading) then out[#out + 1] = { text = s, kind = isTable and task.kind or "goto" } end
+  end
+  return out
+end
+
 -- Tooltip-Inhalt eines Kartenpunkts: Titel, Zeilen { text, kind }, Fußzeile (Entfernung · Zeit)
 function VM.PinTip(kind, d)
   local L = ns.L
@@ -249,11 +259,7 @@ function VM.PinTip(kind, d)
   local lines = {}
   if kind == "target" then
     -- Schritt-Inhalt wie bei Zygor: offene Aufgaben, dann Weg-Hinweis, unten Entfernung · Zeit
-    for _, task in ipairs(d.tasks or {}) do
-      local text = type(task) == "table" and task.text or task
-      local s = plainText(text or "")
-      if s ~= "" and not (type(task) == "table" and task.loading) then lines[#lines + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
-    end
+    taskLines(d.tasks, lines)
     -- Reiseplan Etappe für Etappe (aktuelle in Gold), dann der Hinweis des Pfeils
     for _, p in ipairs(d.plan or {}) do
       -- aktuelle Etappe: Symbol und Text in Gold (Fußabschnitte haben schon ein goldenes Symbol)
@@ -280,11 +286,8 @@ function VM.PinTip(kind, d)
     local n = 0
     for _, st in ipairs(d.steps or {}) do
       n = n + 1
-      local sd, tasks = st.data or {}, {}
-      for _, task in ipairs(sd.tasks or {}) do
-        local s = plainText(type(task) == "table" and task.text or task or "")
-        if s ~= "" and not (type(task) == "table" and task.loading) then tasks[#tasks + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
-      end
+      local sd = st.data or {}
+      local tasks = taskLines(sd.tasks, {})
       local title = plainText(sd.title or "")
       if title == "" then title = plainText(sd.text or "") end
       if title == "" then title = L.MAP_TIP_WAYPOINT end
@@ -298,10 +301,7 @@ function VM.PinTip(kind, d)
     return string.format(L.MAP_TIP_GROUP, n), lines
   elseif kind == "waypoint" then
     -- Spieltest: nur „Wegpunkt“ war unverständlich → Schritt, seine offenen Aufgaben, Nummer
-    for _, task in ipairs(d.tasks or {}) do
-      local s = plainText(type(task) == "table" and task.text or task or "")
-      if s ~= "" and not (type(task) == "table" and task.loading) then lines[#lines + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
-    end
+    taskLines(d.tasks, lines)
     local t = plainText(d.text or "")
     if t == "" then t = plainText(d.title or "") end
     local foot = (d.total and d.total > 1) and string.format(L.MAP_TIP_WAYPOINT_N, d.n or 1, d.total) or nil
