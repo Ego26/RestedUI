@@ -161,6 +161,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Im RestedXP-Reiter der Einstellungen sagen RestedXPs Regler für Fenster-
+  und Pfeilgröße jetzt, dass sie nur RestedXPs eigenes Fenster und seinen
+  Pfeil ändern, die RestedUI ausblendet, und wo RestedUIs eigene Regler
+  sitzen. Bisher sah es aus, als täten sie nichts.
 - Ändert man die Größe von Guide-Fenster oder Pfeil, wandern sie nicht
   mehr weg. Der Pfeil rutschte beim Verkleinern nach oben und beim
   Vergrößern nach unten; jetzt wird er um seine Mitte kleiner und

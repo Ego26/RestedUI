@@ -143,6 +143,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- In the RestedXP tab of the settings, RestedXP's "Window Scale" and
+  "Arrow Scale" now say that they only size RestedXP's own window and
+  arrow, which RestedUI hides, and where to find RestedUI's own sliders.
+  Before, it looked as if they did nothing.
 - Changing the size of the guide window or the arrow no longer moves
   them. The arrow used to slide up when you made it smaller and down when
   you made it bigger; now it shrinks and grows around its middle, and the
