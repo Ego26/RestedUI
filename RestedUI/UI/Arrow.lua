@@ -316,16 +316,24 @@ function Arrow:UpdatePill(s)
   pill:Show()
 end
 
--- RestedXPs Ziel – außer du bist schon am Ziel eines Boot-/Zeppelin-Schritts (dann nicht zurück zum Anleger;
--- einmal pro Sekunde geprüft, liest Schritte und Zonennamen)
+-- RestedXPs Ziel – außer du bist schon am Ziel eines Boot-/Zeppelin-Schritts und es liegt auf dem anderen
+-- Kontinent (dann nicht zurück zum Anleger oder zum Flug dorthin; einmal pro Sekunde geprüft). Der Boot-Schritt
+-- ist dann oft schon erledigt und nicht mehr aktiv: der aktuelle und die zwei Schritte davor zählen mit
 function Arrow:GuideTarget()
   local t = ns.Adapter:GetArrowTarget()
-  if not (t and ns.Hearth and ns.Hearth.AtTravelDest) then return t end
+  if not (t and ns.Hearth and ns.Hearth.StaleTarget) then return t end
   local now = GetTime()
   if not (self.arrivedAt and now - self.arrivedAt < 1) then
     self.arrivedAt = now
-    local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
-    self.arrived = ok and ns.Hearth.AtTravelDest(steps, ns.Hearth.Zones()) or nil
+    local A = ns.Adapter
+    local ok, steps = pcall(A.GetActiveSteps, A)
+    steps = ok and steps or {}
+    local cur = A:GetCurrentIndex()
+    for i = (cur or 0) - 2, cur or 0 do
+      local okS, s = pcall(A.GetStepAt, A, i)
+      if okS and s then steps[#steps + 1] = s end
+    end
+    self.arrived = ns.Hearth.StaleTarget(steps, ns.Hearth.Zones(), t, ns.Geo.PlayerPoint(HBD))
   end
   if self.arrived then return nil end
   return t

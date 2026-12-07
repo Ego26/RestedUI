@@ -61,6 +61,15 @@ return {
     T.eq(vm.next[1].index, 4)
   end,
 
+  -- Spieltest: am letzten Schritt (94/94) zeigte die Hauptkarte einen übrig gebliebenen Nebenbei-Schritt,
+  -- der Knopf blieb „Weiter“ und RestedXP ging nicht weiter. Maßgeblich ist der aktuelle Schritt
+  ["atLast: aktueller Schritt ist der letzte, auch wenn die Karte einen früheren zeigt"] = function()
+    local g = { displayName = "35-37 Desolace", stepCount = 94 }
+    T.eq(load().Build(g, { step(91) }, 94, {}).atLast, true)
+    T.eq(load().Build(g, { step(93) }, 93, {}).atLast, false)
+    T.eq(load().Build(g, { step(94) }, 94, {}, { preview = step(94) }).atLast, nil, "Vorschau")
+  end,
+
   ["stepLabel und progress"] = function()
     local vm = load().Build(guide, { step(3) }, 3, {})
     T.eq(vm.stepLabel, "Schritt 3 von 48")

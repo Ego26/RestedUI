@@ -38,6 +38,20 @@ return {
     T.eq(H.AtTravelDest({ { tasks = { { text = "Sprich mit X" } } } }, { "Booty Bay" }), nil)
     T.eq(H.AtTravelDest(nil, { "Booty Bay" }), nil)
   end,
+  -- Spieltest: in Booty Bay angekommen, der Boot-Schritt ist erledigt und nicht mehr aktiv, übrig ist nur
+  -- „Sprich mit Bera Steinhammer · Fliegt nach Ratchet“ in Gadgetzan → der Pfeil schickte zurück
+  ["StaleTarget: Ziel auf dem anderen Kontinent, obwohl du am Ziel der Überfahrt bist"] = function()
+    local H = load()
+    local boatStep = { tasks = { { text = "Nehmt das Boot nach Booty Bay", completed = true } } }
+    local bera = { tasks = { { text = "Sprich mit Bera Steinhammer" }, { text = "Fliegt nach Ratchet" } } }
+    local zones = { "Schlingendorntal", "Booty Bay" }
+    local me, gadget = { instance = 0 }, { instance = 1 }
+    T.eq(H.StaleTarget({ bera, boatStep }, zones, gadget, me), "Booty Bay")
+    T.eq(H.StaleTarget({ bera, boatStep }, zones, { instance = 0 }, me), nil, "Ziel auf deinem Kontinent bleibt")
+    T.eq(H.StaleTarget({ bera, boatStep }, { "Tanaris", "Gadgetzan" }, gadget, me), nil, "nicht am Ziel")
+    T.eq(H.StaleTarget({ bera }, zones, gadget, me), nil, "kein Boot-Schritt")
+    T.eq(H.StaleTarget({ bera, boatStep }, zones, gadget, nil), nil, "Position unbekannt")
+  end,
   ["BoatHome: offene Boot-Aufgabe zum Heimatort"] = function()
     local H = load()
     local boat = { kind = "goto", text = "Nehmt das Boot nach Booty Bay" }

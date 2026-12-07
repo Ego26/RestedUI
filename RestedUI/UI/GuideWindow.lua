@@ -674,9 +674,10 @@ function GW:Create()
   self.prevButton = W.Button(footer, L("PREV"), "secondary", function() GW:Back() end)
   self.prevButton:SetPoint("LEFT", 12, 2)
   self.prevButton:SetPoint("RIGHT", footer, "CENTER", -4, 2)
-  self.nextButton = W.Button(footer, L("NEXT"), "primary", function()
+  self.nextButton = W.Button(footer, L("NEXT"), "primary", function(btn)
     if GW.previewIndex then GW:Forward()
     elseif GW.nextIsGuide then ns.Adapter:LoadNextGuide()
+    elseif GW.endNoNext then if ns.GuideMenu then ns.GuideMenu:Open(btn) end
     else ns.Adapter:NextStep() end
   end)
   self.nextButton:SetPoint("LEFT", footer, "CENTER", 4, 2)
@@ -1787,10 +1788,13 @@ function GW:Refresh()
   if contentH <= scrollH then self.scroll:SetVerticalScroll(0) end
   self.scrollDecor:Update()
 
-  -- Weiter-Knopf wird am Guide-Ende zu „Nächster Guide“
-  local atEnd = not vm.isPreview and vm.main and guide and vm.main.index == guide.stepCount and guide.next
-  self.nextIsGuide = atEnd and true or false
-  self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or L("NEXT"))
+  -- Weiter-Knopf wird am Guide-Ende zu „Nächster Guide“ (ohne Nachfolger: „Guide wählen“). Maßgeblich ist
+  -- RestedXPs aktueller Schritt: dessen „Weiter“ bleibt am Ende stehen, solange ein Nebenbei-Schritt offen ist
+  -- (Spieltest: 94/94, übrig „Fliegt nach Ratchet“, Klick ohne Wirkung)
+  local atEnd = not vm.isPreview and vm.atLast and guide
+  self.nextIsGuide = atEnd and guide.next and true or false
+  self.endNoNext = atEnd and not guide.next and true or false
+  self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or self.endNoNext and L("CHOOSE_GUIDE") or L("NEXT"))
 end
 
 -- Ansicht „Kompakt“ ---------------------------------------------------------------

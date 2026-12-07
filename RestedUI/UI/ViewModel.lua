@@ -940,6 +940,8 @@ function VM.Build(guide, activeSteps, currentIndex, upcoming, opts)
   if total > 0 then
     vm.stepLabel = string.format(L.STEP_X_OF_Y, cur, total)
     vm.progress = math.max(0, math.min(1, cur / total))
+    -- am letzten Schritt (auch wenn die Karte einen übrig gebliebenen Nebenbei-Schritt zeigt)
+    vm.atLast = cur == total
   end
   return vm
 end

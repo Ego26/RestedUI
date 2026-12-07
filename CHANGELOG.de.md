@@ -80,13 +80,19 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Ruhestein gesetzt ist, sagt der Pfeil wie bei Zygor „Ruhestein nach Booty
   Bay (statt Boot)“, solange der Ruhestein bereit ist. Bei Ankunft gilt
   der Schritt als erledigt, und dort angekommen schickt dich der Pfeil
-  nie zurück zum Anleger oder zu dem Flug, der dich hingebracht hätte.
+  nie zurück zum Anleger oder zu dem Flug, der dich hingebracht hätte,
+  auch wenn dieser Flug noch als Nebenbei-Schritt dasteht.
   Im Guide-Fenster steht das unter der Aufgabe,
   und die Kartenlinie zeigt weiter den Weg zum Boot, falls du den
   Ruhestein lieber aufheben willst. RestedXP schickt dich immer zum
   Anleger.
   „Ruhestein klug nutzen“ unter Alle Einstellungen → Navigation schaltet
   beides ab.
+- Am letzten Schritt eines Guides wird „Weiter“ zu „Nächster Guide“, auch
+  wenn noch ein übrig gebliebener Nebenbei-Schritt dasteht, und bringt dich
+  dorthin. Vorher blieb es bei „Weiter“ und nichts passierte, weil RestedXP
+  erst wartet, bis jeder Nebenbei-Schritt erledigt ist. Hat ein Guide keinen
+  Nachfolger, steht dort „Guide wählen“.
 - Die gelben Punkte und Schrittnummern auf der Weltkarte sind wieder scharf
   statt verpixelt, auch nach dem Zoomen der Karte, und die Zahlen sitzen
   genau in der Mitte ihrer Punkte. Punkte liegen nie übereinander und

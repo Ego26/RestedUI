@@ -92,6 +92,15 @@ function H.AtTravelDest(active, zones)
   return nil
 end
 
+-- RestedXPs Ziel ist überholt: es liegt auf dem anderen Kontinent, und du bist schon am Ziel einer Überfahrt
+-- aus diesen Schritten (Spieltest: in Booty Bay, übrig blieb „Fliegt nach Ratchet“ in Gadgetzan). Ziele auf
+-- deinem Kontinent bleiben (Quests am Zielort). Gibt den Ort zurück oder nil
+function H.StaleTarget(steps, zones, target, player)
+  if not (target and player and target.instance and player.instance) then return nil end
+  if target.instance == player.instance then return nil end
+  return H.AtTravelDest(steps, zones)
+end
+
 function H.Zones()
   return { GetRealZoneText and GetRealZoneText(), GetSubZoneText and GetSubZoneText(),
            GetMinimapZoneText and GetMinimapZoneText() }

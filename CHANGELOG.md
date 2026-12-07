@@ -75,11 +75,16 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   the boat)", like Zygor, as long as the hearthstone is ready. The step
   counts as done once you arrive, and once you're there the arrow never
   sends you back to the dock or to the flight that would have taken you
-  to it. The guide window says so under the
+  to it, even when that flight is still listed as a side step. The guide window says so under the
   task, and the map line still shows the way to the boat in case you'd
   rather keep your hearthstone. RestedXP always sends you to the dock.
   "Use the hearthstone smartly" under All settings → Navigation turns
   both off.
+- On the last step of a guide, "Next" turns into "Next guide" even while
+  a leftover side step is still listed, and takes you there. Before, it
+  stayed "Next" and nothing happened, because RestedXP waits for every
+  side step to be done first. A guide without a follow-up offers
+  "Choose guide" instead.
 - The yellow dots and step numbers on the world map are sharp again
   instead of pixelated, also after zooming the map, and the numbers sit
   exactly in the middle of their dots. Dots never lie on top of each
