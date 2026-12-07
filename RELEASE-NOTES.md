@@ -1,3 +1,86 @@
+## v1.7.0 — guide tabs, a Blizzard look, your own font and arrow color
+
+The biggest update so far. Keep several guides open side by side, give
+RestedUI the game's own look if you prefer it, and read the guide window at
+a glance. The arrow and the map also know more about boats, flights and
+your hearthstone.
+
+### Added
+
+- **Guide tabs.** Tabs above the progress bar keep several guides open at
+  once, for example your leveling guide next to a dungeon. Click a tab to
+  switch; every guide carries on where you left it. "+" opens another
+  guide, "×" closes one, and "»" lists the tabs that don't fit. Each
+  character keeps its own tabs. "Guide tabs" under All settings → Window
+  turns them off.
+- **Blizzard look.** RestedUI can fit in with the game's standard
+  interface: dark tooltip background, grey frames, gold headings, red game
+  buttons and checkboxes. Switch between Modern and Blizzard under "Look"
+  in the gear menu. Modern stays the default.
+- **Choose the font.** "Font" in the gear menu picks Inter, Friz Quadrata,
+  Arial Narrow or any font another addon shares. Only fonts that can show
+  every letter RestedUI writes in your language are offered. The change
+  shows at once.
+- **Arrow color and sizes.** Give the arrow any color you like; it still
+  turns green when you arrive. In the Modern look, color fields open
+  RestedUI's own color picker. Window scale and arrow size now go from
+  10 % to 200 %, background opacity from see-through to solid, and every
+  slider acts while you drag. The window and the arrow stay in place while
+  they shrink or grow.
+- **Flight time in the guide window.** While you fly, a slim bar shows
+  where you're headed and how long until you land. RestedUI learns the
+  time of every route you fly and uses it for route planning too.
+- **Your experience on grind steps.** When a step asks you to grind to a
+  certain amount of experience, a gold bar under the task shows where you
+  stand, and after your first kill about how many mobs are left.
+
+### Changed
+
+- **A guide window you can read at a glance.** Three blocks, always in
+  the same order: "Now", "On the side" and "Up next". Tasks sit under
+  their quest, held together by a stripe in the quest's map color. "On the
+  side" now sits below the current step; "On the side at the top" brings
+  back the slim bar.
+- **One set of settings for all your characters.** RestedUI has its own
+  profiles again, separate from RestedXP. A "Default" profile applies to
+  every character, so a new one starts with your settings. A card on new
+  characters lets you keep them or start an own profile.
+- **Boats, flights and the hearthstone.** "Take the boat to Booty Bay"
+  shows the crossing as a dashed line across the sea. If the boat goes
+  where your hearthstone is set, the arrow suggests the hearthstone
+  instead while it's ready. When the guide
+  says "Hearth to …" but your hearthstone is set somewhere else, the
+  window tells you and the arrow leads where the guide continues.
+- **The arrow leads to the step you are doing**, not to an "On the side"
+  goal RestedXP puts first. "Arrow leads to the current step" brings back
+  RestedXP's choice.
+- **"Go" leads you all the way to the NPC**, and **"Before you leave"**
+  stays until it's done or you dismiss it. NPCs that walk around show
+  their route as a dotted line, and the arrow follows it.
+- **Names in your game language.** Translated guides often keep English
+  names. RestedUI now shows NPCs, enemies and items in your game language,
+  objects too with Questie; names it can't match for sure stay as written.
+- **Less work in the background.** RestedUI reads your bags only when
+  they change, keeps the minimap lines still while you stand, and redraws
+  the window once when RestedXP reports several changes at once.
+
+### Fixed
+
+- **Map dots stay sharp and never overlap.** Steps at the same place
+  become one stacked dot like in RestedXP; hover it to see every step,
+  click it to pick one. Browsing steps in the window moves the dots along.
+- **In combat** the route on the world map and the minimap no longer
+  hangs where the fight began; it comes back as soon as the fight ends.
+- On a guide's last step, "Next" turns into "Next guide" even with a
+  leftover side step.
+- Previews of later steps no longer say "Loading …" forever.
+- The scroll bar no longer stays behind, a see-through window no longer
+  shows a lighter box inside, and the list's fade edges no longer darken
+  the window border.
+- RestedXP's own window and arrow scale sliders now say that they only
+  size RestedXP's hidden frames, and point to RestedUI's own sliders.
+- RestedXP's welcome window no longer pops up on new characters.
+
 ## v1.6.0 — three views, tick off by click, a shorter gear menu
 
 Most of this update comes from a comment on CurseForge: a smaller window
