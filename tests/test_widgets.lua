@@ -9,7 +9,8 @@ local function fontString()
   function fs:SetShadowOffset(x, y) self.shadow = { x, y } end
   function fs:SetShadowColor() end
   function fs:SetPoint() end
-  function fs:SetText() end
+  function fs:SetText(t) self.text = t; self.sets = (self.sets or 0) + 1 end
+  function fs:GetText() return self.text end
   return fs
 end
 
@@ -85,6 +86,66 @@ return {
   end,
 
   -- Review Focus 2: LibSharedMedia registriert Schriften oft erst nach RestedUIs Start
+  -- Im Spiel: frisch gewählte LSM-Schrift ist noch nicht geladen, feste Texte (Beschriftungen,
+  -- Titel) blieben leer, bis sich ihr Text ändert → nach dem Wechsel jeden Text neu setzen
+  ["Schriftwechsel setzt alle Texte nach dem Laden neu"] = function()
+    local timers = {}
+    local oldT = _G.C_Timer
+    _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    local ok, err = pcall(function()
+      local ns, parent = load("normal")
+      local fs = ns.W.Text(parent, 12)
+      fs:SetText("Aussehen")
+      local empty = ns.W.Text(parent, 12)
+      fs.sets, empty.sets = 0, 0
+      ns.db.window.fontFace = "arialn"
+      ns.W.ApplyFonts()
+      T.truthy(#timers > 0, "Nachlauf geplant")
+      for _, fn in ipairs(timers) do fn() end
+      T.eq(fs.text, "Aussehen")
+      T.truthy(fs.sets >= 2, "Text neu gesetzt")
+      T.eq(empty.sets, 0, "leere Texte bleiben leer")
+    end)
+    _G.C_Timer = oldT
+    if not ok then error(err, 0) end
+  end,
+
+  -- nach /reload mit gespeicherter LSM-Schrift: einmal beim Betreten der Welt nachsetzen
+  ["Fremde Schrift wird beim Start einmal nachgesetzt"] = function()
+    local timers = {}
+    local oldT = _G.C_Timer
+    _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    local ok, err = pcall(function()
+      local ns = load("normal")
+      ns.db.window.fontFace = "inter"
+      ns.W.FontsOnEnter()
+      T.eq(#timers, 0, "eigene Schrift ist vorgeladen")
+      ns.db.window.fontFace = "lsm:Harry P"
+      ns.W.FontsOnEnter()
+      T.truthy(#timers > 0, "LSM-Schrift: Nachlauf")
+      local n = #timers
+      ns.W.FontsOnEnter()
+      T.eq(#timers, n, "nur beim ersten Mal")
+    end)
+    _G.C_Timer = oldT
+    if not ok then error(err, 0) end
+  end,
+
+  -- Im Spiel: viele LSM-Schriften haben kein „−“ (U+2212) und zeigen ein Kästchen
+  ["Minus-Zeichen passt sich der Schrift an"] = function()
+    local ns, parent = load("normal")
+    ns.db.window.fontFace = "auto"
+    local fs = ns.W.Text(parent, 13)
+    ns.W.MinusText(fs)
+    T.eq(fs.text, "−")
+    ns.db.window.fontFace = "lsm:Accidental Presidency"
+    ns.W.ApplyFonts()
+    T.eq(fs.text, "-", "fremde Schrift: ASCII")
+    ns.db.window.fontFace = "friz"
+    ns.W.ApplyFonts()
+    T.eq(fs.text, "−")
+  end,
+
   ["Spät registrierte LSM-Schrift greift per Callback"] = function()
     local paths, cb = {}, nil
     local lsm = {

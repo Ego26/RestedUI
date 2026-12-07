@@ -260,7 +260,7 @@ if CreateFrame then
   ev:RegisterEvent("UI_SCALE_CHANGED")
   ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
   ev:RegisterEvent("PLAYER_ENTERING_WORLD") -- UI-Skala steht erst jetzt sicher fest (Symbole 1:1)
-  ev:SetScript("OnEvent", function() W.HookLSM(); W.FitBorders() end)
+  ev:SetScript("OnEvent", function() W.HookLSM(); W.FontsOnEnter(); W.FitBorders() end)
 end
 
 -- Panel-Optik direkt auf einen bestehenden Rahmen zeichnen (Texturen ganz unten). Text auf
@@ -408,11 +408,70 @@ end
 function W.ApplyFontScale(factor)
   for fs, info in pairs(registry) do
     W.SetFont(fs, info.fixed and info.size or round(info.size * factor), info.weight)
+    if info.minus then fs:SetText(W.Minus()) end
+  end
+end
+
+-- „−“ (U+2212) fehlt vielen fremden Schriften (Kästchen); dort das einfache „-“
+function W.Minus()
+  local face = ns.db and ns.db.window and ns.db.window.fontFace
+  return (type(face) == "string" and face:sub(1, 4) == "lsm:") and "-" or "−"
+end
+
+-- Text, der nur ein Minus zeigt und beim Schriftwechsel mitgeht
+function W.MinusText(fs)
+  if registry[fs] then registry[fs].minus = true end
+  fs:SetText(W.Minus())
+end
+
+-- WoW lädt eine Schriftdatei erst beim ersten Gebrauch; Texte, die davor gesetzt wurden,
+-- bleiben leer, bis sich ihr Text ändert (Theme.lua lädt deshalb die eigenen Schriften vor).
+-- Fremde Schriften (LibSharedMedia) kennen wir erst bei der Wahl: vorladen und danach jeden
+-- Text einmal neu setzen. Eingabefelder nicht: SetText löst dort Eingabe-Ereignisse aus.
+local preloader, preloaded = nil, {}
+local function preload(path)
+  if not (path and CreateFrame and UIParent) or preloaded[path] then return end
+  preloaded[path] = true
+  if not preloader then
+    preloader = CreateFrame("Frame")
+    preloader:SetPoint("TOP", UIParent, "BOTTOM", 0, -5000)
+    preloader:SetSize(100, 100)
+  end
+  local fs = preloader:CreateFontString()
+  fs:SetAllPoints()
+  if pcall(fs.SetFont, fs, path, 14, "") then pcall(fs.SetText, fs, "cache") end
+end
+
+local function retext()
+  for fs in pairs(registry) do
+    local kind = fs.GetObjectType and fs:GetObjectType()
+    local t = (kind == nil or kind == "FontString") and fs.GetText and fs:GetText()
+    if t and t ~= "" then
+      fs:SetText("")
+      fs:SetText(t)
+    end
   end
 end
 
 -- Schriftart oder -größe geändert: alle bekannten Texte neu setzen
-function W.ApplyFonts() W.ApplyFontScale(W.FontScale()) end
+function W.ApplyFonts()
+  for _, weight in pairs(WEIGHTS) do preload(fontPath(weight)) end
+  W.ApplyFontScale(W.FontScale())
+  if C_Timer and C_Timer.After then -- Laden dauert ein paar Bilder; spät nochmal für langsame Platten
+    C_Timer.After(0.2, retext)
+    C_Timer.After(1.5, retext)
+  end
+end
+
+-- Nach /reload mit fremder Schrift: einmal beim Betreten der Welt nachsetzen (eigene sind vorgeladen)
+local entered = false
+function W.FontsOnEnter()
+  if entered then return end
+  local face = ns.db and ns.db.window and ns.db.window.fontFace
+  if type(face) ~= "string" or face:sub(1, 4) ~= "lsm:" then return end
+  entered = true
+  W.ApplyFonts()
+end
 
 -- Text mit fester Größe (fremde Texte, Eingabefelder), der beim Schriftwechsel mitgeht
 function W.TrackFont(fs, size, weight)
