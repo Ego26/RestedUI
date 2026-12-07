@@ -646,6 +646,23 @@ return {
     T.eq(ns.MapOverlay.Shorten(0, 0, 10, 0, 6, 6), nil)
   end,
 
+  -- Performance: im Stand die Minimap-Linien nicht jedes Bild neu zeichnen; erst nach zwei gleichen Bildern
+  -- (HereBeDragons rückt die Punkte im selben Bild nach), jede Änderung zeichnet sofort
+  ["MiniUnchanged: überspringen erst nach zwei gleichen Bildern, Änderung zeichnet sofort"] = function()
+    local MO = load().MapOverlay
+    local memo, segs = {}, {}
+    T.eq(MO.MiniUnchanged(memo, { 1, 2, segs, 0 }), false, "erstes Bild")
+    T.eq(MO.MiniUnchanged(memo, { 1, 2, segs, 0 }), false, "zweites Bild")
+    T.eq(MO.MiniUnchanged(memo, { 1, 2, segs, 0 }), true, "Stand")
+    T.eq(MO.MiniUnchanged(memo, { 1, 3, segs, 0 }), false, "bewegt")
+    T.eq(MO.MiniUnchanged(memo, { 1, 3, segs, 1 }), false, "neuer Abschnitt")
+    T.eq(MO.MiniUnchanged(memo, { 1, 3, {}, 1 }), false, "neue Liste")
+    local k = { 1, 3, segs, 1 }
+    T.eq(MO.MiniUnchanged(memo, k), false)
+    T.eq(MO.MiniUnchanged(memo, k), false)
+    T.eq(MO.MiniUnchanged(memo, k), true, "dieselbe Tabelle wiederverwendet")
+  end,
+
   ["Ringradius aus der Pin-Größe (Außenrand der Ringtextur)"] = function()
     local ns = load()
     T.near(ns.MapOverlay.RingRadius(17), 17 * 30 / 64)

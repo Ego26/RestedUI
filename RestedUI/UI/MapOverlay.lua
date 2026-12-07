@@ -940,6 +940,36 @@ local function renderMini()
   end
 end
 
+-- Minimap-Ansicht wie im letzten Bild? key: Werte, von denen das Bild abhängt (Position, Zoom, Abschnitte …).
+-- true erst nach zwei gleichen Bildern: HereBeDragons rückt die Punkte im selben Bild noch nach
+function MO.MiniUnchanged(memo, key)
+  local last = memo.last
+  local same = last ~= nil and #last == #key
+  if same then
+    for i = 1, #key do
+      if last[i] ~= key[i] then same = false break end
+    end
+  end
+  if same then
+    memo.stable = memo.stable + 1
+  else
+    memo.last, memo.stable = { unpack(key) }, 0
+  end
+  return memo.stable >= 2
+end
+
+local miniMemo, miniKey = {}, {}
+-- im Stand nichts neu zeichnen (Spieltest Performance: Linien und Punkt-Abblenden liefen jedes Bild)
+local function miniViewUnchanged()
+  local mm, pl = _G.Minimap, player()
+  local k = miniKey
+  k[1], k[2], k[3], k[4] = pl and pl.wx or 0, pl and pl.wy or 0, pl and pl.instance or 0, pl and pl.stale or false
+  k[5], k[6], k[7] = mm and mm:GetZoom() or 0, mm and mm:GetWidth() or 0, ns.Geo.PlayerFacing() or 0
+  k[8], k[9], k[10], k[11] = segs.mini, #segs.mini, #rings.mini, pools.mini.used
+  k[12] = GetCVar and GetCVar("rotateMinimap") or "0"
+  return MO.MiniUnchanged(miniMemo, k)
+end
+
 local function release(kind)
   local p = pools[kind]
   for i = 1, p.used do p.items[i]:Hide() end
@@ -1727,7 +1757,8 @@ function MO:Start()
   -- Minimap: Linien jedes Bild kürzen und projizieren (Laufen, Zoomen, Drehen), Anfang beim Spieler
   if lineHost("mini") then
     lineHosts.mini:SetScript("OnUpdate", function()
-      if not MO.disabled then MO.Draw(renderMini); pcall(MO.FadePlayerSpot, pools.mini.items, _G.Minimap) end
+      if MO.disabled or miniViewUnchanged() then return end
+      MO.Draw(renderMini); pcall(MO.FadePlayerSpot, pools.mini.items, _G.Minimap)
     end)
   end
   -- Minimap-Punkte folgen dem Spieler
