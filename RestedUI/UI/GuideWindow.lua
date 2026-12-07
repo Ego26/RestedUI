@@ -869,6 +869,49 @@ local function layoutTaskRow(row, item, width)
 end
 
 -- partyRows: Gruppe (ns.Party.Rows), einmal je Aufbau gelesen; nil in der Vorschau
+-- Kartenausschnitt des Ziels unter den Aufgaben der Schrittkarte (ab Höhe inner) → neue Höhe
+local function layoutMapPreview(self, card, main, loc, inner, innerW)
+  if not (loc and loc.mapID and loc.x and loc.y and ns.db.window.mapPreview ~= false and ns.MapPreview) then
+    if self.mapPreview then self.mapPreview:Hide() end
+    return inner
+  end
+  if not self.mapPreview then
+    self.mapPreview = ns.MapPreview:Create(card)
+    ns.MapPreview.SetCardAlpha(self.mapPreview, ns.db.window.bgAlpha or 1)
+  end
+  local mp = self.mapPreview
+  mp:ClearAllPoints()
+  mp:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -(inner + 6))
+  -- Questgebiete der offenen Aufgaben (beim Größe-Messen einmal gesammelt)
+  local sc = self.sizing and self.sizeCache
+  local areas = sc and sc.areas or {}
+  if not (sc and sc.areas) and ns.QuestieData and ns.QuestieData:IsAvailable() and ns.db.nav.areas then
+    local colors = self.questColors
+    for _, task in ipairs(main.tasks) do
+      if not (task.completed or task.skipped) then
+        for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, loc.mapID)) do
+          areas[#areas + 1] = { x = p.x, y = p.y, color = task.questId and colors[task.questId] or nil }
+        end
+      end
+    end
+  end
+  if sc then sc.areas = areas end
+  -- „Im Gasthaus“/„Im Gebäude“: Gasthaus-Schritt oder selbst gelernt (drinnen angesprochen);
+  -- nicht bei Töte-/Sammel-Schritten: dort ist der Name ein Gegner draußen
+  local npcName = main.npc and main.npc.name
+  local gameName = main.npc and VM.GameName(main.npc.id, nil)
+  local indoor = npcName and ns.NpcBook and not ns.NpcBook.FieldStep(main)
+    and (ns.NpcBook.IndoorByName(ns.gdb.npcs, npcName) == true
+      or (gameName and ns.NpcBook.IndoorByName(ns.gdb.npcs, gameName) == true)) or false
+  -- Routenkarte: live (Spieler + Route) nur für den aktuellen Schritt, nicht in der Vorschau
+  local ok, shown = pcall(ns.MapPreview.Show, mp, { mapID = loc.mapID, x = loc.x / 100, y = loc.y / 100,
+    areas = areas, width = innerW, live = not (self.vm and self.vm.isPreview),
+    inn = VM.IsInn(main, self.npcSub), indoor = indoor, patrols = ns.Patrol and ns.Patrol:All() or nil })
+  if ok and shown then return inner + 6 + ns.MapPreview.HEIGHT end
+  mp:Hide()
+  return inner
+end
+
 function GW:LayoutCard(main, y, partyRows)
   local card = self.card
   local cardW = placeCard(self, card, y)
@@ -1036,48 +1079,7 @@ function GW:LayoutCard(main, y, partyRows)
     if block.questId then placeStripe(self.cardStripes, card, CARD_PAD, top + 3, inner - 3, block.color) end
   end
 
-  -- Kartenausschnitt des Ziels
-  local showMap = loc and loc.mapID and loc.x and loc.y and ns.db.window.mapPreview ~= false and ns.MapPreview
-  if showMap then
-    if not self.mapPreview then
-      self.mapPreview = ns.MapPreview:Create(card)
-      ns.MapPreview.SetCardAlpha(self.mapPreview, ns.db.window.bgAlpha or 1)
-    end
-    local mp = self.mapPreview
-    mp:ClearAllPoints()
-    mp:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -(inner + 6))
-    local sc = self.sizing and self.sizeCache
-    local areas = sc and sc.areas or {}
-    if not (sc and sc.areas) and ns.QuestieData and ns.QuestieData:IsAvailable() and ns.db.nav.areas then
-      local colors = self.questColors
-      for _, task in ipairs(main.tasks) do
-        if not (task.completed or task.skipped) then
-          for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, loc.mapID)) do
-            areas[#areas + 1] = { x = p.x, y = p.y, color = task.questId and colors[task.questId] or nil }
-          end
-        end
-      end
-    end
-    if sc then sc.areas = areas end
-    -- Routenkarte: live (Spieler + Route) nur für den aktuellen Schritt, nicht in der Vorschau
-    -- „Im Gasthaus“/„Im Gebäude“: Gasthaus-Schritt oder selbst gelernt (drinnen angesprochen)
-    local npcName = main.npc and main.npc.name
-    -- nicht bei Töte-/Sammel-Schritten: dort ist der Name ein Gegner draußen
-    local gameName = main.npc and VM.GameName(main.npc.id, nil)
-    local indoor = npcName and ns.NpcBook and not ns.NpcBook.FieldStep(main)
-      and (ns.NpcBook.IndoorByName(ns.gdb.npcs, npcName) == true
-        or (gameName and ns.NpcBook.IndoorByName(ns.gdb.npcs, gameName) == true)) or false
-    local ok, shown = pcall(ns.MapPreview.Show, mp, { mapID = loc.mapID, x = loc.x / 100, y = loc.y / 100,
-      areas = areas, width = innerW, live = not (self.vm and self.vm.isPreview),
-      inn = VM.IsInn(main, self.npcSub), indoor = indoor, patrols = ns.Patrol and ns.Patrol:All() or nil })
-    if ok and shown then
-      inner = inner + 6 + ns.MapPreview.HEIGHT
-    else
-      mp:Hide()
-    end
-  elseif self.mapPreview then
-    self.mapPreview:Hide()
-  end
+  inner = layoutMapPreview(self, card, main, loc, inner, innerW)
 
   local h = inner + CARD_PAD
   card:SetHeight(h)
