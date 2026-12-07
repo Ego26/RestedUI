@@ -2,11 +2,54 @@
 local function fontString()
   local fs = {}
   function fs:SetFont(path, size) self.path, self.size = path, size; return true end
-  function fs:SetTextColor() end
+  function fs:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end
   function fs:SetJustifyH() end
   function fs:SetJustifyV() end
   function fs:SetWordWrap() end
+  function fs:SetShadowOffset(x, y) self.shadow = { x, y } end
+  function fs:SetShadowColor() end
+  function fs:SetPoint() end
+  function fs:SetText() end
   return fs
+end
+
+-- Rahmen-Attrappe: schreibt Texturen, Spiel-Rahmen (Backdrop) und Farben mit
+local function mockFrame()
+  local f = { textures = {}, scripts = {} }
+  local function tex()
+    local t = { points = {} }
+    function t:SetTexture(p) self.path = p end
+    function t:SetColorTexture(r, g, b, a) self.path = "color"; self.color = { r, g, b, a } end
+    function t:SetTexCoord() end
+    function t:SetVertexColor(r, g, b, a) self.color = { r, g, b, a } end
+    function t:SetSize(w, h) self.w, self.h = w, h end
+    function t:SetHeight(h) self.h = h end
+    function t:SetWidth(w) self.w = w end
+    function t:SetAllPoints() end
+    function t:ClearAllPoints() self.points = {} end
+    function t:SetPoint(...) self.points[#self.points + 1] = { ... } end
+    function t:SetSnapToPixelGrid() end
+    function t:SetTexelSnappingBias() end
+    function t:SetBlendMode() end
+    function t:Show() end
+    function t:Hide() end
+    function t:SetShown() end
+    return t
+  end
+  function f:CreateTexture() local t = tex(); self.textures[#self.textures + 1] = t; return t end
+  function f:CreateFontString() return fontString() end
+  function f:SetBackdrop(b) self.backdrop = b end
+  function f:SetBackdropColor(r, g, b, a) self.bgColor = { r, g, b, a } end
+  function f:SetBackdropBorderColor(r, g, b, a) self.borderColor = { r, g, b, a } end
+  function f:GetEffectiveScale() return 1 end
+  function f:HookScript() end
+  function f:SetScript(k, fn) self.scripts[k] = fn end
+  function f:SetHeight(h) self.h = h end
+  function f:SetWidth(w) self.w = w end
+  function f:SetSize(w, h) self.w, self.h = w, h end
+  function f:GetWidth() return self.w or 100 end
+  function f:SetHighlightTexture() end
+  return f
 end
 
 local function load(fontSize)
@@ -62,6 +105,111 @@ return {
       T.eq(fs.path, "Fonts\\late.ttf")
     end)
     _G.LibStub = oldLS
+    if not ok then error(err, 0) end
+  end,
+
+  -- Aussehen „Blizzard“ (Spec 2026-12-07): Bausteine zeichnen wie das Standard-UI
+  ["PanelLook: modern immer Slices; blizzard Rahmen, Linie, Rand, Fläche"] = function()
+    local ns = load("normal")
+    local PL = ns.W.PanelLook
+    T.eq(PL("bg", "border", "modern"), "slices"); T.eq(PL("card", nil, "modern"), "slices")
+    T.eq(PL("bg", "border", "blizzard"), "frame")
+    T.eq(PL("card", "border", "blizzard"), "frame", "Popups behalten ihren Rahmen")
+    T.eq(PL("card", "sep", "blizzard"), "line"); T.eq(PL("card", nil, "blizzard"), "line")
+    T.eq(PL("card", "warn", "blizzard"), "outline"); T.eq(PL("warnBg", "warn", "blizzard"), "outline")
+    T.eq(PL("card", "gold", "blizzard"), "outline", "Porträtrahmen")
+    T.eq(PL("surface", nil, "blizzard"), "fill"); T.eq(PL("surface", "border", "blizzard"), "frame")
+  end,
+
+  -- Review Focus 5: Deckkraft gilt auch für Hintergrund und Rahmen im Blizzard-Aussehen
+  ["Blizzard-Rahmen folgt der Deckkraft"] = function()
+    local ns = load("normal")
+    ns.Theme.SetSkin("blizzard")
+    local frame = mockFrame()
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return frame end
+    local ok, err = pcall(function()
+      local p = ns.W.Panel({}, 14, "bg", "border")
+      T.truthy(frame.backdrop, "Spiel-Rahmen gesetzt")
+      T.truthy(frame.backdrop.edgeFile:find("UI%-Tooltip%-Border"), frame.backdrop.edgeFile)
+      p:SetFill("bg", 0.5)
+      T.eq(frame.bgColor[4], 0.5)
+      p:SetBorder("border", 0.5)
+      T.eq(frame.borderColor[4], 0.5)
+      T.eq(#frame.textures, 0, "keine runden Ecken")
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+  end,
+
+  ["Blizzard: Karte ohne Fläche, goldene Trennlinie oben"] = function()
+    local ns = load("normal")
+    ns.Theme.SetSkin("blizzard")
+    local frame = mockFrame()
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return frame end
+    local ok, err = pcall(function()
+      local p = ns.W.Panel({}, 10, "card", "sep")
+      T.eq(frame.backdrop, nil)
+      T.eq(#frame.textures, 1, "nur die Linie")
+      local line = frame.textures[1]
+      T.eq(line.h, 1); T.near(line.color[1], 0x8a / 255)
+      p:SetFill("card", 0.4); p:SetBorder("sep"); p:FitBorder() -- dürfen nicht werfen
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+  end,
+
+  ["Blizzard: kein weicher Schatten"] = function()
+    local ns = load("normal")
+    ns.Theme.SetSkin("blizzard")
+    local frame = mockFrame()
+    local sh = ns.W.Shadow(frame, 12)
+    T.eq(#frame.textures, 0)
+    sh:SetAlpha(1)
+  end,
+
+  ["Blizzard: Text mit Schatten 1,-1"] = function()
+    local ns, parent = load("normal")
+    ns.Theme.SetSkin("blizzard")
+    local fs = ns.W.Text(parent, 12)
+    T.eq(fs.shadow and fs.shadow[1], 1); T.eq(fs.shadow and fs.shadow[2], -1)
+  end,
+
+  ["Modern unverändert: 18 Teile, kein Textschatten"] = function()
+    local ns, parent = load("normal")
+    local frame = mockFrame()
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return frame end
+    local ok, err = pcall(function()
+      ns.W.Panel({}, 14, "bg", "border")
+      T.eq(#frame.textures, 18)
+      T.eq(frame.backdrop, nil)
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+    T.eq(ns.W.Text(parent, 12).shadow, nil)
+  end,
+
+  ["Blizzard: Knopf mit Spieltextur und goldenem Text"] = function()
+    local ns = load("normal")
+    ns.Theme.SetSkin("blizzard")
+    local frame = mockFrame()
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return frame end
+    local ok, err = pcall(function()
+      local b = ns.W.Button({}, "Weiter", "primary")
+      local found = false
+      for _, t in ipairs(frame.textures) do
+        if type(t.path) == "string" and t.path:find("UI%-Panel%-Button%-Up") then found = true end
+      end
+      T.truthy(found, "UI-Panel-Button-Up")
+      local r, g = b.label.color[1], b.label.color[2]
+      T.near(r, 1); T.near(g, 0xd1 / 255)
+      b:SetStyle("secondary")
+      T.near(b.label.color[2], 0xd1 / 255, 1e-9, "auch sekundär gold")
+    end)
+    _G.CreateFrame = oldCF
     if not ok then error(err, 0) end
   end,
 

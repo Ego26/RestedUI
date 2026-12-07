@@ -129,7 +129,105 @@ function PanelMixin:SetBorder(token, alpha)
   if self._border then colorSlices(self._border, Theme.RGBA(token, alpha)) end
 end
 
+-- Aussehen „Blizzard“ (Spec 2026-12-07): eckig wie das Standard-UI statt runder Flächen.
+-- slices = Modern (runde 9-Slice-Flächen); frame = Tooltip-Fläche + Tooltip-Rahmen; line = keine Fläche, goldene
+-- Trennlinie oben (Karten im Fenster); outline = keine Fläche, dünner farbiger Rand (Warnkarte, Porträt);
+-- fill = schlichte eckige Fläche (Chips, Beschriftungen)
+local OUTLINE = { warn = true, turnin = true, gold = true }
+function W.PanelLook(fillToken, borderToken, skin)
+  if skin ~= "blizzard" then return "slices" end
+  if borderToken and OUTLINE[borderToken] then return "outline" end
+  if fillToken == "card" and (borderToken == nil or borderToken == "sep") then return "line" end
+  if borderToken == nil then return "fill" end
+  return "frame"
+end
+
+local function blizzard() return Theme.IsBlizzard and Theme.IsBlizzard() or false end
+W.IsBlizzard = blizzard
+
+local TOOLTIP_BACKDROP = {
+  bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+  edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+  tile = true, tileSize = 16, edgeSize = 16,
+  insets = { left = 4, right = 4, top = 4, bottom = 4 },
+}
+
+-- Spieltexturen für Knöpfe und Balken (Blizzard-Aussehen)
+local GAME_TEX = {
+  buttonUp = "Interface\\Buttons\\UI-Panel-Button-Up",
+  buttonDown = "Interface\\Buttons\\UI-Panel-Button-Down",
+  buttonHighlight = "Interface\\Buttons\\UI-Panel-Button-Highlight",
+  statusBar = "Interface\\TargetingFrame\\UI-StatusBar",
+}
+W.GAME_TEX = GAME_TEX
+
+local function flatTex(frame, layer, sub)
+  local t = frame:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
+  t:SetTexture(WHITE)
+  return t
+end
+
+local BlizzMixin = {}
+function BlizzMixin:SetFill(token, alpha)
+  if self._look == "frame" and self.SetBackdropColor then
+    self:SetBackdropColor(Theme.RGBA(token, alpha))
+  elseif self._look == "fill" and self._flat then
+    self._flat:SetVertexColor(Theme.RGBA(token, alpha))
+  end
+end
+function BlizzMixin:SetBorder(token, alpha)
+  if self._look == "frame" and self.SetBackdropBorderColor then
+    self:SetBackdropBorderColor(Theme.RGBA(token, alpha))
+  elseif self._look == "outline" then
+    for _, t in ipairs(self._edges or {}) do t:SetVertexColor(Theme.RGBA(token, alpha)) end
+  end
+end
+function BlizzMixin:FitBorder() end
+
+local function decorateBlizzard(frame, fillToken, borderToken, fillAlpha)
+  local look = W.PanelLook(fillToken, borderToken, "blizzard")
+  frame._look = look
+  for k, v in pairs(BlizzMixin) do frame[k] = v end
+  if look == "frame" then
+    if not frame.SetBackdrop and BackdropTemplateMixin and Mixin then
+      Mixin(frame, BackdropTemplateMixin)
+      if frame.HookScript and frame.OnBackdropSizeChanged then
+        frame:HookScript("OnSizeChanged", frame.OnBackdropSizeChanged)
+      end
+    end
+    if frame.SetBackdrop then
+      frame:SetBackdrop(TOOLTIP_BACKDROP)
+    else -- ohne Backdrop-API: wenigstens eine eckige Fläche
+      frame._look = "fill"
+      frame._flat = flatTex(frame, "BACKGROUND", 1)
+      frame._flat:SetAllPoints()
+    end
+    frame:SetFill(fillToken, fillAlpha)
+    frame:SetBorder(borderToken or "border")
+  elseif look == "line" then
+    local l = flatTex(frame, "BACKGROUND", 1)
+    l:SetPoint("TOPLEFT"); l:SetPoint("TOPRIGHT"); l:SetHeight(1)
+    l:SetVertexColor(Theme.RGBA("sep"))
+    frame._line = l
+  elseif look == "outline" then
+    local e = {}
+    for i = 1, 4 do e[i] = flatTex(frame, "BORDER", 0) end
+    e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT"); e[1]:SetHeight(1)
+    e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(1)
+    e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT"); e[3]:SetWidth(1)
+    e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(1)
+    frame._edges = e
+    frame:SetBorder(borderToken)
+  else -- fill
+    frame._flat = flatTex(frame, "BACKGROUND", 1)
+    frame._flat:SetAllPoints()
+    frame:SetFill(fillToken, fillAlpha)
+  end
+  return frame
+end
+
 local function decoratePanel(frame, radius, fillToken, borderToken, fillAlpha)
+  if blizzard() then return decorateBlizzard(frame, fillToken, borderToken, fillAlpha) end
   local path = texFor(radius)
   if borderToken then
     frame._border = createSlices(frame, path, radius, "BACKGROUND", 0, 0)
@@ -176,6 +274,12 @@ end
 -- unterste Ebene → unter Rand und Füllung, kein eigener Frame, fängt keine Maus.
 local SHADOW_EDGE = 24 / TEX_SIZE
 function W.Shadow(frame, spread, alpha)
+  -- Blizzard: Spielfenster haben keinen weichen Schatten
+  if blizzard() then
+    local s = { SetAlpha = function() end }
+    frame._shadow = s
+    return s
+  end
   spread = spread or 12
   local c = spread * 2
   local f = SHADOW_EDGE
@@ -222,8 +326,12 @@ function W.ScrollDecor(scroll, contentH, colorToken)
   d.thumb:SetWidth(THUMB_W)
   local function part(top, bottom)
     local x = d.thumb:CreateTexture(nil, "OVERLAY", nil, 2)
-    x:SetTexture(Theme.TEX.circle)
-    x:SetTexCoord(0, 1, top, bottom)
+    if blizzard() then
+      x:SetTexture(WHITE) -- eckiger Balken wie im Spiel
+    else
+      x:SetTexture(Theme.TEX.circle)
+      x:SetTexCoord(0, 1, top, bottom)
+    end
     x:SetVertexColor(Theme.RGBA("muted", 0.5))
     noSnap(x)
     return x
@@ -326,6 +434,10 @@ function W.Text(parent, size, weight, colorToken, layer)
   registry[fs] = { size = size or 13, weight = weight }
   W.SetFont(fs, round((size or 13) * W.FontScale()), weight)
   fs:SetTextColor(Theme.RGBA(colorToken or "text"))
+  if blizzard() and fs.SetShadowOffset then -- Spieltexte tragen einen harten Schatten
+    fs:SetShadowOffset(1, -1)
+    fs:SetShadowColor(0, 0, 0, 1)
+  end
   fs:SetJustifyH("LEFT")
   fs:SetJustifyV("MIDDLE")
   fs:SetWordWrap(true)
@@ -339,14 +451,44 @@ local BUTTON_STYLES = {
   icon = { fill = "surface", text = "muted" },
 }
 
+-- Spielknopf (UI-Panel-Button): linke Kappe, Mitte, rechte Kappe aus derselben Textur; gedrückt = Down-Textur
+local BTN_CAP = 12 / 128
+local function gameButton(b)
+  local function part(l, r)
+    local t = b:CreateTexture(nil, "BACKGROUND")
+    t:SetTexture(GAME_TEX.buttonUp)
+    t:SetTexCoord(l, r, 0, 0.6875)
+    return t
+  end
+  local L, M, R = part(0, BTN_CAP), part(BTN_CAP, 0.625 - BTN_CAP), part(0.625 - BTN_CAP, 0.625)
+  L:SetPoint("TOPLEFT"); L:SetPoint("BOTTOMLEFT"); L:SetWidth(12)
+  R:SetPoint("TOPRIGHT"); R:SetPoint("BOTTOMRIGHT"); R:SetWidth(12)
+  M:SetPoint("TOPLEFT", L, "TOPRIGHT"); M:SetPoint("BOTTOMRIGHT", R, "BOTTOMLEFT")
+  b._parts = { L, M, R }
+  if b.SetHighlightTexture then
+    b:SetHighlightTexture(GAME_TEX.buttonHighlight, "ADD")
+    local hl = b.GetHighlightTexture and b:GetHighlightTexture()
+    if hl then hl:SetTexCoord(0, 0.625, 0, 0.6875) end
+  end
+  function b:SetPressed(on)
+    for _, t in ipairs(self._parts) do t:SetTexture(on and GAME_TEX.buttonDown or GAME_TEX.buttonUp) end
+  end
+  b:SetScript("OnMouseDown", function(self) self:SetPressed(true) end)
+  b:SetScript("OnMouseUp", function(self) self:SetPressed(self._down or false) end)
+  function b:SetFill() end
+  function b:SetBorder() end
+  function b:FitBorder() end
+end
+
 function W.Button(parent, text, style, onClick)
   style = BUTTON_STYLES[style] and style or "secondary"
   local s = BUTTON_STYLES[style]
   local b = CreateFrame("Button", nil, parent)
-  decoratePanel(b, Theme.RADIUS.button, s.fill, nil)
+  local blizz = blizzard()
+  if blizz then gameButton(b) else decoratePanel(b, Theme.RADIUS.button, s.fill, nil) end
   b:SetHeight(style == "icon" and 24 or 28)
   if style == "icon" then b:SetWidth(24) end
-  local label = W.Text(b, style == "icon" and 13 or 12, "semibold", s.text)
+  local label = W.Text(b, style == "icon" and 13 or 12, "semibold", blizz and "gold" or s.text)
   label:SetPoint("CENTER")
   label:SetJustifyH("CENTER")
   label:SetWordWrap(false)
@@ -354,8 +496,10 @@ function W.Button(parent, text, style, onClick)
   b.label = label
   b._style = s
   b:SetScript("OnEnter", function(self)
-    local r, g, bl = Theme.RGBA(self._style.fill)
-    colorSlices(self._fill, math.min(1, r * 1.08 + 0.02), math.min(1, g * 1.08 + 0.02), math.min(1, bl * 1.08 + 0.02), 1)
+    if not blizz then
+      local r, g, bl = Theme.RGBA(self._style.fill)
+      colorSlices(self._fill, math.min(1, r * 1.08 + 0.02), math.min(1, g * 1.08 + 0.02), math.min(1, bl * 1.08 + 0.02), 1)
+    end
     if self.tooltip and GameTooltip then
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText(self.tooltip)
@@ -371,7 +515,7 @@ function W.Button(parent, text, style, onClick)
   function b:SetStyle(name)
     self._style = BUTTON_STYLES[name] or BUTTON_STYLES.secondary
     self:SetFill(self._style.fill)
-    self.label:SetTextColor(Theme.RGBA(self._style.text))
+    self.label:SetTextColor(Theme.RGBA(blizz and "gold" or self._style.text))
   end
   return b
 end
@@ -394,7 +538,8 @@ function W.Badge(parent, size)
   local f = CreateFrame("Frame", nil, parent)
   size = size or W.BADGE_SIZE
   f:SetSize(size, size)
-  decoratePanel(f, W.BadgeRadius(size), "muted", nil, 0.16)
+  local plate = blizzard() and 0 or 0.16 -- Blizzard: Symbol ohne runde Plakette
+  decoratePanel(f, W.BadgeRadius(size), "muted", nil, plate)
   f.glyph = W.Text(f, 11, "bold", "muted")
   f.glyph:SetPoint("CENTER", 0, 0)
   f.glyph:SetJustifyH("CENTER")
@@ -403,7 +548,7 @@ function W.Badge(parent, size)
   f.icon:SetPoint("CENTER") -- am Pixelraster (W.SetIcon), sonst liegt es auf halben Pixeln und verschwimmt
   function f:SetKind(kind)
     local st = Theme.Style(kind)
-    self:SetFill(st.color, 0.16)
+    self:SetFill(st.color, plate)
     if st.texture then
       -- eigene einfarbige Symbole (Teil 6): weiß gezeichnet, hier in der Art-Farbe
       local okW, bw = pcall(self.GetWidth, self)
@@ -435,6 +580,14 @@ function W.Progress(parent)
   f.bar:SetPoint("BOTTOMLEFT")
   f.bar:SetTexture(WHITE)
   f.bar:SetVertexColor(Theme.RGBA("gold"))
+  if blizzard() then -- Statusbalken wie im Spiel, schwarzer Rand
+    f.bar:SetTexture(GAME_TEX.statusBar)
+    f.bg:SetVertexColor(0, 0, 0, 0.6)
+    f.edge = f:CreateTexture(nil, "BACKGROUND", nil, -1)
+    f.edge:SetTexture(WHITE)
+    f.edge:SetVertexColor(0, 0, 0, 1)
+    f.edge:SetPoint("TOPLEFT", -1, 1); f.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+  end
   f.value = 0
   local function layout(self)
     local w = self:GetWidth() or 0
@@ -459,13 +612,34 @@ function W.ProgressPill(parent, height)
   -- alles auf diesem einen Rahmen (eindeutige Ebenen – Spieltest: Text unter Flächen verschwunden):
   -- Spur = Panel-Optik (BACKGROUND), Füllung = abgerundete Teile an einer unsichtbaren Fläche
   -- (ARTWORK), Beschriftung OVERLAY
-  W.Decorate(f, math.floor(height / 2), "surface", "border") -- Radius höchstens halbe Höhe
+  local blizz = blizzard()
+  if blizz then
+    -- eckiger Statusbalken: schwarze Spur mit 1-px-Rand, Füllung UI-StatusBar in Gold
+    f.edge = f:CreateTexture(nil, "BACKGROUND", nil, 0)
+    f.edge:SetTexture(WHITE); f.edge:SetAllPoints(); f.edge:SetVertexColor(Theme.RGBA("border", 0.8))
+    f.track = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    f.track:SetTexture(WHITE); f.track:SetPoint("TOPLEFT", 1, -1); f.track:SetPoint("BOTTOMRIGHT", -1, 1)
+    f.track:SetVertexColor(0, 0, 0, 0.75)
+    function f:SetBorder(token, alpha) self.edge:SetVertexColor(Theme.RGBA(token, alpha or 0.8)) end
+    function f:SetFill() end
+    function f:FitBorder() end
+  else
+    W.Decorate(f, math.floor(height / 2), "surface", "border") -- Radius höchstens halbe Höhe
+  end
   f.fillArea = f:CreateTexture(nil, "ARTWORK")
   f.fillArea:SetPoint("TOPLEFT", 1, -1)
   f.fillArea:SetPoint("BOTTOMLEFT", 1, 1)
   f.fillArea:SetColorTexture(0, 0, 0, 0)
-  f.fillSlices = createSlices(f, texFor(height / 2), math.floor(height / 2) - 1, "ARTWORK", 1, 0, f.fillArea)
-  colorSlices(f.fillSlices, Theme.RGBA("gold", 0.45))
+  if blizz then
+    local bar = f:CreateTexture(nil, "ARTWORK", nil, 1)
+    bar:SetTexture(GAME_TEX.statusBar)
+    bar:SetAllPoints(f.fillArea)
+    bar:SetVertexColor(Theme.RGBA("gold", 0.85))
+    f.fillSlices = { bar = bar }
+  else
+    f.fillSlices = createSlices(f, texFor(height / 2), math.floor(height / 2) - 1, "ARTWORK", 1, 0, f.fillArea)
+    colorSlices(f.fillSlices, Theme.RGBA("gold", 0.45))
+  end
   f.label = W.Text(f, 10.5, "semibold", "text")
   f.label:SetPoint("CENTER", 0, 0)
   f.label:SetJustifyH("CENTER")
@@ -481,7 +655,7 @@ function W.ProgressPill(parent, height)
     -- Füllung erst, wenn sie breit genug für ihre runden Enden ist (sonst entsteht nur ein Punkt –
     -- Spieltest); danach wächst sie normal mit
     local fw = w * v
-    local show = fw >= height - 2
+    local show = fw >= (blizz and 1 or height - 2)
     for _, t in pairs(self.fillSlices) do t:SetShown(show) end
     if show then self.fillArea:SetWidth(fw) end
   end
