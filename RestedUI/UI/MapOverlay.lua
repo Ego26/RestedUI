@@ -36,7 +36,8 @@ function MO.UpcomingPins(steps, toWorld, enabled, numbers)
     local loc = s.location
     if loc and loc.mapID and loc.x and loc.y then
       local ok, wx, wy, inst = pcall(toWorld, loc.mapID, loc.x / 100, loc.y / 100)
-      if ok and wx and wy then
+      -- zweiter Schritt am selben Ort (zweimal derselbe NPC): kein Punkt genau darüber, der erste zählt
+      if ok and wx and wy and not MO.BadgeAt(out, { wx = wx, wy = wy, instance = inst }) then
         out[#out + 1] = { wx = wx, wy = wy, instance = inst, step = s.index, stepData = s,
                           label = MO.PinNumber(s.index, numbers) }
       end

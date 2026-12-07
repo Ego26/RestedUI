@@ -130,6 +130,15 @@ return {
     T.eq(MO.BadgeFontPx("123", 12), 8, "nie unter 8 (Spieltest: kaum lesbar)")
     T.eq(MO.BadgeFontPx("80", nil), 10, "ohne Skala: 17")
   end,
+  ["UpcomingPins: zwei Schritte am selben Ort → ein Punkt mit der ersten Nummer"] = function()
+    local MO = load().MapOverlay
+    local steps = { { index = 80, location = { mapID = 1, x = 66, y = 7 } },
+                    { index = 81, location = { mapID = 1, x = 66, y = 7 } },
+                    { index = 82, location = { mapID = 1, x = 50, y = 50 } } }
+    local pins = MO.UpcomingPins(steps, function(_, x, y) return x * 1000, y * 1000, 1 end, true, true)
+    T.eq(#pins, 2, "Spieltest: „80“ lag über „81“ und sah verschmiert aus")
+    T.eq(pins[1].step, 80); T.eq(pins[1].label, "80"); T.eq(pins[2].step, 82)
+  end,
   ["BadgeAt: Ziel sitzt auf einem nummerierten Punkt → kein zweiter Ring darüber"] = function()
     local MO = load().MapOverlay
     local badges = { { wx = 100, wy = 200, instance = 1, step = 80 } }
