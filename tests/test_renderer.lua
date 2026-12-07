@@ -209,6 +209,44 @@ return {
     T.truthy(ok, tostring(err))
   end,
 
+  -- Review Guide-Tabs: „»“ merkte sich seinen Knopf nicht. Offene »-Liste + Klick auf den Titel schloss nur die
+  -- Liste; ein zweiter Klick auf „»“ öffnete sie erneut statt sie zu schließen.
+  ["Guide-Menü: jeder Knopf schaltet sein eigenes Menü, ein anderer Knopf öffnet seins"] = function()
+    local ns, restore = load()
+    T.loadAddonFile("RestedUI/UI/GuideMenu.lua", ns)
+    _G.UISpecialFrames = {}
+    _G.tinsert = _G.tinsert or table.insert
+    ns.Adapter = {
+      GetGuideList = function() return { { display = "Route", weight = 1,
+        guides = { { name = "1-10", group = "Route", displayName = "1-10" } } } } end,
+      ShowUnusedGuides = function() return false end,
+      CanImport = function() return false end,
+    }
+    _G.CreateFrame = function()
+      local o = anyObject()
+      rawset(o, "Show", function(self) rawset(self, "shown", true) end)
+      rawset(o, "Hide", function(self) rawset(self, "shown", false) end)
+      rawset(o, "IsShown", function(self) return rawget(self, "shown") == true end)
+      return o
+    end
+    local more, title = anyObject(), anyObject()
+    local menu = ns.GuideMenu
+    local ok, err = pcall(function()
+      menu:OpenList(more, { { label = "Tab b", run = function() end } })
+      local p = _G.RestedUIGuideMenu
+      T.eq(p.shown, true, "»-Liste offen")
+      menu:Open(title)
+      T.eq(p.shown, true, "Titel öffnet das Guide-Menü")
+      T.eq(p.nodes[1].header, true, "Guide-Menü statt »-Liste")
+      menu:OpenList(more, { { label = "Tab b", run = function() end } })
+      T.eq(p.nodes[1].label, "Tab b", "» öffnet wieder seine Liste")
+      menu:OpenList(more, { { label = "Tab b", run = function() end } })
+      T.eq(p.shown, false, "zweiter Klick auf » schließt")
+    end)
+    restore()
+    T.truthy(ok, tostring(err))
+  end,
+
   -- Spieltest: „Wegpunkt 3 von 5 dieses Schritts“ lief in „Klicken: Schritt öffnen“
   ["Karten-Tooltip: zu breite Fußzeile → Klick-Hinweis in eigener Zeile"] = function()
     local ns, restore = load()

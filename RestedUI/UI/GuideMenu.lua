@@ -303,16 +303,26 @@ function M:OpenLevel(depth, nodes, anchor)
   p:Show()
 end
 
+-- Offenes Menü schließen. true, wenn es von demselben Knopf kam (Klick schaltet es nur aus); von einem
+-- anderen Knopf (Titel, „+“, „»“) öffnet der Aufrufer danach sein eigenes (Review Guide-Tabs)
+local function closeIfOpen(anchor)
+  if not (levels[1] and levels[1]:IsShown()) then return false end
+  local same = M.anchor == anchor
+  M:Close()
+  return same
+end
+
 -- einfache Liste (Guide-Tabs „»“): nodes = { { label, run } … }
 function M:OpenList(anchor, nodes)
-  if levels[1] and levels[1]:IsShown() then self:Close(); return end
+  if closeIfOpen(anchor) then return end
   self.onPick = nil
+  self.anchor = anchor -- Klick auf den Knopf zählt nicht als „daneben“
   self:OpenLevel(1, nodes, anchor)
 end
 
 -- opts.onPick(group, name, label): Guide-Wahl an den Aufrufer (Guide-Tabs „+“) statt selbst zu laden
 function M:Open(anchor, opts)
-  if levels[1] and levels[1]:IsShown() then self:Close(); return end
+  if closeIfOpen(anchor) then return end
   self.onPick = opts and opts.onPick or nil
   local A, L = ns.Adapter, ns.L
   local actions = {}
