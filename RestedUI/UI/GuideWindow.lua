@@ -1033,8 +1033,10 @@ function GW:LayoutCard(main, y)
     if block.title then
       inner = inner + placeQuestHead(self.cardHeads, card, CARD_PAD + indent, inner, innerW - indent, block)
     end
-    for _, item in ipairs(block.rows) do
+    for k, item in ipairs(block.rows) do
       local row = acquire(self.taskRows, card)
+      -- unter dem Questkopf keine Trennlinie: Kopf und erste Aufgabe gehören zusammen
+      row.sep:SetShown(not (k == 1 and block.title))
       row:ClearAllPoints()
       row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + indent, -inner)
       row:SetWidth(innerW - indent)
@@ -1418,6 +1420,9 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
   local rowW
   -- Überschrift immer mit Anzahl; oben als Leiste eingeklappt nur Questnamen und Pfeil-Aufgabe
   local open = not atTop or (ns.db.window.sideOpen and true or false)
+  -- Questnamen aus: ohne Titel, damit eingeklappt die erste Aufgabe für die Quest steht (sonst leere Karte)
+  local showNames = ns.db.window.questNames ~= false
+  if not showNames then for _, g in ipairs(groups) do g.title = nil end end
   local count
   groups, count = VM.SideCollapsed(groups, open, arrowStep)
   local title = VM.SideHeading(count)
@@ -1436,14 +1441,15 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
   y, rowW = openSection(self, card, self.sideTitle, title, y)
   -- wie im Schritt (Nutzer 2026-12-07): Questkopf (Schalter „Questnamen“), Aufgaben eingerückt, Streifen in der
   -- Kartenfarbe über Kopf und Aufgaben; ohne Quest weder Kopf noch Streifen
-  local showNames = ns.db.window.questNames ~= false
   for _, g in ipairs(groups) do
     local indent, top = g.questId and GROUP_INDENT or 0, y
     if showNames and g.title then
       y = y + placeQuestHead(self.groupHeads, card, CARD_PAD + indent, y, rowW - indent, g)
     end
-    for _, it in ipairs(g.items) do
+    for k, it in ipairs(g.items) do
       local row = acquire(self.sideRows, card)
+      -- unter dem Questkopf keine Trennlinie: Kopf und erste Aufgabe gehören zusammen
+      row.sep:SetShown(not (k == 1 and showNames and g.title))
       row:ClearAllPoints()
       row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + indent, -y)
       row.badgeKind, row.badgeColor = it.icon or it.kind, nil
@@ -1495,7 +1501,7 @@ local function layoutSection(self, card, titleFS, rowsPool, titleText, items, y)
     row:SetSize(rowW, h)
     row.ctx = item.ctx
     -- schmaler Streifen in der Questfarbe (wie Schritt und Nebenbei) im Rand der Karte
-    if item.color then placeStripe(self.nextStripes, card, CARD_PAD - 7, y + 4, y + h - 4, item.color) end
+    if item.quest then placeStripe(self.nextStripes, card, CARD_PAD - 7, y + 4, y + h - 4, item.color) end
     y = y + h
   end
   return closeSection(card, y, outerY)
@@ -1734,7 +1740,7 @@ function GW:Refresh()
     nextItems[#nextItems + 1] = {
       text = VM.Numbered(t and t.text or (s.title or ""), s.index, ns.db.window.stepNumbers ~= false),
       kind = t and t.kind or "note", icon = t and t.icon,
-      color = q and colors[q] or nil,
+      color = q and (colors[q] or colors[-q]) or nil, quest = q,
       ctx = { stepIndex = s.index, preview = true },
       tick = ns.db.window.ticks ~= false and VM.StepTickState(s.tasks) or nil, tickTasks = s.tasks,
     }

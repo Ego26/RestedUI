@@ -58,7 +58,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   „Questnamen“ blendet die Namen aus, die Streifen bleiben.
 - **Nebenbei steht jetzt unter dem aktuellen Schritt.** Mit diesem Update
   stellen sich deine Einstellungen einmal um. Lieber die schmale Leiste
-  oben? Schalte „Nebenbei oben“ im Zahnrad-Menü wieder ein.
+  oben? Schalte „Nebenbei oben“ unter Alle Einstellungen → Fenster wieder
+  ein.
 - **Die Karte zeigt die Überfahrt.** Sagt der Guide „Nehmt das Boot nach
   Booty Bay“ (oder einen Zeppelin), endet die Linie nicht mehr am Anleger:
   Eine gestrichelte Linie führt übers Meer bis dorthin, wo das Boot

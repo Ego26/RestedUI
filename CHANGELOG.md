@@ -54,7 +54,7 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   "Quest names" hides the names, the stripes stay.
 - **On the side now sits below the current step.** Your settings switch
   over once with this update. Prefer the slim bar at the top? Turn "On the
-  side at the top" back on in the gear menu.
+  side at the top" back on under All settings → Window.
 - **The map shows the sea crossing.** When the guide says "Take the boat to
   Booty Bay" (or a zeppelin), the line no longer stops at the dock: a
   dashed line continues across the sea to where the boat lands, on the

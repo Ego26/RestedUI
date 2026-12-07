@@ -167,4 +167,40 @@ return {
     local GW = build()
     T.eq(GW.nextStripes.used, 1, "Schritt 51 (Quest 7, Kartenfarbe), nicht Schritt 52")
   end,
+  -- Review: Leiste oben eingeklappt und Questnamen aus → Gruppe ohne Kopf, ohne Aufgabe (leere Karte)
+  ["Nebenbei oben eingeklappt, Questnamen aus: erste Aufgabe statt leerer Karte"] = function()
+    local GW = build(function(ns, created)
+      if created then return end
+      _G.C_QuestLog = { GetTitleForQuestID = function(id) return id == 7 and "Defias" or nil end }
+      ns.db.window.sideTop, ns.db.window.sideOpen, ns.db.window.questNames = true, false, false
+    end)
+    T.eq(GW.groupHeads.used, 0)
+    T.eq(GW.sideRows.used, 1, "Aufgabe steht für die Quest")
+    T.eq(GW.sideStripes.used, 1)
+  end,
+
+  -- Review: Trennlinie zwischen Questkopf und erster Aufgabe trennte, was zusammengehört
+  ["Unter einem Questkopf keine Trennlinie über der ersten Aufgabe"] = function()
+    local GW = build(function(ns, created)
+      if created then return end
+      _G.C_QuestLog = { GetTitleForQuestID = function(id) return ({ [9] = "Pläne", [11] = "Seide" })[id] end }
+      twoQuests(ns)
+    end)
+    local rows = GW.taskRows.items
+    T.eq(rows[1].sep.shown, false, "erste Aufgabe unter „Pläne“")
+    T.truthy(rows[2].sep.shown ~= false, "zweite Aufgabe derselben Quest: Linie bleibt")
+    T.truthy(rows[3].sep.shown ~= false, "Aufgabe ohne Quest: Linie bleibt")
+    T.eq(rows[4].sep.shown, false, "erste Aufgabe unter „Seide“")
+  end,
+
+  -- Review: Danach-Zeilen von Quests ohne Kartenfarbe bekamen keinen Streifen (Jetzt/Nebenbei: „muted“)
+  ["Danach: Streifen an jeder Zeile mit Quest, ohne Kartenfarbe gedämpft"] = function()
+    local GW = build(function(ns, created)
+      if created then return end
+      ns.Adapter.GetUpcomingSteps = function()
+        return { step(51, 7, "Gebt ab"), step(52, nil, "Fliegt", "fly"), step(53, 99, "Nehmt an", "accept") }
+      end
+    end)
+    T.eq(GW.nextStripes.used, 2, "Quest 7 (Kartenfarbe) und Quest 99 (gedämpft), nicht der Flug")
+  end,
 }
