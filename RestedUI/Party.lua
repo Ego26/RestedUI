@@ -9,11 +9,7 @@ ns.Party = P
 
 local function L(k) return ns.L[k] end
 
-local function strip(s)
-  return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""))
-end
-
-local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+local strip, trim = ns.Text.Plain, ns.Text.Trim
 
 -- Zählerzeilen aus dem Schritttext eines Mitglieds: „Untoter Verheerer getötet: 15/30“
 function P.Lines(text)

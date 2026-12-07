@@ -958,11 +958,7 @@ end
 
 local SHOW = function() return _G.HBD_PINS_WORLDMAP_SHOW_CONTINENT or 2 end
 -- Route-Ringe (Umstiege, Ziel) auch auf der Azeroth-Übersicht
-local function continentName(mapId)
-  if not (mapId and C_Map and C_Map.GetMapInfo) then return nil end
-  local ok, info = pcall(C_Map.GetMapInfo, mapId)
-  return ok and info and info.name or nil
-end
+local continentName = ns.Text.MapName
 local SHOW_WORLD = function() return _G.HBD_PINS_WORLDMAP_SHOW_WORLD or 3 end
 
 local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show)

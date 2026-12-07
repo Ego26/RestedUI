@@ -219,9 +219,7 @@ local function shortPlace(node)
   local name = node and node.name or "?"
   return name:match("^([^,]+)") or name
 end
-local function plainText(s)
-  return (tostring(s):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cRXP_%u+_", ""):gsub("|r", ""))
-end
+local plainText = ns.Text.Plain
 local TRANSPORT_TIP = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO", portal = "NAV_PORTAL_TO" }
 local HINT_KINDS = { fly = "NAV_FLY_TO", ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO",
   portal = "NAV_PORTAL_TO", hearth = "NAV_HEARTH" }
@@ -807,13 +805,9 @@ end
 -- Was nicht eindeutig passt, bleibt, wo es war.
 local MIN_TOKEN = 4
 
-local function stripCodes(s)
-  return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""))
-end
-
 -- „Hohler Geierknochen: 4/10“ → "Hohler Geierknochen", "4/10"
 function VM.ObjectiveName(text)
-  local plain = stripCodes(text):gsub("^%s+", ""):gsub("%s+$", "")
+  local plain = plainText(text):gsub("^%s+", ""):gsub("%s+$", "")
   local name, count = plain:match("^(.-):%s*(%d+%s*/%s*%d+)$")
   if name then return name, (count:gsub("%s", "")) end
   return plain, nil
@@ -827,7 +821,7 @@ end
 local function colorTokens(text)
   local out = {}
   for seg in tostring(text or ""):gmatch("|c%x%x%x%x%x%x%x%x(.-)|r") do
-    seg = stripCodes(seg):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+    seg = plainText(seg):gsub("^%s+", ""):gsub("%s+$", ""):lower()
     if #seg >= MIN_TOKEN then out[#out + 1] = seg end
   end
   return out

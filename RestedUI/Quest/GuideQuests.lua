@@ -7,11 +7,7 @@ local ADDON, ns = ...
 local GQ = {}
 ns.GuideQuests = GQ
 
-local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
-
-local function plain(t)
-  return (t:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|c[%w_]+", ""):gsub("|r", ""))
-end
+local trim, plain = ns.Text.Trim, ns.Text.Plain
 
 -- Questname aus dem accept-Text (Rückfall; der Spiel-Titel hat Vorrang, siehe QuestData)
 local function questName(text)

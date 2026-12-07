@@ -18,11 +18,7 @@ local GROUP_HEAD, GROUP_INDENT, STRIPE_W = 22, 12, 3
 
 local function L(key) return ns.L[key] end
 
-local function zoneName(mapID)
-  if not (mapID and C_Map and C_Map.GetMapInfo) then return nil end
-  local ok, info = pcall(C_Map.GetMapInfo, mapID)
-  return ok and info and info.name or nil
-end
+local zoneName = ns.Text.MapName
 
 -- Immer als TOPLEFT speichern: dann wächst das Fenster nur nach unten, und die
 -- angedockte Leiste bleibt verlässlich an der Unterkante.

@@ -116,10 +116,7 @@ function Adapter:GuideTextColors()
 end
 
 -- Zonennamen aus dem Spiel (für „.zone“-Schritte mit falschem Zonennamen im Text), einmal gesammelt
-local function mapName(id)
-  local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
-  return info and info.name or nil
-end
+local mapName = ns.Text.MapName
 
 local zoneNameList
 local function zoneNames()

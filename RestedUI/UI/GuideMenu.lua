@@ -4,11 +4,7 @@ local ADDON, ns = ...
 local M = {}
 ns.GuideMenu = M
 
-local function plain(s)
-  s = tostring(s or "")
-  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-  return s:lower()
-end
+local function plain(s) return ns.Text.Plain(s):lower() end
 
 local function byLabel(a, b) return plain(a.label) < plain(b.label) end
 

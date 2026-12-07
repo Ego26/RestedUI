@@ -254,10 +254,7 @@ function Mapping.MapStep(step, deps)
   return out
 end
 
-local function plain(s)
-  s = tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):lower()
-  return (s:gsub("^%s+", ""):gsub("%s+$", ""))
-end
+local function plain(s) return ns.Text.Trim(ns.Text.Plain(s)):lower() end
 
 -- Nummern für die Ziel-Namen: damit fragen Stern und Totenkopf den Namen beim Spiel ab (Forever nennt
 -- NPCs und Gegner oft anders als RestedXPs Übersetzung). NPC des Schritts; Gegner der Quest aus Questie,

@@ -42,11 +42,7 @@ local function toMap(w, mapID, mapInst)
   if ok and x and y and x > -0.1 and x < 1.1 and y > -0.1 and y < 1.1 then return { x = x, y = y } end
 end
 
-local function zoneName(mapID)
-  if not (mapID and C_Map and C_Map.GetMapInfo) then return nil end
-  local ok, info = pcall(C_Map.GetMapInfo, mapID)
-  return ok and info and info.name or nil
-end
+local zoneName = ns.Text.MapName
 
 local function texPool(f, key, layer, sub)
   f[key] = f[key] or { used = 0 }

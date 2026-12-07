@@ -30,6 +30,8 @@ end
 
 -- Lädt eine Addon-Datei so, wie WoW es tut: mit (addonName, namespace) als Vararg.
 function T.loadAddonFile(relPath, ns)
+  -- Text.lua lädt im Spiel vor allen anderen Dateien (TOC): hier ebenso, wenn ein Test einzeln lädt
+  if not ns.Text and relPath ~= "RestedUI/Text.lua" then T.loadAddonFile("RestedUI/Text.lua", ns) end
   local chunk, err = loadfile(relPath)
   if not chunk then error(err, 2) end
   chunk("RestedUI", ns)
