@@ -234,6 +234,22 @@ return {
     T.eq(D:TrackTown(false, "", { wx = 1000, wy = 1000, instance = 2 }), false, "andere Welt")
   end,
 
+  -- Forever macht Werte im Kampf geheim: „ausgeruht“ als geheimer Wert zählt nicht als im Ort (statt eines
+  -- Lua-Fehlers beim Vergleichen)
+  ["Ausgeruht als geheimer Wert: nicht im Ort"] = function()
+    local D, ns = load()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    local secret = {}
+    local saved = { IsResting = _G.IsResting, issecretvalue = _G.issecretvalue, GetSubZoneText = _G.GetSubZoneText }
+    _G.IsResting = function() return secret end
+    _G.issecretvalue = function(v) return v == secret end
+    _G.GetSubZoneText = function() return "Die Nijelspitze" end
+    local ok, err = pcall(function() D:Update() end)
+    for k in pairs(saved) do _G[k] = saved[k] end
+    T.truthy(ok, tostring(err))
+    T.eq(D.town, nil)
+  end,
+
   -- Nutzerwunsch: die Karte verschwindet nicht von selbst. Weg ist sie erst, wenn alles erledigt ist oder
   -- man „Passt so“ klickt (ganz aus: Schalter „Bevor du gehst“).
   ["Einmal gezeigt, bleibt die Karte: auch außerhalb des Orts und mit nahem Ziel"] = function()

@@ -42,9 +42,7 @@ function Dock.DragOffset(anchor, x, y)
   return { x = x - anchor.left, y = y - anchor.bottom }
 end
 
-local function inCombat()
-  return InCombatLockdown and InCombatLockdown()
-end
+local inCombat = ns.InCombat
 
 -- Eigener Hintergrund und Titel in RestedUI-Optik (einmal je Rahmen)
 function Dock:Style(p)

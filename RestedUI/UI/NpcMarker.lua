@@ -103,10 +103,7 @@ local function say(msg, r, g, b)
 end
 
 -- geheime Werte (Forever im Kampf) weder vergleichen noch anzeigen: lesbar → Wert, geheim → nil
-local function readable(v)
-  if v ~= nil and issecretvalue and issecretvalue(v) then return nil end
-  return v
-end
+local readable = ns.Geo.Readable
 
 local function now() return GetTime and GetTime() or 0 end
 
@@ -183,7 +180,7 @@ local function postClick(_, _, down)
   if not ok and ns.ReportError then ns.ReportError(err) end
 end
 
-local function inCombat() return InCombatLockdown and InCombatLockdown() end
+local inCombat = ns.InCombat
 
 local function secureButton(name, parent)
   local b = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")

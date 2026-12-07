@@ -10,7 +10,7 @@ ns.HearthButton = HB
 HB.ITEM = "item:6948"
 HB.report = function(err) if ns.ReportError then ns.ReportError(err) end end
 
-local function inCombat() return InCombatLockdown and InCombatLockdown() end
+local inCombat = ns.InCombat
 
 local function create()
   local b = CreateFrame("Button", "RestedUIHearthButton", UIParent, "SecureActionButtonTemplate")

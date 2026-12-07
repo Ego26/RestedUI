@@ -51,6 +51,9 @@ function ns.Coalesce(fn)
   end
 end
 
+-- Kampfsperre des Spiels: geschützte Rahmen (sichere Knöpfe, angedockte Fenster) dürfen sich dann nicht ändern
+function ns.InCombat() return InCombatLockdown and InCombatLockdown() end
+
 function ns.Off(event, fn)
   local list = listeners[event]
   if not list then return end

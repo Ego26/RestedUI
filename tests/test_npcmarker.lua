@@ -4,6 +4,7 @@ local function load()
   local ns = {}
   T.loadAddonFile("RestedUI/Locale.lua", ns)
   T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
   T.loadAddonFile("RestedUI/UI/NpcMarker.lua", ns)
   return ns.NpcMarker
 end

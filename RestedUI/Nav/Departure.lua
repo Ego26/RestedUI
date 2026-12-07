@@ -235,10 +235,7 @@ end
 
 -- Spiel ----------------------------------------------------------------------------------------
 
-local function readable(v)
-  if v ~= nil and issecretvalue and issecretvalue(v) then return nil end
-  return v
-end
+local readable = ns.Geo.Readable -- geheime Werte (Forever im Kampf): nil
 
 local function durability()
   if not GetInventoryItemDurability then return nil end
