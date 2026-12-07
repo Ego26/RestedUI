@@ -7,7 +7,6 @@ local ADDON, ns = ...
 local OO = {}
 ns.OwnOptions = OO
 
-
 local function percent(v) return math.floor((v or 0) * 100 + 0.5) .. " %" end
 
 -- Einstellungen ändern die Übersetzung der Schritte (Spielnamen, Haken …): zwischengespeicherte verwerfen

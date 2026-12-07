@@ -749,7 +749,6 @@ local function toMap(mapID, azeroth, wx, wy, inst, mapInst)
   return HBD:GetZoneCoordinatesFromWorld(wx, wy, mapID, true)
 end
 
-
 -- Spielerpfeil auf der offenen Weltkarte in Bildschirmeinheiten { x, y } oder nil (nicht auf dieser Karte)
 function MO.PlayerSpot()
   local wm, host = _G.WorldMapFrame, lineHosts.world
@@ -1027,7 +1026,6 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show
   end
   return f
 end
-
 
 -- Schritt unter „Danach“ als eigener Kreis (Spieltest: der blasse Punkt war kaum zu sehen und zu treffen;
 -- dunkle Münze mit Ring wirkte unruhig): goldene Scheibe mit dunkler Nummer wie der „Weiter“-Knopf,

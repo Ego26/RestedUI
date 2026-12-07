@@ -278,17 +278,10 @@ local function routeLegs(player, targetW, mapID, mapInst)
   return out, state.eta
 end
 
--- o: mapID, x, y (Ziel 0–1 auf seiner Zone), areas (0–1 auf der Zielzone), width, live
--- Rückgabe false, wenn es keine Kartengrafik gibt (Instanz, neue Zone …)
-function MP.Show(f, o)
-  f.lastOpts = o
-  f:SetWidth(o.width)
-  local H = hbd()
-  local targetW = H and ns.Geo.ZonePoint(H, o.mapID, o.x, o.y)
-  local player = (o.live and H) and ns.Geo.PlayerPoint(H) or nil
-
-  -- Weit weg: nur der Zielort, nah herangezoomt (Spieltest). Nah oder im Zielgebiet: mit Spieler und
-  -- Route. VM.PreviewNear hat einen Puffer, damit die Ansicht an der Grenze nicht hin- und herspringt.
+-- Weit weg: nur der Zielort, nah herangezoomt (Spieltest). Nah oder im Zielgebiet: mit Spieler und
+-- Route. VM.PreviewNear hat einen Puffer, damit die Ansicht an der Grenze nicht hin- und herspringt.
+-- Gibt player (nur nah) und farPlayer (nur weit weg) zurück
+local function nearOrFar(f, o, player, targetW)
   local farPlayer
   if player and targetW then
     local same = player.instance == targetW.instance
@@ -298,8 +291,11 @@ function MP.Show(f, o)
     f.nearMode = VM.PreviewNear(f.nearMode, inZone, dist)
     if not f.nearMode then farPlayer, player = player, nil end
   end
+  return player, farPlayer
+end
 
-  -- Karte wählen: kurze Wege über Zonengrenzen bleiben auf einer Zone, sonst gemeinsame Karte
+-- Karte wählen: kurze Wege über Zonengrenzen bleiben auf einer Zone, sonst gemeinsame Karte
+local function chooseMap(o, player, targetW)
   local mapID = o.mapID
   if player and targetW and player.instance == targetW.instance and C_Map and C_Map.GetBestMapForUnit then
     local ok, pm = pcall(C_Map.GetBestMapForUnit, "player")
@@ -313,30 +309,11 @@ function MP.Show(f, o)
       })
     end
   end
-  local info = tilesFor(f, mapID)
-  local mapInst = instanceOf(mapID)
-  local target = (mapID == o.mapID) and { x = o.x, y = o.y } or toMap(targetW, mapID, mapInst)
-  if not (info and target) and mapID ~= o.mapID then
-    mapID = o.mapID
-    info, mapInst, target = tilesFor(f, mapID), instanceOf(mapID), { x = o.x, y = o.y }
-  end
-  if not info then f:Hide(); return false end
-  f.mapID, f.mapInst = mapID, mapInst
+  return mapID
+end
 
-  -- Punkte, die ins Bild müssen
-  local pts = { target }
-  local legs, eta = {}, nil
-  f.playerOn = player and player.instance == mapInst and toMap(player, mapID, mapInst) ~= nil
-  if f.playerOn then
-    pts[#pts + 1] = toMap(player, mapID, mapInst)
-    legs, eta = routeLegs(player, targetW, mapID, mapInst)
-    for _, l in ipairs(legs) do pts[#pts + 1] = l.a; pts[#pts + 1] = l.b end
-  elseif farPlayer then
-    -- nur Zielort: Wegzeit trotzdem oben rechts zeigen
-    local _, e = routeLegs(farPlayer, targetW, mapID, mapInst)
-    eta = e
-  end
-
+-- Ausschnitt: alle Punkte pts im Bild; gibt die Ansicht v (scale, offX, offY, mapW, mapH) zurück
+local function fitView(f, o, H, info, mapID, mapInst, target, player, pts, legs)
   -- Ausschnitt ruhig halten: gleiche Karte, gleiches Ziel, gleiche Route und der Spieler noch
   -- gut im Bild → nicht neu einpassen (sonst springt die Karte bei jeder Aktualisierung)
   local key = string.format("%s:%.4f:%.4f:%d:%d", mapID, target.x, target.y, #legs, o.width)
@@ -367,6 +344,11 @@ function MP.Show(f, o)
   end
   f.forceRefit = false
   if m then f.view = v end
+  return v
+end
+
+-- Kartengrafik: Kacheln im Maßstab der Ansicht
+local function placeTiles(f, info, v)
   local scale, offX, offY = v.scale, v.offX, v.offY
   local mapW, mapH = v.mapW, v.mapH
   f.mapW, f.mapH, f.offX, f.offY = mapW, mapH, offX, offY
@@ -380,6 +362,9 @@ function MP.Show(f, o)
     t:SetSize(info.tileW * scale, info.tileH * scale)
     t:SetPoint("TOPLEFT", f.holder, "TOPLEFT", col * info.tileW * scale, -row * info.tileH * scale)
   end
+end
+
+local function drawRevealed(f, mapID, info, scale)
   -- ganze Zone aufgedeckt (ohne die Erkundungsgrafiken ist eine Classic-Zone leeres Pergament):
   -- eigene Tabelle ns.RevealData je Kartengrafik (Data/Reveal.lua, aus Forever-Daten erzeugt);
   -- fehlt die Grafik dort, wenigstens das bereits Erkundete von der Spiel-API
@@ -418,8 +403,9 @@ function MP.Show(f, o)
       t:Show()
     end
   end
-  local function place(t, p) t:SetPoint("CENTER", f.holder, "TOPLEFT", p.x * mapW, -p.y * mapH) end
+end
 
+local function drawAreas(f, o, H, mapID, mapInst, place)
   -- Fundgebiete (liegen auf der Zielzone; auf größerer Karte umrechnen)
   releasePool(f, "areaTex")
   local area = texPool(f, "areaTex", "ARTWORK", 0)
@@ -429,7 +415,9 @@ function MP.Show(f, o)
     -- Farbe der Quest wie in „Nebenbei“ und auf der großen Karte (Spieltest: hier war alles orange)
     if q then place(area(Theme.TEX.dot, 18, Theme.RGBA(p.color or "areaRed", 0.5)), q) end
   end
+end
 
+local function drawRoute(f, legs, place, mapW, mapH)
   -- Route: dünne durchgehende Linie je Abschnitt in der Farbe der Reiseart (mit dezenter
   -- dunkler Kante), kleine Ringe an Flugmeistern/Anlegestellen
   releasePool(f, "routeTex")
@@ -470,6 +458,10 @@ function MP.Show(f, o)
       place(dot(Theme.TEX.ring, 10, r, g, b, 1), l.b)
     end
   end
+end
+
+local function drawPatrols(f, o, mapID, mapInst, place, mapW, mapH)
+  local dot = texPool(f, "routeTex", "OVERLAY", 1) -- dieselben Punkte wie die Route
   -- Laufwege herumlaufender NPCs: gepunktet in Gold (Nutzerwunsch)
   if ns.Patrol then
     local gr, gg, gb = Theme.RGBA("gold")
@@ -488,8 +480,9 @@ function MP.Show(f, o)
       end
     end
   end
-  place(dot(Theme.TEX.ring, 16, Theme.RGBA("gold")), target)
+end
 
+local function updateHeader(f, o, player, targetW, eta)
   -- Kopfzeile
   f.zoneText:SetText(zoneName(o.mapID) or "")
   -- Zielkoordinaten dezent unten links (Spieltest)
@@ -505,6 +498,55 @@ function MP.Show(f, o)
   local label = ns.ViewModel.IndoorLabel({ inn = o.inn, indoor = o.indoor, nearInside = nearInside and true, eta = eta })
   f.zoneText:SetShown(label == nil)
   f.etaText:SetText(label or (eta and ns.Geo.FormatTime(eta) or ""))
+end
+
+-- o: mapID, x, y (Ziel 0–1 auf seiner Zone), areas (0–1 auf der Zielzone), width, live
+-- Rückgabe false, wenn es keine Kartengrafik gibt (Instanz, neue Zone …)
+function MP.Show(f, o)
+  f.lastOpts = o
+  f:SetWidth(o.width)
+  local H = hbd()
+  local targetW = H and ns.Geo.ZonePoint(H, o.mapID, o.x, o.y)
+  local player = (o.live and H) and ns.Geo.PlayerPoint(H) or nil
+  local farPlayer
+  player, farPlayer = nearOrFar(f, o, player, targetW)
+
+  local mapID = chooseMap(o, player, targetW)
+  local info = tilesFor(f, mapID)
+  local mapInst = instanceOf(mapID)
+  local target = (mapID == o.mapID) and { x = o.x, y = o.y } or toMap(targetW, mapID, mapInst)
+  if not (info and target) and mapID ~= o.mapID then
+    mapID = o.mapID
+    info, mapInst, target = tilesFor(f, mapID), instanceOf(mapID), { x = o.x, y = o.y }
+  end
+  if not info then f:Hide(); return false end
+  f.mapID, f.mapInst = mapID, mapInst
+
+  -- Punkte, die ins Bild müssen
+  local pts = { target }
+  local legs, eta = {}, nil
+  f.playerOn = player and player.instance == mapInst and toMap(player, mapID, mapInst) ~= nil
+  if f.playerOn then
+    pts[#pts + 1] = toMap(player, mapID, mapInst)
+    legs, eta = routeLegs(player, targetW, mapID, mapInst)
+    for _, l in ipairs(legs) do pts[#pts + 1] = l.a; pts[#pts + 1] = l.b end
+  elseif farPlayer then
+    -- nur Zielort: Wegzeit trotzdem oben rechts zeigen
+    local _, e = routeLegs(farPlayer, targetW, mapID, mapInst)
+    eta = e
+  end
+
+  local v = fitView(f, o, H, info, mapID, mapInst, target, player, pts, legs)
+  placeTiles(f, info, v)
+  local mapW, mapH = v.mapW, v.mapH
+  drawRevealed(f, mapID, info, v.scale)
+  local function place(t, p) t:SetPoint("CENTER", f.holder, "TOPLEFT", p.x * mapW, -p.y * mapH) end
+  drawAreas(f, o, H, mapID, mapInst, place)
+  drawRoute(f, legs, place, mapW, mapH)
+  drawPatrols(f, o, mapID, mapInst, place, mapW, mapH)
+  local dot = texPool(f, "routeTex", "OVERLAY", 1)
+  place(dot(Theme.TEX.ring, 16, Theme.RGBA("gold")), target)
+  updateHeader(f, o, player, targetW, eta)
   MP.UpdatePlayer(f)
   f:Show()
   return true

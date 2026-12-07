@@ -541,7 +541,6 @@ if SlashCmdList then
   SlashCmdList.RESTEDUI = ns.HandleSlash
 end
 
-
 -- /rui debug: Zustand in den Chat schreiben, damit Spieler Fehler melden können.
 
 local function out(...)
