@@ -648,19 +648,19 @@ return {
 
   -- Performance: im Stand die Minimap-Linien nicht jedes Bild neu zeichnen; erst nach zwei gleichen Bildern
   -- (HereBeDragons rückt die Punkte im selben Bild nach), jede Änderung zeichnet sofort
-  ["MiniUnchanged: überspringen erst nach zwei gleichen Bildern, Änderung zeichnet sofort"] = function()
+  ["SameView: überspringen erst nach zwei gleichen Bildern, Änderung zeichnet sofort"] = function()
     local MO = load().MapOverlay
     local memo, segs = {}, {}
-    T.eq(MO.MiniUnchanged(memo, { 1, 2, segs, 0 }), false, "erstes Bild")
-    T.eq(MO.MiniUnchanged(memo, { 1, 2, segs, 0 }), false, "zweites Bild")
-    T.eq(MO.MiniUnchanged(memo, { 1, 2, segs, 0 }), true, "Stand")
-    T.eq(MO.MiniUnchanged(memo, { 1, 3, segs, 0 }), false, "bewegt")
-    T.eq(MO.MiniUnchanged(memo, { 1, 3, segs, 1 }), false, "neuer Abschnitt")
-    T.eq(MO.MiniUnchanged(memo, { 1, 3, {}, 1 }), false, "neue Liste")
+    T.eq(MO.SameView(memo, { 1, 2, segs, 0 }), false, "erstes Bild")
+    T.eq(MO.SameView(memo, { 1, 2, segs, 0 }), false, "zweites Bild")
+    T.eq(MO.SameView(memo, { 1, 2, segs, 0 }), true, "Stand")
+    T.eq(MO.SameView(memo, { 1, 3, segs, 0 }), false, "bewegt")
+    T.eq(MO.SameView(memo, { 1, 3, segs, 1 }), false, "neuer Abschnitt")
+    T.eq(MO.SameView(memo, { 1, 3, {}, 1 }), false, "neue Liste")
     local k = { 1, 3, segs, 1 }
-    T.eq(MO.MiniUnchanged(memo, k), false)
-    T.eq(MO.MiniUnchanged(memo, k), false)
-    T.eq(MO.MiniUnchanged(memo, k), true, "dieselbe Tabelle wiederverwendet")
+    T.eq(MO.SameView(memo, k), false)
+    T.eq(MO.SameView(memo, k), false)
+    T.eq(MO.SameView(memo, k), true, "dieselbe Tabelle wiederverwendet")
   end,
 
   ["Ringradius aus der Pin-Größe (Außenrand der Ringtextur)"] = function()

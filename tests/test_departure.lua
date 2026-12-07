@@ -25,6 +25,33 @@ local function kinds(items)
 end
 
 return {
+  -- Performance: im Ort lief alle 2 s ein voller Taschen-Scan; jetzt nur nach einer Änderung an den Taschen.
+  -- Fehlt ein Verkaufspreis noch (Gegenstand nicht im Cache), wird nicht gemerkt
+  ["Taschen: einmal gelesen bis zur nächsten Änderung, unvollständige Preise nicht gemerkt"] = function()
+    local D = load()
+    local saved = { C_Container = _G.C_Container, GetItemInfo = _G.GetItemInfo, C_Item = _G.C_Item }
+    local scans, price = 0, nil
+    _G.C_Item = nil
+    _G.C_Container = {
+      GetContainerNumSlots = function(bag) if bag == 0 then scans = scans + 1; return 1 end return 0 end,
+      GetContainerNumFreeSlots = function() return 0, 0 end,
+      GetContainerItemInfo = function() return { itemID = 7, stackCount = 2, quality = 0 } end,
+    }
+    _G.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, price end
+    local ok, err = pcall(function()
+      D.Bags(); D.Bags()
+      T.eq(scans, 2, "Preis fehlt: nicht gemerkt")
+      price = 5
+      T.eq(D.Bags().value, 10); D.Bags()
+      T.eq(scans, 3, "vollständig: gemerkt")
+      D.BagsChanged()
+      D.Bags()
+      T.eq(scans, 4, "nach Änderung neu")
+    end)
+    for k, v in pairs(saved) do _G[k] = v end
+    T.truthy(ok, tostring(err))
+  end,
+
   ["Alles in Ordnung: nichts zu melden"] = function()
     local D = load()
     local r = D.Evaluate(fine())

@@ -262,7 +262,7 @@ end
 -- freie Plätze (nur normale Taschen), graue Sachen (Anzahl, Verkaufswert), Essen und Trinken (Stück)
 function D.ScanBags()
   local api = containerApi()
-  local free, junk, value, food = 0, 0, 0, 0
+  local free, junk, value, food, incomplete = 0, 0, 0, 0, false
   if not (api.slots and api.free) then return nil end
   local getInfo = C_Item and C_Item.GetItemInfo or GetItemInfo
   local instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
@@ -276,6 +276,7 @@ function D.ScanBags()
         if it.quality == 0 and not it.hasNoValue then
           junk = junk + 1
           local price = getInfo and select(11, getInfo(it.itemID))
+          if price == nil then incomplete = true end -- Gegenstand noch nicht im Cache des Spiels
           value = value + (tonumber(price) or 0) * count
         end
         local classID, subclassID = nil, nil
@@ -284,7 +285,18 @@ function D.ScanBags()
       end
     end
   end
-  return { free = free, junk = junk, value = value, food = food }
+  return { free = free, junk = junk, value = value, food = food, incomplete = incomplete }
+end
+
+-- Taschen nur nach einer Änderung neu lesen (BAG_UPDATE_DELAYED); im Ort lief der Scan sonst alle 2 s.
+-- Fehlt noch ein Verkaufspreis, nicht merken: beim nächsten Mal steht er bereit
+local bags
+function D.BagsChanged() bags = nil end
+function D.Bags()
+  if bags then return bags end
+  local scan = D.ScanBags()
+  if scan and not scan.incomplete then bags = scan end
+  return scan
 end
 
 local function ammo()
@@ -329,7 +341,7 @@ end
 
 -- held: Karte steht schon für diesen Ort ({ hub, point, map }) – NPCs und Name von dort, auch unterwegs
 function D:Snapshot(player, held)
-  local bags = D.ScanBags() or {}
+  local bags = D.Bags() or {}
   local _, class = UnitClass and UnitClass("player")
   local cdb = ns.cdb or {}
   cdb.departure = cdb.departure or {}
@@ -511,7 +523,10 @@ function D:Start()
     "UNIT_INVENTORY_CHANGED" }) do
     f:RegisterEvent(ev)
   end
-  f:SetScript("OnEvent", function(_, event)
+  f:SetScript("OnEvent", function(_, event, unit)
+    -- nur die eigene Ausrüstung (Gruppenmitglieder lösen das Ereignis auch aus)
+    if event == "UNIT_INVENTORY_CHANGED" and unit ~= "player" then return end
+    if event == "BAG_UPDATE_DELAYED" then D.BagsChanged() end
     if event == "TRAINER_SHOW" then
       -- beim Klassenlehrer (nicht Berufe): ab dieser Stufe nichts Neues mehr offen
       local trade = IsTradeskillTrainer and IsTradeskillTrainer()
