@@ -127,6 +127,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- The slim scroll bar on the right of the guide window no longer stays
+  behind after the list it belongs to is gone, for example after
+  collapsing the window or right after logging in without a guide.
+  Thanks for the report on CurseForge.
 - Zoomed out on the world map, the dot your line leads to no longer loses
   its step number when one of the small extra waypoints of another step
   slides under it. The two still become one stacked dot with both steps

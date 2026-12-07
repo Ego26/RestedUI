@@ -321,7 +321,9 @@ end
 -- Scroll-Dekor (Teil 6): Ausblendkanten oben/unten und schmaler Scrollbalken, nur bei
 -- Überlauf. contentH() liefert die Inhaltshöhe; colorToken = Fensterfarbe für die Kanten.
 function W.ScrollDecor(scroll, contentH, colorToken)
-  local d = CreateFrame("Frame", nil, scroll:GetParent())
+  -- am Scrollbereich selbst (CurseForge: Balken blieb manchmal stehen – versteckt, während das Fenster unsichtbar
+  -- war, feuert sein OnHide nicht; als Kind folgt der Balken ihm immer). Liegt ganz in seiner Fläche.
+  local d = CreateFrame("Frame", nil, scroll)
   d:SetAllPoints(scroll)
   d:SetFrameLevel(scroll:GetFrameLevel() + 20) -- über allem Inhalt (auch Kartenecken)
   local EDGE = 18

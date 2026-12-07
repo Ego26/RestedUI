@@ -142,6 +142,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Der schmale Scrollbalken rechts im Guide-Fenster bleibt nicht mehr
+  stehen, wenn die Liste, zu der er gehört, weg ist, etwa nach dem
+  Einklappen oder direkt nach dem Login ohne Guide. Danke für die Meldung
+  auf CurseForge.
 - Herausgezoomt auf der Weltkarte verliert der Punkt, zu dem deine Linie
   führt, nicht mehr seine Schrittnummer, wenn einer der kleinen
   Zusatz-Wegpunkte eines anderen Schritts darunter rutscht. Beide werden

@@ -84,6 +84,43 @@ local function load(fontSize)
 end
 
 return {
+  -- CurseForge (cralor): „the scroll bar on the right sometimes stays shown“. Der Scrollbereich wurde versteckt,
+  -- während das Fenster unsichtbar war (eingeklappt, kein Guide nach dem Login) – sein OnHide feuert dann nicht,
+  -- Balken und Kanten hingen am Fenster und kamen mit ihm zurück.
+  ["Scrollbalken verschwindet mit dem Scrollbereich, auch wenn das Fenster gerade unsichtbar war"] = function()
+    local function visible(fr) return fr.shown ~= false and (fr.parent == nil or visible(fr.parent)) end
+    local function frame(parent)
+      local f = mockFrame()
+      f.parent, f.shown = parent, true
+      function f:GetParent() return self.parent end
+      function f:SetAllPoints() end
+      function f:SetFrameLevel() end
+      function f:GetFrameLevel() return 1 end
+      function f:ClearAllPoints() end
+      function f:Show() self.shown = true end
+      function f:Hide() self.shown = false end
+      function f:SetShown(on) self.shown = on and true or false end
+      function f:IsShown() return self.shown end
+      function f:GetHeight() return 100 end
+      function f:GetVerticalScroll() return 0 end
+      return f
+    end
+    local ns = load("normal")
+    ns.ViewModel = { ScrollThumb = function() return 30, 0 end }
+    local window = frame(nil)
+    local scroll = frame(window)
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function(_, _, parent) return frame(parent) end
+    local ok, d = pcall(ns.W.ScrollDecor, scroll, function() return 500 end, "bg")
+    _G.CreateFrame = oldCF
+    T.truthy(ok, tostring(d))
+    T.eq(visible(d), true, "bei Überlauf sichtbar")
+    window:Hide()
+    scroll:Hide() -- im Spiel ohne OnHide, das Fenster ist ja schon unsichtbar
+    window:Show()
+    T.eq(visible(d), false, "kein Balken ohne Scrollbereich")
+  end,
+
   ["Text nutzt den Schriftfaktor"] = function()
     local ns, parent = load("large")
     local fs = ns.W.Text(parent, 12)
