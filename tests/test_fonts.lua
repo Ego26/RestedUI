@@ -19,6 +19,25 @@ local function lsm(names, paths)
   }
 end
 
+-- Messung wie im Spiel (/rui fonts, Forever): fehlende Zeichen zeichnet der Client als dasselbe Kästchen, egal
+-- welche Schrift – einzeln 9 breit, zehn am Stück 99. Echte Zeichen: 3 + Bytes je Zeichen. coincide: echte
+-- Zeichen, die einzeln zufällig so breit sind wie das Kästchen (ganze Pixel), am Stück aber nicht.
+local function metric(NOTDEF, missing, coincide, mono)
+  local miss, same = {}, {}
+  for _, ch in ipairs(missing or {}) do miss[ch] = true end
+  for _, ch in ipairs(coincide or {}) do same[ch] = true end
+  miss[NOTDEF] = true
+  return function(text)
+    local n, total, last = 0, 0, nil
+    for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+      n, last = n + 1, ch
+      total = total + ((mono or miss[ch]) and 9.9 or (#ch + 3))
+    end
+    if n == 1 and (miss[last] or same[last] or mono) then return 9 end
+    return math.floor(total + 0.5)
+  end
+end
+
 local function values(list)
   local t = {}
   for i, e in ipairs(list) do t[i] = e.value end
@@ -101,22 +120,23 @@ return {
   ["Covers: deutsche Schrift braucht Umlaute"] = function()
     local ns = load()
     local NOTDEF = ns.Fonts.NOTDEF
-    local function font(missing, mono)
-      return function(text)
-        if text == NOTDEF then return 9 end
-        if mono then return 9 end
-        for _, m in ipairs(missing) do if text == m then return 9 end end
-        return #text + 3 -- Zeichen unterschiedlich breit
-      end
-    end
+    local function font(missing, mono) return metric(NOTDEF, missing, nil, mono) end
     T.eq(ns.Fonts.Covers(font({})), true)
     T.eq(ns.Fonts.Covers(font({ "ä", "ö", "ü", "ß", "Ä", "Ö", "Ü" })), false, "Harry P: keine Umlaute")
     T.eq(ns.Fonts.Covers(font({ "a", "b", "e", "m" })), false, "Symbolschrift ohne Buchstaben")
-    -- Spieltest: Expressway hat alles, aber „–“ ist zufällig genau so breit wie das Kästchen (579)
-    T.eq(ns.Fonts.Covers(font({ "–" })), true, "ein einzelner Gleichstand ist Zufall")
+    T.eq(ns.Fonts.Covers(font({ "–" })), false, "MoK: ein einziges fehlendes Zeichen reicht (nur, was alles zeigt)")
     T.eq(ns.Fonts.Covers(font({}, true)), nil, "gleich breite Zeichen: unklar → bleibt")
     T.eq(ns.Fonts.Covers(function() return 0 end), nil, "nicht geladen: unklar → bleibt")
     T.eq(ns.Fonts.Covers(function() return nil end), nil, "nicht messbar")
+  end,
+
+  -- Spieltest /rui fonts: Breiten kommen in ganzen Pixeln, das Kästchen ist bei fast jeder Schrift 9 breit –
+  -- Expressways a, b, E, e, ä, ö, ü auch. Zehn am Stück trennen sie (Kästchen 476 bei 64, „ä“ 357).
+  ["Covers: einzeln zufällig so breit wie das Kästchen heißt nicht fehlend"] = function()
+    local ns = load()
+    local same = { "a", "b", "E", "e", "q", "Z", "z", "?", "ä", "ö", "ü" }
+    local ok, info = ns.Fonts.Covers(metric(ns.Fonts.NOTDEF, nil, same))
+    T.eq(ok, true, "Expressway: " .. table.concat(info.misses, ""))
   end,
 
   ["Covers: Englisch prüft nur lateinische Buchstaben"] = function()
@@ -124,7 +144,7 @@ return {
     _G.GetLocale = function() return "enUS" end
     local NOTDEF = ns.Fonts.NOTDEF
     local ok, err = pcall(function()
-      T.eq(ns.Fonts.Covers(function(t) if t == NOTDEF or t == "ä" then return 9 end return #t + 3 end), true)
+      T.eq(ns.Fonts.Covers(metric(NOTDEF, { "ä" })), true)
     end)
     _G.GetLocale = function() return "deDE" end
     if not ok then error(err, 0) end
@@ -155,11 +175,7 @@ return {
   ["Covers: auch die Satzzeichen der Texte („ “ … –)"] = function()
     local ns = load()
     local NOTDEF = ns.Fonts.NOTDEF
-    local function without(list)
-      local miss = {}
-      for _, ch in ipairs(list) do miss[ch] = true end
-      return function(t) if t == NOTDEF or miss[t] then return 9 end return #t + 3 end
-    end
+    local function without(list) return metric(NOTDEF, list) end
     T.eq(ns.Fonts.Covers(without({ "„", "“" })), false, "ohne deutsche Anführungszeichen")
     T.eq(ns.Fonts.Covers(without({ "…", "–" })), false)
     T.eq(ns.Fonts.Covers(without({ "·", "7" })), false, "Ziffern zählen")
@@ -169,10 +185,7 @@ return {
   ["Covers liefert die Einzelheiten der Messung"] = function()
     local ns = load()
     local NOTDEF = ns.Fonts.NOTDEF
-    local ok, info = ns.Fonts.Covers(function(t)
-      if t == NOTDEF or t == "ä" or t == "ö" then return 9 end
-      return #t + 3
-    end)
+    local ok, info = ns.Fonts.Covers(metric(NOTDEF, { "ä", "ö" }))
     T.eq(ok, false)
     T.eq(info.nd, 9); T.eq(info.wi, 4); T.eq(info.ww, 4)
     T.eq(table.concat(info.misses, ""), "äö")

@@ -42,6 +42,7 @@ end
 -- dasselbe Ersatzkästchen (oder gar nicht): fehlend = gleich breit wie ein Zeichen, das keine Schrift hat
 -- (Privatbereich U+E000), oder 0 breit. measure(text) → Breite. true/false; nil = unklar (nicht geladen,
 -- alle Zeichen gleich breit).
+Fonts.RUN = 10
 Fonts.NOTDEF = "\238\128\128"
 local LETTERS = {
   deDE = "äöüßÄÖÜ", frFR = "éèàçêôùÉ", esES = "ñáéíóúÑ", esMX = "ñáéíóúÑ", itIT = "àèéìòù",
@@ -82,14 +83,21 @@ function Fonts.Covers(measure)
   if wi <= 0 and ww <= 0 then info.reason = "unloaded"; return nil, info end -- Schrift noch nicht geladen
   -- alle Zeichen gleich breit: nicht zu unterscheiden
   if wi == ww and wi == nd then info.reason = "monospace"; return nil, info end
-  -- Fehlende Zeichen fehlen gruppenweise (Harry P: alle Umlaute, Symbolschriften: alle Buchstaben). Ein
-  -- einzelner Gleichstand ist Zufall (Spieltest: Expressways „–“ ist genau so breit wie sein Kästchen).
+  -- Breiten kommen in ganzen Pixeln (Spieltest /rui fonts: Kästchen und Expressways „ä“ beide 9 bei 16). Einzeln
+  -- gleich breit wie das Kästchen: zehn am Stück vergleichen, das trennt echte Zeichen (Kästchen 476 bei 64,
+  -- Expressways „ä“ 357). Ein einziges fehlendes Zeichen reicht (Nutzerwunsch: nur, was alles zeigt).
+  local ndRun
   for _, ch in ipairs(Fonts.RequiredChars()) do
     local w = measure(ch)
     if type(w) ~= "number" then info.reason = "unmeasurable"; return nil, info end
-    if w <= 0 or w == nd then info.misses[#info.misses + 1] = ch end
+    local miss = w <= 0
+    if w == nd then
+      ndRun = ndRun or measure(Fonts.NOTDEF:rep(Fonts.RUN))
+      miss = measure(ch:rep(Fonts.RUN)) == ndRun
+    end
+    if miss then info.misses[#info.misses + 1] = ch end
   end
-  return #info.misses < 2, info
+  return #info.misses == 0, info
 end
 
 -- Auswahlliste { {value, text} } in Anzeige-Reihenfolge. covers(path) → true/false/nil (Fonts.Covers

@@ -515,7 +515,8 @@ function W.FontCovers(path)
     f:Hide()
     probe = f:CreateFontString()
   end
-  local ok, set = pcall(probe.SetFont, probe, path, 16, "")
+  -- groß messen: ganze Pixel sind dann feiner (Fonts.Covers)
+  local ok, set = pcall(probe.SetFont, probe, path, 64, "")
   if not ok or set == false then return nil end
   local r = ns.Fonts.Covers(function(text)
     probe:SetText(text)
@@ -528,7 +529,7 @@ end
 -- /rui fonts: Messung jeder Schrift zum Nachsehen (warum fehlt eine in der Liste?). Misst zweimal: am
 -- versteckten Text der Prüfung und an einem sichtbaren außerhalb des Bildschirms.
 local function reportLine(fs, path)
-  if not pcall(fs.SetFont, fs, path, 16, "") then return "SetFont fehlgeschlagen" end
+  if not pcall(fs.SetFont, fs, path, 64, "") then return "SetFont fehlgeschlagen" end
   local ok, info = ns.Fonts.Covers(function(text)
     fs:SetText(text)
     return fs:GetStringWidth()
@@ -572,7 +573,7 @@ function W.FontReport()
     if type(path) == "string" and path ~= "" then
       preload(path)
       out[#out + 1] = name .. " [" .. tostring(covered[path]) .. "] " .. path
-      out[#out + 1] = "  16: " .. reportLine(hfs, path)
+      out[#out + 1] = "  64: " .. reportLine(hfs, path)
       -- Wächst das Ersatzkästchen mit der Größe? Zählen Breiten in Bruchteilen (10 Zeichen am Stück)?
       local function at(size, text)
         if not pcall(sfs.SetFont, sfs, path, size, "") then return "?" end

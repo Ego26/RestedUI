@@ -85,6 +85,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- The font list no longer leaves out good fonts such as Arial Narrow,
+  Expressway or Oswald. The game reports text widths in whole pixels, and
+  many real letters came out exactly as wide as the box it draws for a
+  missing one. RestedUI now measures larger and compares a run of ten,
+  which tells the two apart; fonts that really lack a letter (Harry P,
+  MoK) stay out.
 - A step with several waypoints, such as a round you walk to find mobs,
   no longer shows its number on the map more than once. The number sits
   on the point the arrow leads to; the other waypoints of that step are

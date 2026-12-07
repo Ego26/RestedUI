@@ -93,6 +93,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Die Schriftliste lässt gute Schriften wie Arial Narrow, Expressway oder
+  Oswald nicht mehr weg. Das Spiel meldet Textbreiten in ganzen Pixeln,
+  und viele echte Buchstaben waren genau so breit wie das Kästchen, das es
+  für ein fehlendes Zeichen zeichnet. RestedUI misst jetzt größer und
+  vergleicht zehn Zeichen am Stück, das trennt beides; Schriften, denen
+  wirklich ein Zeichen fehlt (Harry P, MoK), bleiben draußen.
 - Ein Schritt mit mehreren Wegpunkten, etwa eine Runde zum Absuchen,
   zeigt seine Nummer auf der Karte nicht mehr mehrfach. Die Nummer steht
   am Punkt, zu dem der Pfeil führt; die übrigen Wegpunkte des Schritts

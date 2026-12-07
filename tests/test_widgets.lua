@@ -18,6 +18,17 @@ local function fontString()
 end
 
 -- Rahmen-Attrappe: schreibt Texturen, Spiel-Rahmen (Backdrop) und Farben mit
+-- Breite wie im Spiel: fehlende Zeichen (und NOTDEF) zeichnet der Client als dasselbe Kästchen, 9 breit
+-- je Stück; nil, wenn der Text echte Zeichen enthält
+local function boxWidth(text, NOTDEF, missing)
+  local n = 0
+  for ch in (text or ""):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+    if ch ~= NOTDEF and not missing[ch] then return nil end
+    n = n + 1
+  end
+  return n > 0 and 9 * n or nil
+end
+
 local function mockFrame()
   local f = { textures = {}, scripts = {} }
   local function tex()
@@ -228,9 +239,9 @@ return {
         function fs:GetStringWidth()
           calls = calls + 1
           if not loaded[self.path] then return 0 end
-          if self.text == NOTDEF then return 9 end
-          if self.path == "Fonts/harry.ttf" and (self.text == "ä" or self.text == "ö" or self.text == "ß") then return 9 end
-          return #self.text + 3
+          local box = boxWidth(self.text, NOTDEF,
+            self.path == "Fonts/harry.ttf" and { ["ä"] = true, ["ö"] = true, ["ß"] = true } or {})
+          return box or #self.text + 3
         end
         return fs
       end
@@ -267,8 +278,9 @@ return {
         local fs = fontString()
         function fs:SetAllPoints() end
         function fs:GetStringWidth()
-          if self.text == NOTDEF or (self.path == "Fonts/bad.ttf" and (self.text == "ä" or self.text == "ü")) then return 9 end
-          return #(self.text or "") + 3
+          local box = boxWidth(self.text, NOTDEF,
+            self.path == "Fonts/bad.ttf" and { ["ä"] = true, ["ü"] = true } or {})
+          return box or #(self.text or "") + 3
         end
         return fs
       end
@@ -303,9 +315,9 @@ return {
         local fs = fontString()
         function fs:SetAllPoints() end
         function fs:GetStringWidth()
-          if self.text == NOTDEF then return 9 end
-          if self.path == "Fonts/harry.ttf" and (self.text == "ä" or self.text == "ö") then return 9 end
-          return #(self.text or "") + 3
+          local box = boxWidth(self.text, NOTDEF,
+            self.path == "Fonts/harry.ttf" and { ["ä"] = true, ["ö"] = true } or {})
+          return box or #(self.text or "") + 3
         end
         return fs
       end
@@ -314,7 +326,7 @@ return {
     local ok, err = pcall(function()
       local text = table.concat(ns.W.FontReport(), " | ")
       T.truthy(text:find("Harry P", 1, true), text)
-      T.truthy(text:find("äö", 1, true), "fehlende Zeichen genannt: " .. text)
+      T.truthy(text:find("fehlt 2: äö", 1, true), "fehlende Zeichen genannt: " .. text)
       T.truthy(text:find("Expressway", 1, true), text)
     end)
     _G.CreateFrame, _G.UIParent, _G.GetLocale, _G.LibStub = oldCF, oldUI, oldGL, oldLS
