@@ -9,6 +9,7 @@ local function anyObject()
     if k == "Show" then return function(self) rawset(self, "shown", true) end end
     if k == "Hide" then return function(self) rawset(self, "shown", false) end end
     if k == "SetShown" then return function(self, on) rawset(self, "shown", on and true or false) end end
+    if k == "SetAlpha" then return function(self, a) rawset(self, "alpha", a) end end
     if k:find("^Get") then return function() return 0 end end
     if k:find("^Is") then return function() return false end end
     if k:find("^Create") then return function() return anyObject() end end
@@ -99,6 +100,25 @@ return {
       end
     end)
     T.eq(calls, 1)
+  end,
+
+  -- Absicherung beim Aufteilen von Refresh: Kopf, Zurück-Knopf, Tab-Zeile in Kompakt
+  ["Kopf: Guide-Titel und Schrittzahl"] = function()
+    local GW = build()
+    T.eq(GW.title.label, "Guide")
+    T.truthy((GW.stepLabel.label or "") ~= "", "Schrittzahl gesetzt")
+  end,
+
+  ["Zurück: ohne früheren Schritt gedimmt, mit früherem bereit"] = function()
+    T.eq(build().prevButton.alpha, 0.4)
+    local GW = build(function(ns) ns.cdb.history = { key = "g", list = { 12, 50 } } end)
+    T.eq(GW.prevButton.alpha, 1)
+  end,
+
+  ["Kompakt ohne Maus: Tab-Zeile mit dem Kopf versteckt"] = function()
+    T.eq(build().tabBar.shown, true, "Normal: Tabs sichtbar")
+    local GW = build(function(ns) ns.db.window.view = "compact" end)
+    T.eq(GW.tabBar.shown, false)
   end,
 
   ["Fenster baut sich mit Schritt, Nebenbei und Danach auf"] = function()

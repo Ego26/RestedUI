@@ -1755,12 +1755,8 @@ function GW:UpdateNextButton(vm, guide)
   self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or self.endNoNext and L("CHOOSE_GUIDE") or L("NEXT"))
 end
 
-function GW:Refresh()
-  local f = self.frame
-  if not f then return end
-  local vm, guide, cur = self:BuildView()
-  if not vm then return end
-
+-- Kopfzeile: Titel, Schrittzahl, Balken, Einklappen
+function GW:RefreshHeader(vm)
   self.title:SetText(vm.title or L("NO_GUIDE"))
   self:UpdateTitleHint()
   self.stepLabel:SetText(vm.stepLabel or "")
@@ -1768,8 +1764,12 @@ function GW:Refresh()
   -- ohne Guide kein leerer, klickbarer Balken
   self.progress:SetShown(vm.state == "ok")
   self.collapseButton:SetLabel(ns.db.window.collapsed and "+" or "–")
+end
 
-  local width = self:GetWidth()
+-- Rahmen je Ansicht: Kopf und Knöpfe innen, außen oder versteckt, Tabs, Griff, Lage des Fensters und des
+-- Scrollbereichs → parts (VM.CompactParts), top (Abstand des Scrollbereichs oben)
+function GW:RefreshChrome(vm, width)
+  local f = self.frame
   if not self.sizing then f:SetWidth(width) end
   self.content:SetWidth(width)
   -- Ansicht „Kompakt“: ohne Maus nur der Inhalt; eingeklappt oder ohne Guide wie Normal
@@ -1798,15 +1798,31 @@ function GW:Refresh()
     self.scroll:SetPoint("TOPLEFT", 0, -top)
     self.scroll:SetPoint("TOPRIGHT", 0, -top)
   end
-  if ns.db.window.collapsed then
-    self.scroll:Hide(); self.empty:Hide(); self.footer:Hide()
-    self:ApplyHeight(top)
-    return
+  return parts, top
+end
+
+-- „Jetzt“: Überschrift über allem zum aktuellen Schritt (Vorschritt, Karte, Ruhestein, Bevor du gehst, Gruppe)
+function GW:LayoutNowHeading(vm, y)
+  if not vm.main then
+    self.nowTitle:Hide()
+    return y
   end
+  self.nowTitle:ClearAllPoints()
+  self.nowTitle:SetPoint("BOTTOMLEFT", self.content, "TOPLEFT", CARD_X + CARD_PAD, -(y + SECTION_HEAD - 5))
+  self.nowTitle:SetText(VM.NowHeading(vm.main.index, vm.isPreview))
+  self.nowTitle:Show()
+  return y + SECTION_HEAD
+end
 
-  if vm.state ~= "ok" then self:LayoutEmpty(vm); return end
-  self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.bottom ~= "hidden")
+-- Gruppe: einmal lesen, für die Ziele der Karte und die Gruppen-Karte (nicht in der Vorschau)
+local function readParty(vm)
+  if vm.isPreview or not ns.Party then return nil end
+  local okP, rows = pcall(ns.Party.Rows, ns.Party)
+  return okP and rows or nil
+end
 
+-- Inhalt von oben nach unten → Höhe des Inhalts
+function GW:LayoutBody(vm, cur, parts, width)
   local y = self:LayoutTopBars(vm)
 
   -- „Nebenbei“ oben als schmale Leiste (Schalter, Nutzer-Kommentar: stand zu weit unten)
@@ -1818,16 +1834,7 @@ function GW:Refresh()
     y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors, self.sideKeep), y, self.arrowSide, true)
   end
 
-  -- „Jetzt“: Überschrift über allem zum aktuellen Schritt (Vorschritt, Karte, Ruhestein, Bevor du gehst, Gruppe)
-  if vm.main then
-    self.nowTitle:ClearAllPoints()
-    self.nowTitle:SetPoint("BOTTOMLEFT", self.content, "TOPLEFT", CARD_X + CARD_PAD, -(y + SECTION_HEAD - 5))
-    self.nowTitle:SetText(VM.NowHeading(vm.main.index, vm.isPreview))
-    self.nowTitle:Show()
-    y = y + SECTION_HEAD
-  else
-    self.nowTitle:Hide()
-  end
+  y = self:LayoutNowHeading(vm, y)
 
   -- Vorschritt: fehlende Quest vor dem RestedXP-Schritt
   local presteps = (not vm.isPreview and ns.QuestService) and ns.QuestService.presteps or {}
@@ -1837,13 +1844,7 @@ function GW:Refresh()
     self.prestep:Hide()
   end
 
-  -- Gruppe: einmal lesen, für die Ziele der Karte und die Gruppen-Karte (nicht in der Vorschau)
-  local partyRows
-  if not vm.isPreview and ns.Party then
-    local okP, rows = pcall(ns.Party.Rows, ns.Party)
-    if okP then partyRows = rows end
-  end
-
+  local partyRows = readParty(vm)
   if vm.main then
     y = y + self:LayoutCard(vm.main, y, partyRows) + 10
   else
@@ -1873,21 +1874,25 @@ function GW:Refresh()
     y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors, self.sideKeep), y, self.arrowSide)
   end
 
-  y = self:LayoutNext(vm, parts, y)
+  return self:LayoutNext(vm, parts, y)
+end
 
-  -- Zurück nur, wenn es einen früheren besuchten Schritt gibt
+-- Zurück nur, wenn es einen früheren besuchten Schritt gibt
+function GW:UpdateBackButton(cur)
   local canBack = ns.History and ns.History.Back(self:HistoryList(), self.previewCursor, cur) ~= nil
   self.prevButton:SetEnabled(canBack and true or false)
   self.prevButton:SetAlpha(canBack and 1 or 0.4)
+end
 
+-- Höhe von Inhalt, Scrollbereich und Fenster.
+-- gespeichert wird die Höhe der Normal-Ansicht mit allem im Fenster; Kompakt und „abgesetzt“ ziehen Kopf
+-- bzw. Knöpfe ab (Spieltest: mit fester Höhe wurde Kompakt sonst kaum kürzer); ohne feste Höhe so hoch
+-- wie der Inhalt
+function GW:FitHeight(y, parts, top)
   local contentH = math.max(1, y)
   self.content:SetHeight(contentH)
   self.scroll.contentHeight = contentH
-
-  -- gespeichert wird die Höhe der Normal-Ansicht mit allem im Fenster; Kompakt und „abgesetzt“ ziehen Kopf
-  -- bzw. Knöpfe ab (Spieltest: mit fester Höhe wurde Kompakt sonst kaum kürzer); ohne feste Höhe so hoch
-  -- wie der Inhalt
-  local fixed = self.sizing and f:GetHeight() or VM.ChromeFixed(ns.db.window.height, parts, self:ChromeDims())
+  local fixed = self.sizing and self.frame:GetHeight() or VM.ChromeFixed(ns.db.window.height, parts, self:ChromeDims())
   local height, scrollH = VM.WindowHeight(contentH, {
     top = top, footer = parts.bottom == "inside" and H.footer or COMPACT_PAD, fixedHeight = fixed,
     maxHeight = H.maxHeight,
@@ -1899,7 +1904,27 @@ function GW:Refresh()
   self:ApplyHeight(height)
   if contentH <= scrollH then self.scroll:SetVerticalScroll(0) end
   self.scrollDecor:Update()
+end
 
+function GW:Refresh()
+  if not self.frame then return end
+  local vm, guide, cur = self:BuildView()
+  if not vm then return end
+
+  self:RefreshHeader(vm)
+  local width = self:GetWidth()
+  local parts, top = self:RefreshChrome(vm, width)
+  if ns.db.window.collapsed then
+    self.scroll:Hide(); self.empty:Hide(); self.footer:Hide()
+    self:ApplyHeight(top)
+    return
+  end
+  if vm.state ~= "ok" then self:LayoutEmpty(vm); return end
+  self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.bottom ~= "hidden")
+
+  local y = self:LayoutBody(vm, cur, parts, width)
+  self:UpdateBackButton(cur)
+  self:FitHeight(y, parts, top)
   self:UpdateNextButton(vm, guide)
 end
 
