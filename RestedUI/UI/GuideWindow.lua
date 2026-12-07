@@ -68,16 +68,27 @@ local function releaseAll(p)
   p.used = 0
 end
 
+-- 1-px-Linie in der Farbe token (Theme, Standard „sep“), mit eigener Deckkraft, falls angegeben
+local function hairline(parent, token, alpha)
+  local t = parent:CreateTexture(nil, "ARTWORK")
+  t:SetTexture("Interface\\Buttons\\WHITE8X8")
+  t:SetVertexColor(Theme.RGBA(token or "sep", alpha))
+  t:SetHeight(1)
+  return t
+end
+
+-- Trennlinie oben an einer Zeile
+local function topSeparator(row, token, alpha)
+  local t = hairline(row, token, alpha)
+  t:SetPoint("TOPLEFT", 0, 0)
+  t:SetPoint("TOPRIGHT", 0, 0)
+  return t
+end
+
 -- „Bevor du gehst“: Zeile mit Symbol, Text, Hinweis darunter und „Hin“-Knopf
 local function createDepRow(parent)
   local row = CreateFrame("Frame", nil, parent)
-  row.sep = row:CreateTexture(nil, "ARTWORK")
-  row.sep:SetTexture("Interface\\Buttons\\WHITE8X8")
-  local r, g, b = Theme.RGBA("warn")
-  row.sep:SetVertexColor(r, g, b, 0.18)
-  row.sep:SetHeight(1)
-  row.sep:SetPoint("TOPLEFT", 0, 0)
-  row.sep:SetPoint("TOPRIGHT", 0, 0)
+  row.sep = topSeparator(row, "warn", 0.18)
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetSize(16, 16)
   row.icon:SetPoint("TOPLEFT", 0, -9)
@@ -96,12 +107,7 @@ end
 -- Gruppe: Mitglied mit Name (Klassenfarbe), Stufe · XP, Etikett rechts, darunter Schritt bzw. Ziele
 local function createPartyRow(parent)
   local row = CreateFrame("Button", nil, parent)
-  row.sep = row:CreateTexture(nil, "ARTWORK")
-  row.sep:SetTexture("Interface\\Buttons\\WHITE8X8")
-  row.sep:SetVertexColor(Theme.RGBA("sep"))
-  row.sep:SetHeight(1)
-  row.sep:SetPoint("TOPLEFT", 0, 0)
-  row.sep:SetPoint("TOPRIGHT", 0, 0)
+  row.sep = topSeparator(row)
   row.name = W.Text(row, 13, "semibold", "text")
   row.name:SetPoint("TOPLEFT", 0, -9)
   row.name:SetWordWrap(false)
@@ -187,12 +193,7 @@ end
 
 local function createTaskRow(parent)
   local row = CreateFrame("Button", nil, parent)
-  row.sep = row:CreateTexture(nil, "ARTWORK")
-  row.sep:SetTexture("Interface\\Buttons\\WHITE8X8")
-  row.sep:SetVertexColor(Theme.RGBA("sep"))
-  row.sep:SetHeight(1)
-  row.sep:SetPoint("TOPLEFT", 0, 0)
-  row.sep:SetPoint("TOPRIGHT", 0, 0)
+  row.sep = topSeparator(row)
   row.badge = W.Badge(row)
   row.badge:SetPoint("TOPLEFT", 2, -3) -- Mitte auf Höhe der ersten Textzeile
   attachTick(row)
@@ -324,12 +325,7 @@ local function createSmallRow(parent)
     end
   end)
   -- wie die Aufgaben der Schrittkarte (Spieltest: Symbole und Text saßen anders als oben)
-  row.sep = row:CreateTexture(nil, "ARTWORK")
-  row.sep:SetTexture("Interface\\Buttons\\WHITE8X8")
-  row.sep:SetVertexColor(Theme.RGBA("sep"))
-  row.sep:SetHeight(1)
-  row.sep:SetPoint("TOPLEFT", 0, 0)
-  row.sep:SetPoint("TOPRIGHT", 0, 0)
+  row.sep = topSeparator(row)
   row.badge = W.Badge(row)
   -- volle Größe (Spieltest: bei 80 % waren die Symbole nicht zu erkennen)
   row.badge:SetScale(1)
@@ -643,11 +639,7 @@ function GW:Create()
   dep.title = W.Text(dep, 13, "semibold", "heading")
   dep.reason = W.Text(dep, 11, "regular", "muted")
   dep.rows = pool(createDepRow)
-  dep.okSep = dep:CreateTexture(nil, "ARTWORK")
-  dep.okSep:SetTexture("Interface\\Buttons\\WHITE8X8")
-  local wr, wg, wb = Theme.RGBA("warn")
-  dep.okSep:SetVertexColor(wr, wg, wb, 0.18)
-  dep.okSep:SetHeight(1)
+  dep.okSep = hairline(dep, "warn", 0.18)
   dep.okIcon = dep:CreateTexture(nil, "ARTWORK")
   ns.W.SetIcon(dep.okIcon, Theme.Icon("done"), 13)
   dep.okIcon:SetVertexColor(Theme.RGBA("turnin"))
@@ -2158,10 +2150,7 @@ end
 local function separator(page, width)
   local f = CreateFrame("Frame", nil, page)
   f:SetSize(width, 13)
-  local line = f:CreateTexture(nil, "ARTWORK")
-  line:SetTexture("Interface\\Buttons\\WHITE8X8")
-  line:SetVertexColor(Theme.RGBA("sep"))
-  line:SetHeight(1)
+  local line = hairline(f)
   line:SetPoint("LEFT", 0, 0); line:SetPoint("RIGHT", 0, 0)
   function f:Refresh() end
   return f
