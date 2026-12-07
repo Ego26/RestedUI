@@ -38,14 +38,51 @@ function GN.ObjectiveName(text)
   return (n and n ~= "") and n or nil
 end
 
+-- RestedXP wandelt die Marken im aktiven Schritt vorher in Farbcodes um („|cFFFF5722Aged Kodos|r“,
+-- Spieltest: darum blieb alles englisch). Farbe → Art aus RestedXPs Farbtabelle (im Spiel einstellbar);
+-- teilen sich zwei Arten eine Farbe, wird nicht geraten (false).
+function GN.ColorKinds(gtc)
+  local map = {}
+  if type(gtc) ~= "table" then return map end
+  for tag, kind in pairs(GN.KINDS) do
+    local hex = gtc["RXP_" .. tag .. "_"]
+    if type(hex) == "string" then
+      local h = hex:upper()
+      if map[h] == nil then map[h] = kind elseif map[h] ~= kind then map[h] = false end
+    end
+  end
+  return map
+end
+
+-- jede Farbmarke oder jeden Farbcode mit bekannter Art: fn(kind, name) → Ersatz oder nil.
+-- Namen enthalten kein „|“: so wird ein Name in einer Warn-Klammer („|cRXP_WARN_auf |cRXP_ENEMY_X|r…|r“)
+-- trotzdem gefunden.
+local function eachName(text, colors, fn)
+  text = text:gsub("(|cRXP_(%u+)_)([^|]*)(|r)", function(pre, tag, name, post)
+    local kind = GN.KINDS[tag]
+    local t = kind and fn(kind, name)
+    if t then return pre .. t .. post end
+    return nil
+  end)
+  if colors and next(colors) then
+    text = text:gsub("(|c(%x%x%x%x%x%x%x%x))([^|]*)(|r)", function(pre, hex, name, post)
+      local kind = colors[hex:upper()]
+      local t = kind and fn(kind, name)
+      if t then return pre .. t .. post end
+      return nil
+    end)
+  end
+  return text
+end
+
 -- verschiedene Beute-Namen in den Texten eines Schritts
-function GN.LootCount(texts)
+function GN.LootCount(texts, colors)
   local seen, n = {}, 0
   for _, t in ipairs(texts or {}) do
     if type(t) == "string" then
-      for name in t:gmatch("|cRXP_LOOT_(.-)|r") do
-        if not seen[name] then seen[name] = true; n = n + 1 end
-      end
+      eachName(t, colors, function(kind, name)
+        if kind == "item" and not seen[name] then seen[name] = true; n = n + 1 end
+      end)
     end
   end
   return n
@@ -53,7 +90,7 @@ end
 
 -- Gegenstände eines Schritts in Spielsprache: aus „.collect“ (Nummer → Spiel) und Quest-Zielen der Art
 -- Gegenstand (Text des Spiels). incomplete: etwas ist noch nicht geladen / nicht im Questlog → nicht raten.
-function GN.StepContext(elements, itemName, objectivesOf)
+function GN.StepContext(elements, itemName, objectivesOf, colors)
   local items, seen, texts, incomplete = {}, {}, {}, false
   local function add(n)
     if not n then incomplete = true; return end
@@ -71,15 +108,14 @@ function GN.StepContext(elements, itemName, objectivesOf)
       end
     end
   end
-  return { items = items, loot = GN.LootCount(texts), incomplete = incomplete or nil }
+  return { items = items, loot = GN.LootCount(texts, colors), incomplete = incomplete or nil }
 end
 
--- lookup(kind, name) → Name in Spielsprache oder nil; ctx = { items = {…}, loot = n } des Schritts
-function GN.Translate(text, lookup, ctx)
-  if type(text) ~= "string" or not text:find("|cRXP_", 1, true) then return text end
-  return (text:gsub("(|cRXP_(%u+)_)(.-)(|r)", function(pre, tag, name, post)
-    local kind = GN.KINDS[tag]
-    if not kind then return nil end
+-- lookup(kind, name) → Name in Spielsprache oder nil; ctx = { items = {…}, loot = n } des Schritts;
+-- colors = GN.ColorKinds(RestedXPs Farbtabelle) für schon umgewandelte Texte
+function GN.Translate(text, lookup, ctx, colors)
+  if type(text) ~= "string" or not text:find("|c", 1, true) then return text end
+  return eachName(text, colors, function(kind, name)
     local t = lookup(kind, name)
     if not t then
       for _, s in ipairs(GN.Singulars(name)) do
@@ -91,9 +127,9 @@ function GN.Translate(text, lookup, ctx)
     if not t and kind == "item" and ctx and not ctx.incomplete and ctx.loot == 1 and ctx.items and #ctx.items == 1 then
       t = ctx.items[1]
     end
-    if t and t ~= name then return pre .. t .. post end
+    if t and t ~= name then return t end
     return nil
-  end))
+  end)
 end
 
 -- Spiel ----------------------------------------------------------------------------------------
@@ -140,8 +176,14 @@ end
 
 function GN.Reset() memo = {} end
 
+-- Farbe → Art nach RestedXPs aktueller Farbtabelle
+function GN.Colors()
+  local gtc = ns.Adapter and ns.Adapter.GuideTextColors and ns.Adapter:GuideTextColors()
+  return GN.ColorKinds(gtc)
+end
+
 function GN.Fix(text, ctx)
   local setting = ns.db and ns.db.window and ns.db.window.gameNames
   if not GN.Active(GetLocale and GetLocale() or nil, setting) then return text end
-  return GN.Translate(text, GN.Lookup, ctx)
+  return GN.Translate(text, GN.Lookup, ctx, GN.Colors())
 end

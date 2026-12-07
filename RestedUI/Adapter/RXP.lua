@@ -78,7 +78,7 @@ local function stepContext(step)
     if not (rxp and type(rxp.GetQuestObjectives) == "function") then return nil end
     local okO, list = pcall(rxp.GetQuestObjectives, questId)
     return okO and type(list) == "table" and list or nil
-  end)
+  end, GN.Colors and GN.Colors() or nil)
 end
 
 -- Zielart eines Questziels (monster/item/object/…) aus RestedXPs Questdaten, für das Symbol
@@ -109,6 +109,11 @@ local function creatureName(name)
 end
 
 function Adapter:CreatureName(name) return creatureName(name) end
+
+-- RestedXPs Farbtabelle („RXP_ENEMY_“ → „FFFF5722“, im Spiel einstellbar)
+function Adapter:GuideTextColors()
+  return rxp and type(rxp.guideTextColors) == "table" and rxp.guideTextColors or nil
+end
 
 -- Zonennamen aus dem Spiel (für „.zone“-Schritte mit falschem Zonennamen im Text), einmal gesammelt
 local function mapName(id)

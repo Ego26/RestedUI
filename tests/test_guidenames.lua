@@ -34,6 +34,42 @@ return {
     T.eq(GN.Translate(nil, lookup), nil)
   end,
 
+  -- Spieltest: RestedXP hat die Marken im aktiven Schritt schon in Farbcodes umgewandelt
+  -- („|cFFFF5722Aged Kodos|r“); die Art kommt aus RestedXPs Farbtabelle (Farben sind einstellbar)
+  ["Farbcodes statt Marken: Art über RestedXPs Farbtabelle"] = function()
+    local GN = load()
+    local colors = GN.ColorKinds({ ["RXP_FRIENDLY_"] = "FF00FF25", ["RXP_ENEMY_"] = "ffff5722",
+      ["RXP_LOOT_"] = "FF00BCD4", ["RXP_PICK_"] = "FFDB2EEF", ["RXP_WARN_"] = "FFFCDC00" })
+    T.eq(GN.Translate("Tötet |cFFFF5722Aged Kodos|r", lookup, nil, colors), "Tötet |cFFFF5722Gealterter Kodo|r",
+      "Groß-/Kleinschreibung der Farbe egal")
+    T.eq(GN.Translate("Sprecht mit |cFF00FF25Smeed Scrabblescrew|r", lookup, nil, colors),
+      "Sprecht mit |cFF00FF25Smeed Schraubenbuddel|r")
+    T.eq(GN.Translate("Öffnet |cffdb2eefSacks of Meat|r für |cFF00BCD4Crudely Dried Meats|r", lookup, nil, colors),
+      "Öffnet |cffdb2eefFleischsack|r für |cFF00BCD4Primitiv getrocknetes Fleisch|r")
+    -- Warnfarbe und fremde Farben bleiben; Name in einer Warn-Klammer wird trotzdem gefunden
+    T.eq(GN.Translate("|cFFFCDC00auf |cFFFF5722Aged Kodos|r achten|r |cFF123456Aged Kodos|r", lookup, nil, colors),
+      "|cFFFCDC00auf |cFFFF5722Gealterter Kodo|r achten|r |cFF123456Aged Kodos|r")
+    -- einziger Gegenstand des Schritts, Beute über Farbcode gezählt
+    local none = function() return nil end
+    local ctx = GN.StepContext({ { text = "für |cFF00BCD4Crudely Dried Meats|r" }, { tag = "collect", id = 1 } },
+      function() return "Primitiv getrocknetes Fleisch" end, nil, colors)
+    T.eq(ctx.loot, 1)
+    T.eq(GN.Translate("für |cFF00BCD4Crudely Dried Meats|r", none, ctx, colors),
+      "für |cFF00BCD4Primitiv getrocknetes Fleisch|r")
+  end,
+
+  ["Zwei Arten mit derselben Farbe: nicht raten"] = function()
+    local GN = load()
+    local colors = GN.ColorKinds({ ["RXP_ENEMY_"] = "FFFF5722", ["RXP_PICK_"] = "FFFF5722" })
+    T.eq(GN.Translate("Tötet |cFFFF5722Aged Kodos|r", lookup, nil, colors), "Tötet |cFFFF5722Aged Kodos|r")
+  end,
+
+  ["Marke in einer Warn-Klammer wird gefunden"] = function()
+    local GN = load()
+    T.eq(GN.Translate("|cRXP_WARN_auf |cRXP_ENEMY_Aged Kodos|r achten|r", lookup),
+      "|cRXP_WARN_auf |cRXP_ENEMY_Gealterter Kodo|r achten|r")
+  end,
+
   ["Einzahl-Formen"] = function()
     local GN = load()
     local s = table.concat(GN.Singulars("Sacks of Meat"), "|")

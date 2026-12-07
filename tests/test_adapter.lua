@@ -1221,4 +1221,27 @@ return {
     S.uninstall()
     T.truthy(ok, tostring(err))
   end,
+
+  -- Spieltest: im aktiven Schritt hat RestedXP die Marken schon in Farbcodes umgewandelt
+  ["Guide-Text: Namen auch in schon eingefärbtem Text (Farbe nach RestedXPs Farbtabelle)"] = function()
+    local savedLocale = _G.GetLocale
+    _G.GetLocale = function() return "deDE" end
+    local rxp = S.newRXP()
+    rxp.GetCreatureName = function(n) return n == "Aged Kodo" and "Gealterter Kodo" or n end
+    rxp.guideTextColors = { ["RXP_ENEMY_"] = "FFFF5722", ["RXP_LOOT_"] = "FF00BCD4" }
+    rxp.RXPFrame.activeSteps[1].elements[1].text = "Tötet |cFFFF5722Aged Kodos|r"
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/GuideNames.lua", ns)
+    local ok, err = pcall(function()
+      ns.Adapter:Init()
+      local text
+      for _, st in ipairs(ns.Adapter:GetActiveSteps()) do
+        if st.index == 3 then text = st.tasks[1].text end
+      end
+      T.eq(text, "Tötet |cFFFF5722Gealterter Kodo|r")
+    end)
+    _G.GetLocale = savedLocale
+    S.uninstall()
+    T.truthy(ok, tostring(err))
+  end,
 }
