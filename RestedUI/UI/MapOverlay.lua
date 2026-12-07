@@ -940,9 +940,9 @@ local function renderMini()
   end
 end
 
--- Minimap-Ansicht wie im letzten Bild? key: Werte, von denen das Bild abhängt (Position, Zoom, Abschnitte …).
+-- Karte (Minimap, Weltkarte) wie im letzten Bild? key: Werte, von denen das Bild abhängt (Position, Zoom …).
 -- true erst nach zwei gleichen Bildern: HereBeDragons rückt die Punkte im selben Bild noch nach
-function MO.MiniUnchanged(memo, key)
+function MO.SameView(memo, key)
   local last = memo.last
   local same = last ~= nil and #last == #key
   if same then
@@ -967,7 +967,19 @@ local function miniViewUnchanged()
   k[5], k[6], k[7] = mm and mm:GetZoom() or 0, mm and mm:GetWidth() or 0, ns.Geo.PlayerFacing() or 0
   k[8], k[9], k[10], k[11] = segs.mini, #segs.mini, #rings.mini, pools.mini.used
   k[12] = GetCVar and GetCVar("rotateMinimap") or "0"
-  return MO.MiniUnchanged(miniMemo, k)
+  return MO.SameView(miniMemo, k)
+end
+
+local worldMemo, worldKey = {}, {}
+-- offene Weltkarte: Entzerren und Live-Linie nur, wenn Ausschnitt, Zoom, Karte, Punkte oder Spieler sich ändern
+local function worldViewUnchanged(canvas)
+  local pl, wm = player(), _G.WorldMapFrame
+  local k = worldKey
+  k[1], k[2], k[3] = pl and pl.wx or 0, pl and pl.wy or 0, pl and pl.instance or 0
+  k[4], k[5], k[6], k[7] = canvas:GetScale(), canvas:GetLeft() or 0, canvas:GetTop() or 0, canvas:GetWidth()
+  k[8], k[9], k[10] = pools.world.used, segs.world, #segs.world
+  k[11] = wm and wm.GetMapID and wm:GetMapID() or 0
+  return MO.SameView(worldMemo, k)
 end
 
 local function release(kind)
@@ -1741,7 +1753,9 @@ function MO:Start()
     h:GetParent():HookScript("OnSizeChanged", function() MO.Draw(renderWorld) end)
     local acc = 0
     h:SetScript("OnUpdate", function(self, elapsed)
-      if not MO.disabled then MO.Draw(followWorld); pcall(MO.DeclutterWorld); pcall(MO.SnapBadges) end
+      if not (MO.disabled or worldViewUnchanged(self:GetParent())) then
+        MO.Draw(followWorld); pcall(MO.DeclutterWorld); pcall(MO.SnapBadges)
+      end
       acc = acc + elapsed
       if acc < 0.2 then return end
       acc = 0
