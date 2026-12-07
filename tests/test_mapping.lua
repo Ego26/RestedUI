@@ -266,6 +266,19 @@ return {
     T.eq(m.MapElement({ tag = "turnin", questId = 1, text = "x" }, deps()).repGoal, nil)
   end,
 
+  -- RestedXP-Farmschritt „.xp 37+57500“ (functions.lua xp): XP-Ziel für ns.XPGoal; Bedingungen (überspringen,
+  -- springen, „unter Stufe“) sind keine Ziele
+  ["Farmschritt .xp trägt sein XP-Ziel, Bedingungen nicht"] = function()
+    local m = load()
+    local t = m.MapElement({ tag = "xp", level = 37, xp = 57500, text = "Farmt bis 57500 in Stufe 37" }, deps())
+    T.eq(t.xpGoal.level, 37); T.eq(t.xpGoal.xp, 57500)
+    T.eq(m.MapElement({ tag = "xp", level = 10, xp = 0, text = "x" }, deps()).xpGoal.xp, 0)
+    T.eq(m.MapElement({ tag = "xp", level = 10, xp = 0, skipstep = 1, text = "x" }, deps()).xpGoal, nil)
+    T.eq(m.MapElement({ tag = "xp", level = 10, xp = 0, ref = "a", text = "x" }, deps()).xpGoal, nil)
+    T.eq(m.MapElement({ tag = "xp", level = 10, xp = 0, reverseLogic = true, text = "x" }, deps()).xpGoal, nil)
+    T.eq(m.MapElement({ tag = "turnin", questId = 1, text = "x" }, deps()).xpGoal, nil)
+  end,
+
   ["TaskKind bildet Tags ab"] = function()
     local m = load()
     T.eq(m.TaskKind(nil), "note")

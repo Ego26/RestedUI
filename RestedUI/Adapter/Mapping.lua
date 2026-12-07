@@ -145,6 +145,10 @@ function Mapping.MapElement(el, deps, ctx)
     repGoal = (el.tag == "reputation" and el.faction and el.standing)
       and { faction = el.faction, standing = el.standing, value = el.repValue or 0, below = el.operator == false }
       or nil,
+    -- Farmschritt „.xp 37+57500“: Ziel für ns.XPGoal (Leiste + eigener Stand). Bedingungen (überspringen,
+    -- springen, „unter Stufe“) sind keine Ziele
+    xpGoal = (el.tag == "xp" and el.level and not (el.skipstep or el.ref or el.reverseLogic))
+      and { level = el.level, xp = el.xp or 0 } or nil,
     ref = el,
   }
 end

@@ -88,6 +88,8 @@ function OO.Sections()
         onChange = function() refreshWindow(); mapRefresh() end },
       { key = "questNames", label = "QUEST_NAMES", kind = "toggle", path = { "window", "questNames" },
         onChange = refreshWindow },
+      { key = "xpProgress", label = "XP_PROGRESS", kind = "toggle", path = { "window", "xpProgress" },
+        onChange = refreshWindow },
       { key = "guideHint", label = "GUIDE_HINT", kind = "toggle", path = { "window", "guideHint" },
         onChange = function() if ns.GuideWindow and ns.GuideWindow.UpdateTitleHint then ns.GuideWindow:UpdateTitleHint() end end },
       -- drei Ansichten statt Fokus-Schalter (Nutzer-Kommentar): Normal, Kompakt, Fokus

@@ -157,7 +157,7 @@ ns.DEFAULTS = {
     departure = true, -- „Bevor du gehst“
     party = true, -- Gruppe (Party Steps)
     -- Nutzer-Kommentare (CurseForge): Nebenbei oben (zugeklappt), Schrittnummern, Questnamen, Guide-Auswahl am Titel
-    sideTop = false, sideOpen = false, stepNumbers = true, questNames = true, guideHint = true, portrait = true,
+    sideTop = false, sideOpen = false, stepNumbers = true, questNames = true, xpProgress = true, guideHint = true, portrait = true,
     -- Ansicht: "normal", "compact" (Bedienung nur bei Maus) oder "focus" (Pille + Pfeil)
     view = "normal",
     -- Haken vor jeder Aufgabe, Klick hakt von Hand ab; Erledigtes bleibt abgehakt stehen (Nutzerwunsch)
@@ -505,6 +505,11 @@ function ns.StartNavigation()
   -- Ruf geändert: Hinweise „Abgabe erst mit … “ neu zeichnen
   if ns.RepCheck then
     local ok, err = pcall(ns.RepCheck.Start, ns.RepCheck)
+    if not ok then report(err) end
+  end
+  -- XP-Farmschritt: eigener Stand und Mobs bis zum Ziel neu zeichnen
+  if ns.XPGoal then
+    local ok, err = pcall(ns.XPGoal.Start, ns.XPGoal)
     if not ok then report(err) end
   end
   -- Gruppe: Schritte der Mitglieder aus RestedXP; RestedXPs eigenes Gruppenfenster dann aus

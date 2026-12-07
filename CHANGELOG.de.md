@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Hinzugefügt
 
+- **Deine Erfahrung bei Farm-Schritten.** Verlangt ein Schritt, bis zu
+  einer bestimmten Erfahrung zu farmen („Farmt, bis ihr 57.500
+  Erfahrungspunkte in Stufe 37 seid“), zeigt jetzt eine goldene Leiste
+  unter der Aufgabe deinen Stand („41.230 / 57.500 EP“). Nach dem ersten
+  Kill steht dazu, wie viele Gegner ungefähr noch fehlen, gerechnet aus
+  deinen letzten fünf Kills und mit Erholungsbonus. Vorher steht dort
+  keine geratene Zahl. Unterhalb der Zielstufe zeigt die Leiste deine
+  aktuelle Stufe. RestedXPs eigener Text bleibt, wie er ist. „XP-Fortschritt
+  bei Farm-Schritten“ in den Einstellungen schaltet es ab. Danke für die
+  Idee.
 - `/rui fonts` listet jede Schrift, die RestedUI anbieten kann, und sagt,
   warum eine in der Schriftliste fehlt (welche Zeichen ihr fehlen oder dass
   sie noch nicht geladen ist).

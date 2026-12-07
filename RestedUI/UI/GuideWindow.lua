@@ -819,6 +819,7 @@ local function layoutTaskRow(row, item, width)
         row.repFill:ClearAllPoints()
         row.repFill:SetPoint("TOPLEFT", row.repTrack, "TOPLEFT", 0, 0)
         row.repFill:SetWidth(math.max(1, textW * rep.progress))
+        row.repFill:SetVertexColor(Theme.RGBA(rep.tone or "warn"))
         row.repFill:Show()
         h = h + 9
         below = row.repTrack
@@ -978,6 +979,11 @@ function GW:LayoutCard(main, y)
         GW.repErrorShown = true
         if ns.ReportError then ns.ReportError(rep) end
       end
+    end
+    -- XP-Farmschritt: eigener Stand und wie viele Gegner noch fehlen (Schalter „XP-Fortschritt“)
+    if it.task and not it.rep and ns.XPGoal and ns.db.window.xpProgress ~= false then
+      local okXP, xp = pcall(ns.XPGoal.ForTask, ns.XPGoal, it.task)
+      if okXP then it.rep = xp end
     end
     -- Ruhestein-Schritt zu einem anderen Ort als dem Heimatort (Spieltest: „nach Die Nijelspitze“,
     -- Heimatort Beutebucht): orange Zeile wie bei fehlendem Ruf

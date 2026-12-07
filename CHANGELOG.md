@@ -6,6 +6,15 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Added
 
+- **Your experience on grind steps.** When a step asks you to grind to a
+  certain amount of experience ("Grind until you are 57,500 xp into
+  level 37"), a gold bar under the task now shows where you stand
+  ("41,230 / 57,500 XP"). After your first kill it also says about how
+  many mobs are left, worked out from your last five kills and counting
+  your rested bonus. Until then it shows no guessed number. Below the
+  target level, the bar shows your current level instead. RestedXP's
+  own text stays as it is. "XP progress on grind steps" in the settings
+  turns it off. Thanks for the idea.
 - `/rui fonts` lists every font RestedUI can offer and says why one is
   missing from the font list (which letters it lacks, or that it hasn't
   loaded yet).
