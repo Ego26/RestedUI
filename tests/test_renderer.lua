@@ -56,6 +56,30 @@ local function load()
 end
 
 return {
+  -- CurseForge: „die Skalierungsregler unter Look and feel ändern nur RestedXPs Fenster“ – RestedXPs eigene
+  -- Regler bleiben, darunter steht, wo RestedUIs Gegenstück sitzt
+  ["RestedXP-Tab: Hinweis unter RestedXPs Fenster- und Pfeilgröße auf RestedUIs eigene Regler"] = function()
+    local ns, restore = load()
+    local C, out = ns.OptionControls, {}
+    local oldRange, oldText = C.Range, C.Text
+    C.Range = function(_, _, name) out[#out + 1] = "range:" .. name; return anyObject() end
+    C.Text = function(_, _, text) out[#out + 1] = "text:" .. text; return anyObject() end
+    local function range(name, order) return { type = "range", name = name, min = 0.2, max = 2, order = order } end
+    local opts = { type = "group", args = { lookAndFeel = { type = "group", name = "Look and feel", args = {
+      windowScale = range("Window Scale", 1), arrowScale = range("Arrow Scale", 2),
+      levelSplitsScale = range("Level Splits Scale", 3) } } } }
+    local ok, err = pcall(ns.OptionRenderer.RenderRXPGroup, ns.OptionRenderer, anyObject(), 300, "RXPGuides", opts,
+      { "lookAndFeel" })
+    C.Range, C.Text = oldRange, oldText
+    restore()
+    T.truthy(ok, tostring(err))
+    T.eq(out[1], "range:Window Scale")
+    T.truthy(out[2]:find("^text:") and out[2]:find("„Skalierung“ unter Fenster", 1, true), tostring(out[2]))
+    T.eq(out[3], "range:Arrow Scale")
+    T.truthy(out[4]:find("^text:") and out[4]:find("„Pfeilgröße“ unter Navigation", 1, true), tostring(out[4]))
+    T.eq(out[5], "range:Level Splits Scale"); T.eq(out[6], nil, "andere Regler ohne Hinweis")
+  end,
+
   -- Spieltest: „Normal | Kompakt | Fokus“ in festen 168 px wirkte zu knapp → Felder so breit wie das
   -- längste Wort plus Luft, alle gleich breit, höchstens so breit wie Platz ist
   -- Spieltest: Tooltips lagen über den Einträgen darunter → neben das ganze Fenster, zur freien Seite

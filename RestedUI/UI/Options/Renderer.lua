@@ -19,6 +19,19 @@ local ACTION_STYLE = {
 }
 local GAP = 4
 
+-- RestedXP-Regler für Fenster, die RestedUI ausblendet (CurseForge: „die Skalierung unter Look and feel ändert
+-- nur RestedXPs Fenster“): RestedXPs Regler bleibt, darunter der Weg zu RestedUIs eigenem
+local RXP_NOTES = {
+  windowScale = { text = "RXP_NOTE_WINDOW_SCALE", section = "OPT_SEC_WINDOW", item = "SCALE" },
+  arrowScale = { text = "RXP_NOTE_ARROW_SCALE", section = "OPT_SEC_NAV", item = "OPT_ARROW_SCALE" },
+}
+local function rxpNote(key)
+  local n = RXP_NOTES[key]
+  if not n then return nil end
+  local L = ns.L
+  return L[n.text]:format(L[n.item], L[n.section])
+end
+
 -- Andere RestedXP-Fenster benachrichtigen, ohne dass unser eigenes doppelt neu baut
 local function notify()
   if ns.OptionsWindow then ns.OptionsWindow.suppress = true end
@@ -235,7 +248,7 @@ function R:AddRXPOption(page, app, opts, path, opt)
   local desc = AM.Eval(opts, path, opt, "desc")
   local function get(...) return AM.Get(app, opts, path, opt, ...) end
   local function set(...) self:SetRXP(page, app, opts, path, opt, ...) end
-  local c
+  local c, note
   if kind == "header" then
     c = page:Add(C.Header(page, width, name))
   elseif kind == "description" then
@@ -250,6 +263,7 @@ function R:AddRXPOption(page, app, opts, path, opt)
     -- beim Ziehen nur setzen (RestedXP wendet es an); Melden und ggf. Neuaufbau beim Loslassen
     local function live(v) pcall(AM.Set, app, opts, path, opt, v) end
     c = page:Add(C.Range(page, width, name, desc, min, max, step, get, set, fmt, live))
+    note = rxpNote(path[#path])
   elseif kind == "select" then
     c = page:Add(C.Select(page, width, name, desc, function() return entriesOf(opts, path, opt) end, get, set))
   elseif kind == "multiselect" then
@@ -276,6 +290,7 @@ function R:AddRXPOption(page, app, opts, path, opt)
     c = page:Add(C.Unsupported(page, width, name))
   end
   if c and AM.IsDisabled(opts, path, opt) then c:SetEnabled(false) end
+  if note then page:Add(C.Text(page, width, note, 11)) end
 end
 
 -- Eine Seite für einen RestedXP-Reiter (path = {tabKey}); baut sich bei Strukturänderung neu
