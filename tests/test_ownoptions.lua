@@ -189,6 +189,10 @@ return {
         T.eq(by[k].kind, "range", k); T.eq(by[k].min, 0.1, k); T.eq(by[k].max, 2, k); T.eq(by[k].step, 0.05, k)
       end
       T.eq(by.opacity.kind, "range"); T.eq(by.opacity.min, 0); T.eq(by.opacity.max, 1)
+      -- Spieltest (englischer Client): Deckkraft stand als „0.40“ neben „90 %“ – alle Regler in Prozent
+      for _, k in ipairs({ "scale", "arrowScale", "opacity" }) do
+        T.eq(by[k].format and by[k].format(0.4), "40 %", k)
+      end
       -- Regler skaliert an Ort und Stelle (Spieltest: Pfeil rutschte beim Skalieren nach oben)
       local inPlace = {}
       ns.GuideWindow = { ApplyScale = function(_, keep) inPlace.scale = keep end }

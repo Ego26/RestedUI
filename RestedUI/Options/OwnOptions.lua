@@ -60,7 +60,7 @@ function OO.Sections()
           end
         end },
       { key = "opacity", label = "OPACITY", kind = "range", path = { "window", "bgAlpha" }, min = 0, max = 1, step = 0.05,
-        display = percent, onChange = appearance },
+        format = percent, onChange = appearance },
       { key = "next", label = "OPT_NEXT", kind = "cycle", path = { "window", "nextCount" }, values = ns.NEXT_COUNTS,
         display = tostring, onChange = refreshWindow },
       { key = "side", label = "SHOW_SIDE", kind = "toggle", path = { "window", "showSide" }, onChange = refreshWindow },
