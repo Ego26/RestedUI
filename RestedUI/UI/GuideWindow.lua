@@ -1631,7 +1631,8 @@ function GW:Refresh()
   local y = 0
   -- im Flug: Flugleiste ganz oben (nicht in der Vorschau)
   local fb = self.flightBar
-  if ns.db.window.flightBar ~= false and ns.FlightTimes and ns.FlightTimes.flying and not vm.isPreview then
+  if ns.db.window.flightBar ~= false and ns.FlightTimes and ns.FlightTimes.flying and not vm.isPreview
+     and VM.FlightLine(ns.FlightTimes:Current()) then
     fb:ClearAllPoints()
     fb:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, 0)
     fb:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)

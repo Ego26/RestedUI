@@ -11,8 +11,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   lernt jetzt die Dauer jeder Strecke, die du fliegst: Strecken, die
   RestedXP nicht kennt, haben ab dem zweiten Flug eine genaue Zeit, und
   auch der Pfeil plant damit. Beim ersten Flug wird geschätzt und „ca.
-  1:40“ angezeigt. „Flugzeit im Fenster“ unter Alle Einstellungen →
-  Fenster schaltet die Leiste ab.
+  1:40“ angezeigt. Sind weder Ziel noch Zeit bekannt (nach einem Reload im
+  Flug), bleibt die Leiste weg. „Flugzeit im Fenster“ unter Alle
+  Einstellungen → Fenster schaltet die Leiste ab.
 
 ### Geändert
 

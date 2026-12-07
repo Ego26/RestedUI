@@ -11,8 +11,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   land. RestedUI now learns the time of every route you fly, so routes
   RestedXP doesn't know get an exact time from the second flight on; the
   arrow uses them for route planning too. On a first flight the time is
-  estimated and shown as "about 1:40". "Flight time in the window" under
-  All settings → Window turns the bar off.
+  estimated and shown as "about 1:40". If neither destination nor time is
+  known (after a reload in flight), the bar stays hidden. "Flight time in
+  the window" under All settings → Window turns the bar off.
 
 ### Changed
 

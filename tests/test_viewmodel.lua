@@ -1018,6 +1018,7 @@ local function gameTips()
     T.eq(text, "Im Flug · T30")
     T.eq((VM.FlightLine({ name = "Ratschet" }, function(s) return "T" .. s end)), "Flug nach Ratschet")
     T.eq(VM.FlightLine(nil), nil)
+    T.eq(VM.FlightLine({}), nil, "weder Ziel noch Zeit (Reload im Flug): keine Leiste, nur „Im Flug“ sagt nichts")
   end,
 
   ["SideOpenAfter: bleibt offen im selben Schritt, klappt beim Wechsel zu"] = function()

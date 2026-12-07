@@ -540,7 +540,8 @@ end
 -- Flugleiste im Fenster (Nutzer-Kommentar: Fluguhr fehlte): „Flug nach Ratschet · 1:42“, bei Schätzung
 -- „ca.“; frac = Anteil geflogen, nur mit bekannter Gesamtdauer. fmt: Sekunden → Text (Geo.FormatTime)
 function VM.FlightLine(cur, fmt)
-  if not cur then return nil end
+  -- weder Ziel noch Restzeit (Reload im Flug): keine Leiste – „Im Flug“ allein sagt nichts (Nutzer)
+  if not (cur and (cur.name or cur.left)) then return nil end
   local L = ns.L
   local text = cur.name and string.format(L.FLIGHT_TO, cur.name) or L.FLIGHT_UNKNOWN
   local t = cur.left and (fmt or ns.Geo.FormatTime)(cur.left)
