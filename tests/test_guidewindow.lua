@@ -29,11 +29,12 @@ local function load()
   local ns = {}
   for _, f in ipairs({ "RestedUI/Locale.lua", "RestedUI/Core.lua", "RestedUI/Theme.lua", "RestedUI/Fonts.lua",
                        "RestedUI/UI/Widgets.lua", "RestedUI/UI/ViewModel.lua", "RestedUI/UI/History.lua",
-                       "RestedUI/Nav/Geo.lua", "RestedUI/Nav/Hearth.lua", "RestedUI/UI/GuideWindow.lua",
+                       "RestedUI/Nav/Geo.lua", "RestedUI/Nav/Hearth.lua", "RestedUI/UI/GuideTabs.lua", "RestedUI/UI/GuideWindow.lua",
                        "RestedUI/UI/SettingsPopover.lua" }) do
     T.loadAddonFile(f, ns)
   end
   ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+  ns.cdb = ns.ApplyDefaults({}, ns.CDEFAULTS)
   ns.gdb = { npcs = {}, flights = {} }
   return ns, function() for _, k in ipairs(names) do _G[k] = old[k] end end
 end
@@ -54,6 +55,8 @@ local function build(tweak)
     GetUpcomingSteps = function() return { step(51, 7, "Gebt ab"), step(52, nil, "Fliegt", "fly") } end,
     GetStepAt = function(_, i) return i == 12 and step(12, 3, "Früher") or nil end,
     FindUpcomingHearth = function() return nil end,
+    IsReady = function() return true end,
+    HasGuide = function() return true end,
     main = main,
   }
   local ok, err = pcall(function()
@@ -354,6 +357,46 @@ return {
     T.eq(GW.depCard.title.label, "Bevor du Beutebucht verlässt")
     T.truthy(rowWith(GW.depCard.rows, "text", "Nur 0 Taschenplätze frei"), "Besorgung als Zeile")
     T.truthy(GW.scroll.contentHeight > plain, "Karte belegt Platz")
+  end,
+
+  -- Guide-Tabs: eigene Zeile unter dem Kopf; Balken und Inhalt rücken um sie nach unten
+  ["Tabs an: Balken und Inhalt rücken um die Tab-Zeile nach unten"] = function()
+    local GW = build()
+    local H = GW.TopHeight and GW:TopHeight()
+    T.eq(H, 44 + 26 + 27)
+    T.eq(GW.scrollTop, 44 + 26 + 27)
+    T.eq(GW.tabBar and GW.tabBar.shown, true)
+  end,
+
+  ["Tabs aus: Lage wie bisher"] = function()
+    local GW = build(function(ns, created) if not created then ns.db.window.guideTabs = false end end)
+    T.eq(GW.scrollTop, 44 + 27)
+    T.eq(GW.tabBar and GW.tabBar.shown, false)
+  end,
+
+  -- Schalter im Spiel umgelegt: sofort wieder die alte Lage
+  ["Tabs im Spiel ausgeschaltet: Lage sofort wie bisher"] = function()
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.GuideWindow:Refresh()
+      ns.db.window.guideTabs = false
+    end)
+    T.eq(GW.scrollTop, 44 + 27)
+  end,
+
+  ["Ohne Guide: keine Tab-Zeile"] = function()
+    local GW = build(function(ns, created)
+      if created then return end
+      ns.Adapter.GetGuide = function() return nil end
+    end)
+    T.eq(GW.tabBar and GW.tabBar.shown, false)
+    T.eq(GW:TabsHeight(), 0)
+  end,
+
+  -- Kompakt (Nutzer): die Tabs sitzen oben in der abgetrennten Leiste beim Guide-Titel
+  ["Kompakt: obere Leiste so hoch wie Kopf + Tabs + Balken"] = function()
+    local GW = build(function(ns, created) if not created then ns.db.window.view = "compact" end end)
+    T.eq(GW:ChromeDims().top, 44 + 26 + 27)
   end,
 
   -- letzter Schritt mit Nachfolger: Weiter-Knopf wird „Nächster Guide“

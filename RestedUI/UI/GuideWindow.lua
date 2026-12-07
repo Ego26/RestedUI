@@ -433,13 +433,19 @@ local function buildHeader(self, f)
   self.progress:SetPoint("TOPRIGHT", -14, -(H.header + 2))
   self.progress:SetScript("OnClick", function(btn) if ns.StepList then ns.StepList:Toggle(btn) end end)
   self.stepLabel = self.progress.label
+
+  -- Guide-Tabs (Schalter guideTabs): eigene Zeile zwischen Kopf und Balken; Lage setzt PlaceChrome
+  if ns.GuideTabs then
+    self.tabBar = ns.GuideTabs:Create(f)
+    self.tabBar:Hide()
+  end
 end
 
 -- Inhalt (scrollbar); gibt die Inhaltsfläche zurück
 local function buildScroll(self, f)
   local scroll = CreateFrame("ScrollFrame", nil, f)
-  scroll:SetPoint("TOPLEFT", 0, -(H.header + H.progress))
-  scroll:SetPoint("TOPRIGHT", 0, -(H.header + H.progress))
+  scroll:SetPoint("TOPLEFT", 0, -self:TopHeight())
+  scroll:SetPoint("TOPRIGHT", 0, -self:TopHeight())
   scroll:EnableMouseWheel(true)
   scroll:SetScript("OnMouseWheel", function(sf, delta)
     local maxScroll = math.max(0, (sf.contentHeight or 0) - sf:GetHeight())
@@ -679,8 +685,8 @@ end
 local function buildEmpty(self, f)
   -- Kein Guide
   local empty = CreateFrame("Frame", nil, f)
-  empty:SetPoint("TOPLEFT", 0, -(H.header + H.progress))
-  empty:SetPoint("TOPRIGHT", 0, -(H.header + H.progress))
+  empty:SetPoint("TOPLEFT", 0, -self:TopHeight())
+  empty:SetPoint("TOPRIGHT", 0, -self:TopHeight())
   empty:SetHeight(H.noguideBody)
   local emptyText = W.Text(empty, 13, "regular", "muted")
   emptyText:SetPoint("TOP", 0, 0) -- Block ohne eigene Ränder; Lage rechnet VM.EmptyLayout
@@ -744,7 +750,7 @@ local function buildShells(self, f)
   self.shellTop = W.Panel(f, Theme.RADIUS.window, "bg", "border")
   self.shellTop:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 4)
   self.shellTop:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, 4)
-  self.shellTop:SetHeight(H.header + H.progress)
+  self.shellTop:SetHeight(self:TopHeight())
   -- Leisten selbst fangen keine Klicks (Spieltest: Guide-Titel und Schrittliste waren nicht klickbar);
   -- ob die Maus darüber ist, sagt IsMouseOver trotzdem
   self.shellTop:EnableMouse(false)
@@ -1771,19 +1777,21 @@ function GW:Refresh()
   local compact = ns.db.window.view == "compact" and open
   self:WatchHover(compact)
   local parts = VM.CompactParts(compact and "compact" or "normal", self.hovered)
+  if self.tabBar then ns.GuideTabs:Update(width) end
   self:PlaceChrome(parts)
+  if self.tabBar and parts.top == "hidden" then self.tabBar:Hide() end
   self.progress:SetShown(vm.state == "ok" and parts.top ~= "hidden")
   self.grip:SetShown(not ns.db.window.locked and not ns.db.window.collapsed and not compact)
 
   -- Kopf außen oder versteckt: Fenster um die obere Leiste tiefer, damit sie dort sitzt, wo sonst der Kopf ist
-  local shift = parts.top ~= "inside" and (H.header + H.progress + 4) or 0
+  local shift = parts.top ~= "inside" and (self:TopHeight() + 4) or 0
   if shift ~= (self.compactShift or 0) then
     self.compactShift = shift
     self:PlaceWindow()
     ns.Fire(ns.E.WINDOW_MOVED)
   end
 
-  local top = parts.top == "inside" and (H.header + H.progress) or COMPACT_PAD
+  local top = parts.top == "inside" and self:TopHeight() or COMPACT_PAD
   if self.scrollTop ~= top then
     self.scrollTop = top
     self.scroll:ClearAllPoints()
@@ -1897,12 +1905,24 @@ end
 
 -- Ansicht „Kompakt“ ---------------------------------------------------------------
 function GW:ChromeDims()
-  return { top = H.header + H.progress, footer = H.footer, pad = COMPACT_PAD }
+  return { top = self:TopHeight(), footer = H.footer, pad = COMPACT_PAD }
+end
+
+-- Guide-Tabs: Höhe ihrer Zeile (0 = Schalter aus, kein Guide oder noch kein Tab)
+function GW:TabsHeight()
+  local GT = ns.GuideTabs
+  return (self.tabBar and GT and GT:Enabled() and #GT:State().list > 0) and H.tabs or 0
+end
+
+-- obere Leiste: Kopf, Tabs, Fortschrittsbalken
+function GW:TopHeight()
+  return H.header + self:TabsHeight() + H.progress
 end
 
 -- Kopf/Balken (parts.top) und Knöpfe (parts.bottom) innen, versteckt oder in den Leisten außen
 function GW:PlaceChrome(parts)
-  local key = parts.top .. "/" .. parts.bottom
+  local tabsH = self:TabsHeight()
+  local key = parts.top .. "/" .. parts.bottom .. "/" .. tabsH
   if self.chromeState == key then return end
   self.chromeState, self.chromeParts = key, parts
   local f, header, progress, footer = self.frame, self.header, self.progress, self.footer
@@ -1912,8 +1932,16 @@ function GW:PlaceChrome(parts)
   header:SetPoint("TOPLEFT", up, "TOPLEFT"); header:SetPoint("TOPRIGHT", up, "TOPRIGHT")
   progress:SetParent(up)
   progress:ClearAllPoints()
-  progress:SetPoint("TOPLEFT", up, "TOPLEFT", 14, -(H.header + 2))
-  progress:SetPoint("TOPRIGHT", up, "TOPRIGHT", -14, -(H.header + 2))
+  progress:SetPoint("TOPLEFT", up, "TOPLEFT", 14, -(H.header + tabsH + 2))
+  progress:SetPoint("TOPRIGHT", up, "TOPRIGHT", -14, -(H.header + tabsH + 2))
+  if self.tabBar then
+    self.tabBar:SetParent(up)
+    self.tabBar:ClearAllPoints()
+    self.tabBar:SetPoint("TOPLEFT", up, "TOPLEFT", 0, -H.header)
+    self.tabBar:SetPoint("TOPRIGHT", up, "TOPRIGHT", 0, -H.header)
+    self.tabBar:SetFrameLevel(up:GetFrameLevel() + 5)
+  end
+  self.shellTop:SetHeight(self:TopHeight())
   local down = parts.bottom == "outside" and self.shellBottom or f
   footer:SetParent(down)
   footer:ClearAllPoints()
