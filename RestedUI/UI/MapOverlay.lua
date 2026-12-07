@@ -226,7 +226,7 @@ local function snapBadgeText(f, ph)
   t:SetPoint("CENTER", f, "CENTER", dx + ox, oy)
 end
 
-local pillLayout, setBadgeLabel -- weiter unten (Pille für mehrere Nummern)
+local pillLayout, pillOff, setBadgeLabel -- weiter unten (Pille für mehrere Nummern)
 local function crispCircles(f)
   local size = rawget(f, "crispSize")
   if not (size and ns.W and ns.W.IconVariant) then return end
@@ -812,7 +812,7 @@ function pillLayout(f)
   end
 end
 
-local function pillOff(f)
+function pillOff(f)
   for _, layer in ipairs(PILL_LAYERS) do
     for _, t in ipairs(rawget(f, layer.key) or {}) do t:Hide() end
   end
@@ -1447,7 +1447,7 @@ function MO:Start()
     h:GetParent():HookScript("OnSizeChanged", function() MO.Draw(renderWorld) end)
     local acc = 0
     h:SetScript("OnUpdate", function(self, elapsed)
-      if not MO.disabled then MO.Draw(followWorld); MO.DeclutterWorld(); MO.SnapBadges() end
+      if not MO.disabled then MO.Draw(followWorld); pcall(MO.DeclutterWorld); pcall(MO.SnapBadges) end
       acc = acc + elapsed
       if acc < 0.2 then return end
       acc = 0

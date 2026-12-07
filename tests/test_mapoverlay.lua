@@ -187,7 +187,7 @@ return {
     end
     local function frame()
       local f = { w = 0, h = 0, alpha = 1 }
-      for _, m in ipairs({ "SetScript", "HookScript", "EnableMouse", "SetHitRectInsets", "Show" }) do
+      for _, m in ipairs({ "SetScript", "HookScript", "EnableMouse", "SetHitRectInsets", "Show", "Hide" }) do
         f[m] = function() end
       end
       function f:SetSize(w, h) self.w, self.h = w, h end
@@ -228,6 +228,10 @@ return {
       return { status = "ok", point = { wx = 405, wy = 400, instance = 1 } } end }
     local ok, err = pcall(function()
       ns.MapOverlay:Start()
+      ns.MapOverlay:RefreshWorld()
+      ns.MapOverlay.DeclutterWorld()
+      -- Spieltest: nach einer Pille brach das nächste Neuzeichnen ab (Punkt wiederverwendet) → Karte leer
+      ns.MapOverlay.worldDirty = true
       ns.MapOverlay:RefreshWorld()
       ns.MapOverlay.DeclutterWorld()
     end)
