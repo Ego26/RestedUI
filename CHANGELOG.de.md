@@ -76,8 +76,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Ort, damit kein Punkt von seiner Stelle wegrutscht. Der Punkt, zu dem
   die Linie führt, trägt auch seine Nummer und bleibt immer an seiner
   Stelle; beim Hineinzoomen rücken die anderen zurück an ihren Ort. Dein
-  eigener Pfeil liegt obenauf und die Linie beginnt kurz dahinter, nichts
-  wird weggeschoben. Spätere Schritte sind etwas blasser, wie bei
+  eigener Pfeil liegt obenauf und die Linie beginnt kurz dahinter; stehst
+  du auf einer Reihe von Punkten, steht sie direkt unter deinem Pfeil,
+  damit keine Nummer verdeckt ist. Spätere Schritte sind etwas blasser, wie bei
   RestedXP. Die Zahlen sitzen genau in der Mitte ihrer Punkte.
 - Pfeil und Kartenlinie führen zum Schritt, den du gerade machst, wie bei
   Zygor. RestedXP schickt den Pfeil zuerst zu einem Nebenbei-Ziel; das

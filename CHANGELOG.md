@@ -72,7 +72,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   dot never wanders off its place. The dot the line leads to is numbered
   too and always stays where it is; zoom in and the others move back to
   their places. Your own arrow lies on top and the line starts just past
-  it, nothing gets pushed aside. Later steps are drawn a little fainter,
+  it; if you stand on a row of dots, the row sits right below your arrow,
+  so no number is hidden. Later steps are drawn a little fainter,
   like in RestedXP. The numbers sit exactly in the middle of their dots.
 - The arrow and the map line lead to the step you are doing, like Zygor.
   RestedXP sends the arrow to an "On the side" goal first; that goal now

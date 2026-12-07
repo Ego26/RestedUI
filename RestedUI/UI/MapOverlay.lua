@@ -239,6 +239,12 @@ function MO.DeclutterWorld()
       end
     end
   end
+  if items[1] and MO.PlayerSpot then
+    local ok, spot = pcall(MO.PlayerSpot)
+    if ok and spot then
+      items[#items + 1] = { x = spot.x, y = spot.y, h = MO.NEXT_BADGE * 1.3 * items[1].s, prio = -1, player = true }
+    end
+  end
   local hidden, offsets = MO.Layout(items)
   for i, f in ipairs(frames) do
     local o = offsets[i]
@@ -388,7 +394,7 @@ function MO.Layout(items)
   local gap = MO.DOT_GAP
   local groups = {}
   for _, i in ipairs(order) do
-    if not items[i].ring then groups[#groups + 1] = { anchor = i, members = { i } } end
+    if not (items[i].ring or items[i].player) then groups[#groups + 1] = { anchor = i, members = { i } } end
   end
   -- Reihe: nach Nummer, Anker an seinem Ort, Nachbarn im Abstand h + gap
   local function arrange(g)
@@ -417,7 +423,7 @@ function MO.Layout(items)
     g.left, g.right = g.pos[first] - items[first].h / 2, g.pos[last] + items[last].h / 2
     g.y, g.hh = an.y, hh
     -- ohne Linienziel: Reihe mittig auf den echten Lagen (Spieltest: vom Rand verankert rutschte sie vom Ort weg)
-    if (an.prio or 9) > 0 and #g.members > 1 then
+    if ((an.prio or 9) > 0 or g.free) and #g.members > 1 then
       local sx, sy = 0, 0
       for _, m in ipairs(g.members) do sx, sy = sx + items[m].x, sy + items[m].y end
       local shift = sx / #g.members - (g.left + g.right) / 2
@@ -448,6 +454,23 @@ function MO.Layout(items)
         end
       end
       if merged then break end
+    end
+  end
+  -- eigener Spielerpfeil liegt obenauf; verdeckt er eine Reihe, steht sie mittig auf ihren Orten direkt darunter
+  -- (Spieltest: am Linienziel verschwand die 86 unter dem Pfeil; seitlich ausweichen zeigte falsche Seiten)
+  for _, p in ipairs(items) do
+    if p.player then
+      local function covers(g)
+        return p.x + p.h / 2 + gap > g.left and p.x - p.h / 2 - gap < g.right
+           and math.abs(p.y - g.y) < p.h / 2 + g.hh + gap
+      end
+      for _, g in ipairs(groups) do
+        if covers(g) then
+          g.free = true
+          arrange(g)
+          if covers(g) then g.y = p.y - (p.h / 2 + g.hh + gap) end
+        end
+      end
     end
   end
   local hidden, offsets, kept = {}, {}, {}
@@ -627,6 +650,19 @@ local function toMap(mapID, azeroth, wx, wy, inst)
   return HBD:GetZoneCoordinatesFromWorld(wx, wy, mapID, true)
 end
 
+
+-- Spielerpfeil auf der offenen Weltkarte in Bildschirmeinheiten { x, y } oder nil (nicht auf dieser Karte)
+function MO.PlayerSpot()
+  local wm, host = _G.WorldMapFrame, lineHosts.world
+  local pl = player()
+  if not (wm and wm.GetMapID and host and pl and pl.wx) then return nil end
+  local mapID = wm:GetMapID()
+  local x, y = toMap(mapID, mapID == MO.AZEROTH_MAP, pl.wx, pl.wy, pl.instance)
+  if not (x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1) then return nil end
+  local canvas = host:GetParent()
+  local es = canvas:GetEffectiveScale()
+  return { x = (canvas:GetLeft() + x * canvas:GetWidth()) * es, y = (canvas:GetTop() - y * canvas:GetHeight()) * es }
+end
 
 -- Weltkarte: alle Abschnitte auf die gezeigte Karte. Ebenen: Flecken < Linien < Pins (AREA_POI)
 local function renderWorld()

@@ -254,6 +254,23 @@ return {
     T.eq(off[2][1], -11.5, "86 links der Mitte"); T.eq(off[1][1], 11.5, "89 rechts der Mitte")
     T.eq(off[1][2], 0); T.eq(off[2][2], 0)
   end,
+  -- Spieltest: man stand an der 86 (Linienziel), der Pfeil lag obenauf und verdeckte sie, rechts „87 88 89“ →
+  -- liegt der Spielerpfeil auf einer Reihe, steht sie mittig auf ihren Orten direkt unter dem Pfeil (nie seitlich)
+  ["Layout: Spielerpfeil auf einer Reihe → Reihe mittig unter dem Pfeil, keine Nummer verdeckt"] = function()
+    local MO = load().MapOverlay
+    local _, off = MO.Layout({ { x = 0, y = 0, h = 20, prio = 0, num = 86 },
+                               { x = 0, y = 0, h = 20, prio = 2, num = 89 },
+                               { x = 10, y = 0, h = 20, prio = 2, num = 87 },
+                               { x = 10, y = 0, h = 20, prio = 2, num = 88 },
+                               { x = 0, y = 0, h = 26, prio = -1, player = true } })
+    T.eq(off[5], nil, "Spieler bleibt")
+    T.eq(off[1][1], 5 - 34.5); T.eq(off[3][1], 5 - 11.5 - 10); T.eq(off[4][1], 5 + 11.5 - 10)
+    T.eq(off[2][1], 5 + 34.5, "Reihe mittig auf den Orten (Mitte 5)")
+    for i = 1, 4 do T.eq(off[i][2], -(13 + 10 + 3), "direkt unter dem Pfeil") end
+    _, off = MO.Layout({ { x = 0, y = 0, h = 20, prio = 0, num = 86 },
+                         { x = 0, y = 100, h = 26, prio = -1, player = true } })
+    T.eq(off[1][1], 0); T.eq(off[1][2], 0, "Pfeil weit weg: nichts bewegt sich")
+  end,
   -- Spieltest: der eigene Pfeil schob 86/89 auf die falsche Seite → Pfeil liegt obenauf, die Linie beginnt
   -- erst hinter ihm (wie Zygor), nichts weicht aus
   ["LiveShorten: Linie beginnt PLAYER_GAP Bildschirmpunkte hinter dem Spieler"] = function()
