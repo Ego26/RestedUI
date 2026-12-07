@@ -246,6 +246,17 @@ return {
     local _, again = MO.Layout(items)
     T.eq(again[3][1], off[3][1])
   end,
+  -- Spieltest: der eigene Spielerpfeil lag auf der 86 (man stand am Ziel) → er ist ein fester Punkt, den nichts
+  -- verdeckt; Schrittpunkte rücken links daneben
+  ["Layout: Spielerpfeil bleibt, Punkte darunter rücken daneben (Abstand nach Größe)"] = function()
+    local MO = load().MapOverlay
+    local _, off = MO.Layout({ { x = 0, y = 0, h = 20, prio = 0, num = 86 },
+                               { x = 0, y = 0, h = 26, prio = -1 },
+                               { x = 10, y = 0, h = 20, prio = 2, num = 87 } })
+    T.eq(off[2][1], 0, "Spieler bleibt")
+    T.eq(off[1][1], -(13 + 10 + 3) - (10 + 10 + 3), "86 ganz links")
+    T.eq(off[3][1], -(13 + 10 + 3) - 10, "87 direkt links vom Spieler")
+  end,
   ["Layout: Ringe weichen Punkten und anderen Ringen, Punkte verschwinden nie"] = function()
     local MO = load().MapOverlay
     local hidden, off = MO.Layout({ { x = 5, y = 0, h = 20, prio = 3, ring = true },
@@ -288,12 +299,18 @@ return {
     T.truthy(by[86], "Ziel hat einen Punkt mit Nummer")
     T.eq(rawget(by[86], "shiftX") or 0, 0); T.eq(by[89].shiftX, 23)
   end,
-  ["Schrittnummer auf ganze Pixel: linke und untere Kante der Zahl rasten ein"] = function()
+  -- Spieltest: Zahlen nicht immer mittig – Zahl und Scheibe wurden getrennt gerundet. Jetzt der ganze Punkt
+  -- gemeinsam: Scheibe in ganzen Pixeln mit Kante auf dem Raster, Zahl in ihrer Mitte (≤ ½ Pixel daneben)
+  ["DotGeometry: Scheibe und Zahl gemeinsam auf ganzen Pixeln, Zahl mittig"] = function()
     local MO = load().MapOverlay
-    T.near(MO.SnapPx(10.3, 11), 0.2, 1e-9, "Kante 4,8 → 5")
-    T.eq(MO.SnapPx(10, 12), 0)
-    T.eq(MO.SnapPx(10, 11), 0.5, "ungerade Breite: halbes Pixel")
-    T.near(MO.SnapPx(7.9, 6), 0.1, 1e-9)
+    local g = MO.DotGeometry(100.3, 50, 20, 1.1, 11, 8)
+    T.near(g.size, 20, 1e-9, "22 Pixel")
+    T.near((100.3 + g.ox - 10) * 1.1, 99, 1e-9, "linke Kante auf ganzem Pixel")
+    T.near((50 + g.oy - 10) * 1.1, 44, 1e-9, "untere Kante auf ganzem Pixel")
+    T.near(g.inner, 18 / 1.1, 1e-9, "Rand 2 ganze Pixel je Seite")
+    local textLeft = (100.3 + g.ox + g.tox) * 1.1 - 11 * 1.1 / 2
+    T.near(textLeft, math.floor(textLeft + 0.5), 1e-9, "Zahl beginnt auf ganzem Pixel")
+    T.truthy(math.abs(g.tox * 1.1) <= 0.5 + 1e-9, "höchstens ½ Pixel neben der Mitte")
   end,
   ["durchsichtige Kartenfläche erkennen"] = function()
     local ns = load()

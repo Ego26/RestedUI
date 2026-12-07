@@ -74,7 +74,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Schritt: Schritte am selben Ort oder Punkte, die sich beim Herauszoomen
   berühren würden, stehen nebeneinander in Schrittfolge. Der Punkt, zu dem
   die Linie führt, trägt auch seine Nummer und bleibt immer an seiner
-  Stelle; beim Hineinzoomen rücken die anderen zurück an ihren Ort.
+  Stelle; beim Hineinzoomen rücken die anderen zurück an ihren Ort. Auch
+  dein eigener Pfeil auf der Karte wird nie verdeckt: Punkte darunter
+  rücken zur Seite. Die Zahlen sitzen genau in der Mitte ihrer Punkte.
 - Pfeil und Kartenlinie führen zum Schritt, den du gerade machst, wie bei
   Zygor. RestedXP schickt den Pfeil zuerst zu einem Nebenbei-Ziel; das
   behält jetzt einen eigenen Punkt auf der Karte, und die Linie endet nicht

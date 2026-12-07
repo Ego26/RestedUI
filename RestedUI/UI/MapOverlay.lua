@@ -154,28 +154,49 @@ function MO.BadgeFontPx(label, discPx)
   return math.max(8, math.floor((discPx or 17) * k + 0.5))
 end
 
--- Verschiebung in Pixeln, damit ein Stück der Breite sizePx um centerPx mit der Kante auf einem ganzen Pixel
--- liegt (Schrift zwischen zwei Pixeln wird weich gezeichnet)
-function MO.SnapPx(centerPx, sizePx)
-  local edge = centerPx - sizePx / 2
-  return math.floor(edge + 0.5) - edge
+-- Punkt als Ganzes aufs Pixelraster (Spieltest: Zahlen nicht immer mittig – Zahl und Scheibe wurden getrennt
+-- gerundet): Scheibe in ganzen Pixeln, Kanten auf dem Raster, Rand in ganzen Pixeln, Zahl in der Mitte mit
+-- ihrer Kante auf dem Raster (≤ ½ Pixel daneben). Mitte cx, cy und Größe in Einheiten, per = Pixel je Einheit,
+-- textW/textH in Einheiten → Versatz der Scheibe (ox, oy), Größen (size, inner), Versatz der Zahl (tox, toy)
+function MO.DotGeometry(cx, cy, size, per, textW, textH)
+  local D = math.max(1, math.floor(size * per + 0.5))
+  local su = D / per
+  local left, bottom = (cx - su / 2) * per, (cy - su / 2) * per
+  local L, B = math.floor(left + 0.5), math.floor(bottom + 0.5)
+  local inset = math.max(1, math.floor(1.5 * per + 0.5))
+  local tl = L + D / 2 - (textW or 0) * per / 2
+  local tb = B + D / 2 - (textH or 0) * per / 2
+  return { size = su, inner = (D - 2 * inset) / per, ox = (L - left) / per, oy = (B - bottom) / per,
+           tox = (math.floor(tl + 0.5) - tl) / per, toy = (math.floor(tb + 0.5) - tb) / per }
 end
 
--- Zahl der Scheibe aufs Pixelraster legen; die Nadel selbst sitzt an beliebiger Stelle der Karte
-local function snapBadgeText(f, ph)
-  local t, label = rawget(f, "badgeText"), rawget(f, "badgeLabel")
-  if not (t and label) then return end
+local function snapDot(f, ph)
+  local size = rawget(f, "crispSize")
+  if not size then return end
   local cx, cy = f:GetCenter()
   local s = f:GetEffectiveScale()
   if not (cx and s and s > 0 and ph) then return end
   local per = s * ph / 768
   local dx, dy = rawget(f, "shiftX") or 0, rawget(f, "shiftY") or 0
-  local ox = MO.SnapPx((cx + dx) * per, (t:GetStringWidth() or 0) * per) / per
-  local oy = MO.SnapPx((cy + dy) * per, (t:GetStringHeight() or 0) * per) / per
-  if rawget(f, "snapX") == dx + ox and rawget(f, "snapY") == dy + oy then return end
-  f.snapX, f.snapY = dx + ox, dy + oy
-  t:ClearAllPoints()
-  t:SetPoint("CENTER", f, "CENTER", dx + ox, dy + oy)
+  local t = rawget(f, "badgeLabel") and rawget(f, "badgeText")
+  local g = MO.DotGeometry(cx + dx, cy + dy, size, per, t and t:GetStringWidth() or 0, t and t:GetStringHeight() or 0)
+  local x, y = dx + g.ox, dy + g.oy
+  local key = string.format("%.3f|%.3f|%.3f|%.3f|%.3f", x, y, g.size, g.tox, g.toy)
+  if rawget(f, "snapKey") == key then return end
+  f.snapKey = key
+  f.tex:ClearAllPoints()
+  f.tex:SetPoint("CENTER", f, "CENTER", x, y)
+  f.tex:SetSize(g.size, g.size)
+  local disc = rawget(f, "badgeDisc")
+  if disc then
+    disc:ClearAllPoints()
+    disc:SetPoint("CENTER", f, "CENTER", x, y)
+    disc:SetSize(g.inner, g.inner)
+  end
+  if t then
+    t:ClearAllPoints()
+    t:SetPoint("CENTER", f, "CENTER", x + g.tox, y + g.toy)
+  end
 end
 
 local function crispCircles(f)
@@ -195,7 +216,7 @@ local function crispCircles(f)
     local perUnit = (scale and scale > 0 and ph and ph > 0) and scale * ph / 768 or 1
     local px = MO.BadgeFontPx(label, (size - 3) * perUnit)
     t:SetFont(Theme.FONT.bold, px / perUnit, "")
-    f.snapX = nil
+    f.snapKey = nil
   end
 end
 
@@ -218,6 +239,13 @@ function MO.DeclutterWorld()
       end
     end
   end
+  -- eigener Spielerpfeil: fester Punkt, den nichts verdeckt (Spieltest: lag auf der 86, als man am Ziel stand)
+  if items[1] and MO.PlayerSpot then
+    local ok, spot = pcall(MO.PlayerSpot)
+    if ok and spot then
+      items[#items + 1] = { x = spot.x, y = spot.y, h = MO.NEXT_BADGE * 1.3 * items[1].s, prio = -1 }
+    end
+  end
   local hidden, offsets = MO.Layout(items)
   for i, f in ipairs(frames) do
     local o = offsets[i]
@@ -236,14 +264,14 @@ function MO.DeclutterWorld()
   end
 end
 
--- Karte verschoben/gezoomt: Zahlen wieder auf ganze Pixel (jedes Bild, nur bei offener Karte)
+-- Karte verschoben/gezoomt: Punkte wieder auf ganze Pixel (jedes Bild, nur bei offener Karte)
 function MO.SnapBadges()
   if not GetPhysicalScreenSize then return end
   local _, ph = GetPhysicalScreenSize()
   local p = pools.world
   for i = 1, p.used do
     local f = p.items[i]
-    if f and rawget(f, "badgeLabel") and f:IsVisible() then pcall(snapBadgeText, f, ph) end
+    if f and rawget(f, "crispSize") and f:IsVisible() then pcall(snapDot, f, ph) end
   end
 end
 
@@ -278,6 +306,11 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   -- nur Punkte mit Tooltip fangen die Maus (Linien-Anker und Punktlinien nicht)
   f.tip = tip
   if (rawget(f, "shiftX") or 0) ~= 0 or (rawget(f, "shiftY") or 0) ~= 0 then MO.ShiftPin(f, 0, 0) end -- wiederverwendet
+  if rawget(f, "snapKey") then -- eingerastete Größe abgeben (Pins werden für Ringe usw. wiederverwendet)
+    f.snapKey = nil
+    f.tex:ClearAllPoints()
+    f.tex:SetAllPoints()
+  end
   for _, key in ipairs({ "badgeDisc", "badgeText" }) do
     local x = rawget(f, key)
     if x then x:Hide() end
@@ -374,12 +407,22 @@ function MO.Layout(items)
     end)
     local at
     for k, m in ipairs(g.members) do if m == g.anchor then at = k end end
-    local pitch = an.h + gap
-    g.pos = {}
-    for k, m in ipairs(g.members) do g.pos[m] = an.x + (k - at) * pitch end
-    g.left = an.x - (at - 1) * pitch - an.h / 2
-    g.right = an.x + (#g.members - at) * pitch + an.h / 2
-    g.y, g.hh = an.y, an.h / 2
+    -- Nachbarn je nach Größe (der Spielerpfeil ist größer als ein Punkt)
+    g.pos = { [g.anchor] = an.x }
+    local hh = an.h / 2
+    for k = at - 1, 1, -1 do
+      local m, prev = g.members[k], g.members[k + 1]
+      g.pos[m] = g.pos[prev] - (items[prev].h / 2 + items[m].h / 2 + gap)
+      hh = math.max(hh, items[m].h / 2)
+    end
+    for k = at + 1, #g.members do
+      local m, prev = g.members[k], g.members[k - 1]
+      g.pos[m] = g.pos[prev] + (items[prev].h / 2 + items[m].h / 2 + gap)
+      hh = math.max(hh, items[m].h / 2)
+    end
+    local first, last = g.members[1], g.members[#g.members]
+    g.left, g.right = g.pos[first] - items[first].h / 2, g.pos[last] + items[last].h / 2
+    g.y, g.hh = an.y, hh
   end
   for _, g in ipairs(groups) do arrange(g) end
   local function touch(a, b)
@@ -569,6 +612,19 @@ end
 local function toMap(mapID, azeroth, wx, wy, inst)
   if azeroth then return HBD:GetAzerothWorldMapCoordinatesFromWorld(wx, wy, inst, true) end
   return HBD:GetZoneCoordinatesFromWorld(wx, wy, mapID, true)
+end
+
+-- Spielerpfeil auf der offenen Weltkarte in Bildschirmeinheiten { x, y } oder nil (nicht auf dieser Karte)
+function MO.PlayerSpot()
+  local wm, host = _G.WorldMapFrame, lineHosts.world
+  local pl = player()
+  if not (wm and wm.GetMapID and host and pl and pl.wx) then return nil end
+  local mapID = wm:GetMapID()
+  local x, y = toMap(mapID, mapID == MO.AZEROTH_MAP, pl.wx, pl.wy, pl.instance)
+  if not (x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1) then return nil end
+  local canvas = host:GetParent()
+  local es = canvas:GetEffectiveScale()
+  return { x = (canvas:GetLeft() + x * canvas:GetWidth()) * es, y = (canvas:GetTop() - y * canvas:GetHeight()) * es }
 end
 
 -- Weltkarte: alle Abschnitte auf die gezeigte Karte. Ebenen: Flecken < Linien < Pins (AREA_POI)
@@ -807,7 +863,7 @@ local function setBadgeLabel(f, label)
   t:SetText(label)
   t:Show()
   crispCircles(f)
-  f.snapX = nil
+  f.snapKey = nil
 end
 
 local function stepBadge(f, nums, numbers)
@@ -844,7 +900,7 @@ function MO.ShiftPin(f, dx, dy)
   if t then
     t:ClearAllPoints()
     t:SetPoint("CENTER", f, "CENTER", dx, dy)
-    f.snapX = nil
+    f.snapKey = nil
   end
   -- Mausfläche mitnehmen (Abstände: links, rechts, oben, unten)
   if f.SetHitRectInsets then f:SetHitRectInsets(dx, -dx, -dy, dy) end

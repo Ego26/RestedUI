@@ -70,7 +70,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   at the same place, or dots that would touch when you zoom out, line up
   side by side in step order. The dot the line leads to is numbered too
   and always stays where it is; zoom in and the others move back to their
-  places.
+  places. Your own arrow on the map is never covered either: dots under it
+  step aside. The numbers sit exactly in the middle of their dots.
 - The arrow and the map line lead to the step you are doing, like Zygor.
   RestedXP sends the arrow to an "On the side" goal first; that goal now
   keeps its own dot on the map, and the line no longer seems to end at an
