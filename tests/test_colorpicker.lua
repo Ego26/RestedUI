@@ -85,6 +85,41 @@ return {
     T.eq(CP.Side(300, 1920), "RIGHT"); T.eq(CP.Side(1500, 1920), "LEFT")
   end,
 
+  -- Spieltest: Einstellungen geschlossen, der Farbwähler blieb stehen → schließt mit (wie Abbrechen/Esc)
+  ["Fenster, aus dem geöffnet wurde, schließt: Farbwähler bricht ab"] = function()
+    local old = { CreateFrame = _G.CreateFrame, UIParent = _G.UIParent, UISpecialFrames = _G.UISpecialFrames }
+    _G.CreateFrame = function() return anyObject() end
+    _G.UIParent = anyObject()
+    _G.UISpecialFrames = {}
+    local ok, err = pcall(function()
+      local CP, ns = load()
+      T.loadAddonFile("RestedUI/UI/Widgets.lua", ns)
+      local hooks = {}
+      local panel = anyObject()
+      rawset(panel, "GetParent", function() return _G.UIParent end)
+      rawset(panel, "HookScript", function(_, ev, fn) hooks[ev] = hooks[ev] or {}; table.insert(hooks[ev], fn) end)
+      local row = anyObject()
+      rawset(row, "GetParent", function() return panel end)
+      local log = { done = 0, changes = 0 }
+      local function open()
+        CP.Open({ r = 1, g = 0, b = 0, anchor = row, onChange = function() log.changes = log.changes + 1 end,
+          onDone = function() log.done = log.done + 1 end })
+      end
+      open()
+      CP.session:Set(0, 0, 1)
+      T.truthy(hooks.OnHide, "Schließen des Fensters beobachtet")
+      for _, fn in ipairs(hooks.OnHide) do fn(panel) end
+      T.eq(log.done, 1); T.eq(CP.session, nil)
+      T.eq(log.changes, 2, "alte Farbe zurück")
+      -- erneut öffnen: nur ein Beobachter je Fenster
+      open()
+      T.eq(#hooks.OnHide, 1)
+      CP.Finish(true)
+    end)
+    _G.CreateFrame, _G.UIParent, _G.UISpecialFrames = old.CreateFrame, old.UIParent, old.UISpecialFrames
+    if not ok then error(err, 0) end
+  end,
+
   -- Rauchtest: Fenster baut sich mit Attrappen auf (fehlende Variablen fallen headless auf)
   ["Fenster baut sich auf, Öffnen und Esc (Verstecken) bricht ab"] = function()
     local old = { CreateFrame = _G.CreateFrame, UIParent = _G.UIParent, UISpecialFrames = _G.UISpecialFrames }

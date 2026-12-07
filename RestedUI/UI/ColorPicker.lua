@@ -262,16 +262,21 @@ local function layout(f, hasAlpha)
   f:SetHeight(-y + 20 + 16 + 28 + PAD)
 end
 
--- neben das Fenster, aus dem geöffnet wurde (anchor: eine Zeile darin)
-local function place(f, anchor)
-  f:ClearAllPoints()
-  -- äußerstes Fenster unter UIParent (Optionsfenster oder Zahnrad-Menü)
+-- äußerstes Fenster unter UIParent, aus dem geöffnet wurde (anchor: eine Zeile darin; Optionsfenster oder
+-- Zahnrad-Menü)
+local function ownerOf(anchor)
   local panel = type(anchor) == "table" and anchor or nil
   while panel do
     local okP, parent = pcall(function() return panel:GetParent() end)
     if not (okP and type(parent) == "table") or parent == UIParent then break end
     panel = parent
   end
+  return panel
+end
+
+-- neben dieses Fenster
+local function place(f, panel)
+  f:ClearAllPoints()
   local okC, cx = pcall(function() return panel:GetCenter() end)
   local okW, sw = pcall(function() return UIParent:GetWidth() end)
   local okS, ratio = pcall(function() return panel:GetEffectiveScale() / UIParent:GetEffectiveScale() end)
@@ -290,7 +295,16 @@ function CP.Open(o)
   local f = CP:Build()
   CP.session = CP.Session(o)
   layout(f, o.hasAlpha and true or false)
-  place(f, o.anchor)
+  local owner = ownerOf(o.anchor)
+  place(f, owner)
+  -- Spieltest: Einstellungen geschlossen, der Farbwähler blieb stehen → schließt mit (wie Abbrechen/Esc);
+  -- je Fenster nur ein Beobachter
+  CP.owner = owner
+  CP.watched = CP.watched or setmetatable({}, { __mode = "k" })
+  if owner and not CP.watched[owner] and owner.HookScript then
+    CP.watched[owner] = true
+    owner:HookScript("OnHide", function(self) if CP.owner == self then CP.Finish(false) end end)
+  end
   CP:ShowValues()
   f:Show()
   f:Raise()
