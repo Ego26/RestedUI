@@ -77,32 +77,32 @@ local function formatText(raw, ctx)
   return raw
 end
 
+-- Questziele laut RestedXP (Questlog, sonst sein Cache): Liste { type, text, finished }, nil wenn unbekannt
+local function rxpObjectives(questId)
+  if not (rxp and type(rxp.GetQuestObjectives) == "function") then return nil end
+  local ok, list = pcall(rxp.GetQuestObjectives, questId)
+  return ok and type(list) == "table" and list or nil
+end
+
 -- Gegenstände des Schritts in Spielsprache (nur wenn Namen übersetzt werden)
 local function stepContext(step)
   local GN = ns.GuideNames
   local setting = ns.db and ns.db.window and ns.db.window.gameNames
   if not (GN and GN.Active(GetLocale and GetLocale() or nil, setting)) then return nil end
-  return GN.StepContext(step.elements, GN.ItemName, function(questId)
-    if not (rxp and type(rxp.GetQuestObjectives) == "function") then return nil end
-    local okO, list = pcall(rxp.GetQuestObjectives, questId)
-    return okO and type(list) == "table" and list or nil
-  end, GN.Colors and GN.Colors() or nil)
+  return GN.StepContext(step.elements, GN.ItemName, rxpObjectives, GN.Colors and GN.Colors() or nil)
 end
 
 -- Zielart eines Questziels (monster/item/object/…) aus RestedXPs Questdaten, für das Symbol
 local function objectiveType(questId, obj)
-  local ok, list = pcall(rxp.GetQuestObjectives, questId)
-  local o = ok and type(list) == "table" and list[obj]
+  local list = rxpObjectives(questId)
+  local o = list and list[obj]
   return type(o) == "table" and o.type or nil
 end
 
 -- Questziele einer Quest im Log: { type, text, finished } (Spielsprache), leer wenn unbekannt
 function Adapter:GetQuestObjectives(questId)
   local out = {}
-  if not (rxp and type(rxp.GetQuestObjectives) == "function") then return out end
-  local ok, list = pcall(rxp.GetQuestObjectives, questId)
-  if not (ok and type(list) == "table") then return out end
-  for _, o in ipairs(list) do
+  for _, o in ipairs(rxpObjectives(questId) or {}) do
     if type(o) == "table" then
       out[#out + 1] = { type = o.type, text = o.text, finished = o.finished and true or false }
     end
@@ -144,9 +144,8 @@ end
 
 -- Text und Stand eines Questziels aus dem Questlog (RestedXP), für Schritte, die nicht dran sind
 local function questObjective(questId, obj)
-  if not (rxp and type(rxp.GetQuestObjectives) == "function") then return nil end
-  local ok, list = pcall(rxp.GetQuestObjectives, questId)
-  local o = ok and type(list) == "table" and list[obj]
+  local list = rxpObjectives(questId)
+  local o = list and list[obj]
   if type(o) ~= "table" or type(o.text) ~= "string" then return nil end
   return o.text, o.finished and true or false
 end
