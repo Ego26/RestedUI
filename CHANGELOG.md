@@ -101,6 +101,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- Zoomed out on the world map, the dot your line leads to no longer loses
+  its step number when one of the small extra waypoints of another step
+  slides under it. The two still become one stacked dot with both steps
+  in its list, but the number stays on it.
 - A quest objective in the preview of another step no longer says
   "Loading …" forever. RestedXP only fills in objectives for the steps
   you are on; for the others RestedUI now shows where you stand from your

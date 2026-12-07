@@ -346,6 +346,25 @@ return {
     T.truthy(by[86], "Ziel hat einen Punkt mit Nummer")
     T.eq(by[86].alpha, 1); T.eq(by[89].alpha, 0); T.eq(by[86].badgeLabel, "86"); T.eq(rawget(by[86], "stacked"), true)
   end,
+  -- Spieltest (Finsteres Riff): herausgezoomt lag ein kleiner Wegpunkt von 63 am Ziel 64 → Stapel ohne Zahl,
+  -- weil die kleinen Punkte keine tragen. Die Nummer kommt vom ersten Punkt, der eine zeigt.
+  ["Stapel aus Ziel und kleinem Wegpunkt behält die Nummer des Ziels"] = function()
+    local ok, err, placed = drawWorld({}, { wx = 400, wy = 400, instance = 1, stepIndex = 64 }, function(ns)
+      ns.Adapter.GetMapWaypoints = function()
+        return { { stepIndex = 63, active = true, wx = 900, wy = 900, instance = 1 },
+                 { stepIndex = 63, active = true, wx = 405, wy = 400, instance = 1 } }
+      end
+    end)
+    T.truthy(ok, tostring(err))
+    local target, small
+    for _, f in ipairs(placed) do
+      if rawget(f, "src") == "target" then target = f elseif rawget(f, "src") == "wp-small" then small = f end
+    end
+    T.truthy(target and small, "Ziel und kleiner Punkt gezeichnet")
+    T.eq(small.alpha, 0, "kleiner Punkt steckt im Ziel")
+    T.eq(rawget(target, "stacked"), true, "als Stapel")
+    T.eq(target.badgeLabel, "64", "Nummer bleibt sichtbar")
+  end,
   -- Spieltest: zurück zu Schritt 86 blättern, um die Punkte zu prüfen → die Karte folgt der Vorschau
   ["Vorschau: Karte zeigt den angezeigten Schritt und die danach"] = function()
     local ok, err, placed = drawWorld({}, { wx = 800, wy = 800, instance = 1 }, function(ns)

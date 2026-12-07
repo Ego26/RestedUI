@@ -112,6 +112,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Herausgezoomt auf der Weltkarte verliert der Punkt, zu dem deine Linie
+  führt, nicht mehr seine Schrittnummer, wenn einer der kleinen
+  Zusatz-Wegpunkte eines anderen Schritts darunter rutscht. Beide werden
+  weiter ein gestapelter Punkt mit beiden Schritten in der Liste, die
+  Nummer bleibt aber darauf.
 - Ein Questziel in der Vorschau eines anderen Schritts zeigt nicht mehr
   für immer „Lädt …“. RestedXP füllt Ziele nur für die Schritte, die
   gerade dran sind; für die anderen zeigt RestedUI jetzt deinen Stand aus
