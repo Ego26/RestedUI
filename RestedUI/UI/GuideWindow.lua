@@ -869,6 +869,132 @@ local function layoutTaskRow(row, item, width)
 end
 
 -- partyRows: Gruppe (ns.Party.Rows), einmal je Aufbau gelesen; nil in der Vorschau
+-- 3D-Porträt des NPCs; nur bei anderem NPC neu laden: SetCreature bei jeder Aktualisierung (RestedXP ~2 s,
+-- Ruhestein-Ticker 5 s) ließ das Modell blinken → ob ein Modell steht
+local function loadPortrait(self, npc)
+  -- Kreatur noch nicht im Cache → Modell leer (kein FileID): dann erneut versuchen
+  local hasApi = self.model.GetModelFileID ~= nil
+  local okF, fid
+  if hasApi then okF, fid = pcall(self.model.GetModelFileID, self.model) end
+  if not VM.ModelNeedsLoad(self.modelId, npc.id, okF, fid, hasApi) then return true end
+  local id, model = npc.id, self.model
+  local function zoom() if model.SetPortraitZoom then model:SetPortraitZoom(0.85) end end
+  local ok
+  if ns.CreatureCache then
+    -- Kreatur unbekannt (noch nie in Sichtweite) → beim Server anfragen und nachladen
+    ok = ns.CreatureCache.Load(model, id, function() return self.modelId == id end,
+      function(loadedOk) if loadedOk then zoom() end end)
+  else
+    ok = pcall(model.SetCreature, model, id)
+  end
+  if ok then zoom() end
+  self.modelId = ok and id or nil
+  return ok
+end
+
+-- Name wie im Spiel (Forever weicht von RestedXPs Übersetzung ab: „Stormpike“ statt „Sturmlanze“)
+local function npcGameName(npc)
+  local shown = npc and npc.name
+  if shown and npc.id and ns.CreatureCache then
+    local okG, game = pcall(ns.CreatureCache.Name, npc.id)
+    if okG and game then shown = game end
+  end
+  return shown
+end
+
+-- Titel des NPCs (z. B. „Gastwirt“): zuerst wie im Spiel (deutsch), dann Questie (oft englisch), sonst
+-- selbst gelernt (unter RestedXPs Namen oder dem Namen im Spiel, shown)
+local function npcSubtitle(npc, shown)
+  if not npc then return nil end
+  local sub
+  if npc.id and ns.CreatureCache then
+    local okS, s = pcall(ns.CreatureCache.Sub, npc.id)
+    sub = okS and s or nil
+  end
+  if not sub and npc.id and ns.QuestieData and ns.QuestieData:IsAvailable() then
+    sub = ns.QuestieData:GetNpcSubName(npc.id)
+  end
+  if not sub and npc.name and ns.NpcBook then
+    sub = ns.NpcBook.SubByName(ns.gdb.npcs, npc.name) or ns.NpcBook.SubByName(ns.gdb.npcs, shown)
+  end
+  return sub
+end
+
+-- Gruppe: Stand der Mitglieder auf demselben Schritt je Ziel (nur aktueller Schritt, keine Vorschau)
+-- → { [task] = Stand }
+local function partyProgress(main, partyRows)
+  local partyOf = {}
+  if not (partyRows and #partyRows > 0 and main.index == ns.Adapter:GetCurrentIndex()) then return partyOf end
+  local names, objTasks = {}, {}
+  for _, t in ipairs(main.tasks or {}) do
+    if (t.kind == "complete" or t.kind == "collect") and not t.info then
+      names[#names + 1] = (VM.ObjectiveName(t.text))
+      objTasks[#names] = t
+    end
+  end
+  local prog = ns.Party.TaskProgress(partyRows, names)
+  for i, t in ipairs(objTasks) do if #prog[i] > 0 then partyOf[t] = prog[i] end end
+  return partyOf
+end
+
+-- Hinweiszeile unter einer Aufgabe (erste, die zutrifft) → { met, title?, tone?, progress?, detail? } oder nil
+local function taskHint(task)
+  local hint
+  -- Abgabe/Annahme, für die der Ruf noch nicht reicht (Spieltest Uthek die Weise)
+  if ns.RepCheck then
+    local okRep, rep = pcall(ns.RepCheck.ForTask, ns.RepCheck, task)
+    hint = okRep and rep or nil
+    -- Fehler nicht verschlucken (Spieltest: Hinweis fehlte ohne jede Meldung), einmal melden
+    if not okRep and not GW.repErrorShown then
+      GW.repErrorShown = true
+      if ns.ReportError then ns.ReportError(rep) end
+    end
+  end
+  -- XP-Farmschritt: eigener Stand und wie viele Gegner noch fehlen (Schalter „XP-Fortschritt“)
+  if not hint and ns.XPGoal and ns.db.window.xpProgress ~= false then
+    local okXP, xp = pcall(ns.XPGoal.ForTask, ns.XPGoal, task)
+    if okXP then hint = xp end
+  end
+  -- Ruhestein-Schritt zu einem anderen Ort als dem Heimatort (Spieltest: „nach Die Nijelspitze“,
+  -- Heimatort Beutebucht): orange Zeile wie bei fehlendem Ruf
+  if not hint and ns.Hearth and ns.Hearth.TaskWarning then
+    local warn = ns.Hearth.TaskWarning(task, ns.Hearth.Bind(), L("HEARTH_WRONG_BIND"))
+    if warn then hint = { met = false, title = warn } end
+  end
+  -- Boot/Zeppelin zum Heimatort, Ruhestein bereit (Spieltest: im Fenster stand nur „Nehmt das Boot“):
+  -- grüne Zeile „Schneller: Ruhestein nach Booty Bay“
+  if not hint and ns.Hearth and ns.Hearth.TripTask then
+    local okT, trip = pcall(ns.Hearth.TripTask, { { tasks = { task } } })
+    if okT and trip then hint = { met = true, title = string.format(L("HEARTH_BOAT_HINT"), ns.Hearth.Bind() or "?") } end
+  end
+  return hint
+end
+
+-- Zeilen der Schrittkarte: Ziele zuerst (wie Zygor) mit Fortschritt, Gruppe, Haken und Hinweis, Guide-Text
+-- darunter; Erledigtes als eine Sammelzeile (aufklappbar). „Abhaken per Klick“: erledigte Ziele bleiben
+-- abgehakt an ihrer Stelle, keine Sammelzeile
+local function objectiveItems(main, partyRows)
+  local ticks = ns.db.window.ticks ~= false
+  local items, done = VM.ObjectiveRows(main.tasks, ticks)
+  local partyOf = partyProgress(main, partyRows)
+  for _, it in ipairs(items) do
+    if it.task and it.name then it.party = partyOf[it.task] end
+    if ticks then it.tick = VM.TickState(it.task) end
+    if it.task then it.rep = taskHint(it.task) end
+  end
+  if GW.showDoneStep ~= main.index then GW.showDone, GW.showDoneStep = false, main.index end
+  if #done > 0 then
+    items[#items + 1] = { summary = true, text = #done == 1 and ns.L.OBJECTIVES_DONE_ONE
+      or string.format(ns.L.OBJECTIVES_DONE, #done) }
+    if GW.showDone then
+      for _, o in ipairs(done) do
+        items[#items + 1] = { task = o.task, name = o.name, count = o.count, party = partyOf[o.task] }
+      end
+    end
+  end
+  return items
+end
+
 -- Kartenausschnitt des Ziels unter den Aufgaben der Schrittkarte (ab Höhe inner) → neue Höhe
 local function layoutMapPreview(self, card, main, loc, inner, innerW)
   if not (loc and loc.mapID and loc.x and loc.y and ns.db.window.mapPreview ~= false and ns.MapPreview) then
@@ -920,32 +1046,8 @@ function GW:LayoutCard(main, y, partyRows)
 
   local npc, loc = main.npc, main.location or main.area -- Rundweg: Gebiet statt Ort
   if npc or loc then
-    local hasModel = npc and npc.id and ns.db.window.portrait ~= false and true or false
+    local hasModel = npc and npc.id and ns.db.window.portrait ~= false and loadPortrait(self, npc) or false
     self.portrait:SetShown(hasModel)
-    if hasModel then
-      -- nur bei anderem NPC neu laden: SetCreature bei jeder Aktualisierung (RestedXP ~2 s,
-      -- Ruhestein-Ticker 5 s) ließ das Modell blinken
-      local ok = true
-      -- Kreatur noch nicht im Cache → Modell leer (kein FileID): dann erneut versuchen
-      local hasApi = self.model.GetModelFileID ~= nil
-      local okF, fid
-      if hasApi then okF, fid = pcall(self.model.GetModelFileID, self.model) end
-      if VM.ModelNeedsLoad(self.modelId, npc.id, okF, fid, hasApi) then
-        local id, model = npc.id, self.model
-        local function zoom() if model.SetPortraitZoom then model:SetPortraitZoom(0.85) end end
-        if ns.CreatureCache then
-          -- Kreatur unbekannt (noch nie in Sichtweite) → beim Server anfragen und nachladen
-          ok = ns.CreatureCache.Load(model, id, function() return self.modelId == id end,
-            function(loadedOk) if loadedOk then zoom() end end)
-        else
-          ok = pcall(model.SetCreature, model, id)
-        end
-        if ok then zoom() end
-        self.modelId = ok and id or nil
-      end
-      self.portrait:SetShown(ok)
-      hasModel = ok
-    end
     local left = hasModel and (CARD_PAD + PORTRAIT + 11) or CARD_PAD
     self.npcName:ClearAllPoints()
     self.npcName:SetPoint("TOPLEFT", card, "TOPLEFT", left, -(CARD_PAD + 6))
@@ -956,12 +1058,7 @@ function GW:LayoutCard(main, y, partyRows)
       starW = okS and w or 0
     end
     self.npcName:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD - starW, 0)
-    -- Name wie im Spiel (Forever weicht von RestedXPs Übersetzung ab: „Stormpike“ statt „Sturmlanze“)
-    local shown = npc and npc.name
-    if shown and npc.id and ns.CreatureCache then
-      local okG, game = pcall(ns.CreatureCache.Name, npc.id)
-      if okG and game then shown = game end
-    end
+    local shown = npcGameName(npc)
     self.npcName:SetText(shown or "")
     self.npcName:SetShown(npc and npc.name and true or false)
     self.chip:ClearAllPoints()
@@ -971,18 +1068,7 @@ function GW:LayoutCard(main, y, partyRows)
       self.chip:SetPoint("TOPLEFT", card, "TOPLEFT", left, -(CARD_PAD + 6))
     end
     -- Titel des NPCs (z. B. „Gastwirt“) vor der Zone: sagt, wo man suchen muss
-    -- zuerst wie im Spiel (deutsch), dann Questie (oft englisch), sonst selbst gelernt
-    local sub
-    if npc and npc.id and ns.CreatureCache then
-      local okS, s = pcall(ns.CreatureCache.Sub, npc.id)
-      sub = okS and s or nil
-    end
-    if not sub and npc and npc.id and ns.QuestieData and ns.QuestieData:IsAvailable() then
-      sub = ns.QuestieData:GetNpcSubName(npc.id)
-    end
-    if not sub and npc and npc.name and ns.NpcBook then
-      sub = ns.NpcBook.SubByName(ns.gdb.npcs, npc.name) or ns.NpcBook.SubByName(ns.gdb.npcs, shown)
-    end
+    local sub = npcSubtitle(npc, shown)
     local zone = loc and zoneName(loc.mapID)
     -- so breit wie die Karte neben dem Porträt Platz hat (bei Stern bis unter den Stern)
     self.chip:SetMaxWidth(cardW - left - CARD_PAD)
@@ -997,66 +1083,9 @@ function GW:LayoutCard(main, y, partyRows)
     if ns.NpcMarker then pcall(ns.NpcMarker.Update, ns.NpcMarker, card, nil) end
   end
 
-  -- Ziele zuerst (wie Zygor): Ziel mit Fortschritt, Guide-Text darunter, Erledigtes als eine Zeile
   releaseAll(self.taskRows)
-  -- „Abhaken per Klick“: erledigte Ziele bleiben abgehakt an ihrer Stelle, keine Sammelzeile
-  local ticks = ns.db.window.ticks ~= false
-  local items, done = VM.ObjectiveRows(main.tasks, ticks)
-  -- Gruppe: Stand der Mitglieder auf demselben Schritt je Ziel (nur aktueller Schritt, keine Vorschau)
-  local partyOf = {}
-  if partyRows and #partyRows > 0 and main.index == ns.Adapter:GetCurrentIndex() then
-    local names, objTasks = {}, {}
-    for _, t in ipairs(main.tasks or {}) do
-      if (t.kind == "complete" or t.kind == "collect") and not t.info then
-        names[#names + 1] = (VM.ObjectiveName(t.text))
-        objTasks[#names] = t
-      end
-    end
-    local prog = ns.Party.TaskProgress(partyRows, names)
-    for i, t in ipairs(objTasks) do if #prog[i] > 0 then partyOf[t] = prog[i] end end
-  end
+  local items = objectiveItems(main, partyRows)
   local showQuest = ns.db.window.questNames ~= false
-  for _, it in ipairs(items) do
-    if it.task and it.name then it.party = partyOf[it.task] end
-    if ticks then it.tick = VM.TickState(it.task) end
-    -- Abgabe/Annahme, für die der Ruf noch nicht reicht (Spieltest Uthek die Weise)
-    if it.task and ns.RepCheck then
-      local okRep, rep = pcall(ns.RepCheck.ForTask, ns.RepCheck, it.task)
-      it.rep = okRep and rep or nil
-      -- Fehler nicht verschlucken (Spieltest: Hinweis fehlte ohne jede Meldung), einmal melden
-      if not okRep and not GW.repErrorShown then
-        GW.repErrorShown = true
-        if ns.ReportError then ns.ReportError(rep) end
-      end
-    end
-    -- XP-Farmschritt: eigener Stand und wie viele Gegner noch fehlen (Schalter „XP-Fortschritt“)
-    if it.task and not it.rep and ns.XPGoal and ns.db.window.xpProgress ~= false then
-      local okXP, xp = pcall(ns.XPGoal.ForTask, ns.XPGoal, it.task)
-      if okXP then it.rep = xp end
-    end
-    -- Ruhestein-Schritt zu einem anderen Ort als dem Heimatort (Spieltest: „nach Die Nijelspitze“,
-    -- Heimatort Beutebucht): orange Zeile wie bei fehlendem Ruf
-    if it.task and not it.rep and ns.Hearth and ns.Hearth.TaskWarning then
-      local warn = ns.Hearth.TaskWarning(it.task, ns.Hearth.Bind(), L("HEARTH_WRONG_BIND"))
-      if warn then it.rep = { met = false, title = warn } end
-    end
-    -- Boot/Zeppelin zum Heimatort, Ruhestein bereit (Spieltest: im Fenster stand nur „Nehmt das Boot“):
-    -- grüne Zeile „Schneller: Ruhestein nach Booty Bay“
-    if it.task and not it.rep and ns.Hearth and ns.Hearth.TripTask then
-      local okT, trip = pcall(ns.Hearth.TripTask, { { tasks = { it.task } } })
-      if okT and trip then it.rep = { met = true, title = string.format(L("HEARTH_BOAT_HINT"), ns.Hearth.Bind() or "?") } end
-    end
-  end
-  if GW.showDoneStep ~= main.index then GW.showDone, GW.showDoneStep = false, main.index end
-  if #done > 0 then
-    items[#items + 1] = { summary = true, text = #done == 1 and ns.L.OBJECTIVES_DONE_ONE
-      or string.format(ns.L.OBJECTIVES_DONE, #done) }
-    if GW.showDone then
-      for _, o in ipairs(done) do
-        items[#items + 1] = { task = o.task, name = o.name, count = o.count, party = partyOf[o.task] }
-      end
-    end
-  end
   -- je Quest ein Block: Name als Kopf (Schalter „Questnamen“), Aufgaben eingerückt, links ein
   -- Streifen in der Kartenfarbe über Kopf und Aufgaben; Aufgaben ohne Quest ohne Kopf und Streifen.
   -- Reihenfolge wie bei RestedXP

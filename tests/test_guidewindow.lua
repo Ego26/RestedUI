@@ -77,6 +77,14 @@ local function twoQuests(ns)
   }
 end
 
+-- erste benutzte Zeile im Pool, deren Feld field den Text text trägt
+local function rowWith(pool, field, text)
+  for i = 1, pool.used do
+    local r = pool.items[i]
+    if r[field] and rawget(r[field], "label") == text then return r end
+  end
+end
+
 return {
   -- Gruppe einmal je Aufbau lesen (Karte: Stand je Ziel, Gruppen-Karte: wer wo ist)
   ["Gruppe wird je Aufbau einmal gelesen"] = function()
@@ -252,5 +260,59 @@ return {
     GW:RebuildSettings() -- ohne Menü: nichts zu tun
     T.eq(opened, 1)
     restore()
+  end,
+  -- Kopf der Schrittkarte: Name wie im Spiel, Titel aus dem selbst Gelernten, Porträt geladen
+  ["Kopf: Name wie im Spiel, Titel, Porträt"] = function()
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.Adapter.main.npc = { id = 1234, name = "Sturmlanze" }
+      ns.CreatureCache = { Name = function() return "Stormpike" end, Sub = function() return nil end,
+                           Load = function() return true end }
+      ns.NpcBook = { SubByName = function(_, n) return n == "Stormpike" and "Gastwirt" or nil end,
+                     FieldStep = function() return false end, IndoorByName = function() return nil end }
+    end)
+    T.eq(GW.npcName.label, "Stormpike")
+    T.eq(GW.chip.text.label, "Gastwirt")
+    T.eq(GW.portrait.shown, true)
+    T.eq(GW.modelId, 1234)
+  end,
+
+  -- Hinweiszeilen unter Aufgaben: XP-Stand mit Detail, falscher Heimatort als Titel
+  ["Hinweis: XP-Stand unter dem Farmschritt"] = function()
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.Adapter.main.tasks = { { kind = "xp", text = "Erreicht Stufe 20" } }
+      ns.XPGoal = { ForTask = function() return { met = false, tone = "gold", progress = 0.5,
+                                                   detail = "100 / 200 XP · about 3 mobs left" } end }
+    end)
+    T.truthy(rowWith(GW.taskRows, "repDetail", "100 / 200 XP · about 3 mobs left"), "XP-Zeile")
+  end,
+
+  ["Hinweis: Ruhestein zum falschen Heimatort"] = function()
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.Adapter.main.tasks = { { kind = "hearth", text = "Ruhestein nach Die Nijelspitze" } }
+      ns.Hearth.TaskWarning = function() return "Heimatort ist Beutebucht" end
+    end)
+    T.truthy(rowWith(GW.taskRows, "rep", "Heimatort ist Beutebucht"), "Warnzeile")
+  end,
+
+  -- Gruppe auf demselben Schritt: Stand je Ziel unter der Zielzeile
+  ["Gruppe: Stand der Mitglieder unter dem Ziel"] = function()
+    local GW = build(function(ns, created)
+      if not created then return end
+      twoQuests(ns)
+      ns.Party = {
+        Rows = function() return { { name = "Anna" } } end,
+        TaskProgress = function(_, names)
+          local out = {}
+          for k = 1, #names do out[k] = k == 1 and { { name = "Anna" } } or {} end
+          return out
+        end,
+        ProgressText = function() return "Anna 0/1" end, ClassHex = function() return "ffffff" end,
+        Count = function() return "1" end, Label = function() return "Anna" end, StepLine = function() return "" end,
+      }
+    end)
+    T.truthy(rowWith(GW.taskRows, "party", "Anna 0/1"), "Gruppenstand am ersten Ziel")
   end,
 }
