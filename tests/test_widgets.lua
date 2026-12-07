@@ -164,10 +164,12 @@ return {
 
   -- Punkt 7: breite Schriften (Harry P, MoK) schnitten Beschriftungen ab → Maße wachsen mit der
   -- gemessenen Breite der Schrift gegenüber Inter (1 … 1,5), Messung neu nach jedem Schriftwechsel
+  -- Spieltest: jeder Schriftwechsel verschob Knöpfe und Fenster ein wenig → Platz immer für die breiteste
+  -- mitgelieferte Schrift (Friz Quadrata); nur eine noch breitere gewählte Schrift macht es größer
   ["LayoutScale: Schriftgröße mal gemessene Breite der Schrift"] = function()
     local ns, parent = load("large")
     local widths = { [ns.Theme.FONT.regular] = 100, [ns.Fonts.Path("arialn", "regular", "modern")] = 80, ["Fonts/wide.ttf"] = 130,
-      ["Fonts/huge.ttf"] = 400 }
+      ["Fonts/huge.ttf"] = 400, [ns.Fonts.Path("friz")] = 110 }
     local oldCF, oldUI = _G.CreateFrame, _G.UIParent
     _G.UIParent = {}
     _G.CreateFrame = function()
@@ -181,10 +183,13 @@ return {
       return f
     end
     local ok, err = pcall(function()
-      T.near(ns.W.LayoutScale(), 1.15, nil, "Inter: nur die Größe")
+      T.near(ns.W.LayoutScale(), 1.15 * 1.1, nil, "Inter: Platz für Friz")
       ns.db.window.fontFace = "arialn"
       ns.W.ApplyFonts()
-      T.near(ns.W.LayoutScale(), 1.15, nil, "schmaler: nicht kleiner")
+      T.near(ns.W.LayoutScale(), 1.15 * 1.1, nil, "Wechsel zu schmaler Schrift: alles bleibt, wo es ist")
+      ns.db.window.fontFace = "friz"
+      ns.W.ApplyFonts()
+      T.near(ns.W.LayoutScale(), 1.15 * 1.1, nil, "Friz: alles bleibt, wo es ist")
       local lsm = { Fetch = function(_, _, name) return name == "Wide" and "Fonts/wide.ttf" or "Fonts/huge.ttf" end }
       local oldLS = _G.LibStub
       _G.LibStub = function() return lsm end
@@ -225,6 +230,37 @@ return {
 
   -- Nutzerwunsch: Schriften ohne Umlaute aus der Liste; Messung über einen versteckten Text, Ergebnis
   -- gemerkt, unklar (noch nicht geladen) wird später neu gemessen
+  ["FontCovers: Schrift, die das Spiel als Friz Quadrata zeichnet, fällt raus"] = function()
+    local ns = load("normal")
+    local NOTDEF = ns.Fonts.NOTDEF
+    local friz = ns.Fonts.Path("friz")
+    local oldCF, oldUI, oldGL = _G.CreateFrame, _G.UIParent, _G.GetLocale
+    _G.UIParent, _G.GetLocale = {}, function() return "deDE" end
+    _G.CreateFrame = function()
+      local f = mockFrame()
+      function f:CreateFontString()
+        local fs = fontString()
+        function fs:SetAllPoints() end
+        function fs:GetStringWidth()
+          local box = boxWidth(self.text, NOTDEF, {})
+          if box then return box end
+          local w = #self.text * 3 + (self.text:byte(1) % 7)
+          if self.path == "Fonts/own.ttf" and self.text == "g" then w = w + 1 end
+          return w
+        end
+        return fs
+      end
+      return f
+    end
+    local ok, err = pcall(function()
+      T.eq(ns.W.FontCovers("Fonts/2002.ttf"), false, "Spieltest: „2002“ sah aus wie Friz")
+      T.eq(ns.W.FontCovers("Fonts/own.ttf"), true, "eigene Buchstaben: bleibt")
+      T.eq(ns.W.FontCovers(friz), true, "Friz selbst")
+    end)
+    _G.CreateFrame, _G.UIParent, _G.GetLocale = oldCF, oldUI, oldGL
+    if not ok then error(err, 0) end
+  end,
+
   ["FontCovers misst die Schrift und merkt sich das Ergebnis"] = function()
     local ns = load("normal")
     local NOTDEF, calls = ns.Fonts.NOTDEF, 0

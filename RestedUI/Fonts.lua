@@ -100,6 +100,18 @@ function Fonts.Covers(measure)
   return #info.misses == 0, info
 end
 
+-- Zeichnet das Spiel zwei Schriften gleich? (Spieltest: „2002“ wurde nicht übernommen – der Client hat die Datei
+-- nicht und nimmt Friz Quadrata; /rui fonts maß jede Breite wie bei Friz.) Jeder Buchstabe gleich breit →
+-- true; nicht messbar oder 0 breit → false (nicht entscheiden)
+local ALPHABET = "AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz"
+function Fonts.SameFont(measureA, measureB)
+  for ch in ALPHABET:gmatch(".") do
+    local a, b = measureA(ch), measureB(ch)
+    if type(a) ~= "number" or type(b) ~= "number" or a <= 0 or b <= 0 or a ~= b then return false end
+  end
+  return true
+end
+
 -- Auswahlliste { {value, text} } in Anzeige-Reihenfolge. covers(path) → true/false/nil (Fonts.Covers
 -- über eine Messung). Fremde Schriften nur mit true; die gewählte (keep) auch, solange unklar (lädt noch).
 -- Feste Schriften fehlen nur bei false (Inter/Arial Narrow ohne kyrillische/CJK-Zeichen).

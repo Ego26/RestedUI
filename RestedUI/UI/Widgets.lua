@@ -473,9 +473,10 @@ local function retext()
   end
 end
 
--- Maßstab für Breiten in Menüs: Schriftgröße mal Breite der gewählten Schrift gegenüber Inter
--- (Spieltest: Harry P, MoK schnitten „Schriftgröße“ ab). Nur breiter, höchstens 1,5; gemessen
--- einmal je Schriftwechsel (ApplyFonts verwirft die Messung).
+-- Maßstab für Breiten in Menüs: Schriftgröße mal Breite der Schrift gegenüber Inter (Spieltest: Harry P, MoK
+-- schnitten „Schriftgröße“ ab). Platz immer für Friz Quadrata, die breiteste mitgelieferte Schrift (Spieltest:
+-- jeder Schriftwechsel verschob Knöpfe und Fenster ein wenig); nur eine noch breitere gewählte Schrift macht
+-- es größer. Nur breiter, höchstens 1,5; gemessen einmal je Schriftwechsel (ApplyFonts verwirft die Messung).
 local SAMPLE = "Schriftgröße Danach-Schritte Navigation"
 local widthFactor, measurer
 local function measureWidth()
@@ -483,16 +484,18 @@ local function measureWidth()
   if not measurer then
     measurer = CreateFrame("Frame", nil, UIParent)
     measurer:Hide()
-    measurer.ref = measurer:CreateFontString()
-    measurer.cur = measurer:CreateFontString()
+    measurer.fs = measurer:CreateFontString()
   end
-  local ref, cur = measurer.ref, measurer.cur
-  if not (pcall(ref.SetFont, ref, Theme.FONT.regular, 12, "") and pcall(cur.SetFont, cur, fontPath("regular"), 12, "")) then
-    return 1
+  local fs = measurer.fs
+  local function width(path)
+    if not pcall(fs.SetFont, fs, path, 12, "") then return 0 end
+    fs:SetText(SAMPLE)
+    return fs:GetStringWidth() or 0
   end
-  ref:SetText(SAMPLE); cur:SetText(SAMPLE)
-  local a, b = ref:GetStringWidth() or 0, cur:GetStringWidth() or 0
-  if a <= 0 or b <= 0 then return 1 end
+  local a = width(Theme.FONT.regular)
+  if a <= 0 then return 1 end
+  local b = math.max(width(ns.Fonts.Path("friz")), width(fontPath("regular")))
+  if b <= 0 then return 1 end
   return math.max(1, math.min(1.5, b / a))
 end
 
@@ -502,7 +505,7 @@ function W.ResetLayoutScale() widthFactor = nil end
 -- Text; true/false gemerkt. Unklar (Schrift lädt erst) frühestens nach 1 s neu messen: die Liste fragt
 -- bei jedem Auffrischen. Laden passiert hier, also erst beim Öffnen des Zahnrad-Menüs, nicht beim Login
 -- (CJK-Schriften sind über 10 MB groß).
-local unclearAt, probe = {}, nil
+local unclearAt, probe, probeRef, asFriz = {}, nil, nil, {}
 function W.FontCovers(path)
   if type(path) ~= "string" or path == "" then return nil end
   if covered[path] ~= nil then return covered[path] end
@@ -513,7 +516,7 @@ function W.FontCovers(path)
   if not probe then
     local f = CreateFrame("Frame", nil, UIParent)
     f:Hide()
-    probe = f:CreateFontString()
+    probe, probeRef = f:CreateFontString(), f:CreateFontString()
   end
   -- groß messen: ganze Pixel sind dann feiner (Fonts.Covers)
   local ok, set = pcall(probe.SetFont, probe, path, 64, "")
@@ -522,6 +525,13 @@ function W.FontCovers(path)
     probe:SetText(text)
     return probe:GetStringWidth()
   end)
+  -- zeichnet das Spiel sie als Friz Quadrata (Datei fehlt im Client), bietet sie nichts Eigenes
+  local friz = ns.Fonts.Path("friz")
+  if r == true and path:lower() ~= friz:lower() and pcall(probeRef.SetFont, probeRef, friz, 64, "")
+    and ns.Fonts.SameFont(function(text) probe:SetText(text); return probe:GetStringWidth() end,
+      function(text) probeRef:SetText(text); return probeRef:GetStringWidth() end) then
+    r, asFriz[path] = false, true
+  end
   if r == nil then unclearAt[path] = now else covered[path] = r end
   return r
 end
@@ -568,6 +578,7 @@ function W.FontReport()
     if type(path) == "string" and path ~= "" then
       preload(path)
       out[#out + 1] = name .. " [" .. tostring(covered[path]) .. "] " .. path
+        .. (asFriz[path] and " (zeichnet das Spiel als Friz Quadrata)" or "")
       out[#out + 1] = "  64: " .. reportLine(hfs, path)
     end
   end

@@ -93,6 +93,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Ein Schriftwechsel verschiebt Knöpfe und Fenster nicht mehr ein Stück.
+  Die Menüs halten immer Platz für Friz Quadrata frei, die breiteste
+  Schrift des Spiels; nur eine noch breitere Schrift macht sie größer.
+- „2002“ und „2002 Bold“ stehen nicht mehr in der Schriftliste. Das Spiel
+  hat diese Dateien nicht und zeichnet stattdessen Friz Quadrata, die
+  Wahl änderte also nichts. Jede Schrift, die das Spiel genau wie Friz
+  Quadrata zeichnet, bleibt ebenso draußen.
 - Die Schriftliste lässt gute Schriften wie Arial Narrow, Expressway oder
   Oswald nicht mehr weg. Das Spiel meldet Textbreiten in ganzen Pixeln,
   und viele echte Buchstaben waren genau so breit wie das Kästchen, das es

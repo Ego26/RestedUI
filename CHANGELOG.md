@@ -85,6 +85,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- Switching fonts no longer nudges the buttons and windows. The menus
+  always keep room for Friz Quadrata, the widest font the game brings;
+  only a font wider still makes them grow.
+- "2002" and "2002 Bold" are gone from the font list. The game doesn't
+  have these files and draws Friz Quadrata instead, so picking them
+  changed nothing. Any font the game draws exactly like Friz Quadrata is
+  left out the same way.
 - The font list no longer leaves out good fonts such as Arial Narrow,
   Expressway or Oswald. The game reports text widths in whole pixels, and
   many real letters came out exactly as wide as the box it draws for a

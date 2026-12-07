@@ -192,4 +192,15 @@ return {
     local _, info2 = ns.Fonts.Covers(function() return 0 end)
     T.eq(info2.reason, "unloaded")
   end,
+  -- Spieltest: „2002“ wurde nicht übernommen – der Client hat die Datei nicht und zeichnet Friz Quadrata
+  -- (/rui fonts: jede Breite wie bei Friz). Gleiche Buchstabenbreiten = dieselbe Schrift.
+  ["SameFont: jede Buchstabenbreite gleich heißt dieselbe Schrift"] = function()
+    local ns = load()
+    local friz = function(t) return #t * 7 + (t:byte(1) % 5) end
+    T.eq(ns.Fonts.SameFont(friz, friz), true)
+    T.eq(ns.Fonts.SameFont(function(t) if t == "W" then return 99 end return friz(t) end, friz), false,
+      "ein Buchstabe anders: eigene Schrift")
+    T.eq(ns.Fonts.SameFont(function() return 0 end, friz), false, "nicht geladen: nicht entscheiden")
+    T.eq(ns.Fonts.SameFont(friz, function() return nil end), false)
+  end,
 }
