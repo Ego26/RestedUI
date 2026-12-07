@@ -868,7 +868,7 @@ function GW:LayoutCard(main, y, partyRows)
   local inner = CARD_PAD
   local innerW = cardW - 2 * CARD_PAD
 
-  local npc, loc = main.npc, main.location or main.area
+  local npc, loc = main.npc, main.location or main.area -- Rundweg: Gebiet statt Ort
   if npc or loc then
     local hasModel = npc and npc.id and ns.db.window.portrait ~= false and true or false
     self.portrait:SetShown(hasModel)
@@ -1030,7 +1030,6 @@ function GW:LayoutCard(main, y, partyRows)
   end
 
   -- Kartenausschnitt des Ziels
-  local loc = main.location or main.area -- Rundweg: Gebiet statt Ort
   local showMap = loc and loc.mapID and loc.x and loc.y and ns.db.window.mapPreview ~= false and ns.MapPreview
   if showMap then
     if not self.mapPreview then
@@ -1629,11 +1628,11 @@ function GW:Refresh()
   local pv = self.previewBar
   if vm.isPreview then
     pv:ClearAllPoints()
-    pv:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, 0)
+    pv:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -y)
     pv:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
     pv.text:SetText(string.format(L("PREVIEW"), vm.main.index))
     pv:Show()
-    y = H.previewBar
+    y = y + H.previewBar
   else
     pv:Hide()
   end
@@ -2065,9 +2064,10 @@ function GW:LeaveFocus()
   if ns.db.focus.enabled and ns.FocusBar then ns.FocusBar:SetEnabled(false) end
 end
 
--- Schriftgröße und Hintergrund-Deckkraft aus den Einstellungen anwenden
+-- Hinweiskarten (Bevor du gehst, neuer Charakter) bleiben mindestens so deckend
 GW.DEP_MIN_ALPHA = 0.9
 
+-- Schriftgröße und Hintergrund-Deckkraft aus den Einstellungen anwenden
 function GW:ApplyAppearance()
   if not self.frame then return end
   W.ApplyFontScale(W.FontScale())
@@ -2095,12 +2095,7 @@ function GW:ApplyAppearance()
   -- neue Schriftgröße oder -art: Popover und offene Optionsseite mit passenden Maßen neu aufbauen
   local fontKey = W.LayoutScale() .. "|" .. tostring(ns.db.window.fontFace)
   if self.lastFontKey and self.lastFontKey ~= fontKey then
-    if self.settings then
-      local shown = self.settings:IsShown()
-      self.settings:Hide()
-      self.settings = nil
-      if shown and self.gearButton then self:OpenSettings(self.gearButton) end
-    end
+    self:RebuildSettings()
     local OW = ns.OptionsWindow
     if OW and OW.frame and OW.frame:IsShown() and OW.current then OW:Select(OW.current) end
   end
