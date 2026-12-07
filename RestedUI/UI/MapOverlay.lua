@@ -1043,8 +1043,12 @@ local function routeLegs(state, from)
   end
   local r = state and state.route
   if not (r and from) then return legs end
+  local first = ns.Navigator.leg or 1
+  -- Ruhestein statt Boot: die Linie zeigt den normalen Weg (Spieltest: falls man den Ruhestein nicht nutzt);
+  -- er wird bei jeder Neuplanung ab der aktuellen Position neu bestimmt
+  if r.alt and r.alt.legs then r, first = r.alt, 1 end
   local cur = from
-  for i = (ns.Navigator.leg or 1), #(r.legs or {}) do
+  for i = first, #(r.legs or {}) do
     local leg = r.legs[i]
     local to = leg.to
     if to and to.wx then
@@ -1188,6 +1192,12 @@ local function worldSignature(state)
   if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
   local r = state and state.route
   if r then parts[#parts + 1] = r.mode .. #(r.legs or {}) .. ":" .. tostring(ns.Navigator.leg or 1) end
+  if r and r.alt then -- Ruhestein statt Boot: neu zeichnen, wenn sich der Weg zum Boot ändert
+    for _, l in ipairs(r.alt.legs or {}) do
+      local t = l.to
+      parts[#parts + 1] = (l.kind or "") .. (t and t.wx and string.format("%.0f:%.0f", t.wx, t.wy) or "")
+    end
+  end
   local land = state and state.landing
   if land and land.wx then parts[#parts + 1] = string.format("l%.0f:%.0f", land.wx, land.wy) end
   -- im Flug beginnt die Linie beim Spieler: bei offener Karte alle 100 yd nachziehen

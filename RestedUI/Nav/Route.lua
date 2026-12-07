@@ -223,7 +223,8 @@ function Route.Hearth(route, player, target, h, speed, opts, planFrom)
   if not (route and h and h.ready and player and target) then return route end
   -- Boot/Zeppelin zum Heimatort (H.BoatHome): der Ruhestein ist die ganze Reise
   if h.trip then
-    return { mode = "hearth", total = opt(opts, "hearthSec"), direct = route.direct,
+    -- alt: der normale Weg zum Boot bleibt als Kartenlinie (Spieltest: wer den Ruhestein nicht nutzen will)
+    return { mode = "hearth", total = opt(opts, "hearthSec"), direct = route.direct, alt = route,
              legs = { { kind = "hearth", from = player, to = h.point, sec = opt(opts, "hearthSec"), name = h.name } } }
   end
   local cross = player.instance ~= target.instance and route.mode == "walk"

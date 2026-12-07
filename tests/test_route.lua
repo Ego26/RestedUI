@@ -233,6 +233,7 @@ return {
     local home = { wx = -9000, wy = 0, instance = 1 }
     local r = R.Hearth(walk, player, dock, { ready = true, trip = true, name = "Booty Bay", point = home }, 7)
     T.eq(r.mode, "hearth"); T.eq(legKinds(r), "hearth"); T.eq(r.legs[1].to, home); T.eq(r.legs[1].name, "Booty Bay")
+    T.eq(r.alt, walk, "der Weg zum Boot bleibt als Linie (wer den Ruhestein nicht nutzen will)")
     T.eq(R.Hearth(walk, player, dock, { ready = false, trip = true, name = "Booty Bay" }, 7), walk, "abklingend: Boot")
   end,
 

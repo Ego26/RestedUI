@@ -376,6 +376,18 @@ return {
     T.truthy(line:find("ring nil", 1, true) ~= nil, line)
   end,
 
+  -- Spieltest: Ruhestein statt Boot – die Linie soll trotzdem den Weg zum Boot zeigen (wenn man nicht will)
+  ["Ruhestein statt Boot: Linie zeigt den normalen Weg (alt), auch wenn Navigator weiter ist"] = function()
+    local ns = load()
+    ns.Navigator = { leg = 2 }
+    local pl = { wx = 0, wy = 0, instance = 0 }
+    local fm = { wx = 100, wy = 0, instance = 0 }
+    local dock = { wx = 5000, wy = 0, instance = 0 }
+    local state = { status = "ok", route = { mode = "hearth", legs = { { kind = "hearth", from = pl, name = "Booty Bay" } },
+      alt = { legs = { { kind = "walk", from = pl, to = fm }, { kind = "fly", from = fm, to = dock } } } } }
+    local legs = ns.MapOverlay.RouteLegs(state, pl)
+    T.eq(#legs, 2); T.eq(legs[1].to, fm); T.eq(legs[1].live, true); T.eq(legs[2].kind, "fly")
+  end,
   -- Spieltest: Linie wurde nachgezogen (Start = Spielerposition beim letzten Neuaufbau) → erster Abschnitt „live“
   ["erster Fußabschnitt beginnt live beim Spieler, spätere nicht"] = function()
     local ns = load()

@@ -1017,6 +1017,12 @@ function GW:LayoutCard(main, y)
       local warn = ns.Hearth.TaskWarning(it.task, ns.Hearth.Bind(), L("HEARTH_WRONG_BIND"))
       if warn then it.rep = { met = false, title = warn } end
     end
+    -- Boot/Zeppelin zum Heimatort, Ruhestein bereit (Spieltest: im Fenster stand nur „Nehmt das Boot“):
+    -- grüne Zeile „Schneller: Ruhestein nach Booty Bay“
+    if it.task and not it.rep and ns.Hearth and ns.Hearth.TripTask then
+      local okT, trip = pcall(ns.Hearth.TripTask, { { tasks = { it.task } } })
+      if okT and trip then it.rep = { met = true, title = string.format(L("HEARTH_BOAT_HINT"), ns.Hearth.Bind() or "?") } end
+    end
   end
   if GW.showDoneStep ~= main.index then GW.showDone, GW.showDoneStep = false, main.index end
   if #done > 0 then
