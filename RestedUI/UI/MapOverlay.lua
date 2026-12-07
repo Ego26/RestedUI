@@ -1144,6 +1144,18 @@ local function dotsBetween(a, b, spacing, maxDots)
   return ns.Geo.Dots(a.wx, a.wy, b.wx, b.wy, spacing)
 end
 
+-- Linie als Kartenpunkte (OpenMap im Kampf, keine Linien-API): der Weg ab dem Spieler beginnt an seiner
+-- Position. Im Kampf ist sie geheim (Geo.PlayerPoint: letzte lesbare) – dann fehlt dieser Abschnitt, bis
+-- der Kampf endet (Spieltest: die Punkte begannen an der Stelle vor dem Kampf und lagen über dem Spieler)
+function MO.FallbackDots(sg, pl, spacing, maxDots)
+  local ax, ay = sg.ax, sg.ay
+  if sg.live then
+    if pl and pl.stale then return {} end
+    if pl and pl.wx and pl.instance == sg.inst then ax, ay = pl.wx, pl.wy end
+  end
+  return dotsBetween({ wx = ax, wy = ay }, { wx = sg.bx, wy = sg.by }, spacing or 25, maxDots or WORLD_MAX_DOTS)
+end
+
 -- Fundgebiete der aktiven Aufgaben (Weltkoordinaten), gecacht bis zum nächsten Refresh
 function MO:CollectAreas()
   local out = {}
@@ -1252,10 +1264,15 @@ local function worldSignature(state)
   end
   local land = state and state.landing
   if land and land.wx then parts[#parts + 1] = string.format("l%.0f:%.0f", land.wx, land.wy) end
-  -- im Flug beginnt die Linie beim Spieler: bei offener Karte alle 100 yd nachziehen
-  if state and state.status == "taxi" then
-    local pl = player()
-    if pl then parts[#parts + 1] = string.format("t%.0f:%.0f", pl.wx / 100, pl.wy / 100) end
+  -- im Flug beginnt die Linie beim Spieler: bei offener Karte alle 100 yd nachziehen; als Kartenpunkte
+  -- (MO.FallbackDots) alle 20 yd. Kampfbeginn/-ende (Position geheim/lesbar) zeichnet neu.
+  local pl = player()
+  if pl and pl.stale then
+    parts[#parts + 1] = "stale"
+  elseif pl and state and state.status == "taxi" then
+    parts[#parts + 1] = string.format("t%.0f:%.0f", pl.wx / 100, pl.wy / 100)
+  elseif pl and MO.worldPinsOnly then
+    parts[#parts + 1] = string.format("p%.0f:%.0f", pl.wx / 20, pl.wy / 20)
   end
   for _, c in ipairs(state and state.chain or {}) do parts[#parts + 1] = string.format("c%.0f:%.0f", c.wx, c.wy) end
   for _, step in ipairs(ns.Adapter:GetActiveSteps()) do
@@ -1442,7 +1459,7 @@ function MO:RefreshWorld()
       local token = Theme.TravelColor(sg.kind)
       if not routeLine("world", sg.inst, sg.ax, sg.ay, sg.bx, sg.by, token, 0.95, 2.5, sg.live, sg.dash, sg.instB)
          and sg.inst == sg.instB then
-        for _, d in ipairs(dotsBetween({ wx = sg.ax, wy = sg.ay }, { wx = sg.bx, wy = sg.by }, 25, WORLD_MAX_DOTS)) do
+        for _, d in ipairs(MO.FallbackDots(sg, pl)) do
           worldPin(Theme.TEX.dot, 9, token, 0.85, sg.inst, d.x, d.y)
         end
       end

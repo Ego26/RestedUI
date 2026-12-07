@@ -391,6 +391,20 @@ return {
     T.near(textLeft, math.floor(textLeft + 0.5), 1e-9, "Zahl beginnt auf ganzem Pixel")
     T.truthy(math.abs(g.tox * 1.1) <= 0.5 + 1e-9, "höchstens ½ Pixel neben der Mitte")
   end,
+  ["Punkte-Ersatz der Linie: Weg ab dem Spieler fehlt im Kampf (Position unbekannt)"] = function()
+    local ns = load()
+    T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+    local MO = ns.MapOverlay
+    local live = { ax = 0, ay = 0, bx = 100, by = 0, inst = 0, instB = 0, live = true }
+    local fixed = { ax = 100, ay = 0, bx = 200, by = 0, inst = 0, instB = 0 }
+    T.eq(#MO.FallbackDots(live, { wx = 0, wy = 0, instance = 0, stale = true }), 0,
+      "Spieltest: Punkte lagen über dem Spieler, weil sie an der Stelle vor dem Kampf begannen")
+    T.eq(#MO.FallbackDots(fixed, { wx = 0, wy = 0, instance = 0, stale = true }), 4, "feste Abschnitte bleiben")
+    local dots = MO.FallbackDots(live, { wx = 40, wy = 0, instance = 0 })
+    T.eq(#dots, 2, "lesbare Position: ab dem Spieler")
+    T.truthy(dots[1].x > 40, "erster Punkt hinter dem Spieler")
+  end,
+
   ["durchsichtige Kartenfläche erkennen"] = function()
     local ns = load()
     local function canvas(a) return { GetEffectiveAlpha = function() return a end } end

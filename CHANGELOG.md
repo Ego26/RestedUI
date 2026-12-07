@@ -6,6 +6,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Added
 
+- `/rui fonts` lists every font RestedUI can offer and says why one is
+  missing from the font list (which letters it lacks, or that it hasn't
+  loaded yet).
 - **Blizzard look.** RestedUI can now fit in with the game's standard
   interface instead of its own modern style: windows get the dark tooltip
   background and grey tooltip frame, headings turn Blizzard gold, text
@@ -82,6 +85,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- In combat, the dotted route on the world map no longer runs across your
+  character. The game hides your position from addons while you fight, so
+  the dots started where you stood when the fight began. Until the fight
+  ends, the map now leaves out the part that starts at you; the target
+  and the rest of the route stay.
 - Map tips no longer list the same step twice. When a step's target and
   one of its waypoints sat on the same spot, the dot said "2 steps here"
   and showed that step two times; it now shows the step once, as a normal

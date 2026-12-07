@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Hinzugefügt
 
+- `/rui fonts` listet jede Schrift, die RestedUI anbieten kann, und sagt,
+  warum eine in der Schriftliste fehlt (welche Zeichen ihr fehlen oder dass
+  sie noch nicht geladen ist).
 - **Aussehen „Blizzard“.** RestedUI fügt sich auf Wunsch in die
   Standard-Oberfläche des Spiels ein statt im eigenen modernen Stil:
   Fenster bekommen den dunklen Tooltip-Hintergrund und den grauen
@@ -90,6 +93,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Im Kampf läuft die gepunktete Route auf der Weltkarte nicht mehr über
+  deine Figur. Das Spiel verbirgt Addons die Position, solange du kämpfst;
+  die Punkte begannen deshalb dort, wo du zu Kampfbeginn standest. Bis der
+  Kampf vorbei ist, fehlt jetzt das Stück, das bei dir beginnt; Ziel und
+  restliche Route bleiben.
 - Kartentipps zeigen denselben Schritt nicht mehr doppelt. Lagen Ziel und
   ein Wegpunkt eines Schritts an derselben Stelle, hieß es „2 Schritte
   hier“ mit zweimal demselben Schritt; jetzt steht er einmal da, als
