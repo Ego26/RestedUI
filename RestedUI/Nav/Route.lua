@@ -72,14 +72,11 @@ local function walkPath(a, b, speed, islands)
   }, (dist(a, from) + dist(to, b)) / speed, p.sec
 end
 
--- Wegsuche über alle Verbindungen (Dijkstra): Laufen zwischen Punkten derselben Insel/Landmasse,
--- Flüge zwischen Flugmeistern, Schiffe/Zeppeline/Tram, Portale – beliebig viele Wechsel.
 -- Knoten: Spieler, Ziel, nutzbare Flugmeister, Enden aller Verbindungen, Portalpunkte.
--- Laufkanten entstehen erst beim Ausdehnen eines Knotens (keine Tabelle aller Paare).
--- Rückgabe: { legs, cost, total, vehicle } oder nil, wenn das Ziel unerreichbar ist.
-local function search(player, target, nodes, flightTime, speed, opts, edges, islands)
-  local walkF, overhead = opt(opts, "walkFactor"), opt(opts, "flyOverheadSec")
-  local atRadius = opt(opts, "atFlightMasterRadius")
+-- Abflug: bekannter Flugmeister oder ein unbekannter, an dem man steht (ansprechen lernt ihn,
+-- im selben Gespräch geht der Flug los); Landung nur an bekannten.
+-- Rückgabe: Knotenliste, Start, Ziel
+local function buildGraph(player, target, nodes, edges, islands, atRadius)
   local list, index = {}, {}
   local function add(p, fm)
     local n = index[p]
@@ -96,8 +93,6 @@ local function search(player, target, nodes, flightTime, speed, opts, edges, isl
     na.out[#na.out + 1] = { to = nb, sec = sec, leg = { kind = kind, from = a, to = b, sec = sec, name = b.name } }
   end
   local start, goal = add(player), add(target)
-  -- Abflug: bekannter Flugmeister oder ein unbekannter, an dem man steht (ansprechen lernt ihn,
-  -- im selben Gespräch geht der Flug los); Landung nur an bekannten
   for _, f in ipairs(nodes) do
     if f.known or (f.instance == player.instance and dist(player, f) <= atRadius) then add(f, true) end
   end
@@ -109,14 +104,26 @@ local function search(player, target, nodes, flightTime, speed, opts, edges, isl
       link(p.outside, p.inside, p.kind, p.sec)
     end
   end
+  return list, start, goal
+end
 
+-- günstigster Knoten, der noch nicht fertig ist
+local function cheapest(list, cost, done)
+  local u, uc
+  for _, n in ipairs(list) do
+    local c = cost[n]
+    if c and not done[n] and (not uc or c < uc) then u, uc = n, c end
+  end
+  return u, uc
+end
+
+-- Dijkstra bis zum Ziel. Laufkanten entstehen erst beim Ausdehnen eines Knotens (keine Tabelle aller Paare):
+-- Laufen zwischen Punkten derselben Insel/Landmasse, Flüge zwischen Flugmeistern, feste Verbindungen.
+-- Rückgabe: Kosten und Vorgänger je Knoten
+local function shortest(list, start, goal, speed, walkF, overhead, flightTime)
   local cost, done, prev = { [start] = 0 }, {}, {}
   while true do
-    local u, uc
-    for _, n in ipairs(list) do
-      local c = cost[n]
-      if c and not done[n] and (not uc or c < uc) then u, uc = n, c end
-    end
+    local u, uc = cheapest(list, cost, done)
     if not u or u == goal then break end
     done[u] = true
     local function relax(v, c, sec, leg)
@@ -140,9 +147,12 @@ local function search(player, target, nodes, flightTime, speed, opts, edges, isl
       end
     end
   end
-  if not cost[goal] then return nil end
+  return cost, prev
+end
 
-  -- Rückweg; aufeinanderfolgende Fußabschnitte zu einem zusammenfassen
+-- Rückweg vom Ziel; aufeinanderfolgende Fußabschnitte zu einem zusammenfassen, Fußweg vor einem Flug
+-- kennt dessen Flugmeister. Rückgabe: Abschnitte, Gesamtzeit, Fahrzeug benutzt?
+local function collectLegs(prev, goal)
   local steps, n = {}, goal
   while prev[n] do
     table.insert(steps, 1, prev[n])
@@ -162,6 +172,17 @@ local function search(player, target, nodes, flightTime, speed, opts, edges, isl
   for i, l in ipairs(legs) do
     if l.kind == "fly" and legs[i - 1] and legs[i - 1].kind == "walk" then legs[i - 1].node = l.from end
   end
+  return legs, total, vehicle
+end
+
+-- Wegsuche über alle Verbindungen: Laufen, Flüge, Schiffe/Zeppeline/Tram, Portale – beliebig viele Wechsel.
+-- Rückgabe: { legs, cost, total, vehicle } oder nil, wenn das Ziel unerreichbar ist.
+local function search(player, target, nodes, flightTime, speed, opts, edges, islands)
+  local list, start, goal = buildGraph(player, target, nodes, edges, islands, opt(opts, "atFlightMasterRadius"))
+  local cost, prev = shortest(list, start, goal, speed, opt(opts, "walkFactor"), opt(opts, "flyOverheadSec"),
+    flightTime)
+  if not cost[goal] then return nil end
+  local legs, total, vehicle = collectLegs(prev, goal)
   return { legs = legs, cost = cost[goal], total = total, vehicle = vehicle }
 end
 
