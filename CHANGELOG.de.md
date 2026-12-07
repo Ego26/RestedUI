@@ -57,6 +57,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Sagt der Guide „Ruhestein nach …“, dein Heimatort ist aber ein anderer
+  (etwa weil du ihn nicht umgesetzt hast), steht darunter in Orange
+  „Dein Ruhestein führt nach Beutebucht.“ Der Pfeil plant dann nicht mehr
+  mit dem Ruhestein, als brächte er dich ans Ziel des Guides.
 - RestedXPs Begrüßungsfenster „Welcome, select a guide“ springt bei
   neuen Charakteren nicht mehr auf. Den Guide wählst du im RestedUI-Fenster;
   aus RestedXPs Menü lässt sich das Fenster weiter von Hand öffnen.

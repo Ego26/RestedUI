@@ -53,6 +53,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- When the guide says "Hearth to …" but your hearthstone is set somewhere
+  else (for example because you didn't change it), an orange line below
+  says "Your hearthstone takes you to Booty Bay." The arrow no longer plans
+  with the hearthstone as if it took you where the guide expects.
 - RestedXP's welcome window "Welcome, select a guide" no longer pops up on
   new characters. You pick the guide in the RestedUI window; RestedXP's
   menu still opens it by hand.
