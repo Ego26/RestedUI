@@ -13,6 +13,16 @@ return {
     T.eq(Th.Hex("warnBg"), "ff1f1410")
   end,
 
+  -- frei gewählte Farben (Pfeil) als „rrggbb“ gespeichert
+  ["RGBHex und HexRGB rechnen hin und zurück, ungültig → nil"] = function()
+    local Th = load()
+    T.eq(Th.RGBHex(1, 0x57 / 255, 0x22 / 255), "ff5722")
+    T.eq(Th.RGBHex(0, 0, 0), "000000")
+    local r, g, b = Th.HexRGB("ff5722")
+    T.eq(r, 1); T.near(g, 0x57 / 255, 1e-9); T.near(b, 0x22 / 255, 1e-9)
+    T.eq(Th.HexRGB("gold"), nil); T.eq(Th.HexRGB(nil), nil); T.eq(Th.HexRGB("ff57"), nil)
+  end,
+
   ["C enthält 0-1-Floats"] = function()
     local c = load().C.gold
     T.near(c[1], 0xe6 / 255); T.near(c[2], 0xb2 / 255); T.near(c[3], 0x4c / 255); T.eq(c[4], 1)

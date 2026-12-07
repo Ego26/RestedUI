@@ -37,9 +37,25 @@ local HEX = {
   white = "ffffff",
 }
 
--- Pfeilfarbe auf dem Weg (CurseForge-Wunsch); Grün am Ziel und die Reisefarben tragen eine Bedeutung und bleiben
-local ARROW = { gold = "gold", white = "white", blue = "areaBlue", violet = "areaViolet", red = "areaRed" }
-function Theme.ArrowColor(choice) return ARROW[choice] or "gold" end
+-- frei gewählte Farbe (Farbwähler des Spiels) als „rrggbb“ speichern und zurück; ungültig → nil
+function Theme.RGBHex(r, g, b)
+  local function byte(v) return math.max(0, math.min(255, math.floor((v or 0) * 255 + 0.5))) end
+  return string.format("%02x%02x%02x", byte(r), byte(g), byte(b))
+end
+
+function Theme.HexRGB(hex)
+  if type(hex) ~= "string" or not hex:match("^%x%x%x%x%x%x$") then return nil end
+  return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
+end
+
+-- Pfeilfarbe auf dem Weg (Nutzerwunsch: frei wählbar), sonst Gold; Grün am Ziel und die Reisefarben tragen
+-- eine Bedeutung und bleiben
+function Theme.ArrowRGB(choice)
+  local r, g, b = Theme.HexRGB(choice)
+  if r then return r, g, b end
+  r, g, b = Theme.RGBA("gold")
+  return r, g, b
+end
 
 local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppelin", tram = "tram", portal = "portal", hearth = "turnin" }
 function Theme.TravelColor(kind) return TRAVEL[kind] or "gold" end

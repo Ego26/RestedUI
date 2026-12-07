@@ -178,18 +178,19 @@ return {
       T.eq(where.arrow, "nav"); T.eq(needs.arrow, nil)
       T.eq(where.mapLine, "nav"); T.eq(needs.mapLine, nil, "Weg auf der Karte geht auch ohne Pfeil")
       T.eq(needs.arrowScale, "arrow")
-      -- CurseForge-Wunsch: Pfeilfarbe wählen, Fenster und Pfeil deutlich kleiner
+      -- Nutzer: alles Skalierbare als Regler über den ganzen Bereich (0 % hieße unsichtbar und nicht mehr
+      -- erreichbar: ab 10 %), Pfeilfarbe frei wählbar
       T.eq(where.arrowColor, "nav"); T.eq(needs.arrowColor, "arrow")
-      T.eq(ns.OwnOptions.SCALES[1], 0.6, "Fenster bis 60 %")
+      local by = {}
       for _, s in ipairs(ns.OwnOptions.Sections()) do
-        for _, it in ipairs(s.items) do
-          if it.key == "arrowScale" then T.eq(it.min, 0.4, "Pfeil bis 40 %") end
-          if it.key == "arrowColor" then
-            T.eq(it.values[1], "gold", "Gold zuerst (Standard)")
-            for _, v in ipairs(it.values) do T.truthy(it.display(v) ~= nil, v) end
-          end
-        end
+        for _, it in ipairs(s.items) do by[it.key] = it end
       end
+      for _, k in ipairs({ "scale", "arrowScale" }) do
+        T.eq(by[k].kind, "range", k); T.eq(by[k].min, 0.1, k); T.eq(by[k].max, 2, k); T.eq(by[k].step, 0.05, k)
+      end
+      T.eq(by.opacity.kind, "range"); T.eq(by.opacity.min, 0); T.eq(by.opacity.max, 1)
+      T.eq(by.arrowColor.kind, "color")
+      T.eq(by.arrowColorReset.kind, "action"); T.eq(by.arrowColorReset.needs, "arrow")
       for _, k in ipairs({ "minSave", "learnRadius", "learnDetour" }) do
         T.eq(where[k], "nav", k); T.eq(needs[k], "route", k)
       end

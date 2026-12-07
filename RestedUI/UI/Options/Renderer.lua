@@ -138,6 +138,14 @@ function R:BuildOwnControl(page, it, style, text, desc, get, set, width)
     return page:Add(C.Range(page, width, text, desc, it.min, it.max, it.step, get, set, it.format))
   elseif it.kind == "action" then
     return page:Add(C.Button(page, width, text, desc, function() pcall(it.run); page:RefreshValues() end))
+  elseif it.kind == "color" then
+    -- beim Ziehen nur speichern (der Pfeil liest es laufend); Melden und Abgleich einmal beim Schließen
+    local function rgb() return it.rgb(get()) end
+    local function live(r, g, b)
+      OO.Set(ns.db, it.path, ns.Theme.RGBHex(r, g, b))
+      page:RefreshValues()
+    end
+    return page:Add(C.Color(page, width, text, desc, false, rgb, live, function() set(get()) end))
   end
 end
 

@@ -78,11 +78,11 @@ return {
       T.truthy(ok, tostring(err))
       return got, ns.Theme
     end
-    local got, Theme = color("blue", false)
-    local r, g, b = Theme.RGBA("areaBlue")
-    T.eq(got[1], r); T.eq(got[2], g); T.eq(got[3], b)
-    got = color("blue", true)
-    r, g, b = Theme.RGBA("turnin")
+    -- frei gewählt (Farbwähler, „rrggbb“)
+    local got, Theme = color("ff5722", false)
+    T.eq(got[1], 1); T.near(got[2], 0x57 / 255, 1e-9); T.near(got[3], 0x22 / 255, 1e-9)
+    got = color("ff5722", true)
+    local r, g, b = Theme.RGBA("turnin")
     T.eq(got[1], r, "am Ziel grün"); T.eq(got[2], g)
     got = color("unbekannt", false)
     r, g, b = Theme.RGBA("gold")

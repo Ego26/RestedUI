@@ -224,6 +224,38 @@ return {
     restore()
   end,
 
+  -- Nutzer: Farbe frei wählbar → Farbwähler des Spiels; gespeichert als „rrggbb“, der Pfeil liest es sofort
+  ["Pfeilfarbe: Farbwähler, Ziehen speichert Hex, Schließen meldet einmal"] = function()
+    local ns, restore = load()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    local C, R, OO = ns.OptionControls, ns.OptionRenderer, ns.OwnOptions
+    local orig, seen = C.Color, nil
+    C.Color = function(...) seen = { ... }; return orig(...) end
+    local changed = 0
+    local ok, err = pcall(function()
+      local item = OO.Find("arrowColor")
+      T.eq(item.kind, "color")
+      local onChange = item.onChange
+      item.onChange = function() changed = changed + 1 end
+      local page = R.NewPage(anyObject(), 300)
+      T.truthy(R:AddOwnItem(page, item, "popover"))
+      T.truthy(seen, "Farbwähler gebaut")
+      local get, live, done = seen[6], seen[7], seen[8]
+      local r, g, b = get()
+      local gr, gg, gb = ns.Theme.RGBA("gold")
+      T.eq(r, gr, "Standard Gold"); T.eq(g, gg); T.eq(b, gb)
+      live(1, 0x57 / 255, 0x22 / 255)
+      T.eq(ns.db.nav.arrowColor, "ff5722", "beim Ziehen gespeichert")
+      T.eq(changed, 0, "noch nicht gemeldet")
+      done()
+      item.onChange = onChange
+      T.eq(changed, 1, "beim Schließen einmal")
+    end)
+    C.Color = orig
+    restore()
+    if not ok then error(err, 0) end
+  end,
+
   ["select: Popover baut eine Auswahlliste"] = function()
     local ns, restore = load()
     ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)

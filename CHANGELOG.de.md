@@ -7,12 +7,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 ### Hinzugefügt
 
 - **Pfeilfarbe.** „Pfeilfarbe“ unter Navigation in den Einstellungen
-  färbt den Pfeil unterwegs gold, weiß, blau, violett oder rot. Am Ziel
-  wird er weiter grün, und Flüge und Schiffe behalten ihre eigenen
-  Farben, damit diese Signale nicht verloren gehen.
-- **Kleinere Größen.** Das Guide-Fenster lässt sich jetzt bis 60 %
-  verkleinern (Skalierung im Zahnrad-Menü), der Pfeil bis 40 %
-  („Pfeilgröße“ in den Einstellungen). Beides ein Wunsch auf CurseForge.
+  öffnet den Farbwähler des Spiels, der Pfeil kann unterwegs also jede
+  Farbe tragen. Am Ziel wird er weiter grün, und Flüge und Schiffe
+  behalten ihre eigenen Farben, damit diese Signale nicht verloren gehen.
+  Ein Knopf daneben setzt ihn wieder auf Gold.
+- **Größen als Regler.** Skalierung des Fensters, Pfeilgröße und
+  Hintergrund-Deckkraft sind jetzt Regler über den ganzen Bereich:
+  Fenster und Pfeil von 10 % bis 200 %, der Hintergrund von ganz
+  durchsichtig bis deckend. Beides ein Wunsch auf CurseForge.
 - **Deine Erfahrung bei Farm-Schritten.** Verlangt ein Schritt, bis zu
   einer bestimmten Erfahrung zu farmen („Farmt, bis ihr 57.500
   Erfahrungspunkte in Stufe 37 seid“), zeigt jetzt eine goldene Leiste

@@ -6,13 +6,15 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Added
 
-- **Arrow color.** "Arrow color" under Navigation in the settings
-  paints the arrow gold, white, blue, violet or red while you're on the
-  way. It still turns green when you arrive, and flights and boats keep
-  their own colors, so those signals don't get lost.
-- **Smaller sizes.** The guide window now scales down to 60 % (Scale in
-  the gear menu), and the arrow down to 40 % ("Arrow size" in the
-  settings). Both suggested on CurseForge.
+- **Arrow color.** "Arrow color" under Navigation in the settings opens
+  the game's color picker, so the arrow can wear any color while you're
+  on the way. It still turns green when you arrive, and flights and boats
+  keep their own colors, so those signals don't get lost. A button next
+  to it sets it back to gold.
+- **Sizes as sliders.** Window scale, arrow size and background opacity
+  are now sliders over the whole range: the window and the arrow go from
+  10 % to 200 %, the background from fully see-through to solid. Both
+  wishes came from CurseForge.
 - **Your experience on grind steps.** When a step asks you to grind to a
   certain amount of experience ("Grind until you are 57,500 xp into
   level 37"), a gold bar under the task now shows where you stand

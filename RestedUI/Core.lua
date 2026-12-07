@@ -187,7 +187,6 @@ ns.CDEFAULTS = { skippedQuests = {}, hearth = {}, departure = {} }
 ns.FONT_SIZES = { "small", "normal", "large" }
 ns.FONT_SCALE = { small = 0.9, normal = 1, large = 1.15 }
 -- bis 20 % (Spieltest: darunter nicht lesbar; Textschatten sah nicht gut aus)
-ns.BG_ALPHAS = { 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 }
 ns.NEXT_COUNTS = { 0, 1, 2, 3, 4, 5 }
 
 -- Rückfrage „Oberfläche neu laden?“ (Aussehen wechselt nur per Reload): onAccept speichert vorher,
