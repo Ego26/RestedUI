@@ -30,7 +30,7 @@ local function load()
   local ns = {}
   for _, f in ipairs({ "RestedUI/Locale.lua", "RestedUI/Core.lua", "RestedUI/Theme.lua", "RestedUI/Fonts.lua",
                        "RestedUI/UI/Widgets.lua", "RestedUI/UI/ViewModel.lua", "RestedUI/UI/History.lua",
-                       "RestedUI/Nav/Geo.lua", "RestedUI/Nav/Hearth.lua", "RestedUI/UI/GuideTabs.lua", "RestedUI/UI/GuideWindow.lua",
+                       "RestedUI/Nav/Geo.lua", "RestedUI/Nav/Hearth.lua", "RestedUI/UI/GuideTabs.lua", "RestedUI/UI/GuideWindow.lua", "RestedUI/UI/WindowCards.lua",
                        "RestedUI/UI/SettingsPopover.lua" }) do
     T.loadAddonFile(f, ns)
   end

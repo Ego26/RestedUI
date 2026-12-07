@@ -63,6 +63,7 @@ UI\GuideTabs.lua
 UI\ContextMenu.lua
 UI\StepList.lua
 UI\GuideWindow.lua
+UI\WindowCards.lua
 UI\SettingsPopover.lua
 UI\FocusBar.lua
 UI\Dock.lua
