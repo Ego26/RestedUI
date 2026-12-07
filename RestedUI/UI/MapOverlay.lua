@@ -407,7 +407,7 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f.badgeLabel = nil -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
   f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
   f.dotPrio = nil -- nimmt an „nie übereinander“ teil (MO.DeclutterWorld), setzt worldPin
-  f.badgeNums, f.baseLabel, f.group, f.groupKey = nil, nil, nil, nil
+  f.badgeNums, f.baseLabel, f.group, f.groupKey, f.src = nil, nil, nil, nil, nil
   if rawget(f, "stacked") then setStack(f, false) end
   f.cluttered, f.baseAlpha = nil, nil
   f:SetAlpha(1) -- auch „Danach“-Punkte sind blasser (MO.FadeAlpha)
@@ -1350,6 +1350,29 @@ local function pos(f)
   local x, y = f:GetCenter()
   return x and string.format("%.0f,%.0f", x, y) or "none"
 end
+-- /rui debug, dritte Zeile: jeder nummerierte Punkt (Herkunft, Nummer, Vorrang) und woraus er entstand
+function MO:DebugPins()
+  local parts = {}
+  local p = pools.world
+  for i = 1, p.used do
+    local f = p.items[i]
+    local nums = f and rawget(f, "badgeNums")
+    if nums then
+      parts[#parts + 1] = string.format("%s:%s/%s%s", tostring(rawget(f, "src")), tostring(nums[1]),
+        tostring(rawget(f, "dotPrio")), rawget(f, "cluttered") and "(versteckt)" or "")
+    end
+  end
+  local wps = {}
+  for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do
+    wps[#wps + 1] = string.format("%s%s%s", tostring(w.stepIndex), w.active and "a" or "", w.isTarget and "T" or "")
+  end
+  local okS, st = pcall(ns.Navigator.GetState, ns.Navigator)
+  local pt = okS and st and st.point
+  return string.format("pins cur=%s preview=%s target=%s | %s | wps %s", tostring(ns.Adapter:GetCurrentIndex()),
+    tostring(ns.GuideWindow and ns.GuideWindow.previewIndex), tostring(pt and pt.stepIndex),
+    table.concat(parts, " "), table.concat(wps, " "))
+end
+
 function MO:DebugDetail()
   local r = self.lastRender or {}
   local h = lineHosts.world
@@ -1430,6 +1453,7 @@ function MO:RefreshWorld()
       f.baseAlpha = MO.FadeAlpha(i)
       f:SetAlpha(f.baseAlpha)
       stepBadge(f, { p.step }, numbers)
+      f.src = "next"
     end
   end
 
@@ -1457,6 +1481,7 @@ function MO:RefreshWorld()
         tip, SHOW_WORLD())
       f.dotPrio = own and 1 or 2
       stepBadge(f, { si }, own and ns.db.window.stepNumbers ~= false and si ~= nil)
+      f.src = own and "wp" or "wp-small"
     end
   end
 
@@ -1546,6 +1571,7 @@ function MO:RefreshWorld()
         { fn = targetTip, step = p.stepIndex }, SHOW_WORLD())
       f.dotPrio = 0
       stepBadge(f, { p.stepIndex }, ns.db.window.stepNumbers ~= false)
+      f.src = "target"
       local list = rings.world
       list[#list + 1] = { inst = p.instance, wx = p.wx, wy = p.wy, r = MO.NEXT_BADGE / 2 }
     elseif hit then

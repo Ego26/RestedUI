@@ -626,6 +626,10 @@ function ns.DebugDump()
       local okD, detail = pcall(ns.MapOverlay.DebugDetail, ns.MapOverlay)
       out(okD and detail or ("overlay2 error: " .. tostring(detail)))
     end
+    if ns.MapOverlay.DebugPins then
+      local okP, pins = pcall(ns.MapOverlay.DebugPins, ns.MapOverlay)
+      out(okP and pins or ("pins error: " .. tostring(pins)))
+    end
   end
   local gm = ns.GuideMenu and ns.GuideMenu.trace
   out("guidemenu " .. (gm and #gm > 0 and table.concat(gm, " | ") or "none"))
