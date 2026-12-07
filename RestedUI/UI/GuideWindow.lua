@@ -1393,6 +1393,25 @@ local function closeSection(card, inner, y)
   return y + SECTION_HEAD + h + 10
 end
 
+-- kleine Zeile (Nebenbei, Danach) an x, y füllen → Höhe. o = { text, badge, color?, tick?, tickTasks?, marked?, ctx }
+-- Abgehakt bleibt sie blass stehen; marked: Pfeil zeigt auf diese Aufgabe (Symbol, helle Schrift)
+local function fillSmallRow(row, card, x, y, w, o)
+  row:ClearAllPoints()
+  row:SetPoint("TOPLEFT", card, "TOPLEFT", x, -y)
+  row.badgeKind, row.badgeColor = o.badge, o.color
+  setTick(row, o.tick, o.tickTasks)
+  paintBadge(row)
+  row:SetAlpha((o.tick == "ticked" or o.tick == "done") and DIM_ALPHA or 1)
+  row.mark:SetShown(o.marked and true or false)
+  row.text:SetTextColor(Theme.RGBA(o.marked and "text" or "muted"))
+  row.text:SetWidth(w - TEXT_X - 2 - (o.marked and 16 or 0))
+  row.text:SetText(o.text)
+  local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 14)
+  row:SetSize(w, h)
+  row.ctx = o.ctx
+  return h
+end
+
 -- „Nebenbei“ in Gruppen je Quest: Überschrift (Punkt + Name in Questfarbe), Aufgaben eingerückt mit Linie
 -- atTop: oben als Leiste mit Anzahl, per Klick auf- und zuklappbar (eingeklappt nur Questnamen)
 local function layoutSideGroups(self, groups, y, arrowStep, atTop)
@@ -1433,26 +1452,15 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
       local row = acquire(self.sideRows, card)
       -- unter dem Questkopf keine Trennlinie: Kopf und erste Aufgabe gehören zusammen
       row.sep:SetShown(not (k == 1 and showNames and g.title))
-      row:ClearAllPoints()
-      row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + indent, -y)
-      row.badgeKind, row.badgeColor = it.icon or it.kind, nil
-      -- Haken: abgehakt bleibt die Zeile blass stehen, bis der Schritt wechselt
-      local ts = ns.db.window.ticks ~= false and VM.TickState(it.task) or nil
+      -- Haken: abgehakt bleibt die Zeile stehen, bis der Schritt wechselt
       row.keepTicked = true
-      setTick(row, ts, { it.task })
-      paintBadge(row)
-      row:SetAlpha((ts == "ticked" or ts == "done") and DIM_ALPHA or 1)
-      -- erste Aufgabe des Nebenbei-Schritts, auf den der Pfeil zeigt: Pfeilsymbol und helle Schrift
+      -- erste Aufgabe des Nebenbei-Schritts, auf den der Pfeil zeigt
       local marked = arrowStep ~= nil and it.stepIndex == arrowStep
-      arrowStep = (not marked) and arrowStep or nil
-      row.mark:SetShown(marked)
-      row.text:SetTextColor(Theme.RGBA(marked and "text" or "muted"))
-      row.text:SetWidth(rowW - indent - TEXT_X - 2 - (marked and 16 or 0))
-      row.text:SetText(it.text)
-      local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 14)
-      row:SetSize(rowW - indent, h)
-      row.ctx = { stepIndex = it.stepIndex, task = it.task }
-      y = y + h
+      if marked then arrowStep = nil end
+      y = y + fillSmallRow(row, card, CARD_PAD + indent, y, rowW - indent, {
+        text = it.text, badge = it.icon or it.kind, marked = marked,
+        tick = ns.db.window.ticks ~= false and VM.TickState(it.task) or nil, tickTasks = { it.task },
+        ctx = { stepIndex = it.stepIndex, task = it.task } })
     end
     if g.questId and y > top then placeStripe(self.sideStripes, card, CARD_PAD, top + 3, y - 3, g.color) end
     y = y + 4
@@ -1467,22 +1475,11 @@ local function layoutSection(self, card, titleFS, rowsPool, titleText, items, y)
   local inner, rowW = openSection(self, card, titleFS, titleText, y)
   y = inner
   for _, item in ipairs(items) do
-    local row = acquire(rowsPool, card)
-    row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -y)
-    row.mark:Hide()
-    row.text:SetTextColor(Theme.RGBA("muted"))
     -- „Danach“: Symbol in der Questfarbe – zeigt, zu welcher Quest der Schritt gehört; Haken für den
-    -- ganzen Schritt (abgehakt: grüner Haken, Zeile blass)
-    row.badgeKind, row.badgeColor = item.icon or item.kind, item.color
-    setTick(row, item.tick, item.tickTasks)
-    paintBadge(row)
-    row:SetAlpha((item.tick == "ticked" or item.tick == "done") and DIM_ALPHA or 1)
-    row.text:SetWidth(rowW - TEXT_X - 2)
-    row.text:SetText(item.text)
-    local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 14) -- wie die Aufgaben oben
-    row:SetSize(rowW, h)
-    row.ctx = item.ctx
+    -- ganzen Schritt
+    local row = acquire(rowsPool, card)
+    local h = fillSmallRow(row, card, CARD_PAD, y, rowW, { text = item.text, badge = item.icon or item.kind,
+      color = item.color, tick = item.tick, tickTasks = item.tickTasks, ctx = item.ctx })
     -- schmaler Streifen in der Questfarbe (wie Schritt und Nebenbei) im Rand der Karte
     if item.quest then placeStripe(self.nextStripes, card, CARD_PAD - 7, y + 4, y + h - 4, item.color) end
     y = y + h
