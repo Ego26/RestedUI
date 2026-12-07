@@ -1284,4 +1284,33 @@ return {
     S.uninstall()
     T.truthy(ok, tostring(err))
   end,
+  -- Performance: Pfeil, Fenster, Karte und Ruhestein fragen dieselben Schritte mehrmals pro Sekunde ab;
+  -- übersetzt wird nur einmal, bis RestedXP etwas meldet, jemand leert oder die halbe Sekunde um ist
+  ["Schritte: wiederholt gefragt, einmal übersetzt; neu nach Meldung, Leeren oder Ablauf"] = function()
+    local ns, ctl, fired, rxp = setup()
+    local now = 100
+    local savedTime = _G.GetTime
+    _G.GetTime = function() return now end
+    local ok, err = pcall(function()
+      ns.Adapter:Init()
+      local calls, orig = 0, ns.Mapping.MapStep
+      ns.Mapping.MapStep = function(...) calls = calls + 1; return orig(...) end
+      ns.Adapter:GetActiveSteps(); ns.Adapter:GetActiveSteps()
+      T.eq(calls, 2, "zwei aktive Schritte, je einmal")
+      local first = ns.Adapter:GetActiveSteps()[1]
+      T.eq(calls, 2)
+      rxp.SetElementComplete()
+      T.eq(ns.Adapter:GetActiveSteps()[1] ~= first, true, "nach Meldung von RestedXP neu")
+      T.eq(calls, 4)
+      ns.Adapter:InvalidateSteps()
+      ns.Adapter:GetActiveSteps()
+      T.eq(calls, 6, "nach Leeren neu")
+      now = now + 0.6
+      ns.Adapter:GetActiveSteps()
+      T.eq(calls, 8, "nach Ablauf neu")
+    end)
+    _G.GetTime = savedTime
+    S.uninstall()
+    T.truthy(ok, tostring(err))
+  end,
 }

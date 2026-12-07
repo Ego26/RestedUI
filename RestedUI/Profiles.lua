@@ -74,6 +74,7 @@ end
 
 function Profiles.ApplyAll()
   if not ns.db then return end
+  if ns.Adapter and ns.Adapter.InvalidateSteps then ns.Adapter:InvalidateSteps() end
   local GW = ns.GuideWindow
   if GW and GW.frame then
     call(GW, "ApplyPosition")

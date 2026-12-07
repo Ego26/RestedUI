@@ -433,6 +433,7 @@ function ns.StartNavigation()
     A:SetQuestCreatures(function(questId) return ns.QuestieData:GetQuestCreatures(questId) end)
     -- Namenssuche im Hintergrund; danach neu zeichnen (NPCs ohne Quest bekommen ihre Nummer)
     pcall(ns.QuestieData.StartNameIndex, ns.QuestieData, function()
+      A:InvalidateSteps()
       if ns.GuideWindow and ns.GuideWindow.frame then pcall(ns.GuideWindow.Refresh, ns.GuideWindow) end
     end)
   end

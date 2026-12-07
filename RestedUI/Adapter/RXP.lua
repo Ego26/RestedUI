@@ -41,7 +41,15 @@ local function flush()
   end
 end
 
+-- Übersetzte Schritte (Mapping.MapStep) kurz behalten: Pfeil, Fenster, Karte und Ruhestein fragen dieselben
+-- Schritte mehrmals pro Sekunde ab. Neu übersetzt wird nach jeder Meldung von RestedXP, einer Änderung im
+-- Questlog, Adapter:InvalidateSteps() oder spätestens nach MAP_TTL Sekunden.
+local MAP_TTL = 0.5
+local mappedSteps = setmetatable({}, { __mode = "k" }) -- Schritt-Tabelle von RestedXP → { gen, at, out }
+local mapGen = 0
+
 local function queue(event)
+  mapGen = mapGen + 1
   pending[event] = true
   if not scheduled then
     scheduled = true
@@ -215,6 +223,8 @@ function Adapter:Init()
     hooksecurefunc(rxp, "SetElementIncomplete", function() queue(ns.E.TASKS_UPDATED) end)
   end
   hooksecurefunc(rxp.RXPFrame.CurrentStepFrame, "UpdateText", function() queue(ns.E.TASKS_UPDATED) end)
+  -- Zielstand aus dem Questlog (Mapping: Schritte, die nicht dran sind)
+  events:RegisterEvent("QUEST_LOG_UPDATE", function() mapGen = mapGen + 1 end)
 
   ready = true
   ns.Fire(ns.E.ADAPTER_READY)
@@ -254,13 +264,26 @@ local function isHiddenStep(step)
   return step.hidewindow or step.hidetip
 end
 
+function Adapter:InvalidateSteps()
+  mapGen = mapGen + 1
+end
+
+local function mapStep(step)
+  local now = GetTime and GetTime() or 0
+  local c = mappedSteps[step]
+  if c and c.gen == mapGen and now - c.at < MAP_TTL then return c.out end
+  local out = ns.Mapping.MapStep(step, mapDeps)
+  mappedSteps[step] = { gen = mapGen, at = now, out = out }
+  return out
+end
+
 function Adapter:GetActiveSteps()
   local out = {}
   local list = rxp and rxp.RXPFrame and rxp.RXPFrame.activeSteps
   if type(list) ~= "table" then return out end
   for i = 1, #list do
     if not isHiddenStep(list[i]) then
-      out[#out + 1] = ns.Mapping.MapStep(list[i], mapDeps)
+      out[#out + 1] = mapStep(list[i])
     end
   end
   table.sort(out, function(a, b) return (a.index or 0) < (b.index or 0) end)
@@ -275,7 +298,7 @@ function Adapter:GetUpcomingSteps(fromIndex, n)
     if #out >= n then break end
     local step = g.steps[i]
     if step and not step.active and not step.completed and not isHiddenStep(step) then
-      out[#out + 1] = ns.Mapping.MapStep(step, mapDeps)
+      out[#out + 1] = mapStep(step)
     end
   end
   return out
@@ -289,7 +312,7 @@ function Adapter:GetStepsFrom(fromIndex, n)
   for i = (fromIndex or 0) + 1, #g.steps do
     if #out >= n then break end
     local step = g.steps[i]
-    if step and not isHiddenStep(step) then out[#out + 1] = ns.Mapping.MapStep(step, mapDeps) end
+    if step and not isHiddenStep(step) then out[#out + 1] = mapStep(step) end
   end
   return out
 end
@@ -348,7 +371,7 @@ function Adapter:GetStepAt(i)
   local g = rxp and rxp.currentGuide
   local step = g and g.steps and g.steps[i]
   if not step or isHiddenStep(step) then return nil end
-  local mapped = ns.Mapping.MapStep(step, mapDeps)
+  local mapped = mapStep(step)
   if #mapped.tasks == 0 then return nil end
   mapped.index = mapped.index or i
   return mapped

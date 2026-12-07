@@ -11,10 +11,16 @@ OO.SCALES = { 0.8, 0.9, 1.0, 1.1, 1.25 }
 
 local function percent(v) return math.floor((v or 0) * 100 + 0.5) .. " %" end
 
+-- Einstellungen ändern die Übersetzung der Schritte (Spielnamen, Haken …): zwischengespeicherte verwerfen
+local function invalidate()
+  if ns.Adapter and ns.Adapter.InvalidateSteps then ns.Adapter:InvalidateSteps() end
+end
 local function refreshWindow()
+  invalidate()
   if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:Refresh() end
 end
 local function appearance()
+  invalidate()
   if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:ApplyAppearance() end
 end
 local function mapRefresh()
