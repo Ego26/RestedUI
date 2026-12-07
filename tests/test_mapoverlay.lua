@@ -155,7 +155,7 @@ return {
                                   { x = 23, y = 0, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
     T.eq(next(hidden), nil, "3 Pixel Abstand reicht"); T.eq(labels[1], "80"); T.eq(labels[2], "81")
     T.eq(MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
-                      { x = 22, y = 0, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)[1], 2,
+                      { x = 22, y = 0, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)[2], 1,
       "Spieltest: mit 2 Pixeln klebten 86 und 89 aneinander → einer")
     hidden = MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
                           { x = 17, y = 17, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
