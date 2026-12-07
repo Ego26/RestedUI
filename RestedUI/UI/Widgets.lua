@@ -328,8 +328,10 @@ function W.Shadow(frame, spread, alpha)
 end
 
 -- Scroll-Dekor: Ausblendkanten oben/unten und schmaler Scrollbalken, nur bei
--- Überlauf. contentH() liefert die Inhaltshöhe; colorToken = Fensterfarbe für die Kanten.
-function W.ScrollDecor(scroll, contentH, colorToken)
+-- Überlauf. contentH() liefert die Inhaltshöhe; colorToken = Fensterfarbe für die Kanten; inset = Abstand der
+-- Kanten links und rechts (Spieltest: über die ganze Breite warfen sie einen Schleier bis über den Fensterrand)
+function W.ScrollDecor(scroll, contentH, colorToken, inset)
+  inset = inset or 0
   -- am Scrollbereich selbst (CurseForge: Balken blieb manchmal stehen – versteckt, während das Fenster unsichtbar
   -- war, feuert sein OnHide nicht; als Kind folgt der Balken ihm immer). Liegt ganz in seiner Fläche.
   local d = CreateFrame("Frame", nil, scroll)
@@ -338,11 +340,11 @@ function W.ScrollDecor(scroll, contentH, colorToken)
   local EDGE = 18
   d.top = d:CreateTexture(nil, "OVERLAY")
   d.top:SetTexture(Theme.TEX.fade)
-  d.top:SetPoint("TOPLEFT"); d.top:SetPoint("TOPRIGHT"); d.top:SetHeight(EDGE)
+  d.top:SetPoint("TOPLEFT", inset, 0); d.top:SetPoint("TOPRIGHT", -inset, 0); d.top:SetHeight(EDGE)
   d.bottom = d:CreateTexture(nil, "OVERLAY")
   d.bottom:SetTexture(Theme.TEX.fade)
   d.bottom:SetTexCoord(0, 1, 1, 0)
-  d.bottom:SetPoint("BOTTOMLEFT"); d.bottom:SetPoint("BOTTOMRIGHT"); d.bottom:SetHeight(EDGE)
+  d.bottom:SetPoint("BOTTOMLEFT", inset, 0); d.bottom:SetPoint("BOTTOMRIGHT", -inset, 0); d.bottom:SetHeight(EDGE)
   -- Balken als Pille: runde Kappen oben und unten (Spieltest: der 3-px-Streifen wirkte eckig und klebte am Rand),
   -- mittig in der Lücke zwischen Karten und Fensterrand
   local THUMB_W = 4

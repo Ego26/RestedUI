@@ -121,6 +121,42 @@ return {
     T.eq(visible(d), false, "kein Balken ohne Scrollbereich")
   end,
 
+  -- Spieltest: die Ausblendkante unten warf einen dunklen Schleier über die ganze Fensterbreite, bis über den
+  -- Rahmen rechts hinaus. Sie reicht nur so weit wie die Karten.
+  ["Ausblendkanten nur so breit wie die Karten"] = function()
+    local function frame()
+      local f = mockFrame()
+      function f:SetAllPoints() end
+      function f:SetFrameLevel() end
+      function f:GetFrameLevel() return 1 end
+      function f:SetWidth() end
+      function f:SetHeight() end
+      function f:HookScript() end
+      function f:IsShown() return true end
+      function f:Show() end
+      function f:Hide() end
+      function f:SetShown() end
+      function f:GetHeight() return 100 end
+      function f:GetVerticalScroll() return 0 end
+      function f:ClearAllPoints() end
+      function f:SetPoint() end
+      return f
+    end
+    local ns = load("normal")
+    ns.ViewModel = { ScrollThumb = function() return 30, 0 end }
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return frame() end
+    local ok, d = pcall(ns.W.ScrollDecor, frame(), function() return 500 end, "bg", 10)
+    _G.CreateFrame = oldCF
+    T.truthy(ok, tostring(d))
+    for _, k in ipairs({ "top", "bottom" }) do
+      local xs = {}
+      for _, p in ipairs(d[k].points) do xs[p[1] ] = p[2] end
+      T.eq(xs.TOPLEFT or xs.BOTTOMLEFT, 10, k .. " links eingerückt")
+      T.eq(xs.TOPRIGHT or xs.BOTTOMRIGHT, -10, k .. " rechts eingerückt")
+    end
+  end,
+
   ["Text nutzt den Schriftfaktor"] = function()
     local ns, parent = load("large")
     local fs = ns.W.Text(parent, 12)

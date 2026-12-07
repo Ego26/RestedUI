@@ -463,7 +463,7 @@ function GW:Create()
   content:SetHeight(1)
   scroll:SetScrollChild(content)
   self.scroll, self.content = scroll, content
-  self.scrollDecor = W.ScrollDecor(scroll, function() return scroll.contentHeight end, "bg")
+  self.scrollDecor = W.ScrollDecor(scroll, function() return scroll.contentHeight end, "bg", CARD_X)
 
   -- Hauptkarte
   local card = W.Panel(content, Theme.RADIUS.card, "card", "sep")
