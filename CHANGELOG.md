@@ -39,6 +39,22 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Changed
 
+- **A guide window you can read at a glance.** It now has three blocks,
+  always in the same order, each with its own heading: "Now · step 50"
+  for what to do right now, "On the side · 3 tasks" for what you pick up
+  along the way, and "Up next". Everything about the current step sits in
+  Now: a missing quest to grab first, the NPC with portrait, the tasks
+  and map, the hearthstone hint, "Before you leave" and your group.
+- **Tasks sit under their quest.** In Now and On the side, a quest's name
+  heads its tasks, and a colored stripe on the left holds them together,
+  in the same color the quest has on the map. Tasks without a quest (go
+  somewhere, talk to someone, fly) stand on their own. Up next gets a thin
+  stripe in the quest's color. RestedXP's steps, texts and order stay as
+  they are. Clicking a quest name still opens it in your quest log;
+  "Quest names" hides the names, the stripes stay.
+- **On the side now sits below the current step.** Your settings switch
+  over once with this update. Prefer the slim bar at the top? Turn "On the
+  side at the top" back on in the gear menu.
 - **The map shows the sea crossing.** When the guide says "Take the boat to
   Booty Bay" (or a zeppelin), the line no longer stops at the dock: a
   dashed line continues across the sea to where the boat lands, on the

@@ -41,6 +41,24 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Geändert
 
+- **Ein Guide-Fenster, das man auf einen Blick versteht.** Es hat jetzt
+  drei Blöcke, immer in derselben Reihenfolge und jeder mit eigener
+  Überschrift: „Jetzt · Schritt 50“ für das, was gerade dran ist,
+  „Nebenbei · 3 Aufgaben“ für das, was du unterwegs mitnimmst, und
+  „Danach“. Alles zum aktuellen Schritt steht unter Jetzt: eine fehlende
+  Quest, die du zuerst holen solltest, der NPC mit Porträt, Aufgaben und
+  Karte, der Ruhestein-Hinweis, „Bevor du gehst“ und deine Gruppe.
+- **Aufgaben stehen unter ihrer Quest.** In Jetzt und Nebenbei steht der
+  Name der Quest über ihren Aufgaben, und ein farbiger Streifen links hält
+  sie zusammen, in der Farbe, die die Quest auch auf der Karte hat.
+  Aufgaben ohne Quest (irgendwohin gehen, mit jemandem sprechen, fliegen)
+  stehen für sich. Unter Danach zeigt ein schmaler Streifen die Farbe der
+  Quest. Schritte, Texte und Reihenfolge von RestedXP bleiben, wie sie
+  sind. Ein Klick auf den Questnamen öffnet die Quest weiter im Questlog;
+  „Questnamen“ blendet die Namen aus, die Streifen bleiben.
+- **Nebenbei steht jetzt unter dem aktuellen Schritt.** Mit diesem Update
+  stellen sich deine Einstellungen einmal um. Lieber die schmale Leiste
+  oben? Schalte „Nebenbei oben“ im Zahnrad-Menü wieder ein.
 - **Die Karte zeigt die Überfahrt.** Sagt der Guide „Nehmt das Boot nach
   Booty Bay“ (oder einen Zeppelin), endet die Linie nicht mehr am Anleger:
   Eine gestrichelte Linie führt übers Meer bis dorthin, wo das Boot
