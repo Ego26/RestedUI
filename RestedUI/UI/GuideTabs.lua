@@ -199,7 +199,7 @@ local function createTab(bar)
   t.text:SetPoint("LEFT", PAD, 0)
   t.text:SetJustifyH("LEFT")
   t.text:SetWordWrap(false)
-  -- × beim Darüberfahren (nicht beim einzigen Tab)
+  -- × immer sichtbar (Nutzerwunsch), nur nicht beim einzigen Tab; hell beim Darüberfahren
   local c = CreateFrame("Button", nil, t)
   c:SetSize(CLOSE_W, CLOSE_W)
   c:SetPoint("RIGHT", -4, 0)
@@ -209,10 +209,7 @@ local function createTab(bar)
   c.label:SetText("×")
   c:SetScript("OnClick", function() GT:CloseTab(t.index) end)
   c:SetScript("OnEnter", function(self) self.label:SetTextColor(Theme.RGBA("text")) end) -- × erklärt sich selbst
-  c:SetScript("OnLeave", function(self)
-    self.label:SetTextColor(Theme.RGBA("muted"))
-    if not t:IsMouseOver() then self:Hide() end
-  end)
+  c:SetScript("OnLeave", function(self) self.label:SetTextColor(Theme.RGBA("muted")) end)
   c:Hide()
   t.close = c
   t:SetScript("OnClick", function(self)
@@ -222,14 +219,8 @@ local function createTab(bar)
     if GT:Load(entry) then s.active = find(s, entry.key) or s.active end
     GT:Changed()
   end)
-  t:SetScript("OnEnter", function(self)
-    self.close:SetShown(#GT:State().list > 1)
-    tooltip(self, self.title or "")
-  end)
-  t:SetScript("OnLeave", function(self)
-    hideTooltip(self)
-    if not self:IsMouseOver() then self.close:Hide() end
-  end)
+  t:SetScript("OnEnter", function(self) tooltip(self, self.title or "") end)
+  t:SetScript("OnLeave", function(self) hideTooltip(self) end)
   return t
 end
 
@@ -307,6 +298,7 @@ function GT:Update(width)
     t:SetWidth(w)
     t.text:SetWidth(w - 2 * PAD - closeW)
     styleTab(t, i == s.active)
+    t.close:SetShown(closeW > 0)
     t:Show()
     x = x + w + GAP
   end

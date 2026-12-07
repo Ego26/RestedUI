@@ -160,6 +160,16 @@ return {
     T.eq(w.loaded[1], "G/" .. ns.cdb.tabs.list[firstHidden].name, "Wahl lädt den Guide")
   end,
 
+  -- Nutzerwunsch: × immer sichtbar, nicht erst beim Darüberfahren
+  ["Leiste: mehrere Tabs → × an jedem, auch ohne Maus"] = function()
+    local GT = ui({ current = "a", tabs = { list = { e("a"), e("b") }, active = 1 } })
+    local t1, t2 = GT.tabs.items[1], GT.tabs.items[2]
+    T.eq(t1.close.shown, true)
+    T.eq(t2.close.shown, true)
+    t2.scripts.OnLeave(t2)
+    T.eq(t2.close.shown, true, "bleibt nach dem Verlassen")
+  end,
+
   ["Leiste: einziger Tab → kein ×"] = function()
     local GT = ui({ current = "a" })
     local t = GT.tabs.items[1]
