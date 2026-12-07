@@ -59,6 +59,7 @@ UI\ViewModel.lua
 UI\MapPreview.lua
 UI\History.lua
 UI\GuideMenu.lua
+UI\GuideTabs.lua
 UI\ContextMenu.lua
 UI\StepList.lua
 UI\GuideWindow.lua
