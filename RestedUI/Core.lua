@@ -463,90 +463,78 @@ function ns.StartQuestCheck()
   schedule()
 end
 
+-- Fehler abfangen und melden; true, wenn es lief
+local function try(fn, ...)
+  local ok, err = pcall(fn, ...)
+  if not ok then report(err) end
+  return ok
+end
+
+-- Teil starten, falls geladen
+local function startPart(name)
+  local m = ns[name]
+  if m then try(m.Start, m) end
+end
+
+-- Questie: NPC-Namen, Quest-NPCs und Kreaturen; Namenssuche im Hintergrund, danach neu zeichnen
+-- (NPCs ohne Quest bekommen ihre Nummer)
+local function connectQuestie(A)
+  if not (ns.QuestieData and ns.QuestieData:IsAvailable()) then return end
+  A:SetNpcNameLookup(function(id) return ns.QuestieData:GetNpcName(id) end)
+  A:SetNpcResolver(function(task) return ns.QuestieData:GetTaskNpc(task) end)
+  A:SetQuestCreatures(function(questId) return ns.QuestieData:GetQuestCreatures(questId) end)
+  pcall(ns.QuestieData.StartNameIndex, ns.QuestieData, function()
+    A:InvalidateSteps()
+    if ns.GuideWindow and ns.GuideWindow.frame then pcall(ns.GuideWindow.Refresh, ns.GuideWindow) end
+  end)
+end
+
+-- immer: selbst gelernte NPC-Nummern (ohne Questie die einzige Quelle für Porträts).
+-- Questie hat Vorrang (Review: sonst gewänne ein gleichnamiger, zuletzt angesehener NPC gegen Questies
+-- geprüfte Quest-NPC-Nummer): mit Questie dessen Namenssuche, nicht das selbst Gelernte
+local function connectNpcBook(A)
+  if not ns.NpcBook then return end
+  pcall(ns.NpcBook.Start)
+  A:SetNpcIdLookup(function(name)
+    if ns.QuestData and ns.QuestData:HasQuestie() then
+      return ns.QuestieData and ns.QuestieData.NpcIdByName and ns.QuestieData:NpcIdByName(name) or nil
+    end
+    return ns.NpcBook.IdByName(ns.gdb.npcs, name)
+  end)
+end
+
+-- Pfeil mit Navigator; Karte nur mit laufendem Pfeil (sonst doppelte Pins neben RestedXPs eigenen),
+-- RestedXPs Pfeil/Pins erst dann versteckt. true, wenn der Pfeil läuft.
+local function startArrow(A)
+  if not ns.Arrow then return false end
+  if not try(function()
+    ns.Arrow:ConnectNavigator()
+    ns.Arrow:Create()
+  end) then return false end
+  startPart("MapOverlay")
+  pcall(A.SetRXPNavigationVisible, A, false)
+  return true
+end
+
 -- Navigation: eigener Pfeil + Karte. RestedXPs Pfeil/Pins werden nur
 -- versteckt, wenn unser Pfeil wirklich läuft (sonst stünde der Spieler ohne Pfeil da).
 function ns.StartNavigation()
   local A = ns.Adapter
-  if ns.QuestieData and ns.QuestieData:IsAvailable() then
-    A:SetNpcNameLookup(function(id) return ns.QuestieData:GetNpcName(id) end)
-    A:SetNpcResolver(function(task) return ns.QuestieData:GetTaskNpc(task) end)
-    A:SetQuestCreatures(function(questId) return ns.QuestieData:GetQuestCreatures(questId) end)
-    -- Namenssuche im Hintergrund; danach neu zeichnen (NPCs ohne Quest bekommen ihre Nummer)
-    pcall(ns.QuestieData.StartNameIndex, ns.QuestieData, function()
-      A:InvalidateSteps()
-      if ns.GuideWindow and ns.GuideWindow.frame then pcall(ns.GuideWindow.Refresh, ns.GuideWindow) end
-    end)
-  end
-  -- immer: selbst gelernte NPC-Nummern (ohne Questie die einzige Quelle für Porträts)
-  if ns.NpcBook then
-    pcall(ns.NpcBook.Start)
-    -- Questie hat Vorrang: gelernte Nummern nur ohne Questie (Review: sonst gewänne ein
-    -- gleichnamiger, zuletzt angesehener NPC gegen Questies geprüfte Quest-NPC-Nummer)
-    -- Mit Questie: dessen Namenssuche (geprüfte Daten), nicht das selbst Gelernte
-    A:SetNpcIdLookup(function(name)
-      if ns.QuestData and ns.QuestData:HasQuestie() then
-        return ns.QuestieData and ns.QuestieData.NpcIdByName and ns.QuestieData:NpcIdByName(name) or nil
-      end
-      return ns.NpcBook.IdByName(ns.gdb.npcs, name)
-    end)
-  end
-  -- Flugzeiten selbst messen (auch ohne Pfeil), für Fenster, Pfeil und Wegplanung
-  if ns.FlightTimes then
-    local ok, err = pcall(ns.FlightTimes.Start, ns.FlightTimes)
-    if not ok then report(err) end
-  end
-  local arrowOk = false
-  if ns.Arrow then
-    local ok, err = pcall(function()
-      ns.Arrow:ConnectNavigator()
-      ns.Arrow:Create()
-    end)
-    if ok then arrowOk = true else report(err) end
-  end
-  -- Karte nur mit laufendem Pfeil (sonst doppelte Pins neben RestedXPs eigenen)
-  if arrowOk and ns.MapOverlay then
-    local ok, err = pcall(ns.MapOverlay.Start, ns.MapOverlay)
-    if not ok then report(err) end
-  end
-  if arrowOk then
-    pcall(A.SetRXPNavigationVisible, A, false)
-  end
-  -- Heimat setzen wie Zygor: Gastwirt ansprechen → Bestätigungsdialog
-  if ns.Gossip then
-    local ok, err = pcall(ns.Gossip.Start)
-    if not ok then report(err) end
-  end
-  -- Stern auf dem NPC des Schritts (Taste und Knopf im Guide-Fenster)
-  if ns.NpcMarker then
-    local ok, err = pcall(ns.NpcMarker.Start, ns.NpcMarker)
-    if not ok then report(err) end
-  end
-  -- „Bevor du gehst“: was vor dem Aufbruch noch fehlt
-  if ns.Departure then
-    local ok, err = pcall(ns.Departure.Start, ns.Departure)
-    if not ok then report(err) end
-  end
-  -- Ruf geändert: Hinweise „Abgabe erst mit … “ neu zeichnen
-  if ns.RepCheck then
-    local ok, err = pcall(ns.RepCheck.Start, ns.RepCheck)
-    if not ok then report(err) end
-  end
-  -- XP-Farmschritt: eigener Stand und Mobs bis zum Ziel neu zeichnen
-  if ns.XPGoal then
-    local ok, err = pcall(ns.XPGoal.Start, ns.XPGoal)
-    if not ok then report(err) end
-  end
+  connectQuestie(A)
+  connectNpcBook(A)
+  startPart("FlightTimes") -- Flugzeiten selbst messen (auch ohne Pfeil), für Fenster, Pfeil und Wegplanung
+  local arrowOk = startArrow(A)
+  startPart("Gossip")      -- Heimat setzen wie Zygor: Gastwirt ansprechen → Bestätigungsdialog
+  startPart("NpcMarker")   -- Stern auf dem NPC des Schritts (Taste und Knopf im Guide-Fenster)
+  startPart("Departure")   -- „Bevor du gehst“: was vor dem Aufbruch noch fehlt
+  startPart("RepCheck")    -- Ruf geändert: Hinweise „Abgabe erst mit …“ neu zeichnen
+  startPart("XPGoal")      -- XP-Farmschritt: eigener Stand und Mobs bis zum Ziel neu zeichnen
   -- Gruppe: Schritte der Mitglieder aus RestedXP; RestedXPs eigenes Gruppenfenster dann aus
   if ns.Party then
-    local ok, err = pcall(ns.Party.Start, ns.Party)
-    if not ok then report(err) end
+    startPart("Party")
     pcall(A.SetRXPPartyHidden, A, ns.Party.Enabled())
   end
-  -- Flugziel auf der Flugkarte markieren
-  if ns.TaxiHint then
-    local ok, err = pcall(ns.TaxiHint.Start, ns.TaxiHint)
-    if not ok then report(err) end
-  end
+  startPart("TaxiHint")    -- Flugziel auf der Flugkarte markieren
   ns.navigationReady = arrowOk
 end
 

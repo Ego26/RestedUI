@@ -5,7 +5,86 @@ local function newCore()
   return ns
 end
 
+-- Navigation starten mit Attrappen: jede Teilfunktion trägt sich ins Protokoll ein; fail = Name, der Fehler wirft
+local function startNav(fail, questie)
+  local ns = newCore()
+  local log = {}
+  local function mod(name, extra)
+    local m = { Start = function()
+      log[#log + 1] = name
+      if fail == name then error(name .. " kaputt") end
+    end }
+    for k, v in pairs(extra or {}) do m[k] = v end
+    ns[name] = m
+    return m
+  end
+  local lookups = {}
+  ns.Adapter = setmetatable({
+    SetRXPNavigationVisible = function(_, on) log[#log + 1] = "rxpNav=" .. tostring(on) end,
+    SetRXPPartyHidden = function(_, on) log[#log + 1] = "rxpParty=" .. tostring(on) end,
+    InvalidateSteps = function() end,
+  }, { __index = function(_, k)
+    if k:find("^Set") then return function(_, fn) lookups[k] = fn end end
+  end })
+  for _, n in ipairs({ "FlightTimes", "MapOverlay", "Gossip", "NpcMarker", "Departure", "RepCheck", "XPGoal",
+                       "TaxiHint" }) do mod(n) end
+  mod("Party", { Enabled = function() return true end })
+  mod("NpcBook", { IdByName = function(_, name) return "book:" .. name end })
+  ns.gdb = { npcs = {} }
+  ns.Arrow = {
+    ConnectNavigator = function() log[#log + 1] = "connect"; if fail == "Arrow" then error("Pfeil kaputt") end end,
+    Create = function() log[#log + 1] = "create" end,
+  }
+  if questie then
+    ns.QuestieData = { IsAvailable = function() return true end, StartNameIndex = function() log[#log + 1] = "names" end,
+      NpcIdByName = function(_, name) return "questie:" .. name end }
+    ns.QuestData = { HasQuestie = function() return true end }
+  end
+  local errs, oldEh = {}, _G.geterrorhandler
+  _G.geterrorhandler = function() return function(e) errs[#errs + 1] = tostring(e) end end
+  ns.StartNavigation()
+  _G.geterrorhandler = oldEh
+  return ns, log, errs, lookups
+end
+
 return {
+  ["StartNavigation: alles in fester Reihenfolge, RestedXPs Pfeil erst aus, wenn unserer läuft"] = function()
+    local ns, log, errs = startNav()
+    T.eq(table.concat(log, ","), "NpcBook,FlightTimes,connect,create,MapOverlay,rxpNav=false,Gossip,NpcMarker,"
+      .. "Departure,RepCheck,XPGoal,Party,rxpParty=true,TaxiHint")
+    T.eq(#errs, 0); T.eq(ns.navigationReady, true)
+  end,
+
+  ["StartNavigation: Pfeil kaputt → keine Karte, RestedXPs Pfeil bleibt, der Rest startet"] = function()
+    local ns, log, errs = startNav("Arrow")
+    T.eq(table.concat(log, ","), "NpcBook,FlightTimes,connect,Gossip,NpcMarker,Departure,RepCheck,XPGoal,Party,"
+      .. "rxpParty=true,TaxiHint")
+    T.eq(#errs, 1); T.truthy(errs[1]:find("Pfeil kaputt"))
+    T.eq(ns.navigationReady, false)
+  end,
+
+  ["StartNavigation: ein Teil kaputt → gemeldet, die übrigen starten trotzdem"] = function()
+    for _, name in ipairs({ "FlightTimes", "MapOverlay", "Gossip", "NpcMarker", "Departure", "RepCheck", "XPGoal",
+                            "Party", "TaxiHint" }) do
+      local ns, log, errs = startNav(name)
+      T.eq(#errs, 1, name); T.truthy(errs[1]:find(name .. " kaputt"), name)
+      T.eq(log[#log], "TaxiHint", name .. ": bis zum Ende")
+      T.eq(ns.navigationReady, true, name)
+    end
+    local _, log, errs = startNav("NpcBook")
+    T.eq(#errs, 0, "NpcBook still"); T.eq(log[#log], "TaxiHint")
+  end,
+
+  ["StartNavigation: NPC-Nummern aus Questie, ohne Questie selbst gelernt"] = function()
+    local _, log, _, lookups = startNav(nil, true)
+    T.eq(log[1], "names", "Namenssuche zuerst")
+    T.eq(lookups.SetNpcIdLookup("Gryan"), "questie:Gryan")
+    for _, k in ipairs({ "SetNpcNameLookup", "SetNpcResolver", "SetQuestCreatures" }) do T.truthy(lookups[k], k) end
+    local _, _, _, own = startNav()
+    T.eq(own.SetNpcIdLookup("Gryan"), "book:Gryan")
+    T.eq(own.SetNpcResolver, nil, "ohne Questie kein Auflöser")
+  end,
+
   -- Spieltest: beim Skalieren rutschte der Pfeil nach oben – der Versatz zählt in Einheiten des Rahmens
   ["ScaledPoint: Drehpunkt bleibt beim Skalieren am selben Bildschirmort"] = function()
     local ns, G = newCore(), dofile("tests/scalegeo.lua")
