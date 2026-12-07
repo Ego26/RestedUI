@@ -9,10 +9,10 @@ local H = VM.H
 local CARD_X = 10
 local CARD_PAD = 12
 local COMPACT_PAD = 8 -- Ansicht „Kompakt“: Rand oben/unten statt Kopf und Fuß
-local PORTRAIT = 56 -- NPC-3D-Porträt (Teil 5)
+local PORTRAIT = 56 -- NPC-3D-Porträt
 local TEXT_X = 34 -- Badge (24, W.BADGE_SIZE) + Abstand
 local DIM_ALPHA = 0.45 -- abgehakte, erledigte oder abgeblendete Zeilen
--- Aufbau Jetzt / Nebenbei / Danach (Nutzer 2026-12-07): Überschrift jedes Blocks über seiner Karte
+-- Aufbau Jetzt / Nebenbei / Danach: Überschrift jedes Blocks über seiner Karte
 local SECTION_HEAD = 20
 -- Questkopf und Einzug der Aufgaben darunter; Streifen links hält Kopf und Aufgaben einer Quest zusammen
 local GROUP_HEAD, GROUP_INDENT, STRIPE_W = 22, 12, 3
@@ -233,7 +233,7 @@ local function createTaskRow(parent)
   row.party = W.Text(row, 11, "regular", "muted")
   row.party:SetJustifyH("LEFT")
   row.party:Hide()
-  -- Linksklick ist für „Pfeil auf dieses Ziel“ (Teil 2) reserviert; Rechtsklick = Menü
+  -- Linksklick ist für „Pfeil auf dieses Ziel“ reserviert; Rechtsklick = Menü
   -- Sammelzeile „N Ziele erledigt“: Linksklick klappt die erledigten Ziele auf und zu
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   row:SetScript("OnClick", function(self, button)
@@ -408,7 +408,7 @@ function GW:Create()
   titleBtn:SetScript("OnDragStart", function() if not ns.db.window.locked then f:StartMoving() end end)
   titleBtn:SetScript("OnDragStop", function() GW:StopMoving() end)
   titleBtn:SetScript("OnClick", function(btn) if ns.GuideMenu then ns.GuideMenu:Open(btn) end end)
-  -- Kopf zeigt nur den Guide-Titel (Teil 7); „Schritt x von y“ steht mittig im Fortschrittsbalken
+  -- Kopf zeigt nur den Guide-Titel; „Schritt x von y“ steht mittig im Fortschrittsbalken
   self.title = W.Text(titleBtn, 14, "semibold", "heading")
   self.title:SetPoint("LEFT", 0, 0); self.title:SetPoint("RIGHT")
   self.title:SetWordWrap(false)
@@ -558,7 +558,7 @@ function GW:Create()
   self.cardStripes = pool(createStripe)
   self.nextRows = pool(createSmallRow)
 
-  -- Vorschritt-Karte (Teil 3, ruhiger in Teil 6): Kartenfläche, schmaler Warnbalken links
+  -- Vorschritt-Karte: Kartenfläche, schmaler Warnbalken links
   local ps = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   ps.accent = ps:CreateTexture(nil, "ARTWORK")
   ps.accent:SetTexture(W.IsBlizzard() and "Interface\\Buttons\\WHITE8X8" or Theme.TEX.r9) -- Blizzard: gerade
@@ -1007,7 +1007,7 @@ function GW:LayoutCard(main, y, partyRows)
       end
     end
   end
-  -- je Quest ein Block (Nutzer 2026-12-07): Name als Kopf (Schalter „Questnamen“), Aufgaben eingerückt, links ein
+  -- je Quest ein Block: Name als Kopf (Schalter „Questnamen“), Aufgaben eingerückt, links ein
   -- Streifen in der Kartenfarbe über Kopf und Aufgaben; Aufgaben ohne Quest ohne Kopf und Streifen.
   -- Reihenfolge wie bei RestedXP
   releaseAll(self.cardHeads); releaseAll(self.cardStripes)
@@ -1029,7 +1029,7 @@ function GW:LayoutCard(main, y, partyRows)
     if block.questId then placeStripe(self.cardStripes, card, CARD_PAD, top + 3, inner - 3, block.color) end
   end
 
-  -- Kartenausschnitt des Ziels (Teil 5)
+  -- Kartenausschnitt des Ziels
   local loc = main.location or main.area -- Rundweg: Gebiet statt Ort
   local showMap = loc and loc.mapID and loc.x and loc.y and ns.db.window.mapPreview ~= false and ns.MapPreview
   if showMap then
@@ -1441,7 +1441,7 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
     self.sideCaret:Hide(); self.sideToggle:Hide()
   end
   y, rowW = openSection(self, card, self.sideTitle, title, y)
-  -- wie im Schritt (Nutzer 2026-12-07): Questkopf (Schalter „Questnamen“), Aufgaben eingerückt, Streifen in der
+  -- wie im Schritt: Questkopf (Schalter „Questnamen“), Aufgaben eingerückt, Streifen in der
   -- Kartenfarbe über Kopf und Aufgaben; ohne Quest weder Kopf noch Streifen
   for _, g in ipairs(groups) do
     local indent, top = g.questId and GROUP_INDENT or 0, y
@@ -1658,7 +1658,7 @@ function GW:Refresh()
     self.nowTitle:Hide()
   end
 
-  -- Vorschritt (Teil 3): fehlende Quest vor dem RestedXP-Schritt
+  -- Vorschritt: fehlende Quest vor dem RestedXP-Schritt
   local presteps = (not vm.isPreview and ns.QuestService) and ns.QuestService.presteps or {}
   if presteps[1] then
     y = y + self:LayoutPrestep(presteps[1], #presteps - 1, y, width) + 10
@@ -2139,7 +2139,7 @@ function GW:ResetPosition()
   ns.Fire(ns.E.WINDOW_MOVED)
 end
 
--- Einstellungs-Popover (Zahnrad, Teil 6) -----------------------------------------
+-- Einstellungs-Popover (Zahnrad) -----------------------------------------
 -- Gruppen aus OwnOptions.PopoverGroups; Steuerelemente und Speichern wie im Optionsfenster.
 local POP_W, POP_PAD = 300, 14
 

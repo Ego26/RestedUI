@@ -176,7 +176,7 @@ function OO.QuickItems()
   }
 end
 
--- Zahnrad-Popover (Teil 6): Gruppen aus denselben Einträgen wie das Optionsfenster
+-- Zahnrad-Popover: Gruppen aus denselben Einträgen wie das Optionsfenster
 function OO.PopoverGroups()
   return {
     -- nur, was man unterwegs öfter umstellt (Spieltest: 23 Einträge waren zu viele; wie Zygor/RestedXP),

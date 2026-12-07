@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 
--- NPC-Nummer und -Titel selbst lernen (Teil 7: ohne Questie voll nutzbar). Beim Anvisieren oder
+-- NPC-Nummer und -Titel selbst lernen (ohne Questie voll nutzbar). Beim Anvisieren oder
 -- Mausberühren: Name → { id, sub } in RestedUIDB.npcs (für alle Charaktere). Questie hat Vorrang.
 local B = {}
 ns.NpcBook = B

@@ -26,7 +26,7 @@ function VM.HearthHint(cooldownLeft, stepIndex)
   return string.format(ns.L.HEARTH_HINT, time, stepIndex)
 end
 
--- Texte der Vorschritt-Karte (Teil 3). zoneText = Zonenname des Questgebers oder nil.
+-- Texte der Vorschritt-Karte. zoneText = Zonenname des Questgebers oder nil.
 -- Name einer Kreatur, wie das Spiel ihn zeigt (Forever weicht von Questie/RestedXP ab), sonst wie übergeben
 function VM.GameName(id, name)
   local CC = ns.CreatureCache
@@ -89,7 +89,7 @@ function VM.PrestepLines(p, zoneText)
     end
   end
   if out.verdict then out.lines[#out.lines + 1] = out.verdict end
-  -- ohne Questie (Teil 7): dezent sagen, was Questie genauer machen würde
+  -- ohne Questie: dezent sagen, was Questie genauer machen würde
   if p.noQuestie and p.timeOnly then out.basis = L.PRESTEP_QUESTIE_HINT end
   -- Grundlage: woraus die Zeit besteht und wie sie gegen das eigene Tempo steht
   if not p.timeOnly and not p.otherContinent and p.minutes and p.minutes > 0 and p.rate and p.rate > 0 and p.xp then
@@ -115,7 +115,7 @@ function VM.PrestepLines(p, zoneText)
   return out
 end
 
--- Kartenvorschau (Teil 5): Kachelraster einer Kartenebene (C_Map.GetMapArtLayers()[1])
+-- Kartenvorschau: Kachelraster einer Kartenebene (C_Map.GetMapArtLayers()[1])
 function VM.MapTiles(layer)
   if type(layer) ~= "table" then return nil end
   local lw, lh = tonumber(layer.layerWidth) or 1002, tonumber(layer.layerHeight) or 668
@@ -124,7 +124,7 @@ function VM.MapTiles(layer)
            tileW = tw, tileH = th, layerW = lw, layerH = lh }
 end
 
--- Routenkarte (Teil 6): erste Karte in der Kette des Spielers (Zone → Kontinent → Welt),
+-- Routenkarte: erste Karte in der Kette des Spielers (Zone → Kontinent → Welt),
 -- die auch in der Kette des Ziels vorkommt
 function VM.CommonMap(chainA, chainB)
   if not (chainA and chainB) then return nil end
@@ -468,7 +468,7 @@ function VM.QuestLine(task, titleOf)
   return { questId = id, title = title }
 end
 
--- Aufbau Jetzt / Nebenbei / Danach (Nutzer 2026-12-07: „besser erkennen, was zueinander gehört“): Zeilen eines
+-- Aufbau Jetzt / Nebenbei / Danach (Nutzerwunsch: „besser erkennen, was zueinander gehört“): Zeilen eines
 -- Schritts (wie VM.ObjectiveRows) in Blöcke je Quest. Nur Nachbarn derselben Quest kommen zusammen – RestedXPs
 -- Reihenfolge bleibt. Titel einmal je Quest (showNames: Schalter „Questnamen“), Farbe wie auf der Karte.
 -- → { { questId?, title?, color?, rows = { … } } }
@@ -746,7 +746,7 @@ function VM.ZoomFrac(widthYards, minYards, default)
   return math.min(1, minYards / widthYards)
 end
 
--- Scrollbalken (Teil 6): Daumenhöhe und Abstand von oben; nil, wenn nichts überläuft
+-- Scrollbalken: Daumenhöhe und Abstand von oben; nil, wenn nichts überläuft
 -- Guide kurz weg (RestedXP lädt ihn neu, z. B. beim Profilwechsel): so lange die letzte Anzeige halten
 VM.GAP_HOLD = 1.5
 function VM.HoldGap(lastOkAt, now)

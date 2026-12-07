@@ -349,7 +349,7 @@ function C.Select(parent, width, text, desc, entries, get, set)
   return f
 end
 
--- Segmente (Teil 6): wenige Werte nebeneinander, aktiver Wert gold hinterlegt
+-- Segmente: wenige Werte nebeneinander, aktiver Wert gold hinterlegt
 -- Breite der Felder: alle gleich breit, so breit wie das längste Wort plus Luft (Spieltest: „Normal |
 -- Kompakt | Fokus“ in festen 168 px wirkte zu knapp), mindestens minTotal, höchstens maxTotal
 function C.SegmentWidth(textWidths, minTotal, pad, maxTotal)
@@ -422,7 +422,7 @@ function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
   return f
 end
 
--- −/+ (Teil 6): Wert in der Mitte, Knöpfe links/rechts; step(dir) liefert den neuen Wert
+-- −/+: Wert in der Mitte, Knöpfe links/rechts; step(dir) liefert den neuen Wert
 function C.Stepper(parent, width, text, desc, step, display, get, set, controlW)
   local f = base(parent, width)
   label(f, text, desc)
@@ -517,7 +517,7 @@ function C.Button(parent, width, text, desc, onClick)
   return f
 end
 
--- Aktionskacheln (Teil 6): Raster aus Karten mit Name und kurzer Beschreibung, zwei Spalten.
+-- Aktionskacheln: Raster aus Karten mit Name und kurzer Beschreibung, zwei Spalten.
 -- items: { name, desc, onClick }
 function C.ActionGrid(parent, width, items)
   local GAP, CARD_H, COLS = 8, S(58), 2

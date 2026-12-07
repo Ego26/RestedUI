@@ -283,7 +283,7 @@ function W.Panel(parent, radius, fillToken, borderToken, fillAlpha)
   return decoratePanel(frame, radius or 10, fillToken or "card", borderToken, fillAlpha)
 end
 
--- Schatten (Teil 6): weicher Rand um schwebende Flächen. Texturen auf dem Rahmen selbst,
+-- Schatten: weicher Rand um schwebende Flächen. Texturen auf dem Rahmen selbst,
 -- unterste Ebene → unter Rand und Füllung, kein eigener Frame, fängt keine Maus.
 local SHADOW_EDGE = 24 / TEX_SIZE
 function W.Shadow(frame, spread, alpha)
@@ -318,7 +318,7 @@ function W.Shadow(frame, spread, alpha)
   return s
 end
 
--- Scroll-Dekor (Teil 6): Ausblendkanten oben/unten und schmaler Scrollbalken, nur bei
+-- Scroll-Dekor: Ausblendkanten oben/unten und schmaler Scrollbalken, nur bei
 -- Überlauf. contentH() liefert die Inhaltshöhe; colorToken = Fensterfarbe für die Kanten.
 function W.ScrollDecor(scroll, contentH, colorToken)
   -- am Scrollbereich selbst (CurseForge: Balken blieb manchmal stehen – versteckt, während das Fenster unsichtbar
@@ -786,7 +786,7 @@ function W.Badge(parent, size)
     local st = Theme.Style(kind)
     self:SetFill(st.color, plate)
     if st.texture then
-      -- eigene einfarbige Symbole (Teil 6): weiß gezeichnet, hier in der Art-Farbe
+      -- eigene einfarbige Symbole: weiß gezeichnet, hier in der Art-Farbe
       local okW, bw = pcall(self.GetWidth, self)
       ns.W.SetIcon(self.icon, st.texture, W.BadgeIconSize(okW and bw or nil))
       self.icon:SetVertexColor(Theme.RGBA(st.color))
@@ -803,7 +803,7 @@ function W.Badge(parent, size)
   return f
 end
 
--- Fortschritt als Pille mit mittiger Beschriftung (Teil 7: „Schritt x von y“ im Balken) ---
+-- Fortschritt als Pille mit mittiger Beschriftung („Schritt x von y“ im Balken) ---
 function W.ProgressPill(parent, height)
   height = height or 16
   local f = CreateFrame("Button", nil, parent)

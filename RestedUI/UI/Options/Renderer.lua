@@ -46,7 +46,7 @@ end
 R.NewPage = newPage
 
 -- Eigene Einstellungen ------------------------------------------------------------
--- style "popover" (Zahnrad, Teil 6): Schrift als Segmente, andere Stufenwerte als −/+
+-- style "popover" (Zahnrad): Schrift als Segmente, andere Stufenwerte als −/+
 function R:AddOwnItem(page, it, style)
   local db, L = ns.db, ns.L
   local width = page:GetWidth()
@@ -157,7 +157,7 @@ end
 function R:RenderOwnSection(parent, width, section)
   local page = newPage(parent, width)
   page:Add(C.Header(page, width, ns.L[section.title]))
-  -- ohne Questie: kurz sagen, was Questie hier zusätzlich bringt (Teil 7, kein Muss)
+  -- ohne Questie: kurz sagen, was Questie hier zusätzlich bringt (kein Muss)
   if (section.key == "quest" or section.key == "nav") and ns.QuestData and not ns.QuestData:HasQuestie() then
     page:Add(C.Text(page, width, ns.L.QUESTIE_HINT), 4)
   end

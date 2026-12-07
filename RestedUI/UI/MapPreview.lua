@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 
--- Routenkarte in der Schrittkarte (Teil 6): echte Karte (C_Map-Kacheln) mit Spieler, Route je
+-- Routenkarte in der Schrittkarte: echte Karte (C_Map-Kacheln) mit Spieler, Route je
 -- Reiseart und Ziel. Karte = kleinste gemeinsame Karte von Spieler und Ziel (Zone → Kontinent),
 -- Ausschnitt so, dass alles hineinpasst. Klick öffnet die Weltkarte dort.
 local MP = { HEIGHT = 128, ZOOM = 0.35, PAD = 18, PAD_TOP = 32, CORNER = 10,

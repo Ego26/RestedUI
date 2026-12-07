@@ -49,7 +49,7 @@ function Profiles.Migrate(sv)
   return true
 end
 
--- Neuer Aufbau Jetzt / Nebenbei / Danach (Nutzer 2026-12-07): „Nebenbei“ gehört unter den Schritt. Profile, die
+-- Neuer Aufbau Jetzt / Nebenbei / Danach: „Nebenbei“ gehört unter den Schritt. Profile, die
 -- noch auf dem alten Standard „oben“ stehen, einmalig auf den neuen Standard (unten); „oben“ holt die Leiste zurück.
 -- true, wenn diesmal umgestellt wurde
 function Profiles.SideBelowOnce(sv)

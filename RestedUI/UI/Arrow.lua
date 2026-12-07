@@ -31,7 +31,7 @@ function Arrow:ConnectNavigator()
   ns.Navigator:SetDeps({
     playerPos = function() return ns.Geo.PlayerPoint(HBD) end,
     target = function()
-      -- „Hin“ aus „Bevor du gehst“ zuerst (kurz, im Ort), dann gelenkter Vorschritt (Teil 3)
+      -- „Hin“ aus „Bevor du gehst“ zuerst (kurz, im Ort), dann gelenkter Vorschritt
       -- vor RestedXPs Ziel, Fundgebiet als Rückfall
       return (ns.Departure and ns.Departure:GetNavTarget())
         or (ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget())
@@ -66,7 +66,7 @@ function Arrow:ConnectNavigator()
       if not (fi and fi.sec) then return nil end
       return math.max(0, fi.sec - (GetTime() - fi.started))
     end,
-    -- Schiffe/Zeppeline/Tram (Teil 5), einmal in Weltkoordinaten umgerechnet
+    -- Schiffe/Zeppeline/Tram, einmal in Weltkoordinaten umgerechnet
     edges = function()
       if not edgesCache and ns.Transports and HBD then
         local faction = UnitFactionGroup and UnitFactionGroup("player")

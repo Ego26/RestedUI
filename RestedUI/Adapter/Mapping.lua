@@ -178,7 +178,7 @@ local function toNpc(entry, deps)
   end
   local guide = tostring(entry)
   local name = localName(guide, deps)
-  -- ohne Questie: selbst gelernte Nummer zum Namen (Teil 7). Guide-Name dazu: Questie nennt den NPC
+  -- ohne Questie: selbst gelernte Nummer zum Namen. Guide-Name dazu: Questie nennt den NPC
   -- oft so, wenn RestedXPs Übersetzung abweicht (Spieltest „Prospector Stormpike“/„Sturmlanze“)
   -- Nummer erst nach der Quest-Zuordnung (MapStep: Questie hat Vorrang vor der Namenssuche)
   return { name = name, alt = guide ~= name and guide or nil }
@@ -321,7 +321,7 @@ function Mapping.IdByName(deps, ...)
   return nil
 end
 
--- NPC-ID über die Quest (Teil 5): Questgeber/Abnehmer/Ziel-Gegner. Hat RestedXP einen Namen,
+-- NPC-ID über die Quest: Questgeber/Abnehmer/Ziel-Gegner. Hat RestedXP einen Namen,
 -- muss er passen (sonst lieber kein Modell als ein falsches).
 local NPC_KINDS = { "talk", "turnin", "accept", "complete", "kill" }
 function Mapping.ResolveNpc(out, resolver)

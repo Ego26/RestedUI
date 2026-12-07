@@ -159,15 +159,15 @@ local mapDeps = {
   zoneNames = zoneNames,
   objectiveType = objectiveType,
   L = ns.L,
-  npcName = nil, -- Teil 3 hängt hier die Questie-Suche ein
+  npcName = nil, -- hier hängt sich die Questie-Suche ein
 }
 
 function Adapter:SetNpcNameLookup(fn)
   mapDeps.npcName = fn
 end
 
--- Teil 5: NPC-ID über die Quest der Aufgabe (für 3D-Porträts)
--- Teil 7: Name → NPC-Nummer aus dem selbst Gelernten (ohne Questie)
+-- NPC-ID über die Quest der Aufgabe (für 3D-Porträts)
+-- Name → NPC-Nummer aus dem selbst Gelernten (ohne Questie)
 function Adapter:SetNpcIdLookup(fn)
   mapDeps.npcIdByName = fn
 end
@@ -693,7 +693,7 @@ function Adapter:PrepareDockPanels(onChange)
   return true
 end
 
--- Navigation (Teil 2) ----------------------------------------------------------
+-- Navigation ----------------------------------------------------------
 -- RestedXP entscheidet weiter, welches Ziel dran ist (arrowFrame.element, map.lua:1053)
 -- und wann es erreicht ist. Wir lesen nur und zeichnen selbst.
 local function stepIndexOf(el)
@@ -932,7 +932,7 @@ function Adapter:FindUpcomingHearth(fromIndex, n)
   return nil
 end
 
--- Optionen (Teil 4) ---------------------------------------------------------------
+-- Optionen ---------------------------------------------------------------
 -- RestedXPs AceConfig-Tabelle (SettingsPanel.lua:3674), erst nach RestedXPs Init vorhanden.
 local RXP_APP = "RestedXP Guides"
 
@@ -967,7 +967,7 @@ function Adapter:OnRXPOptionsChanged(fn)
   reg.RegisterCallback(target, "ConfigTableChange", "OnConfigTableChange")
 end
 
--- Quest-Check (Teil 3) -----------------------------------------------------------
+-- Quest-Check -----------------------------------------------------------
 function Adapter:GetGuideKey()
   local g = rxp and rxp.currentGuide
   return g and g.key or nil
@@ -1050,7 +1050,7 @@ function Adapter:ClearQuestSkips(set)
   if type(rxp.UpdateMap) == "function" then rxp.UpdateMap() end
 end
 
--- Teil 7 (ohne Questie): alle Guides, die RestedXP schon in Schritte geparst hat (RestedXP parst
+-- Ohne Questie: alle Guides, die RestedXP schon in Schritte geparst hat (RestedXP parst
 -- sie im Hintergrund nach dem Login, inkl. Fraktions-/Klassenfilter). Jeder Guide einmal.
 function Adapter:GetParsedGuides()
   local out, seen = {}, {}

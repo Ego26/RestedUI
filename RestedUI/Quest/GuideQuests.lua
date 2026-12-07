@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 
--- Questgeber und Ort aus RestedXPs geparsten Guide-Schritten (Teil 7: ohne Questie voll nutzbar).
+-- Questgeber und Ort aus RestedXPs geparsten Guide-Schritten (ohne Questie voll nutzbar).
 -- RestedXP parst alle Guides selbst (inkl. Fraktions-/Klassenfilter) in Schritte mit Elementen:
 -- accept { questId, text }, target { targets = { Name | "Nummer" } }, goto { zone, x, y, wx, wy, instance }.
 -- Je accept: das nächste target/goto bis zum nächsten accept, sonst das letzte davor. Rein.

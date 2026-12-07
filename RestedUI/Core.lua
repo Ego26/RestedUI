@@ -170,15 +170,15 @@ ns.DEFAULTS = {
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
   failNoticeForVersion = nil,
-  -- Navigation (Teil 2); Schwellwerte gehen direkt an ns.Route.Plan
+  -- Navigation; Schwellwerte gehen direkt an ns.Route.Plan
   nav = {
     arrow = true, mapLine = true, areas = true, nextPins = true, patrols = true, hearthDetour = true, arrowCurrent = true, arrowScale = 1, arrowColor = "gold",
     arrowPoint = { "TOP", "UIParent", "TOP", 0, -120 },
     minSaveSec = 60, minSaveFactor = 0.25, learnRadius = 150, learnMaxDetourSec = 60,
   },
-  -- Quest-Check (Teil 3)
+  -- Quest-Check
   quest = { enabled = true, maxTimeOnlySec = 180, fallbackMinPerLevel = 45 },
-  -- Optionen (Teil 4)
+  -- Optionen
   minimap = { angle = 200, hide = false },
 }
 ns.CDEFAULTS = { skippedQuests = {}, hearth = {}, departure = {} }
@@ -353,7 +353,7 @@ function ns.Start()
   return true
 end
 
--- Optionen (Teil 4): Minimap-Knopf und Eintrag in Blizzards AddOn-Einstellungen
+-- Optionen: Minimap-Knopf und Eintrag in Blizzards AddOn-Einstellungen
 function ns.StartOptions()
   if ns.MinimapButton then ns.MinimapButton:Create() end
   if not (CreateFrame and ns.W) then return end
@@ -378,9 +378,9 @@ function ns.StartOptions()
   end
 end
 
--- Quest-Check (Teil 3): Dienst mit echten WoW-Funktionen verbinden
+-- Quest-Check: Dienst mit echten WoW-Funktionen verbinden
 function ns.StartQuestCheck()
-  -- Quest-Daten: Questie, wenn vorhanden – sonst aus allen RestedXP-Guides (Teil 7, kein Hinweis)
+  -- Quest-Daten: Questie, wenn vorhanden – sonst aus allen RestedXP-Guides (kein Hinweis)
   local QS, QD = ns.QuestService, ns.QuestData
   if not (QS and QD and ns.QuestState and ns.XPRate) then return end
   if not QD:IsAvailable() then return end
@@ -438,7 +438,7 @@ function ns.StartQuestCheck()
   schedule()
 end
 
--- Navigation (Teil 2): eigener Pfeil + Karte. RestedXPs Pfeil/Pins werden nur
+-- Navigation: eigener Pfeil + Karte. RestedXPs Pfeil/Pins werden nur
 -- versteckt, wenn unser Pfeil wirklich läuft (sonst stünde der Spieler ohne Pfeil da).
 function ns.StartNavigation()
   local A = ns.Adapter
@@ -650,7 +650,7 @@ function ns.DebugDump()
   local mc = ns.MapOverlay and ns.MapOverlay.lastClick
   out(mc and string.format("mapclick button=%s map=%s step=%s ok=%s did=%s err=%s", mc.button, tostring(mc.map),
     tostring(mc.step), tostring(mc.ok), tostring(mc.did), tostring(mc.err)) or "mapclick none")
-  -- Porträt und Kartenvorschau (Teil 5)
+  -- Porträt und Kartenvorschau
   if GW.portrait then
     out(string.format("portrait shown=%s visible=%s model=%s",
       call(GW.portrait, "IsShown"), call(GW.portrait, "IsVisible"), tostring(GW.model and GW.model.GetModelFileID

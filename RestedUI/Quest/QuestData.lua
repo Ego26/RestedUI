@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 
--- Quest-Daten für den Quest-Check (Teil 7): Questie hat immer Vorrang (alles wie bisher).
+-- Quest-Daten für den Quest-Check: Questie hat immer Vorrang (alles wie bisher).
 -- Ohne Questie: Questgeber und Ort aus RestedXPs geparsten Guide-Schritten (ns.GuideQuests),
 -- ohne XP und ohne Vorquest-Ketten – die Bewertung läuft dann nur nach Zeit.
 local QD = {}

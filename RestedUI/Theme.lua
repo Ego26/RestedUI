@@ -20,7 +20,7 @@ local HEX = {
   warn = "fb923c",
   warnBg = "1f1410",
   surface = "1a1a22",
-  -- Reisearten auf der Karte (Teil 5)
+  -- Reisearten auf der Karte
   ship = "60a5fa",
   zeppelin = "a78bfa",
   tram = "9ca3af",
@@ -152,7 +152,7 @@ Theme.TEX = {
   logo = MEDIA .. "Textures\\logo",
   logoSmall = MEDIA .. "Textures\\logo-small",
 }
--- Teil 6: einheitlicher, einfarbiger Symbolsatz (tools/gen_textures.lua)
+-- einheitlicher, einfarbiger Symbolsatz (tools/gen_textures.lua)
 local function icon(name) return MEDIA .. "Textures\\icon_" .. name end
 Theme.Icon = icon
 

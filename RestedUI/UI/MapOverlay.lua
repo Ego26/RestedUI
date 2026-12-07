@@ -422,7 +422,7 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   return f
 end
 
--- Linien (Teil 6, nach Review): dünne durchgehende Linien, selbst projiziert. Abschnitte werden in
+-- Linien: dünne durchgehende Linien, selbst projiziert. Abschnitte werden in
 -- Weltkoordinaten gemerkt und je Karte neu gezeichnet:
 --  * Weltkarte: auf die gerade gezeigte Karte umgerechnet (auch über den Zonenrand hinaus – der
 --    Kartenausschnitt schneidet ab), Breite unabhängig vom Kartenzoom.
@@ -499,7 +499,7 @@ function MO.FadePlayerSpot(frames, mm)
 end
 
 -- Punkte liegen nie übereinander. Berühren sie sich auf dem Bildschirm (auch über Nachbarn), werden sie EIN Punkt
--- wie bei RestedXP („86+“; Nutzer 2026-12-07 – Reihen rutschten vom Ort weg). Er steht am Linienziel (prio 0),
+-- wie bei RestedXP („86+“; Reihen rutschten vom Ort weg). Er steht am Linienziel (prio 0),
 -- sonst am aktuellen Schritt (prio 1), sonst am frühesten; die anderen sind darin (Tooltip-Liste, Klick → Auswahl).
 -- Kein Punkt verlässt seinen Ort – außer unter den eigenen Spielerpfeil (der liegt obenauf): dann direkt darunter.
 -- Jedes Bild ein Durchgang aus den echten Lagen (kein Nachlaufen beim Zoomen). Ringe weichen Punkten und Ringen.
