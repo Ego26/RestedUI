@@ -2,6 +2,13 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- The opacity slider shows a percentage again ("40 %") like the other
+  sliders, instead of "0.40".
+
 ## [1.7.0] - 2026-12-07
 
 ### Added

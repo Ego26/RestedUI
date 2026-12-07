@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- Der Regler für die Deckkraft zeigt wieder Prozent („40 %“) wie die
+  anderen Regler, statt „0.40“.
+
 ## [1.7.0] - 2026-12-07
 
 ### Hinzugefügt
