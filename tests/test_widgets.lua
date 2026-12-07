@@ -11,6 +11,8 @@ local function fontString()
   function fs:SetPoint() end
   function fs:SetText(t) self.text = t; self.sets = (self.sets or 0) + 1 end
   function fs:GetText() return self.text end
+  function fs:Show() end
+  function fs:Hide() end
   return fs
 end
 
@@ -50,6 +52,8 @@ local function mockFrame()
   function f:SetSize(w, h) self.w, self.h = w, h end
   function f:GetWidth() return self.w or 100 end
   function f:SetHighlightTexture() end
+  function f:Hide() end
+  function f:SetPoint() end
   return f
 end
 
@@ -146,6 +150,44 @@ return {
     T.eq(fs.text, "−")
   end,
 
+  -- Punkt 7: breite Schriften (Harry P, MoK) schnitten Beschriftungen ab → Maße wachsen mit der
+  -- gemessenen Breite der Schrift gegenüber Inter (1 … 1,5), Messung neu nach jedem Schriftwechsel
+  ["LayoutScale: Schriftgröße mal gemessene Breite der Schrift"] = function()
+    local ns, parent = load("large")
+    local widths = { [ns.Theme.FONT.regular] = 100, [ns.Fonts.Path("arialn", "regular", "modern")] = 80, ["Fonts/wide.ttf"] = 130,
+      ["Fonts/huge.ttf"] = 400 }
+    local oldCF, oldUI = _G.CreateFrame, _G.UIParent
+    _G.UIParent = {}
+    _G.CreateFrame = function()
+      local f = mockFrame()
+      function f:CreateFontString()
+        local fs = fontString()
+        function fs:SetAllPoints() end
+        function fs:GetStringWidth() return widths[self.path] or 0 end
+        return fs
+      end
+      return f
+    end
+    local ok, err = pcall(function()
+      T.near(ns.W.LayoutScale(), 1.15, nil, "Inter: nur die Größe")
+      ns.db.window.fontFace = "arialn"
+      ns.W.ApplyFonts()
+      T.near(ns.W.LayoutScale(), 1.15, nil, "schmaler: nicht kleiner")
+      local lsm = { Fetch = function(_, _, name) return name == "Wide" and "Fonts/wide.ttf" or "Fonts/huge.ttf" end }
+      local oldLS = _G.LibStub
+      _G.LibStub = function() return lsm end
+      ns.db.window.fontFace = "lsm:Wide"
+      ns.W.ApplyFonts()
+      T.near(ns.W.LayoutScale(), 1.15 * 1.3)
+      ns.db.window.fontFace = "lsm:Huge"
+      ns.W.ApplyFonts()
+      T.near(ns.W.LayoutScale(), 1.15 * 1.5, nil, "gedeckelt")
+      _G.LibStub = oldLS
+    end)
+    _G.CreateFrame, _G.UIParent = oldCF, oldUI
+    if not ok then error(err, 0) end
+  end,
+
   ["Spät registrierte LSM-Schrift greift per Callback"] = function()
     local paths, cb = {}, nil
     local lsm = {
@@ -195,6 +237,9 @@ return {
       local p = ns.W.Panel({}, 14, "bg", "border")
       T.truthy(frame.backdrop, "Spiel-Rahmen gesetzt")
       T.truthy(frame.backdrop.edgeFile:find("UI%-Tooltip%-Border"), frame.backdrop.edgeFile)
+      -- Spieltest: UI-Tooltip-Background ist selbst halb durchsichtig (Schrittliste zeigte das Fenster
+      -- dahinter) → deckende Fläche, Durchsicht nur über die Deckkraft-Einstellung
+      T.truthy(frame.backdrop.bgFile:find("WHITE8X8"), frame.backdrop.bgFile)
       p:SetFill("bg", 0.5)
       T.eq(frame.bgColor[4], 0.5)
       p:SetBorder("border", 0.5)
@@ -238,6 +283,22 @@ return {
       T.near(fill.color[4], 0.3)
       p:SetFill("card", 0.85)
       T.near(fill.color[4], 0.85)
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+  end,
+
+  -- Review #10: farbige Symbole (Questfarbe, Fundgebiet) bekamen im Blizzard-Look ein eckiges Plättchen
+  ["Blizzard: Symbol bleibt ohne Plättchen, auch in Farbe"] = function()
+    local ns = load("normal")
+    ns.Theme.SetSkin("blizzard")
+    local frame = mockFrame()
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return frame end
+    local ok, err = pcall(function()
+      local b = ns.W.Badge({}, 24)
+      b:SetFill("turnin", 0.2)
+      T.eq(frame.textures[1].color[4], 0)
     end)
     _G.CreateFrame = oldCF
     if not ok then error(err, 0) end

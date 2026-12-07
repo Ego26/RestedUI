@@ -85,6 +85,13 @@ return {
     T.eq(Th.Hex("heading"), "fffafafa")
   end,
 
+  -- Spieltest: Schrittzahl auf den goldenen Kartenpunkten war gold auf gold
+  ["Blizzard: Text auf Gold bleibt dunkel"] = function()
+    local Th = load()
+    Th.SetSkin("blizzard")
+    T.eq(Th.Hex("onGold"), "ff1d1405")
+  end,
+
   ["SetSkin: Unbekanntes und modern ergeben die heutigen Farben"] = function()
     local Th = load()
     local C = Th.C

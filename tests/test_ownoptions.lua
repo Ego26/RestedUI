@@ -39,6 +39,27 @@ return {
     T.truthy(keys:find("font,fontFace", 1, true), keys)
   end,
 
+  -- Punkt 7: Schriftwechsel baut Zahnrad-Menü und Optionsseite neu (Maße der neuen Schrift), erst
+  -- wenn die Schrift geladen ist
+  ["fontFace: Wechsel setzt Schriften und baut das Aussehen verzögert neu"] = function()
+    local ns = load()
+    local timers, applied, appearance = {}, 0, 0
+    local oldT = _G.C_Timer
+    _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    ns.W = { ApplyFonts = function() applied = applied + 1 end }
+    ns.GuideWindow = { frame = {}, ApplyAppearance = function() appearance = appearance + 1 end,
+      Refresh = function() end }
+    local ok, err = pcall(function()
+      ns.OwnOptions.Find("fontFace").onChange("friz")
+      T.eq(applied, 1)
+      T.eq(appearance, 0, "noch nicht: Schrift lädt erst")
+      for _, fn in ipairs(timers) do fn() end
+      T.eq(appearance, 1)
+    end)
+    _G.C_Timer = oldT
+    if not ok then error(err, 0) end
+  end,
+
   ["skin: zwei Werte, Reload-Bestätigung, zuerst unter Darstellung"] = function()
     local ns = load()
     local it = ns.OwnOptions.Find("skin")

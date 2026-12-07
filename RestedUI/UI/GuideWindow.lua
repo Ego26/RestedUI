@@ -727,7 +727,8 @@ function GW:Create()
   self.shellBottom:Hide()
   -- Spieltest: Ziehen ruckelte (bei jedem Größen-Ereignis kompletter Neuaufbau samt RestedXP-/Questie-
   -- Abfragen). Jetzt: nur vormerken; neu angeordnet wird höchstens ~30×/s mit gemerkten Daten.
-  f:SetScript("OnSizeChanged", function() if GW.sizing then GW.sizePending = true end end)
+  -- HookScript: im Blizzard-Look hängt hier schon die Rahmen-Anpassung (BackdropTemplateMixin)
+  f:HookScript("OnSizeChanged", function() if GW.sizing then GW.sizePending = true end end)
 
   ns.On(ns.E.GUIDE_CHANGED, function() GW:Refresh() end)
   ns.On(ns.E.STEP_CHANGED, function() GW:Refresh() end)
@@ -2101,8 +2102,9 @@ function GW:ApplyAppearance()
   if self.partyCard then self.partyCard:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
 
-  -- neue Schriftgröße: Popover und offene Optionsseite mit passenden Maßen neu aufbauen
-  if self.lastFontScale and self.lastFontScale ~= W.FontScale() then
+  -- neue Schriftgröße oder -art: Popover und offene Optionsseite mit passenden Maßen neu aufbauen
+  local fontKey = W.LayoutScale() .. "|" .. tostring(ns.db.window.fontFace)
+  if self.lastFontKey and self.lastFontKey ~= fontKey then
     if self.settings then
       local shown = self.settings:IsShown()
       self.settings:Hide()
@@ -2112,7 +2114,7 @@ function GW:ApplyAppearance()
     local OW = ns.OptionsWindow
     if OW and OW.frame and OW.frame:IsShown() and OW.current then OW:Select(OW.current) end
   end
-  self.lastFontScale = W.FontScale()
+  self.lastFontKey = fontKey
   ns.Fire(ns.E.APPEARANCE_CHANGED)
   self:Refresh()
 end
@@ -2179,7 +2181,7 @@ function GW:BuildSettings()
   p:SetFrameStrata("DIALOG")
   p:SetClampedToScreen(true)
   -- Breite wächst mit der Schriftgröße (Spieltest: bei „Groß“ Überlappungen)
-  local popW = math.floor(POP_W * W.FontScale() + 0.5)
+  local popW = math.floor(POP_W * W.LayoutScale() + 0.5)
   p:SetWidth(popW)
   p:EnableMouse(true)
   -- immer seitlich am Fenster angeheftet, nicht frei verschiebbar (Spieltest: frei abgelegt landete es

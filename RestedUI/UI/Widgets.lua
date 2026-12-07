@@ -149,7 +149,9 @@ local function blizzard() return Theme.IsBlizzard and Theme.IsBlizzard() or fals
 W.IsBlizzard = blizzard
 
 local TOOLTIP_BACKDROP = {
-  bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+  -- deckend: UI-Tooltip-Background ist selbst halb durchsichtig (Spieltest: Schrittliste zeigte das
+  -- Fenster dahinter); Farbe und Deckkraft kommen aus SetBackdropColor
+  bgFile = WHITE,
   edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
   tile = true, tileSize = 16, edgeSize = 16,
   insets = { left = 4, right = 4, top = 4, bottom = 4 },
@@ -459,8 +461,39 @@ local function retext()
   end
 end
 
+-- Maßstab für Breiten in Menüs: Schriftgröße mal Breite der gewählten Schrift gegenüber Inter
+-- (Spieltest: Harry P, MoK schnitten „Schriftgröße“ ab). Nur breiter, höchstens 1,5; gemessen
+-- einmal je Schriftwechsel (ApplyFonts verwirft die Messung).
+local SAMPLE = "Schriftgröße Danach-Schritte Navigation"
+local widthFactor, measurer
+local function measureWidth()
+  if not (CreateFrame and UIParent) then return 1 end
+  if not measurer then
+    measurer = CreateFrame("Frame", nil, UIParent)
+    measurer:Hide()
+    measurer.ref = measurer:CreateFontString()
+    measurer.cur = measurer:CreateFontString()
+  end
+  local ref, cur = measurer.ref, measurer.cur
+  if not (pcall(ref.SetFont, ref, Theme.FONT.regular, 12, "") and pcall(cur.SetFont, cur, fontPath("regular"), 12, "")) then
+    return 1
+  end
+  ref:SetText(SAMPLE); cur:SetText(SAMPLE)
+  local a, b = ref:GetStringWidth() or 0, cur:GetStringWidth() or 0
+  if a <= 0 or b <= 0 then return 1 end
+  return math.max(1, math.min(1.5, b / a))
+end
+
+function W.ResetLayoutScale() widthFactor = nil end
+
+function W.LayoutScale()
+  if not widthFactor then widthFactor = measureWidth() end
+  return W.FontScale() * widthFactor
+end
+
 -- Schriftart oder -größe geändert: alle bekannten Texte neu setzen
 function W.ApplyFonts()
+  widthFactor = nil
   for _, weight in pairs(WEIGHTS) do preload(fontPath(weight)) end
   W.ApplyFontScale(W.FontScale())
   if C_Timer and C_Timer.After then -- Laden dauert ein paar Bilder; spät nochmal für langsame Platten
@@ -613,6 +646,10 @@ function W.Badge(parent, size)
   f:SetSize(size, size)
   local plate = blizzard() and 0 or 0.16 -- Blizzard: Symbol ohne runde Plakette
   decoratePanel(f, W.BadgeRadius(size), "muted", nil, plate)
+  if blizzard() then -- auch farbige Symbole (Questfarbe, Fundgebiet) ohne Plättchen
+    local setFill = f.SetFill
+    function f:SetFill(token) setFill(self, token, 0) end
+  end
   f.glyph = W.Text(f, 11, "bold", "muted")
   f.glyph:SetPoint("CENTER", 0, 0)
   f.glyph:SetJustifyH("CENTER")

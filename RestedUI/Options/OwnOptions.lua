@@ -40,6 +40,13 @@ function OO.Sections()
         onChange = function()
           if ns.W then ns.W.ApplyFonts() end
           refreshWindow()
+          -- Maße (Zahnrad-Menü, Optionsseite) erst messen, wenn die neue Schrift geladen ist
+          if C_Timer and C_Timer.After then
+            C_Timer.After(0.3, function()
+              if ns.W and ns.W.ResetLayoutScale then ns.W.ResetLayoutScale() end
+              appearance()
+            end)
+          end
         end },
       { key = "opacity", label = "OPACITY", kind = "cycle", path = { "window", "bgAlpha" }, values = ns.BG_ALPHAS,
         display = percent, onChange = appearance },

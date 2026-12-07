@@ -7,8 +7,9 @@ ns.OptionControls = C
 
 local W, Theme = ns.W, ns.Theme
 local WHITE = "Interface\\Buttons\\WHITE8X8"
--- Maße wachsen mit der Schriftgröße (Spieltest: bei „Groß“ Überlappungen)
-local function S(v) return math.floor(v * W.FontScale() + 0.5) end
+-- Maße wachsen mit Schriftgröße und Breite der Schriftart (Spieltest: bei „Groß“ und bei breiten
+-- fremden Schriften Überlappungen)
+local function S(v) return math.floor(v * (W.LayoutScale and W.LayoutScale() or W.FontScale()) + 0.5) end
 local function ROW() return S(32) end
 local function CW() return S(200) end
 
@@ -333,10 +334,12 @@ function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
     -- goldene Fläche als Texturen auf dem Knopf selbst, Text darüber (eindeutige Ebenen)
     if blizz then W.SkinGameButton(b) else W.Decorate(b, Theme.RADIUS.button, "gold") end
     b.text = W.Text(b, 11, "semibold", "muted")
-    b.hl = b:CreateTexture(nil, "HIGHLIGHT")
-    b.hl:SetAllPoints()
-    b.hl:SetTexture(WHITE)
-    b.hl:SetVertexColor(1, 1, 1, 0.06)
+    if not blizz then -- Spielknöpfe leuchten selbst
+      b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+      b.hl:SetAllPoints()
+      b.hl:SetTexture(WHITE)
+      b.hl:SetVertexColor(1, 1, 1, 0.06)
+    end
     b.text:SetPoint("CENTER")
     b.text:SetJustifyH("CENTER")
     b.text:SetWordWrap(false)

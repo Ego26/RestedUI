@@ -292,6 +292,7 @@ return {
     T.eq(f.segs[2].pressed, true, "aktiver Wert gedrückt"); T.eq(f.segs[1].pressed, false)
     local gr, gg = ns.Theme.RGBA("gold")
     T.near(f.segs[2].text.color[2], gg); T.truthy(f.segs[1].text.color[2] ~= gg, "inaktiv nicht gold")
+    T.eq(rawget(f.segs[1], "hl"), nil, "Review #12: nur das Leuchten des Spielknopfs, kein zweites")
     restore()
   end,
 

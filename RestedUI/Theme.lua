@@ -41,11 +41,12 @@ local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppe
 function Theme.TravelColor(kind) return TRAVEL[kind] or "gold" end
 
 -- Aussehen „Blizzard“ (Spec 2026-12-07, Mockup Variante 2): Farben des Standard-UI; Spielfarben (Aufgaben,
--- Reisearten, Fundgebiete) bleiben. card/surface/onGold nennt die Spec nicht: Karten haben dort keine eigene
--- Fläche, Knöpfe tragen goldenen Text.
+-- Reisearten, Fundgebiete) bleiben. card/surface nennt die Spec nicht: Karten haben dort keine eigene
+-- Fläche. onGold bleibt dunkel (Schrittzahl auf den goldenen Kartenpunkten); Spielknöpfe färben ihren
+-- Text selbst gold.
 local BLIZZARD = {
   text = "ffffff", muted = "a0a0a0", gold = "ffd100", bg = "06060a", border = "8f8f8f", sep = "8a6f24",
-  card = "06060a", surface = "202020", onGold = "ffd100", heading = "ffd100", headingMuted = "ffd100",
+  card = "06060a", surface = "202020", heading = "ffd100", headingMuted = "ffd100",
 }
 local MODERN = {}
 for k, v in pairs(HEX) do MODERN[k] = v end
