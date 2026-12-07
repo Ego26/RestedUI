@@ -313,6 +313,16 @@ local RING_OUTER = 30 / 64
 local MINI_PLAYER_GAP = 8 -- px: halbe Größe des Spielerpfeils auf der Minimap
 function MO.RingRadius(size) return size * RING_OUTER end
 
+-- nummerierter Punkt am Ort p (wenige Yards)? Dann markiert er das Ziel schon (Spieltest: der Zielring lag
+-- fast deckungsgleich auf dem Punktrand und sah unsauber aus)
+function MO.BadgeAt(badges, p)
+  if not (p and p.wx and p.wy) then return nil end
+  for _, b in ipairs(badges or {}) do
+    if b.instance == p.instance and math.abs(b.wx - p.wx) <= 2 and math.abs(b.wy - p.wy) <= 2 then return b end
+  end
+  return nil
+end
+
 -- Strecke A→B an beiden Enden um ra bzw. rb kürzen; nil, wenn nichts übrig bleibt
 function MO.Shorten(ax, ay, bx, by, ra, rb)
   local dx, dy = bx - ax, by - ay
@@ -1118,8 +1128,14 @@ function MO:RefreshWorld()
     worldPin(Theme.TEX.ring, i == #chain and 15 or 11, "gold", 0.9, c.instance, c.wx, c.wy)
   end
   if nav and state and state.point and state.point.wx then
-    worldPin(Theme.TEX.ring, 17, "gold", 1, state.point.instance, state.point.wx, state.point.wy, { fn = targetTip },
-      SHOW_WORLD())
+    local p = state.point
+    if MO.BadgeAt(badges, p) then
+      -- Linie endet am Rand des Punkts statt in der Zahl
+      local list = rings.world
+      list[#list + 1] = { inst = p.instance, wx = p.wx, wy = p.wy, r = MO.NEXT_BADGE / 2 }
+    else
+      worldPin(Theme.TEX.ring, 17, "gold", 1, p.instance, p.wx, p.wy, { fn = targetTip }, SHOW_WORLD())
+    end
   end
   -- bei mehrteiliger Route zeigt der Pfeil auf einen Zwischenpunkt: Endziel zusätzlich markieren
   local legs = nav and state and state.route and state.route.legs

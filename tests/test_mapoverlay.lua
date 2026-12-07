@@ -130,6 +130,14 @@ return {
     T.eq(MO.BadgeFontPx("123", 12), 8, "nie unter 8 (Spieltest: kaum lesbar)")
     T.eq(MO.BadgeFontPx("80", nil), 10, "ohne Skala: 17")
   end,
+  ["BadgeAt: Ziel sitzt auf einem nummerierten Punkt → kein zweiter Ring darüber"] = function()
+    local MO = load().MapOverlay
+    local badges = { { wx = 100, wy = 200, instance = 1, step = 80 } }
+    T.eq(MO.BadgeAt(badges, { wx = 100.5, wy = 200, instance = 1 }).step, 80)
+    T.eq(MO.BadgeAt(badges, { wx = 110, wy = 200, instance = 1 }), nil, "daneben")
+    T.eq(MO.BadgeAt(badges, { wx = 100, wy = 200, instance = 2 }), nil, "anderer Kontinent")
+    T.eq(MO.BadgeAt(badges, nil), nil)
+  end,
   ["Schrittnummer auf ganze Pixel: linke und untere Kante der Zahl rasten ein"] = function()
     local MO = load().MapOverlay
     T.near(MO.SnapPx(10.3, 11), 0.2, 1e-9, "Kante 4,8 → 5")
