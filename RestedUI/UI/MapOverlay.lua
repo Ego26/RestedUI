@@ -1459,64 +1459,44 @@ function MO:DebugDetail()
     tostring(wm and wm:GetFrameLevel()), tostring(wm and wm:GetFrameStrata()))
 end
 
-function MO:RefreshWorld()
-  local db = ns.db.nav
-  local state = ns.Navigator:GetState()
-  local wm = _G.WorldMapFrame
-  if wm and wm.IsShown and not wm:IsShown() then
-    self.worldDirty = true -- beim Öffnen der Karte nachholen
-    -- Gebiete trotzdem aktuell halten (Minimap und Pfeil-Rückfall brauchen sie)
-    local sig = worldSignature(state)
-    if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
-    return
-  end
-  local sig = worldSignature(state)
-  if sig == self.worldSig and not self.worldDirty then return end
-  self.worldSig, self.worldDirty = sig, false
-  release("world")
-  local host = lineHost("world")
-  self.worldPinsOnly = host ~= nil and MO.CanvasHidden(host:GetParent())
-  -- Pfeil aus: RestedXP zeigt Weg und Wegpunkte selbst – Questgebiete gibt es nur bei uns, sie bleiben
-  -- (Nutzer-Meldung). Alles ausgeblendet (Minimap-Knopf): beides weg.
-  local nav, areasOn = ns.NavShown(), ns.AreasShown()
-  if not (nav or areasOn) then return end
-  if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
+-- Weltkarte, Teil für Teil (Reihenfolge wie gezeichnet) -----------------------------------------------------
 
-  -- Wegpunkte: Nummer je Schritt („2 von 3“), Inhalt des Schritts erst beim Darüberfahren
-  -- Schritte unter „Danach“: eigener Kreis mit Nummer, Tooltip beim Überfahren, Klick → Vorschau
-  local badges = {}
-  if nav then
-    local numbers = ns.db.window.stepNumbers ~= false
-    local n = ns.db.window.nextCount or ns.ViewModel.MAX_NEXT
-    -- Vorschau im Fenster (Spieltest: erledigte Schritte ließen sich nicht mehr prüfen): Punkte des angezeigten
-    -- Schritts und der danach, wie im Fenster; Pfeil und Linie bleiben beim aktuellen Schritt
-    local preview = ns.GuideWindow and ns.GuideWindow.previewIndex
-    local okU, upcoming
-    if preview and ns.Adapter.GetStepsFrom then
-      okU, upcoming = pcall(ns.Adapter.GetStepsFrom, ns.Adapter, preview - 1, n + 1)
-    else
-      okU, upcoming = pcall(ns.Adapter.GetUpcomingSteps, ns.Adapter, ns.Adapter:GetCurrentIndex() or 0, n)
-    end
-    local toWorld = function(mapID, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, mapID) end
-    badges = MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers)
-    for i, p in ipairs(badges) do
-      local tip = { step = p.step }
-      local s = p.stepData
-      tip.fn = function()
-        local title, tasks = ns.ViewModel.TargetInfo(nil, s)
-        return { kind = "waypoint", step = p.step, data = { title = title, tasks = tasks } }
-      end
-      -- Spieltest: herausgezoomt verschwanden die Schritte, nur das Linienziel (SHOW_WORLD) blieb
-      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy, tip, SHOW_WORLD())
-      p.frame = f
-      f.baseAlpha = MO.FadeAlpha(i)
-      f:SetAlpha(f.baseAlpha)
-      stepBadge(f, { p.step }, numbers)
-      f.src = "next"
-    end
+-- Schritte unter „Danach“: eigener Kreis mit Nummer, Tooltip beim Überfahren, Klick → Vorschau.
+-- Vorschau im Fenster (Spieltest: erledigte Schritte ließen sich nicht mehr prüfen): Punkte des angezeigten
+-- Schritts und der danach, wie im Fenster; Pfeil und Linie bleiben beim aktuellen Schritt. → Punkte (badges)
+local function drawUpcoming(db)
+  local numbers = ns.db.window.stepNumbers ~= false
+  local n = ns.db.window.nextCount or ns.ViewModel.MAX_NEXT
+  local preview = ns.GuideWindow and ns.GuideWindow.previewIndex
+  local okU, upcoming
+  if preview and ns.Adapter.GetStepsFrom then
+    okU, upcoming = pcall(ns.Adapter.GetStepsFrom, ns.Adapter, preview - 1, n + 1)
+  else
+    okU, upcoming = pcall(ns.Adapter.GetUpcomingSteps, ns.Adapter, ns.Adapter:GetCurrentIndex() or 0, n)
   end
+  local toWorld = function(mapID, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, mapID) end
+  local badges = MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers)
+  for i, p in ipairs(badges) do
+    local tip = { step = p.step }
+    local s = p.stepData
+    tip.fn = function()
+      local title, tasks = ns.ViewModel.TargetInfo(nil, s)
+      return { kind = "waypoint", step = p.step, data = { title = title, tasks = tasks } }
+    end
+    -- Spieltest: herausgezoomt verschwanden die Schritte, nur das Linienziel (SHOW_WORLD) blieb
+    local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy, tip, SHOW_WORLD())
+    p.frame = f
+    f.baseAlpha = MO.FadeAlpha(i)
+    f:SetAlpha(f.baseAlpha)
+    stepBadge(f, { p.step }, numbers)
+    f.src = "next"
+  end
+  return badges
+end
 
-  local wps = nav and ns.Adapter:GetMapWaypoints() or {}
+-- Wegpunkte: Nummer je Schritt („2 von 3“), Inhalt des Schritts erst beim Darüberfahren
+local function drawWaypoints(state)
+  local wps = ns.Adapter:GetMapWaypoints()
   local total, seen = {}, {}
   local numbered = MO.NumberedWaypoints(wps, state and state.point and state.point.wx and state.point.stepIndex)
   for _, w in ipairs(wps) do
@@ -1544,9 +1524,11 @@ function MO:RefreshWorld()
       f.src = own and "wp" or "wp-small"
     end
   end
+end
 
-  local ownBlobs = lineHost("world") ~= nil and not self.worldPinsOnly
-  for _, a in ipairs(areasOn and self.areas or {}) do
+-- Questgebiete: eigene Flecken auf der Kartenfläche, sonst (Fläche ausgeblendet) als Kartenpunkte
+local function drawAreas(areas, ownBlobs)
+  for _, a in ipairs(areas) do
     local tip = { kind = "area", data = { tasks = a.tasks }, step = a.step }
     if ownBlobs then
       local r, g, b = Theme.RGBA(a.color or "areaRed")
@@ -1555,102 +1537,155 @@ function MO:RefreshWorld()
       worldPin(Theme.TEX.dot, 36, a.color or "areaRed", 0.45, a.instance, a.wx, a.wy, tip)
     end
   end
+end
 
-  if nav and db.mapLine then
-    for _, line in ipairs(ns.Adapter:GetPathLines()) do
-      local prev
-      for _, p in ipairs(line.points) do
-        local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, line.zone)
-        if wx then
-          local cur = { wx = wx, wy = wy, instance = inst }
-          if prev and prev.instance == inst
-             and not routeLine("world", inst, prev.wx, prev.wy, cur.wx, cur.wy, "gold", 0.55, 2) then
-            for _, d in ipairs(dotsBetween(prev, cur, 20, 80)) do
-              worldPin(Theme.TEX.dot, 8, "gold", 0.45, inst, d.x, d.y)
-            end
+-- Pfadlinien aus dem Guide (RestedXP): goldene Linie, ohne Linien-API goldene Punkte
+local function drawPathLines()
+  for _, line in ipairs(ns.Adapter:GetPathLines()) do
+    local prev
+    for _, p in ipairs(line.points) do
+      local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(p.x, p.y, line.zone)
+      if wx then
+        local cur = { wx = wx, wy = wy, instance = inst }
+        if prev and prev.instance == inst
+           and not routeLine("world", inst, prev.wx, prev.wy, cur.wx, cur.wy, "gold", 0.55, 2) then
+          for _, d in ipairs(dotsBetween(prev, cur, 20, 80)) do
+            worldPin(Theme.TEX.dot, 8, "gold", 0.45, inst, d.x, d.y)
           end
-          prev = cur
         end
-      end
-    end
-    local pl = player()
-    local rlegs = routeLegs(state, pl)
-    -- dünne Linie je Abschnitt, gefärbt nach Reiseart, Verkehrsmittel gestrichelt; auch über Kontinente
-    -- (dann nur auf der Azeroth-Übersicht). Rückfall ohne Linien-API: Punkte auf der eigenen Karte.
-    for _, sg in ipairs(MO.LegSegments(rlegs)) do
-      local token = Theme.TravelColor(sg.kind)
-      if not routeLine("world", sg.inst, sg.ax, sg.ay, sg.bx, sg.by, token, 0.95, 2.5, sg.live, sg.dash, sg.instB)
-         and sg.inst == sg.instB then
-        for _, d in ipairs(MO.FallbackDots(sg, pl)) do
-          worldPin(Theme.TEX.dot, 9, token, 0.85, sg.inst, d.x, d.y)
-        end
-      end
-    end
-    for _, leg in ipairs(rlegs) do
-      if leg.kind ~= "walk" then
-        -- Flugmeister und Anlegestellen als kleine Ringe in der Farbe der Reiseart
-        local token = Theme.TravelColor(leg.kind)
-        local fromInst = leg.from.instance or pl.instance
-        local toInst = leg.to.instance or fromInst
-        -- über Kontinente: Abfahrt nennt den Kontinent drüben (Klick öffnet dessen Karte), Ankunft die Herkunft
-        local tip, arrival = MO.StopTips(leg, fromInst, toInst)
-        if not leg.fromPlayer and leg.kind ~= "hearth" then
-          worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip, SHOW_WORLD())
-        end
-        worldPin(Theme.TEX.ring, 12, token, 1, toInst, leg.to.wx, leg.to.wy, arrival, SHOW_WORLD())
+        prev = cur
       end
     end
   end
+end
 
-  -- Laufwege herumlaufender NPCs (Händler bei „Hin“, NPCs der aktiven Schritte): gepunktet in Gold
-  if nav and ns.Patrol then
-    for _, r in ipairs(ns.Patrol:All()) do
-      for _, sg in ipairs(ns.Patrol.Segments(r)) do
-        if not routeLine("world", sg.inst, sg.ax, sg.ay, sg.bx, sg.by, "gold", 0.75, 2, false, true) then
-          for _, d in ipairs(dotsBetween({ wx = sg.ax, wy = sg.ay }, { wx = sg.bx, wy = sg.by }, 20, 60)) do
-            worldPin(Theme.TEX.dot, 6, "gold", 0.6, sg.inst, d.x, d.y)
-          end
+-- Unsere Route: dünne Linie je Abschnitt, gefärbt nach Reiseart, Verkehrsmittel gestrichelt; auch über
+-- Kontinente (dann nur auf der Azeroth-Übersicht). Rückfall ohne Linien-API: Punkte auf der eigenen Karte.
+local function drawRoute(state)
+  local pl = player()
+  local rlegs = routeLegs(state, pl)
+  for _, sg in ipairs(MO.LegSegments(rlegs)) do
+    local token = Theme.TravelColor(sg.kind)
+    if not routeLine("world", sg.inst, sg.ax, sg.ay, sg.bx, sg.by, token, 0.95, 2.5, sg.live, sg.dash, sg.instB)
+       and sg.inst == sg.instB then
+      for _, d in ipairs(MO.FallbackDots(sg, pl)) do
+        worldPin(Theme.TEX.dot, 9, token, 0.85, sg.inst, d.x, d.y)
+      end
+    end
+  end
+  for _, leg in ipairs(rlegs) do
+    if leg.kind ~= "walk" then
+      -- Flugmeister und Anlegestellen als kleine Ringe in der Farbe der Reiseart
+      local token = Theme.TravelColor(leg.kind)
+      local fromInst = leg.from.instance or pl.instance
+      local toInst = leg.to.instance or fromInst
+      -- über Kontinente: Abfahrt nennt den Kontinent drüben (Klick öffnet dessen Karte), Ankunft die Herkunft
+      local tip, arrival = MO.StopTips(leg, fromInst, toInst)
+      if not leg.fromPlayer and leg.kind ~= "hearth" then
+        worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip, SHOW_WORLD())
+      end
+      worldPin(Theme.TEX.ring, 12, token, 1, toInst, leg.to.wx, leg.to.wy, arrival, SHOW_WORLD())
+    end
+  end
+end
+
+-- Laufwege herumlaufender NPCs (Händler bei „Hin“, NPCs der aktiven Schritte): gepunktet in Gold
+local function drawPatrols()
+  for _, r in ipairs(ns.Patrol:All()) do
+    for _, sg in ipairs(ns.Patrol.Segments(r)) do
+      if not routeLine("world", sg.inst, sg.ax, sg.ay, sg.bx, sg.by, "gold", 0.75, 2, false, true) then
+        for _, d in ipairs(dotsBetween({ wx = sg.ax, wy = sg.ay }, { wx = sg.bx, wy = sg.by }, 20, 60)) do
+          worldPin(Theme.TEX.dot, 6, "gold", 0.6, sg.inst, d.x, d.y)
         end
       end
     end
   end
+end
 
-  if nav and db.mapLine then chainLines("world", state) end
-  -- Kettenpunkte: kleine Ringe, der letzte (Ende des Wegs) etwas größer
-  local chain = nav and state and state.chain or {}
+-- Kettenpunkte: kleine Ringe, der letzte (Ende des Wegs) etwas größer
+local function drawChainRings(state)
+  local chain = state and state.chain or {}
   for i, c in ipairs(chain) do
     worldPin(Theme.TEX.ring, i == #chain and 15 or 11, "gold", 0.9, c.instance, c.wx, c.wy)
   end
-  if nav and state and state.point and state.point.wx then
-    local p = state.point
-    local hit = MO.BadgeAt(badges, p)
-    if p.stepIndex then
-      -- Ziel mit Schrittnummer: selbst ein nummerierter Punkt, bleibt an seinem Ort (Spieltest: als Ring ohne
-      -- Nummer fehlte die 86 zwischen 85 und 89); Klick öffnet den Schritt
-      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy,
-        { fn = targetTip, step = p.stepIndex }, SHOW_WORLD())
-      f.dotPrio = 0
-      stepBadge(f, { p.stepIndex }, ns.db.window.stepNumbers ~= false)
-      f.src = "target"
-      local list = rings.world
-      list[#list + 1] = { inst = p.instance, wx = p.wx, wy = p.wy, r = MO.NEXT_BADGE / 2 }
-    elseif hit then
-      -- dieser Punkt ist das Ziel: geht allen vor (Spieltest: herausgezoomt verschwand er, die Linie endete im
-      -- Nichts)
-      if hit.frame then hit.frame.dotPrio = 0; hit.frame.baseAlpha = 1; hit.frame:SetAlpha(1) end
-      -- Linie endet am Rand des Punkts statt in der Zahl
-      local list = rings.world
-      list[#list + 1] = { inst = p.instance, wx = p.wx, wy = p.wy, r = MO.NEXT_BADGE / 2 }
-    else
-      worldPin(Theme.TEX.ring, 17, "gold", 1, p.instance, p.wx, p.wy, { fn = targetTip }, SHOW_WORLD())
-    end
+end
+
+-- Linie endet am Rand des Punkts statt in der Zahl
+local function ringAroundBadge(p)
+  local list = rings.world
+  list[#list + 1] = { inst = p.instance, wx = p.wx, wy = p.wy, r = MO.NEXT_BADGE / 2 }
+end
+
+-- Ziel des Pfeils
+local function drawTarget(state, badges)
+  local p = state and state.point
+  if not (p and p.wx) then return end
+  local hit = MO.BadgeAt(badges, p)
+  if p.stepIndex then
+    -- Ziel mit Schrittnummer: selbst ein nummerierter Punkt, bleibt an seinem Ort (Spieltest: als Ring ohne
+    -- Nummer fehlte die 86 zwischen 85 und 89); Klick öffnet den Schritt
+    local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy,
+      { fn = targetTip, step = p.stepIndex }, SHOW_WORLD())
+    f.dotPrio = 0
+    stepBadge(f, { p.stepIndex }, ns.db.window.stepNumbers ~= false)
+    f.src = "target"
+    ringAroundBadge(p)
+  elseif hit then
+    -- dieser Punkt ist das Ziel: geht allen vor (Spieltest: herausgezoomt verschwand er, die Linie endete im
+    -- Nichts)
+    if hit.frame then hit.frame.dotPrio = 0; hit.frame.baseAlpha = 1; hit.frame:SetAlpha(1) end
+    ringAroundBadge(p)
+  else
+    worldPin(Theme.TEX.ring, 17, "gold", 1, p.instance, p.wx, p.wy, { fn = targetTip }, SHOW_WORLD())
   end
-  -- bei mehrteiliger Route zeigt der Pfeil auf einen Zwischenpunkt: Endziel zusätzlich markieren
-  local legs = nav and state and state.route and state.route.legs
+end
+
+-- bei mehrteiliger Route zeigt der Pfeil auf einen Zwischenpunkt: Endziel zusätzlich markieren
+local function drawFinalTarget(state)
+  local legs = state and state.route and state.route.legs
   local final = legs and legs[#legs] and legs[#legs].to
   if legs and #legs > 1 and final and final.wx then
     worldPin(Theme.TEX.ring, 17, "turnin", 1, final.instance or state.point.instance, final.wx, final.wy,
       { kind = "target", data = { text = final.text } }, SHOW_WORLD())
+  end
+end
+
+function MO:RefreshWorld()
+  local db = ns.db.nav
+  local state = ns.Navigator:GetState()
+  local wm = _G.WorldMapFrame
+  if wm and wm.IsShown and not wm:IsShown() then
+    self.worldDirty = true -- beim Öffnen der Karte nachholen
+    -- Gebiete trotzdem aktuell halten (Minimap und Pfeil-Rückfall brauchen sie)
+    local sig = worldSignature(state)
+    if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
+    return
+  end
+  local sig = worldSignature(state)
+  if sig == self.worldSig and not self.worldDirty then return end
+  self.worldSig, self.worldDirty = sig, false
+  release("world")
+  local host = lineHost("world")
+  self.worldPinsOnly = host ~= nil and MO.CanvasHidden(host:GetParent())
+  -- Pfeil aus: RestedXP zeigt Weg und Wegpunkte selbst – Questgebiete gibt es nur bei uns, sie bleiben
+  -- (Nutzer-Meldung). Alles ausgeblendet (Minimap-Knopf): beides weg.
+  local nav, areasOn = ns.NavShown(), ns.AreasShown()
+  if not (nav or areasOn) then return end
+  if sig ~= self.areaSig then self.areaSig, self.areas = sig, self:CollectAreas() end
+
+  local badges = nav and drawUpcoming(db) or {}
+  if nav then drawWaypoints(state) end
+  if areasOn then drawAreas(self.areas or {}, host ~= nil and not self.worldPinsOnly) end
+  if nav and db.mapLine then
+    drawPathLines()
+    drawRoute(state)
+  end
+  if nav and ns.Patrol then drawPatrols() end
+  if nav and db.mapLine then chainLines("world", state) end
+  if nav then
+    drawChainRings(state)
+    drawTarget(state, badges)
+    drawFinalTarget(state)
   end
   -- Linien zuletzt: erst dann sind alle Ringe bekannt, an deren Rand sie enden
   renderWorld()

@@ -156,7 +156,70 @@ local function drawWorld(upcoming, point, tweak)
   return ok, err, placed
 end
 
+-- gesetzte Nadeln an einer Stelle (Weltpunkt) mit Größe zählen
+local function pinsAt(placed, wx, wy, size)
+  local n = 0
+  for _, f in ipairs(placed) do
+    if f.cx == wx / 10 and f.cy == wy / 10 and (not size or f.w == size) then n = n + 1 end
+  end
+  return n
+end
+local function pinsSized(placed, size)
+  local n = 0
+  for _, f in ipairs(placed) do if f.w == size then n = n + 1 end end
+  return n
+end
+
 return {
+  -- Weltkarte Stück für Stück (Absicherung beim Aufteilen von RefreshWorld): ohne Linien-API Punkte statt Linien
+  ["Welt: RestedXP-Pfadlinie wird ohne Linien-API zu Punkten"] = function()
+    local ok, err, placed = drawWorld({}, nil, function(ns)
+      ns.Adapter.GetPathLines = function()
+        return { { zone = 1442, points = { { x = 0.1, y = 0.1 }, { x = 0.3, y = 0.1 } } } }
+      end
+    end)
+    T.truthy(ok, tostring(err))
+    T.truthy(pinsSized(placed, 8) > 0, "goldene Punkte entlang der Pfadlinie")
+  end,
+
+  ["Welt: Route mit Flug – Ringe an Abflug und Landung, Endziel grün markiert"] = function()
+    local route = { mode = "fly", legs = {
+      { kind = "walk", to = { wx = 200, wy = 100, instance = 1 } },
+      { kind = "fly", from = { wx = 200, wy = 100, instance = 1 }, to = { wx = 800, wy = 100, instance = 1 } } } }
+    -- der Pfeil zeigt erst auf den Flugmeister (Zwischenpunkt), das Endziel bekommt einen eigenen Ring
+    local ok, err, placed = drawWorld({}, { wx = 200, wy = 100, instance = 1 }, function(ns)
+      ns.Navigator.GetState = function()
+        return { status = "ok", point = { wx = 200, wy = 100, instance = 1 }, route = route }
+      end
+    end)
+    T.truthy(ok, tostring(err))
+    T.truthy(pinsAt(placed, 200, 100, 12) > 0, "Ring am Flugmeister")
+    T.truthy(pinsAt(placed, 800, 100, 12) > 0, "Ring an der Landung")
+    T.truthy(pinsAt(placed, 800, 100, 17) > 0, "Endziel-Ring")
+  end,
+
+  ["Welt: Laufweg eines NPCs als goldene Punkte"] = function()
+    local ok, err, placed = drawWorld({}, nil, function(ns)
+      ns.Patrol = { All = function() return { {} } end, Signature = function() return "1" end,
+                    Segments = function() return { { inst = 1, ax = 100, ay = 500, bx = 300, by = 500 } } end }
+    end)
+    T.truthy(ok, tostring(err))
+    T.truthy(pinsSized(placed, 6) > 0, "Punkte des Laufwegs")
+  end,
+
+  ["Welt: Kette – Ringe an jedem Glied, der letzte größer, Punkte dazwischen"] = function()
+    local ok, err, placed = drawWorld({}, { wx = 200, wy = 300, instance = 1 }, function(ns)
+      ns.Navigator.GetState = function()
+        return { status = "ok", point = { wx = 200, wy = 300, instance = 1 },
+                 chain = { { wx = 300, wy = 300, instance = 1 }, { wx = 400, wy = 300, instance = 1 } } }
+      end
+    end)
+    T.truthy(ok, tostring(err))
+    T.truthy(pinsAt(placed, 300, 300, 11) > 0, "Ring am ersten Glied")
+    T.truthy(pinsAt(placed, 400, 300, 15) > 0, "größerer Ring am Ende")
+    T.truthy(pinsSized(placed, 9) > 0, "Punkte zwischen den Gliedern")
+  end,
+
   -- Nutzer-Meldung: „I do not want the RestedUI arrow enabled, however I like 'Areas on map' … it seems to
   -- turn the area highlights off when disabling RestedUI arrow.“ → Gebiete unabhängig vom Pfeil
   ["Pfeil und Weg aus: Questgebiete bleiben auf Welt- und Minimap, Zielring nicht"] = function()
