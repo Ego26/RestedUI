@@ -95,6 +95,7 @@ local function drawWorld(upcoming, point)
                          "SetBlendMode", "SetRotation", "SetDrawEdge" }) do r[m] = function() end end
     function r:Show() self.shown = true end
     function r:Hide() self.shown = false end
+    function r:SetShown(on) self.shown = on and true or false end
     function r:GetVertexColor() return 0, 0, 0, 0.75 end
     function r:SetText(t) self.text = t end
     function r:GetStringWidth() return #(self.text or "") * 6 end
@@ -252,10 +253,13 @@ return {
                          { x = 0, y = 100, h = 26, prio = -1, player = true } })
     T.eq(off[1], nil, "Pfeil weit weg: nichts bewegt sich")
   end,
-  ["GroupLabel: erste Nummer mit „+“, passt in die Scheibe"] = function()
+  -- Spieltest: „86+“ sah in der Scheibe nicht gut aus → Nummer allein, dahinter schaut eine zweite Scheibe
+  -- oben rechts hervor (Stapel), um ganze Pixel versetzt
+  ["DotGeometry: Stapel-Scheibe um ganze Pixel versetzt"] = function()
     local MO = load().MapOverlay
-    T.eq(MO.GroupLabel("86"), "86+"); T.eq(MO.GroupLabel(nil), "+")
-    T.eq(MO.BadgeFontPx("86+", 17), MO.BadgeFontPx("869", 17), "„+“ zählt wie eine Stelle")
+    local g = MO.DotGeometry(100.3, 50, 20, 1.1, 11, 8)
+    T.near(g.stack * 1.1, 4, 1e-9, "22 Pixel Scheibe → 4 Pixel Versatz")
+    T.near(MO.DotGeometry(0, 0, 10, 1, 0, 0).stack, 2, 1e-9, "mindestens 2 Pixel")
   end,
   -- Klick auf einen zusammengelegten Punkt: Auswahlliste, ein Eintrag öffnet genau seinen Schritt
   ["Klick auf zusammengelegten Punkt: Auswahlliste, Eintrag öffnet seinen Schritt"] = function()
@@ -265,15 +269,18 @@ return {
     local focused, choices
     ns.GuideWindow = { FocusStep = function(_, step) focused = step end }
     ns.ContextMenu = { OpenChoices = function(_, items) choices = items end }
-    local function member(step, task)
+    local function member(step, task, more)
       return { tip = { step = step, fn = function()
-        return { kind = "waypoint", step = step, data = { title = "Kravel", tasks = { { text = task, kind = "talk" } } } }
+        return { kind = "waypoint", step = step, data = { title = "Kravel",
+                 tasks = { { text = task, kind = "talk" }, more and { text = more, kind = "turnin" } or nil } } }
       end } }
     end
     local old = _G.WorldMapFrame
     _G.WorldMapFrame = nil
-    local r = ns.MapOverlay.OnGroupClick({ member(86, "Sprich mit Kravel"), member(89, "Gib ab: Teile") }, "world", "LeftButton")
+    local r = ns.MapOverlay.OnGroupClick({ member(86, "Sprich mit Kravel"), member(89, "Sprich mit Kravel", "Gib ab: Teile") },
+      "world", "LeftButton")
     T.eq(r, "menu"); T.eq(#choices, 2)
+    -- Spieltest: beide Einträge hießen „Sprich mit Kravel Kohlebart“ → die erste Aufgabe, die kein Gespräch ist
     T.eq(choices[1].text, "86  Sprich mit Kravel"); T.eq(choices[2].text, "89  Gib ab: Teile")
     choices[2].fn()
     _G.WorldMapFrame = old
@@ -304,7 +311,7 @@ return {
     T.eq(MO.BadgeAt(badges, nil), nil)
   end,
   -- Spieltest: herausgezoomt verschwand die 89 (Ziel der Linie) unter der 86 → ein Punkt „86+“ am Linienziel
-  ["herausgezoomt: berührende Punkte werden ein Punkt „86+“ am Linienziel mit Liste"] = function()
+  ["herausgezoomt: berührende Punkte werden ein Punkt (Stapel) am Linienziel mit Liste"] = function()
     local ok, err, placed = drawWorld({ { index = 86, location = { mapID = 1442, x = 40, y = 40 } },
                                         { index = 89, location = { mapID = 1442, x = 40.5, y = 40 } } },
                                       { wx = 405, wy = 400, instance = 1 })
@@ -313,7 +320,8 @@ return {
     for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
     T.eq(by[89].alpha, 1, "Punkt am Linienziel"); T.eq(by[86].alpha, 0, "86 steckt im Punkt der 89")
     T.eq(rawget(by[89], "shiftX") or 0, 0, "bleibt an seinem Ort")
-    T.eq(by[89].badgeLabel, "86+", "erste Nummer mit +")
+    T.eq(by[89].badgeLabel, "86", "erste Nummer"); T.eq(rawget(by[89], "stacked"), true, "als Stapel")
+    T.eq(by[89].stackRim.shown, true)
     T.eq(#by[89].group, 2); T.eq(by[89].group[1], by[86], "Liste nach Nummer")
   end,
   -- Spieltest: Linie zu 86 (Kravel), dort lag auch die 89 – das Linienziel war ein Ring ohne Nummer
@@ -324,7 +332,7 @@ return {
     local by = {}
     for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
     T.truthy(by[86], "Ziel hat einen Punkt mit Nummer")
-    T.eq(by[86].alpha, 1); T.eq(by[89].alpha, 0); T.eq(by[86].badgeLabel, "86+")
+    T.eq(by[86].alpha, 1); T.eq(by[89].alpha, 0); T.eq(by[86].badgeLabel, "86"); T.eq(rawget(by[86], "stacked"), true)
   end,
   ["einzelne „Danach“-Punkte: eigene Nummer, spätere blasser"] = function()
     local ok, err, placed = drawWorld({ { index = 89, location = { mapID = 1442, x = 40, y = 40 } },
@@ -334,6 +342,7 @@ return {
     local by = {}
     for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
     T.eq(by[89].alpha, 0.9); T.eq(by[90].alpha, 0.8); T.eq(by[89].badgeLabel, "89"); T.eq(rawget(by[89], "group"), nil)
+    T.eq(rawget(by[89], "stacked"), nil)
   end,
   -- Spieltest: Zahlen nicht immer mittig – Zahl und Scheibe wurden getrennt gerundet. Jetzt der ganze Punkt
   -- gemeinsam: Scheibe in ganzen Pixeln mit Kante auf dem Raster, Zahl in ihrer Mitte (≤ ½ Pixel daneben)

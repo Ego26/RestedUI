@@ -291,21 +291,28 @@ function VM.PinTip(kind, d)
   elseif kind == "arrival" then
     return string.format(L.MAP_TIP_ARRIVAL, shortPlace(d.from)), lines
   elseif kind == "group" then
-    -- zusammengelegter Kartenpunkt (wie RestedXP): je Schritt „Nr  erste Aufgabe“ mit ihrem Symbol
+    -- zusammengelegter Kartenpunkt (wie RestedXP; Spieltest: Schritte getrennt zeigen): je Schritt eine Kopfzeile
+    -- „Schritt 86 · Titel“, darunter seine Aufgaben. choice = Eintrag der Auswahlliste: die erste Aufgabe, die
+    -- kein Gespräch ist (Spieltest: 86 und 89 hießen beide „Sprich mit Kravel Kohlebart“)
+    local n = 0
     for _, st in ipairs(d.steps or {}) do
-      local sd, first = st.data or {}, nil
+      n = n + 1
+      local sd, tasks = st.data or {}, {}
       for _, task in ipairs(sd.tasks or {}) do
         local s = plainText(type(task) == "table" and task.text or task or "")
-        if s ~= "" then first = { text = s, kind = type(task) == "table" and task.kind or "goto" } break end
+        if s ~= "" then tasks[#tasks + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
       end
-      if not first then
-        local s = plainText(sd.text or "")
-        if s == "" then s = plainText(sd.title or "") end
-        first = { text = s ~= "" and s or L.MAP_TIP_WAYPOINT, kind = "goto" }
-      end
-      lines[#lines + 1] = { text = (st.step and (st.step .. "  ") or "") .. first.text, kind = first.kind }
+      local title = plainText(sd.title or "")
+      if title == "" then title = plainText(sd.text or "") end
+      if title == "" then title = L.MAP_TIP_WAYPOINT end
+      local pick = tasks[1]
+      for _, t in ipairs(tasks) do if t.kind ~= "talk" then pick = t break end end
+      local num = st.step and (st.step .. "  ") or ""
+      lines[#lines + 1] = { header = true, text = st.step and string.format(L.MAP_TIP_STEP, st.step, title) or title,
+                            choice = num .. (pick and pick.text or title) }
+      for _, t in ipairs(tasks) do lines[#lines + 1] = t end
     end
-    return string.format(L.MAP_TIP_GROUP, #lines), lines
+    return string.format(L.MAP_TIP_GROUP, n), lines
   elseif kind == "waypoint" then
     -- Spieltest: nur „Wegpunkt“ war unverständlich → Schritt, seine offenen Aufgaben, Nummer
     for _, task in ipairs(d.tasks or {}) do

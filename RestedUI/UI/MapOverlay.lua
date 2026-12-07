@@ -162,9 +162,11 @@ function MO.OnGroupClick(frames, mapKind, button)
   if button ~= "LeftButton" or not (frames and frames[1] and ns.ContextMenu) then return nil end
   local steps = MO.GroupSteps(frames, ns.Navigator and ns.Navigator:GetState())
   local _, lines = ns.ViewModel.PinTip("group", { steps = steps })
+  local heads = {}
+  for _, l in ipairs(lines or {}) do if l.header then heads[#heads + 1] = l end end
   local choices = {}
   for k, m in ipairs(frames) do
-    choices[k] = { text = lines[k] and lines[k].text or tostring(m.tip and m.tip.step or "?"),
+    choices[k] = { text = heads[k] and heads[k].choice or tostring(m.tip and m.tip.step or "?"),
                    fn = function() MO.OnPinClick(m.tip, mapKind, "LeftButton") end }
   end
   hideTip()
@@ -193,7 +195,6 @@ local BADGE_K = { 0.62, 0.56, 0.47 }
 function MO.BadgeFontPx(label, discPx)
   local digits = 1
   for d in tostring(label or ""):gmatch("%d+") do digits = math.max(digits, #d) end
-  if tostring(label or ""):find("+", 1, true) then digits = digits + 1 end -- „86+“ wie drei Stellen
   local k = BADGE_K[math.min(digits, 3)]
   return math.max(8, math.floor((discPx or 17) * k + 0.5))
 end
@@ -211,7 +212,8 @@ function MO.DotGeometry(cx, cy, size, per, textW, textH)
   local tl = L + D / 2 - (textW or 0) * per / 2
   local tb = B + D / 2 - (textH or 0) * per / 2
   return { size = su, inner = (D - 2 * inset) / per, ox = (L - left) / per, oy = (B - bottom) / per,
-           tox = (math.floor(tl + 0.5) - tl) / per, toy = (math.floor(tb + 0.5) - tb) / per }
+           tox = (math.floor(tl + 0.5) - tl) / per, toy = (math.floor(tb + 0.5) - tb) / per,
+           stack = math.max(2, math.floor(D * 0.18 + 0.5)) / per } -- Versatz der Stapel-Scheibe
 end
 
 local function snapDot(f, ph)
@@ -225,7 +227,8 @@ local function snapDot(f, ph)
   local t = rawget(f, "badgeLabel") and rawget(f, "badgeText")
   local g = MO.DotGeometry(cx + dx, cy + dy, size, per, t and t:GetStringWidth() or 0, t and t:GetStringHeight() or 0)
   local x, y = dx + g.ox, dy + g.oy
-  local key = string.format("%.3f|%.3f|%.3f|%.3f|%.3f", x, y, g.size, g.tox, g.toy)
+  local stacked = rawget(f, "stacked")
+  local key = string.format("%.3f|%.3f|%.3f|%.3f|%.3f|%s", x, y, g.size, g.tox, g.toy, tostring(stacked))
   if rawget(f, "snapKey") == key then return end
   f.snapKey = key
   f.tex:ClearAllPoints()
@@ -241,6 +244,11 @@ local function snapDot(f, ph)
     t:ClearAllPoints()
     t:SetPoint("CENTER", f, "CENTER", x + g.tox, y + g.toy)
   end
+  local rim, back = rawget(f, "stackRim"), rawget(f, "stackDisc")
+  if rim and stacked then
+    rim:ClearAllPoints(); rim:SetPoint("CENTER", f, "CENTER", x + g.stack, y + g.stack); rim:SetSize(g.size, g.size)
+    back:ClearAllPoints(); back:SetPoint("CENTER", f, "CENTER", x + g.stack, y + g.stack); back:SetSize(g.inner, g.inner)
+  end
 end
 
 local function crispCircles(f)
@@ -254,6 +262,11 @@ local function crispCircles(f)
   f.tex:SetTexture((ns.W.IconVariant(disc, size, scale, ph)))
   local badge = rawget(f, "badgeDisc")
   if badge then badge:SetTexture((ns.W.IconVariant(disc, size - 3, scale, ph))) end
+  local rim, back = rawget(f, "stackRim"), rawget(f, "stackDisc")
+  if rim then
+    rim:SetTexture((ns.W.IconVariant(disc, size, scale, ph)))
+    back:SetTexture((ns.W.IconVariant(disc, size - 3, scale, ph)))
+  end
   local t, label = rawget(f, "badgeText"), rawget(f, "badgeLabel")
   if t and label then
     -- Einheiten ↔ Pixel: px = Einheiten · Skala · Bildschirmhöhe / 768
@@ -266,7 +279,7 @@ end
 
 -- Karte verschoben/gezoomt: berührende Punkte nebeneinander (MO.Layout), überdeckte Ringe ausblenden; jedes
 -- Bild neu aus den echten Lagen
-local setBadgeLabel -- unten (bei den Schrittpunkten)
+local setBadgeLabel, setStack -- unten (bei den Schrittpunkten)
 function MO.DeclutterWorld()
   local p, frames, items = pools.world, {}, {}
   for i = 1, p.used do
@@ -306,11 +319,12 @@ function MO.DeclutterWorld()
         local members = {}
         for k, m in ipairs(g) do members[k] = frames[m] end
         f.group = members
-        setBadgeLabel(f, MO.GroupLabel(rawget(members[1], "baseLabel")))
+        setBadgeLabel(f, rawget(members[1], "baseLabel"))
       else
         f.group = nil
         setBadgeLabel(f, rawget(f, "baseLabel"))
       end
+      setStack(f, key ~= nil)
     end
     local hide = hidden[i] or false
     if (rawget(f, "cluttered") or false) ~= hide then
@@ -376,6 +390,7 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
   f.dotPrio = nil -- nimmt an „nie übereinander“ teil (MO.DeclutterWorld), setzt worldPin
   f.badgeNums, f.baseLabel, f.group, f.groupKey = nil, nil, nil, nil
+  if rawget(f, "stacked") then setStack(f, false) end
   f.cluttered, f.baseAlpha = nil, nil
   f:SetAlpha(1) -- auch „Danach“-Punkte sind blasser (MO.FadeAlpha)
   f:EnableMouse(tip ~= nil)
@@ -505,9 +520,6 @@ function MO.Layout(items)
   end
   return hidden, offsets, groups
 end
-
--- Beschriftung eines zusammengelegten Punkts: erste Nummer mit „+“ (wie RestedXP)
-function MO.GroupLabel(first) return (first or "") .. "+" end
 
 -- nummerierter Punkt am Ort p (wenige Yards)? Dann markiert er das Ziel schon (Spieltest: der Zielring lag
 -- fast deckungsgleich auf dem Punktrand und sah unsauber aus)
@@ -891,6 +903,31 @@ end
 -- dunkle Münze mit Ring wirkte unruhig): goldene Scheibe mit dunkler Nummer wie der „Weiter“-Knopf,
 -- schmaler dunkler Rand (der Pin selbst) hebt sie von der Karte ab
 -- Nummer setzen (nil: Punkt ohne Zahl)
+-- zusammengelegter Punkt (Spieltest: „86+“ sah in der Scheibe nicht gut aus): Nummer allein, dahinter schaut
+-- oben rechts eine zweite Scheibe hervor wie ein Münzstapel; snapDot setzt sie auf ganze Pixel
+function setStack(f, on)
+  local rim, back = rawget(f, "stackRim"), rawget(f, "stackDisc")
+  if on and not rim then
+    rim = f:CreateTexture(nil, "ARTWORK", nil, 1)
+    back = f:CreateTexture(nil, "ARTWORK", nil, 2)
+    f.stackRim, f.stackDisc = rim, back
+  end
+  f.stacked = on or nil
+  f.snapKey = nil
+  if not rim then return end
+  if on then
+    rim:SetTexture(Theme.TEX.circle); back:SetTexture(Theme.TEX.circle)
+    rim:SetVertexColor(color("bg", 0.75))
+    back:SetVertexColor(Theme.RGBA("gold", 0.6))
+    local n, size = 3, rawget(f, "crispSize") or MO.NEXT_BADGE
+    local dx, dy = (rawget(f, "shiftX") or 0) + n, (rawget(f, "shiftY") or 0) + n
+    rim:ClearAllPoints(); rim:SetPoint("CENTER", f, "CENTER", dx, dy); rim:SetSize(size, size)
+    back:ClearAllPoints(); back:SetPoint("CENTER", f, "CENTER", dx, dy); back:SetSize(size - 3, size - 3)
+    crispCircles(f)
+  end
+  rim:SetShown(on); back:SetShown(on)
+end
+
 function setBadgeLabel(f, label)
   local t = rawget(f, "badgeText")
   if not label then
@@ -948,8 +985,9 @@ function MO.ShiftPin(f, dx, dy)
   if t then
     t:ClearAllPoints()
     t:SetPoint("CENTER", f, "CENTER", dx, dy)
-    f.snapKey = nil
   end
+  if rawget(f, "stacked") then setStack(f, true) end
+  f.snapKey = nil
   -- Mausfläche mitnehmen (Abstände: links, rechts, oben, unten)
   if f.SetHitRectInsets then f:SetHitRectInsets(dx, -dx, -dy, dy) end
 end
@@ -1265,7 +1303,8 @@ function MO:RefreshWorld()
         local title, tasks = ns.ViewModel.TargetInfo(nil, s)
         return { kind = "waypoint", step = p.step, data = { title = title, tasks = tasks } }
       end
-      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy, tip)
+      -- Spieltest: herausgezoomt verschwanden die Schritte, nur das Linienziel (SHOW_WORLD) blieb
+      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy, tip, SHOW_WORLD())
       p.frame = f
       f.baseAlpha = MO.FadeAlpha(i)
       f:SetAlpha(f.baseAlpha)
@@ -1291,7 +1330,7 @@ function MO:RefreshWorld()
                  data = { text = text, title = title, tasks = tasks, n = n, total = si and total[si] } }
       end
       -- wie die „Danach“-Kreise (Spieltest: kleiner Punkt mit Nummer daneben, ohne Tooltip auf der Nummer)
-      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, w.instance, w.wx, w.wy, tip)
+      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, w.instance, w.wx, w.wy, tip, SHOW_WORLD())
       f.dotPrio = 1
       stepBadge(f, { si }, ns.db.window.stepNumbers ~= false and si ~= nil)
     end

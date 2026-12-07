@@ -58,15 +58,15 @@ function MapTip:Show(owner, title, lines, footer, clickable)
   for i, l in ipairs(lines) do
     local r = row(f, i)
     r.text:SetText(l.text or "")
-    r.text:SetTextColor(ns.Theme.RGBA(l.textColor or "text"))
-    r.badge:SetKind(l.kind or "goto")
+    r.text:SetTextColor(ns.Theme.RGBA(l.textColor or (l.header and "gold") or "text"))
+    if not l.header then r.badge:SetKind(l.kind or "goto") end
     -- Fundgebiet: Symbol in der Farbe seines Flecks
     if l.color then
       r.badge:SetFill(l.color, 0.18)
       r.badge.icon:SetVertexColor(ns.Theme.RGBA(l.color))
       r.badge.glyph:SetTextColor(ns.Theme.RGBA(l.color))
     end
-    want = math.max(want, BADGE + 8 + natural(r.text))
+    want = math.max(want, (l.header and 0 or BADGE + 8) + natural(r.text))
   end
   f.foot:SetText(footer or "")
   -- clickable: true → „Klicken: Schritt öffnen“, Text → dieser Hinweis
@@ -83,9 +83,16 @@ function MapTip:Show(owner, title, lines, footer, clickable)
   local y = PAD + f.title:GetStringHeight()
   for i, r in ipairs(f.rows) do
     local l = lines[i]
-    r.badge:SetShown(l ~= nil)
+    r.badge:SetShown(l ~= nil and not l.header)
     r.text:SetShown(l ~= nil)
-    if l then
+    if l and l.header then
+      -- Kopfzeile eines Schritts (zusammengelegter Punkt): ohne Symbol, Abstand zum vorigen Schritt
+      y = y + (i > 1 and GAP * 2 or GAP)
+      r.text:SetWidth(inner)
+      r.text:ClearAllPoints()
+      r.text:SetPoint("TOPLEFT", PAD, -y)
+      y = y + r.text:GetStringHeight()
+    elseif l then
       y = y + GAP
       r.text:SetWidth(inner - BADGE - 8)
       local h = math.max(BADGE, r.text:GetStringHeight())

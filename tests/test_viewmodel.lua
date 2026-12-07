@@ -419,14 +419,17 @@ return {
     local _, _, wf1 = VM.PinTip("waypoint", { title = "X", n = 1, total = 1 })
     T.eq(wf1, nil, "einzelner Punkt: keine Nummer")
     T.eq((VM.PinTip("waypoint", {})), "Wegpunkt")
-    -- zusammengelegter Kartenpunkt (wie RestedXP): je Schritt eine Zeile „Nr  erste Aufgabe“ mit ihrem Symbol
+    -- zusammengelegter Kartenpunkt (wie RestedXP; Spieltest: Schritte getrennt zeigen): je Schritt eine
+    -- Kopfzeile „Schritt 86 · Titel“ (choice = Eintrag der Auswahlliste), darunter seine Aufgaben
     local gt, gl = VM.PinTip("group", { steps = {
-      { step = 86, data = { title = "Kravel", tasks = { { text = "Sprich mit |cFFFFFFFFKravel|r", kind = "talk" } } } },
-      { step = 89, data = { title = "Kravel" } },
+      { step = 86, data = { title = "Kravel", tasks = { { text = "Sprich mit |cFFFFFFFFKravel|r", kind = "talk" },
+                                                         { text = "Gib ab: Teile", kind = "turnin" } } } },
       { step = 90, data = { text = "Zum Gasthaus" } } } })
-    T.eq(gt, "3 Schritte hier")
-    T.eq(gl[1].text, "86  Sprich mit Kravel"); T.eq(gl[1].kind, "talk")
-    T.eq(gl[2].text, "89  Kravel", "ohne Aufgabe: Titel"); T.eq(gl[3].text, "90  Zum Gasthaus")
+    T.eq(gt, "2 Schritte hier")
+    T.eq(gl[1].header, true); T.eq(gl[1].text, "Schritt 86 · Kravel"); T.eq(gl[1].choice, "86  Gib ab: Teile")
+    T.eq(gl[2].text, "Sprich mit Kravel"); T.eq(gl[2].kind, "talk"); T.eq(gl[3].kind, "turnin")
+    T.eq(gl[4].header, true); T.eq(gl[4].text, "Schritt 90 · Zum Gasthaus"); T.eq(gl[4].choice, "90  Zum Gasthaus")
+    T.eq(gl[5], nil, "ohne Aufgaben nur die Kopfzeile")
     T.eq((VM.PinTip("area", {})), "Questziele in diesem Gebiet")
     -- Spieltest: Fundgebiet nannte nicht, was dort zu tun ist → Aufgaben des Gebiets mit Symbol
     local at, al = VM.PinTip("area", { tasks = {

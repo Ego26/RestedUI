@@ -67,9 +67,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   instead of pixelated, also after zooming the map, and the numbers sit
   exactly in the middle of their dots. Dots never lie on top of each
   other and never leave their place. Steps at the same place, or dots
-  that would touch when you zoom out, become one dot like in RestedXP,
-  labelled with the first step and a plus ("86+"). Hover it for a list
-  of every step there; click it to pick the step you want to open. The
+  that would touch when you zoom out, become one dot like in RestedXP:
+  it shows the first step's number with a second dot peeking out behind
+  it, like a small stack of coins, and stays visible at every zoom level.
+  Hover it to see every step there, each with its own tasks; click it to
+  pick the step you want to open. The
   dot the line leads to is numbered too and stays exactly where the line
   ends. Your own arrow lies on top and the line starts just past it; a
   dot under your arrow sits right below it, so no number is hidden.

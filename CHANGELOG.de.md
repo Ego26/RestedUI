@@ -71,10 +71,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   statt verpixelt, auch nach dem Zoomen der Karte, und die Zahlen sitzen
   genau in der Mitte ihrer Punkte. Punkte liegen nie übereinander und
   verlassen nie ihren Ort. Schritte am selben Ort oder Punkte, die sich
-  beim Herauszoomen berühren würden, werden wie bei RestedXP ein Punkt mit
-  dem ersten Schritt und einem Plus („86+“). Fährst du darüber, zeigt eine
-  Liste alle Schritte dort; ein Klick lässt dich den Schritt wählen, der
-  sich öffnen soll. Der Punkt, zu dem die Linie führt, trägt auch seine
+  beim Herauszoomen berühren würden, werden wie bei RestedXP ein Punkt: Er
+  zeigt die Nummer des ersten Schritts, dahinter schaut ein zweiter Punkt
+  hervor wie ein kleiner Münzstapel, und er bleibt auf jeder Zoomstufe
+  sichtbar. Fährst du darüber, siehst du jeden Schritt dort mit seinen
+  Aufgaben; ein Klick lässt dich den Schritt wählen, der sich öffnen soll. Der Punkt, zu dem die Linie führt, trägt auch seine
   Nummer und steht genau am Ende der Linie. Dein eigener Pfeil liegt
   obenauf und die Linie beginnt kurz dahinter; ein Punkt unter deinem
   Pfeil steht direkt darunter, damit keine Nummer verdeckt ist. Spätere
