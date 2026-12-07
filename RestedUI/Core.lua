@@ -198,13 +198,6 @@ function ns.Version()
   return (ok and type(v) == "string" and v ~= "") and v or "?"
 end
 
-function ns.Cycle(list, current)
-  for i, v in ipairs(list) do
-    if v == current then return list[i % #list + 1] end
-  end
-  return list[1]
-end
-
 -- Slash-Befehle ------------------------------------------------------------
 local SLASH_ACTIONS = { focus = true, rxp = true, reset = true, help = true, debug = true, unskip = true, options = true,
   fonts = true }

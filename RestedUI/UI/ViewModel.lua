@@ -5,8 +5,8 @@ local VM = {}
 ns.ViewModel = VM
 
 VM.H = {
-  header = 44, progress = 27, cardChrome = 24, npcRow = 56, task = 30,
-  sectionTitle = 22, nextRow = 24, sideRow = 24, footer = 44, noguideBody = 96, previewBar = 56, flightBar = 30,
+  header = 44, progress = 27, task = 30,
+  nextRow = 24, footer = 44, noguideBody = 96, previewBar = 56, flightBar = 30,
   maxHeight = 620,
 }
 VM.MAX_NEXT = 3
@@ -122,21 +122,6 @@ function VM.MapTiles(layer)
   local tw, th = tonumber(layer.tileWidth) or 256, tonumber(layer.tileHeight) or 256
   return { cols = math.max(1, math.ceil(lw / tw)), rows = math.max(1, math.ceil(lh / th)),
            tileW = tw, tileH = th, layerW = lw, layerH = lh }
-end
-
--- Skalierung und Versatz der Karte, sodass zoomFrac der Kartenbreite die Ansicht füllt,
--- das Ziel (tx, ty in 0–1) mittig liegt und nie über den Kartenrand gescrollt wird.
--- Rückgabe: scale, x, y als SetPoint-Versatz (TOPLEFT an TOPLEFT; x rechts, y oben positiv).
-function VM.MapViewport(layerW, layerH, viewW, viewH, tx, ty, zoomFrac)
-  local scale = viewW / (layerW * (zoomFrac or 0.35))
-  scale = math.max(scale, viewW / layerW, viewH / layerH)
-  local mapW, mapH = layerW * scale, layerH * scale
-  local offX = viewW / 2 - (tx or 0.5) * mapW
-  local offY = viewH / 2 - (ty or 0.5) * mapH
-  offX = math.max(viewW - mapW, math.min(0, offX))
-  offY = math.max(viewH - mapH, math.min(0, offY))
-  -- als SetPoint-Versatz: in WoW ist y nach oben positiv (Karte nach oben schieben)
-  return scale, offX, -offY
 end
 
 -- Routenkarte (Teil 6): erste Karte in der Kette des Spielers (Zone → Kontinent → Welt),
@@ -984,28 +969,4 @@ function VM.Build(guide, activeSteps, currentIndex, upcoming, opts)
     vm.atLast = cur == total
   end
   return vm
-end
-
-function VM.Height(vm, opts)
-  local H = VM.H
-  local max = (opts and opts.maxHeight) or H.maxHeight
-  local h = H.header + H.progress
-  if vm.state ~= "ok" then
-    h = h + H.noguideBody
-  else
-    if vm.main then
-      h = h + H.cardChrome + #vm.main.tasks * H.task
-      if vm.main.npc or vm.main.location or vm.main.area then h = h + H.npcRow end
-    end
-    if #vm.side > 0 then
-      h = h + H.sectionTitle
-      for _, s in ipairs(vm.side) do h = h + #VM.OpenTasks(s) * H.sideRow end
-    end
-    if #vm.next > 0 then
-      h = h + H.sectionTitle + #vm.next * H.nextRow
-    end
-    h = h + H.footer
-  end
-  if h > max then return max, true end
-  return h, false
 end

@@ -346,12 +346,6 @@ function Adapter:NextStep()
   if rxp then rxp.NextStep() end
 end
 
-function Adapter:PrevStep()
-  if not rxp then return end
-  local cur = self:GetCurrentIndex() or 1
-  rxp.SetStep(math.max(1, cur - 1))
-end
-
 -- Einzelner Schritt, nil bei versteckten oder leeren Schritten (z. B. „#label …“)
 function Adapter:GetStepAt(i)
   local g = rxp and rxp.currentGuide

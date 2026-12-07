@@ -156,10 +156,3 @@ function Geo.Nearest(points, px, py)
   end
   return best, bestD
 end
-
--- Lage des Ziels zum Spieler: "ok", "otherContinent" oder "none"
-function Geo.Relative(target, player)
-  if not (target and player and target.wx and player.wx) then return "none" end
-  if target.instance ~= player.instance then return "otherContinent" end
-  return "ok"
-end

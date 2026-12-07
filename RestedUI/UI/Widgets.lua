@@ -603,7 +603,7 @@ function W.FontReport()
 end
 
 -- unklare Messungen sofort wiederholen dürfen (neue Schrift angemeldet)
-function W.ForgetFontCovers() unclearAt = {} end
+function W.ForgetFontCovers() unclearAt = {} end -- für Tests (deadcode: ok)
 
 function W.LayoutScale()
   if not widthFactor then widthFactor = measureWidth() end
@@ -798,43 +798,6 @@ function W.Badge(parent, size)
     end
   end
   f:SetKind("note")
-  return f
-end
-
--- Fortschrittsbalken --------------------------------------------------------
-function W.Progress(parent)
-  local f = CreateFrame("Frame", nil, parent)
-  f:SetHeight(5)
-  f.bg = f:CreateTexture(nil, "BACKGROUND")
-  f.bg:SetAllPoints()
-  f.bg:SetTexture(WHITE)
-  f.bg:SetVertexColor(Theme.RGBA("surface"))
-  f.bar = f:CreateTexture(nil, "ARTWORK")
-  f.bar:SetPoint("TOPLEFT")
-  f.bar:SetPoint("BOTTOMLEFT")
-  f.bar:SetTexture(WHITE)
-  f.bar:SetVertexColor(Theme.RGBA("gold"))
-  if blizzard() then -- Statusbalken wie im Spiel, schwarzer Rand
-    f.bar:SetTexture(GAME_TEX.statusBar)
-    f.bg:SetVertexColor(0, 0, 0, 0.6)
-    f.edge = f:CreateTexture(nil, "BACKGROUND", nil, -1)
-    f.edge:SetTexture(WHITE)
-    f.edge:SetVertexColor(0, 0, 0, 1)
-    f.edge:SetPoint("TOPLEFT", -1, 1); f.edge:SetPoint("BOTTOMRIGHT", 1, -1)
-  end
-  f.value = 0
-  local function layout(self)
-    local w = self:GetWidth() or 0
-    local v = math.max(0, math.min(1, self.value or 0))
-    if v <= 0 or w <= 0 then
-      self.bar:Hide()
-    else
-      self.bar:Show()
-      self.bar:SetWidth(math.max(1, w * v))
-    end
-  end
-  f:SetScript("OnSizeChanged", layout)
-  function f:SetValue(v) self.value = v; layout(self) end
   return f
 end
 

@@ -77,40 +77,10 @@ return {
     T.eq(vm.title, "32-33 Hillsbrad/Arathi")
   end,
 
-  ["Height Standardfall = 325"] = function()
-    local VM = load()
-    local vm = VM.Build(guide, { step(3, { tasks = 2, npc = { name = "Mikhail" } }) }, 3, { step(4), step(5) })
-    local h, scroll = VM.Height(vm)
-    T.eq(h, 54 + 17 + 24 + 56 + 2 * 30 + 22 + 2 * 24 + 44)
-    T.eq(h, 325)
-    T.eq(scroll, false)
-  end,
 
-  ["Height ohne NPC und Ort lässt NPC-Zeile weg"] = function()
-    local VM = load()
-    local vm = VM.Build(guide, { step(3, { tasks = 1 }) }, 3, {})
-    T.eq(VM.Height(vm), 54 + 17 + 24 + 30 + 44)
-  end,
 
-  ["Height mit side zählt offene Aufgaben"] = function()
-    local VM = load()
-    local vm = VM.Build(guide, { step(2, { sticky = true, tasks = 2 }), step(3, { tasks = 1 }) }, 3, {})
-    T.eq(VM.Height(vm), 54 + 17 + 24 + 30 + 22 + 2 * 24 + 44)
-  end,
 
-  ["Height mit 20 Aufgaben wird gedeckelt und scrollt"] = function()
-    local VM = load()
-    local vm = VM.Build(guide, { step(3, { tasks = 20, npc = { name = "x" } }) }, 3, {})
-    local h, scroll = VM.Height(vm)
-    T.eq(h, 620); T.eq(scroll, true)
-    local h2 = VM.Height(vm, { maxHeight = 400 })
-    T.eq(h2, 400)
-  end,
 
-  ["Height noguide ist fest"] = function()
-    local VM = load()
-    T.eq(VM.Height(VM.Build(nil, {}, nil, {})), 54 + 17 + 96)
-  end,
 
   ["nextCount begrenzt Danach"] = function()
     local up = { step(4), step(5), step(6), step(7), step(8) }
@@ -278,25 +248,25 @@ return {
   ["Kartenausschnitt zentriert das Ziel"] = function()
     -- Rückgabe = SetPoint-Versatz in WoW-Richtung: x nach rechts, y nach OBEN positiv
     -- (Fehler im Spiel: Karte hing 277 px unter dem Ausschnitt)
-    local s, x, y = load().MapViewport(1000, 500, 300, 100, 0.5, 0.5, 0.3)
+    local s, x, y = load().FitViewport(1000, 500, 300, 100, { { x = 0.5, y = 0.5 } }, 10, 0.3)
     T.near(s, 1); T.near(x, -350); T.near(y, 200)
   end,
 
   ["Kartenausschnitt bleibt oben und unten am Kartenrand stehen"] = function()
     local VM = load()
-    local _, _, y = VM.MapViewport(1000, 500, 300, 100, 0.5, 0.01, 0.3)
+    local _, _, y = VM.FitViewport(1000, 500, 300, 100, { { x = 0.5, y = 0.01 } }, 10, 0.3)
     T.near(y, 0, nil, "oben")
-    _, _, y = VM.MapViewport(1000, 500, 300, 100, 0.5, 0.99, 0.3)
+    _, _, y = VM.FitViewport(1000, 500, 300, 100, { { x = 0.5, y = 0.99 } }, 10, 0.3)
     T.near(y, 400, nil, "unten")
   end,
 
   ["Kartenausschnitt bleibt am Kartenrand stehen"] = function()
     local VM = load()
-    local _, x = VM.MapViewport(1000, 500, 300, 100, 0.02, 0.5, 0.3)
+    local _, x = VM.FitViewport(1000, 500, 300, 100, { { x = 0.02, y = 0.5 } }, 10, 0.3)
     T.near(x, 0, nil, "links")
-    _, x = VM.MapViewport(1000, 500, 300, 100, 0.99, 0.5, 0.3)
+    _, x = VM.FitViewport(1000, 500, 300, 100, { { x = 0.99, y = 0.5 } }, 10, 0.3)
     T.near(x, -700, nil, "rechts")
-    local s = VM.MapViewport(1000, 500, 300, 400, 0.5, 0.5, 0.9)
+    local s = VM.FitViewport(1000, 500, 300, 400, { { x = 0.5, y = 0.5 } }, 10, 0.9)
     T.truthy(500 * s >= 400, "Karte füllt die Höhe")
   end,
 
@@ -323,11 +293,10 @@ return {
     T.near(0.4 * 1000 * s + ox, 150, nil, "mittig")
   end,
 
-  ["FitViewport: ein Punkt wie MapViewport, weit verteilt nie kleiner als die Karte"] = function()
+  ["FitViewport: ein Punkt mittig, weit verteilt nie kleiner als die Karte"] = function()
     local VM = load()
     local s1, x1, y1 = VM.FitViewport(1000, 500, 300, 100, { { x = 0.5, y = 0.5 } }, 10, 0.3)
-    local s2, x2, y2 = VM.MapViewport(1000, 500, 300, 100, 0.5, 0.5, 0.3)
-    T.near(s1, s2); T.near(x1, x2); T.near(y1, y2)
+    T.near(s1, 1); T.near(x1, -350); T.near(y1, 200)
     local s = VM.FitViewport(1000, 500, 300, 100, { { x = 0.01, y = 0.01 }, { x = 0.99, y = 0.99 } }, 10, 0.3)
     T.truthy(1000 * s >= 300 - 1e-6 and 500 * s >= 100 - 1e-6, "Karte füllt den Ausschnitt")
     T.eq(VM.FitViewport(1000, 500, 300, 100, {}, 10, 0.3), nil)

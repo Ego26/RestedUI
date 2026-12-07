@@ -98,17 +98,6 @@ return {
     S.uninstall()
   end,
 
-  ["PrevStep bei Schritt 1 bleibt bei 1"] = function()
-    local ns, ctl, fired, rxp = setup()
-    ns.Adapter:Init()
-    rxp.currentIndex = 1
-    ns.Adapter:PrevStep()
-    T.eq(rxp.calls.SetStep[1], 1)
-    rxp.currentIndex = 4
-    ns.Adapter:PrevStep()
-    T.eq(rxp.calls.SetStep[2], 3)
-    S.uninstall()
-  end,
 
   ["NextStep ruft RestedXP NextStep"] = function()
     local ns, ctl, fired, rxp = setup()

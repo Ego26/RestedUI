@@ -94,13 +94,6 @@ return {
     end
   end,
 
-  ["Cycle läuft im Kreis"] = function()
-    local ns = newCore()
-    T.eq(ns.Cycle({ 1, 2, 3 }, 1), 2)
-    T.eq(ns.Cycle({ 1, 2, 3 }, 3), 1)
-    T.eq(ns.Cycle({ 1, 2, 3 }, 9), 1)
-    T.eq(ns.Cycle({ "small", "normal", "large" }, "large"), "small")
-  end,
 
   ["Defaults haben Anpassungswerte"] = function()
     local ns = newCore()

@@ -79,13 +79,6 @@ return {
     T.eq(load().Nearest({}, 0, 0), nil)
   end,
 
-  ["Ziel auf anderem Kontinent"] = function()
-    local G = load()
-    T.eq(G.Relative({ wx = 1, wy = 1, instance = 1 }, { wx = 0, wy = 0, instance = 0 }), "otherContinent")
-    T.eq(G.Relative({ wx = 1, wy = 1, instance = 0 }, { wx = 0, wy = 0, instance = 0 }), "ok")
-    T.eq(G.Relative(nil, { wx = 0, wy = 0, instance = 0 }), "none")
-    T.eq(G.Relative({ wx = 1, wy = 1, instance = 0 }, nil), "none")
-  end,
 
   -- Review Teil 6: Minimap-Linien selbst projizieren (wie HereBeDragons-Pins drawMinimapPin)
   ["MinimapOffset: Versatz zur Minimap-Mitte wie HereBeDragons, mit Drehung"] = function()
