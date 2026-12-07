@@ -215,6 +215,20 @@ end
 -- Boot-/Zeppelin-Schritt (Spieltest: „Nehmt das Boot nach Booty Bay“): der Guide führt nur zum Anleger, die
 -- Linie endete dort. Liegt am Ziel ein Anleger (edges aus Transports) zu place, kommt die Überfahrt als letzter
 -- Abschnitt dazu (Linie übers Meer). Passt kein Name (übersetzt), zählt der einzige Anleger dieser Art am Ziel.
+-- Flugpunkt zum Ziel eines Flug-Schritts (RestedXP: Ort in Großbuchstaben, Teil des Knotennamens wie bei
+-- seinem Auto-Flug); bekannte Punkte zuerst
+function Route.FlyNode(location, nodes)
+  if type(location) ~= "string" or location == "" then return nil end
+  local found
+  for _, n in ipairs(nodes or {}) do
+    if type(n.name) == "string" and n.name:upper():find(location, 1, true) then
+      if n.known then return n end
+      found = found or n
+    end
+  end
+  return found
+end
+
 Route.DOCK_NEAR = 150
 function Route.Crossing(route, target, edges, place, kind)
   if not (route and route.legs and target and target.wx and type(place) == "string" and place ~= "") then return route end

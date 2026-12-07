@@ -49,11 +49,14 @@ function Arrow:ConnectNavigator()
       -- RestedXP merkt sich jeden Flug (Ziel, Start, Flugzeit); eigener Haken auf TakeTaxiNode als Rückfall
       local fi = currentFlight()
       local id = (fi and fi.dest) or (ns.TaxiHint and ns.TaxiHint:DestId())
-      if not id then return nil end
       local now = GetTime()
       if now - nodesAt > 30 then nodes, nodesAt = ns.Adapter:GetFlightNodes(), now end
-      for _, n in ipairs(nodes) do if n.id == id then return n end end
-      return nil
+      if id then
+        for _, n in ipairs(nodes) do if n.id == id then return n end end
+      end
+      -- Rückfall: Ziel des gerade abgehakten Flug-Schritts („Fliegt nach Westfall“)
+      local okL, loc = pcall(ns.Adapter.GetRecentFlyLocation, ns.Adapter)
+      return okL and ns.Route.FlyNode(loc, nodes) or nil
     end,
     -- Restflugzeit: RestedXPs Flugzeit, selbst gemessene oder geschätzte (dann „ca.“)
     taxiLeft = function()

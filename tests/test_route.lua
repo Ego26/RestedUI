@@ -239,6 +239,21 @@ return {
 
   -- Spieltest: „Nehmt das Boot nach Booty Bay“ – die Linie endete am Anleger, keine Überfahrt übers Meer (OpenMap
   -- zeigt sie gepunktet) → Überfahrt als letzter Abschnitt, wenn am Ziel ein passender Anleger liegt
+  -- wie RestedXPs Auto-Flug: Name des Flugpunkts enthält das Ziel aus dem Guide (groß geschrieben)
+  ["FlyNode: Flugpunkt aus dem Ziel des Flug-Schritts"] = function()
+    local R = load()
+    local nodes = {
+      { id = 1, name = "Booty Bay, Stranglethorn", known = true },
+      { id = 2, name = "Sentinel Hill, Westfall", known = true },
+      { id = 3, name = "Sentinel Hill, Westfall", known = false },
+      { id = 4 },
+    }
+    T.eq(R.FlyNode("WESTFALL", nodes).id, 2)
+    T.eq(R.FlyNode("SENTINEL HILL", nodes).id, 2)
+    T.eq(R.FlyNode("RATCHET", nodes), nil)
+    T.eq(R.FlyNode(nil, nodes), nil)
+    T.eq(R.FlyNode("WESTFALL", { nodes[3] }).id, 3, "unbekannter Punkt, wenn es nur den gibt")
+  end,
   ["Crossing: Boot-Schritt bekommt die Überfahrt als letzten Abschnitt"] = function()
     local R = load()
     local dock = { wx = 3000, wy = 0, instance = 1 }

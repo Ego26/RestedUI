@@ -83,6 +83,21 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest: Schritt „Sprich mit Gyll · Fliegt nach Westfall“, im Flug kein Landeplatz bekannt → keine Linie.
+  -- RestedXPs .fly-Element trägt das Ziel (location); der aktuelle oder einer der zwei Schritte davor zählt
+  ["GetRecentFlyLocation: Ziel des letzten .fly-Elements um den aktuellen Schritt"] = function()
+    local ns, _, _, rxp = setup()
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:GetRecentFlyLocation(), nil, "kein Flug im Guide")
+    table.insert(rxp.currentGuide.steps[2].elements,
+      { tag = "fly", text = "Fliegt nach Westfall", location = "WESTFALL", completed = true })
+    rxp.currentIndex = 3
+    T.eq(ns.Adapter:GetRecentFlyLocation(), "WESTFALL", "Flug-Schritt schon erledigt, RestedXP ist weiter")
+    rxp.currentIndex = 5
+    T.eq(ns.Adapter:GetRecentFlyLocation(), nil, "zu weit zurück")
+    S.uninstall()
+  end,
+
   ["PrevStep bei Schritt 1 bleibt bei 1"] = function()
     local ns, ctl, fired, rxp = setup()
     ns.Adapter:Init()

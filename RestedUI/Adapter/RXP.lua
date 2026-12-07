@@ -813,6 +813,24 @@ function Adapter:GetFlyLocation()
   return nil
 end
 
+-- Im Flug: Ziel des Flug-Schritts, den RestedXP beim Abflug schon abgehakt hat (aktueller Schritt oder einer
+-- der zwei davor, der neueste zählt). Rückfall für den Landeplatz, wenn weder RestedXPs Flugdaten noch der
+-- eigene Haken ihn kennen (Spieltest: „Fliegt nach Westfall“ in Booty Bay, im Flug keine Linie)
+function Adapter:GetRecentFlyLocation()
+  local g = rxp and rxp.currentGuide
+  local cur = self:GetCurrentIndex()
+  if not (g and g.steps and cur) then return nil end
+  for i = cur, math.max(1, cur - 2), -1 do
+    local step = g.steps[i]
+    for _, el in ipairs(step and step.elements or {}) do
+      if type(el) == "table" and el.tag == "fly" and type(el.location) == "string" and not el.skip then
+        return el.location
+      end
+    end
+  end
+  return nil
+end
+
 -- RestedXPs Flugpunkt-Namen je Knotennummer (Fraktion des Spielers)
 function Adapter:GetFlightNames()
   local out = {}

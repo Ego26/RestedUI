@@ -88,6 +88,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Anleger.
   „Ruhestein klug nutzen“ unter Alle Einstellungen → Navigation schaltet
   beides ab.
+- Im Flug zeigt die Karte wieder die Linie zum Landeplatz, auch nach einem
+  „Fliegt nach …“-Schritt, der direkt beim Flugmeister begann. Verrät der
+  Flug selbst den Landeplatz nicht, nimmt RestedUI ihn aus diesem Schritt.
 - Am letzten Schritt eines Guides wird „Weiter“ zu „Nächster Guide“, auch
   wenn noch ein übrig gebliebener Nebenbei-Schritt dasteht, und bringt dich
   dorthin. Vorher blieb es bei „Weiter“ und nichts passierte, weil RestedXP

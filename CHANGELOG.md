@@ -80,6 +80,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   rather keep your hearthstone. RestedXP always sends you to the dock.
   "Use the hearthstone smartly" under All settings → Navigation turns
   both off.
+- In flight the map shows the line to the landing place again after a
+  "Fly to …" step that started right at the flight master. RestedUI now
+  takes the landing place from that step when the flight itself doesn't
+  tell it.
 - On the last step of a guide, "Next" turns into "Next guide" even while
   a leftover side step is still listed, and takes you there. Before, it
   stayed "Next" and nothing happened, because RestedXP waits for every
