@@ -1854,8 +1854,22 @@ function GW:ApplyPosition()
   ns.Fire(ns.E.VISIBILITY_CHANGED)
 end
 
-function GW:ApplyScale()
-  if self.frame then self.frame:SetScale(ns.db.window.scale or 1) end
+-- inPlace (Regler): linke obere Ecke (Kopf) bleibt stehen; gerechnet an der sichtbaren Lage (Kompakt sitzt
+-- tiefer), gespeichert wird wie beim Ziehen die Normal-Lage. Ohne (Profilwechsel): Lage gehört zum Profil.
+function GW:ApplyScale(inPlace)
+  local f = self.frame
+  if f then
+    local db, new, shift = ns.db.window, ns.db.window.scale or 1, self.compactShift or 0
+    if inPlace then
+      local p = db.point or ns.DEFAULTS.window.point
+      local q = ns.ScaledPoint({ p[1], p[2], p[3], p[4], p[5] - shift },
+        f:GetWidth(), f:GetHeight(), f:GetScale(), new, "TOPLEFT")
+      q[5] = q[5] + shift
+      db.point = q
+    end
+    f:SetScale(new)
+    self:PlaceWindow()
+  end
   if W.FitBorders then W.FitBorders() end
   ns.Fire(ns.E.WINDOW_MOVED) -- Pixelgröße ändert sich: Leiste neu andocken
 end

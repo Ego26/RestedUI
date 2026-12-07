@@ -6,6 +6,37 @@ local function newCore()
 end
 
 return {
+  -- Spieltest: beim Skalieren rutschte der Pfeil nach oben – der Versatz zählt in Einheiten des Rahmens
+  ["ScaledPoint: Drehpunkt bleibt beim Skalieren am selben Bildschirmort"] = function()
+    local ns, G = newCore(), dofile("tests/scalegeo.lua")
+    for _, c in ipairs({
+      { { "TOP", "UIParent", "TOP", 0, -120 }, "CENTER" },
+      { { "RIGHT", "UIParent", "RIGHT", -40, 0 }, "TOPLEFT" },
+      { { "TOPLEFT", "UIParent", "TOPLEFT", 300, -200 }, "TOPLEFT" },
+      { { "BOTTOMRIGHT", "UIParent", "CENTER", 15, 40 }, "CENTER" },
+    }) do
+      local p, pivot = c[1], c[2]
+      for _, s in ipairs({ { 1, 0.5 }, { 0.8, 1.6 }, { 1.3, 1 } }) do
+        local x, y = G.OnScreen(p, 160, 96, s[1], pivot)
+        local q = ns.ScaledPoint(p, 160, 96, s[1], s[2], pivot)
+        local x2, y2 = G.OnScreen(q, 160, 96, s[2], pivot)
+        local what = p[1] .. " " .. s[1] .. "→" .. s[2]
+        T.truthy(math.abs(x - x2) < 1e-6 and math.abs(y - y2) < 1e-6, what .. ": " .. x .. "," .. y .. " ≠ " .. x2 .. "," .. y2)
+        T.eq(q[1], p[1], "Anker bleibt"); T.eq(q[3], p[3], "Bezugspunkt bleibt")
+      end
+    end
+  end,
+
+  ["ScaledPoint: ohne gültige Skalierung bleibt der Punkt unverändert"] = function()
+    local ns = newCore()
+    local p = { "TOP", "UIParent", "TOP", 0, -120 }
+    for _, s in ipairs({ { nil, 1 }, { 1, nil }, { 0, 1 }, { 1, 0 } }) do
+      local q = ns.ScaledPoint(p, 160, 96, s[1], s[2], "CENTER")
+      T.eq(q[4], 0); T.eq(q[5], -120)
+    end
+    T.eq(ns.ScaledPoint(nil, 1, 1, 1, 2, "CENTER"), nil)
+  end,
+
   -- Performance: RestedXP meldet Guide, Schritt und Aufgaben oft im selben Frame → einmal neu aufbauen
   ["Coalesce: mehrere Aufrufe im selben Frame → einmal ausgeführt, Fehler gemeldet"] = function()
     local ns = newCore()

@@ -189,6 +189,12 @@ return {
         T.eq(by[k].kind, "range", k); T.eq(by[k].min, 0.1, k); T.eq(by[k].max, 2, k); T.eq(by[k].step, 0.05, k)
       end
       T.eq(by.opacity.kind, "range"); T.eq(by.opacity.min, 0); T.eq(by.opacity.max, 1)
+      -- Regler skaliert an Ort und Stelle (Spieltest: Pfeil rutschte beim Skalieren nach oben)
+      local inPlace = {}
+      ns.GuideWindow = { ApplyScale = function(_, keep) inPlace.scale = keep end }
+      ns.Arrow = { ApplyScale = function(_, keep) inPlace.arrowScale = keep end }
+      by.scale.onChange(); by.arrowScale.onChange()
+      T.eq(inPlace.scale, true, "Fenster"); T.eq(inPlace.arrowScale, true, "Pfeil")
       T.eq(by.arrowColor.kind, "color")
       T.eq(by.arrowColorReset.kind, "action"); T.eq(by.arrowColorReset.needs, "arrow")
       for _, k in ipairs({ "minSave", "learnRadius", "learnDetour" }) do

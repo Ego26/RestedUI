@@ -37,6 +37,37 @@ local function run(setup)
 end
 
 return {
+  -- Spieltest: „sobald er skaliert rutscht er nach oben“ – die Mitte des Pfeils bleibt stehen
+  ["Pfeil skalieren: Mitte bleibt am selben Bildschirmort, Lage gespeichert"] = function()
+    local G = dofile("tests/scalegeo.lua")
+    local ns = { W = {} }
+    T.loadAddonFile("RestedUI/Locale.lua", ns)
+    T.loadAddonFile("RestedUI/Core.lua", ns)
+    T.loadAddonFile("RestedUI/UI/Arrow.lua", ns)
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    local f = G.Frame(160, 96, 1)
+    f:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    ns.Arrow.frame = f
+    local x, y = G.OnScreen(f.point, 160, 96, 1, "CENTER")
+    ns.db.nav.arrowScale = 0.5
+    ns.Arrow:ApplyScale(true)
+    T.eq(f.scale, 0.5)
+    local x2, y2 = G.OnScreen(f.point, 160, 96, 0.5, "CENTER")
+    T.truthy(math.abs(x - x2) < 1e-6 and math.abs(y - y2) < 1e-6, y .. " ≠ " .. y2)
+    T.eq(ns.db.nav.arrowPoint[5], f.point[5], "gespeichert")
+    ns.db.nav.arrowScale = 0.5
+    ns.Arrow:ApplyScale(true)
+    T.eq(ns.db.nav.arrowPoint[5], f.point[5])
+    local x3, y3 = G.OnScreen(f.point, 160, 96, 0.5, "CENTER")
+    T.truthy(math.abs(y - y3) < 1e-6, "gleiche Skalierung: bleibt")
+    -- Profilwechsel: die Lage des neuen Profils gehört zu dessen Skalierung, nichts umrechnen
+    ns.db.nav.arrowPoint = { "TOP", "UIParent", "TOP", 0, -120 }
+    ns.db.nav.arrowScale = 1.5
+    ns.Arrow:ApplyScale()
+    T.eq(f.scale, 1.5)
+    T.eq(ns.db.nav.arrowPoint[5], -120, "Profil-Lage unverändert")
+  end,
+
   ["Pfeil aus, Weg an: Navigation rechnet, Pfeil versteckt"] = function()
     local rec, computed = run(function(ns) ns.db.nav.arrow = false end)
     T.eq(computed, 1, "Kartenlinie braucht die Route")

@@ -54,6 +54,28 @@ end
 -- Kampfsperre des Spiels: geschützte Rahmen (sichere Knöpfe, angedockte Fenster) dürfen sich dann nicht ändern
 function ns.InCombat() return InCombatLockdown and InCombatLockdown() end
 
+-- Lage eines Punkts im Rahmen: 0 links/unten, 1 rechts/oben, 0.5 Mitte
+local function pointFrac(p)
+  local fx = p:find("LEFT") and 0 or p:find("RIGHT") and 1 or 0.5
+  local fy = p:find("TOP") and 1 or p:find("BOTTOM") and 0 or 0.5
+  return fx, fy
+end
+
+-- Der Versatz eines Ankers zählt in Einheiten des Rahmens: SetScale allein schiebt ihn zum Bezugspunkt hin
+-- (Spieltest: Pfeil rutschte beim Verkleinern nach oben). Rechnet den Versatz so um, dass der Drehpunkt
+-- (pivot, z. B. "CENTER") des Rahmens (w×h, ungeskaliert) am selben Bildschirmort bleibt; Anker bleiben gleich.
+function ns.ScaledPoint(point, w, h, old, new, pivot)
+  if not point then return nil end
+  local q = { point[1], point[2], point[3], point[4], point[5] }
+  if not (old and new and old > 0 and new > 0) or old == new then return q end
+  local ax, ay = pointFrac(point[1])
+  local px, py = pointFrac(pivot)
+  local dx, dy = (px - ax) * w, (py - ay) * h
+  local k = old / new
+  q[4], q[5] = (point[4] + dx) * k - dx, (point[5] + dy) * k - dy
+  return q
+end
+
 function ns.Off(event, fn)
   local list = listeners[event]
   if not list then return end

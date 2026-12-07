@@ -90,6 +90,34 @@ local function rowWith(pool, field, text)
 end
 
 return {
+  -- Spieltest: beim Skalieren rutschte das Fenster weg – die linke obere Ecke (Kopf) bleibt stehen
+  ["Fenster skalieren: linke obere Ecke bleibt am selben Bildschirmort"] = function()
+    local ns
+    local GW = build(function(n) ns = n end)
+    local G = dofile("tests/scalegeo.lua")
+    for _, compact in ipairs({ 0, 26 }) do
+      local f = G.Frame(300, 400, 1)
+      GW.frame, GW.compactShift = f, compact
+      ns.db.window.point = { "RIGHT", "UIParent", "RIGHT", -40, 0 }
+      ns.db.window.scale = 1
+      GW:PlaceWindow()
+      local x, y = G.OnScreen(f.point, 300, 400, 1, "TOPLEFT")
+      ns.db.window.scale = 0.7
+      local ok, err = pcall(GW.ApplyScale, GW, true)
+      T.truthy(ok, tostring(err))
+      T.eq(f.scale, 0.7)
+      local x2, y2 = G.OnScreen(f.point, 300, 400, 0.7, "TOPLEFT")
+      T.truthy(math.abs(x - x2) < 1e-6 and math.abs(y - y2) < 1e-6, "Kompakt " .. compact .. ": " .. x .. "," .. y .. " ≠ " .. x2 .. "," .. y2)
+      T.eq(ns.db.window.point[5] - compact, f.point[5], "gespeichert ist die Normal-Lage")
+    end
+    -- Profilwechsel: die Lage des neuen Profils gehört zu dessen Skalierung, nichts umrechnen
+    ns.db.window.point = { "TOPLEFT", "UIParent", "TOPLEFT", 300, -200 }
+    ns.db.window.scale = 1.4
+    GW:ApplyScale()
+    T.eq(GW.frame.scale, 1.4)
+    T.eq(ns.db.window.point[4], 300); T.eq(ns.db.window.point[5], -200, "Profil-Lage unverändert")
+  end,
+
   -- Gruppe einmal je Aufbau lesen (Karte: Stand je Ziel, Gruppen-Karte: wer wo ist)
   ["Gruppe wird je Aufbau einmal gelesen"] = function()
     local calls = 0

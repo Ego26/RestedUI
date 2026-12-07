@@ -35,7 +35,7 @@ function OO.Sections()
       -- Nutzer: alles Skalierbare als Regler über den ganzen Bereich; ab 10 %, bei 0 % wäre es unsichtbar und nicht
       -- mehr zu erreichen
       { key = "scale", label = "SCALE", kind = "range", path = { "window", "scale" }, min = 0.1, max = 2, step = 0.05,
-        format = percent, onChange = function() if ns.GuideWindow then ns.GuideWindow:ApplyScale() end end },
+        format = percent, onChange = function() if ns.GuideWindow then ns.GuideWindow:ApplyScale(true) end end },
       { key = "font", label = "FONT_SIZE", kind = "cycle", path = { "window", "fontSize" }, values = ns.FONT_SIZES,
         display = function(v) return ns.L["FONT_" .. tostring(v)] end, onChange = appearance },
       -- Aussehen: Wechsel lädt die Oberfläche neu (Renderer fragt vorher, confirm)
@@ -108,7 +108,7 @@ function OO.Sections()
       { key = "arrow", label = "NAV_ARROW", kind = "toggle", path = { "nav", "arrow" }, onChange = mapRefresh },
       { key = "arrowScale", label = "OPT_ARROW_SCALE", kind = "range", path = { "nav", "arrowScale" },
         min = 0.1, max = 2, step = 0.05, format = percent, needs = "arrow",
-        onChange = function() if ns.Arrow then ns.Arrow:ApplyScale() end end },
+        onChange = function() if ns.Arrow then ns.Arrow:ApplyScale(true) end end },
       -- Farbe auf dem Weg, frei wählbar (Farbwähler des Spiels, gespeichert als „rrggbb“); der Pfeil übernimmt sie
       -- beim nächsten Bild
       { key = "arrowColor", label = "OPT_ARROW_COLOR", kind = "color", path = { "nav", "arrowColor" }, needs = "arrow",

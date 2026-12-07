@@ -422,7 +422,18 @@ function Arrow:ApplyPosition()
   f:SetPoint(p[1], UIParent, p[3], p[4], p[5])
 end
 
-function Arrow:ApplyScale()
-  if self.frame then self.frame:SetScale(ns.db.nav.arrowScale or 1) end
+-- inPlace (Regler): Mitte bleibt stehen, der Pfeil wird an Ort und Stelle kleiner oder größer.
+-- Ohne (Profilwechsel): die gespeicherte Lage gehört schon zur neuen Skalierung.
+function Arrow:ApplyScale(inPlace)
+  local f = self.frame
+  if f then
+    local db, new = ns.db.nav, ns.db.nav.arrowScale or 1
+    if inPlace then
+      db.arrowPoint = ns.ScaledPoint(db.arrowPoint or ns.DEFAULTS.nav.arrowPoint,
+        f:GetWidth(), f:GetHeight(), f:GetScale(), new, "CENTER")
+    end
+    f:SetScale(new)
+    self:ApplyPosition()
+  end
   if W.FitBorders then W.FitBorders() end
 end
