@@ -2,6 +2,27 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Added
+
+- **Flight time in the guide window.** While you fly, a slim bar at the
+  top of the window shows where you're headed and how long until you
+  land. RestedUI now learns the time of every route you fly, so routes
+  RestedXP doesn't know get an exact time from the second flight on; the
+  arrow uses them for route planning too. On a first flight the time is
+  estimated and shown as "about 1:40". "Flight time in the window" under
+  All settings → Window turns the bar off.
+
+### Changed
+
+- **RestedUI has its own profiles again, separate from RestedXP.** Before,
+  RestedUI followed RestedXP's profile, and since RestedXP makes one per
+  character, every new character started from scratch. Now one "Default"
+  profile applies to all your characters. Your current settings move
+  into it the first time you log in; the old per-character profiles stay
+  in the list. Manage them under All settings → RestedUI profile.
+
 ## [1.6.0] - 2026-12-06
 
 ### Added

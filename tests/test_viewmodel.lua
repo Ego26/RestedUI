@@ -1007,6 +1007,19 @@ local function gameTips()
     T.eq(VM.ChromeStored(500, VM.CompactParts("normal", false), d), 500)
   end,
 
+  -- Nutzer-Kommentar (cralor): Fluguhr fehlte im Fenster → schmale Leiste „Flug nach … · 1:42“
+  ["FlightLine: Ziel, Restzeit, „ca.“ bei Schätzung, Anteil geflogen"] = function()
+    local VM = load()
+    local text, frac = VM.FlightLine({ name = "Ratschet", left = 102, total = 204 }, function(s) return "T" .. s end)
+    T.eq(text, "Flug nach Ratschet · T102"); T.eq(frac, 0.5)
+    text, frac = VM.FlightLine({ name = "Ratschet", left = 40, approx = true }, function(s) return "T" .. s end)
+    T.eq(text, "Flug nach Ratschet · ca. T40"); T.eq(frac, nil)
+    text = VM.FlightLine({ left = 30, total = 60 }, function(s) return "T" .. s end)
+    T.eq(text, "Im Flug · T30")
+    T.eq((VM.FlightLine({ name = "Ratschet" }, function(s) return "T" .. s end)), "Flug nach Ratschet")
+    T.eq(VM.FlightLine(nil), nil)
+  end,
+
   ["SideOpenAfter: bleibt offen im selben Schritt, klappt beim Wechsel zu"] = function()
     local VM = load()
     T.eq(VM.SideOpenAfter(true, 38, 38), true)

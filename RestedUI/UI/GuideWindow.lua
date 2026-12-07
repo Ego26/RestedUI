@@ -479,6 +479,46 @@ function GW:Create()
   pv:Hide()
   self.previewBar = pv
 
+  -- Flugleiste (Nutzer-Kommentar: Fluguhr fehlte): Flugsymbol, „Flug nach … · 1:42“, dünner Fortschritt;
+  -- zählt selbst herunter, ohne das Fenster neu aufzubauen
+  local fb = CreateFrame("Frame", nil, content)
+  fb:SetHeight(H.flightBar)
+  fb.icon = fb:CreateTexture(nil, "ARTWORK")
+  ns.W.SetIcon(fb.icon, Theme.Icon("fly"), 14)
+  fb.icon:SetVertexColor(Theme.RGBA("turnin"))
+  fb.icon:SetPoint("LEFT", 16, 2)
+  fb.text = W.Text(fb, 12, "semibold", "text")
+  fb.text:SetPoint("LEFT", fb.icon, "RIGHT", 8, 0)
+  fb.text:SetPoint("RIGHT", fb, "RIGHT", -14, 2)
+  fb.text:SetWordWrap(false)
+  fb.track = fb:CreateTexture(nil, "ARTWORK")
+  fb.track:SetTexture("Interface\\Buttons\\WHITE8X8")
+  fb.track:SetVertexColor(Theme.RGBA("surface"))
+  fb.track:SetHeight(2)
+  fb.track:SetPoint("BOTTOMLEFT", 14, 4)
+  fb.track:SetPoint("BOTTOMRIGHT", -14, 4)
+  fb.fill = fb:CreateTexture(nil, "OVERLAY")
+  fb.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+  fb.fill:SetVertexColor(Theme.RGBA("turnin"))
+  fb.fill:SetHeight(2)
+  fb.fill:SetPoint("BOTTOMLEFT", fb.track, "BOTTOMLEFT", 0, 0)
+  function fb:Update()
+    local text, frac = VM.FlightLine(ns.FlightTimes and ns.FlightTimes:Current())
+    self.text:SetText(text or L("FLIGHT_UNKNOWN"))
+    local w = self.track:GetWidth() or 0
+    self.fill:SetShown(frac ~= nil and w > 0)
+    if frac and w > 0 then self.fill:SetWidth(math.max(1, w * frac)) end
+  end
+  local acc = 0
+  fb:SetScript("OnUpdate", function(self, elapsed)
+    acc = acc + elapsed
+    if acc < 0.5 then return end
+    acc = 0
+    self:Update()
+  end)
+  fb:Hide()
+  self.flightBar = fb
+
   local portrait = W.Panel(card, Theme.RADIUS.card, "card", "gold")
   portrait:SetSize(PORTRAIT, PORTRAIT)
   portrait:SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
@@ -671,6 +711,7 @@ function GW:Create()
   ns.On(ns.E.STEP_CHANGED, function() GW:Refresh() end)
   ns.On(ns.E.TASKS_UPDATED, function() GW:Refresh() end)
   ns.On(ns.E.PRESTEP_CHANGED, function() GW:Refresh() end)
+  ns.On(ns.E.FLIGHT_CHANGED, function() GW:Refresh() end)
   -- Pfeil wechselt auf/von einem Nebenbei-Schritt: Markierung in der Liste nachziehen
   ns.On(ns.E.NAV_CHANGED, function()
     if GW.vm and GW:ArrowSideStep() ~= GW.arrowSide then GW:Refresh() end
@@ -1448,6 +1489,18 @@ function GW:Refresh()
   self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.bottom ~= "hidden")
 
   local y = 0
+  -- im Flug: Flugleiste ganz oben (nicht in der Vorschau)
+  local fb = self.flightBar
+  if ns.db.window.flightBar ~= false and ns.FlightTimes and ns.FlightTimes.flying and not vm.isPreview then
+    fb:ClearAllPoints()
+    fb:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, 0)
+    fb:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+    fb:Show()
+    fb:Update()
+    y = H.flightBar
+  else
+    fb:Hide()
+  end
   local pv = self.previewBar
   if vm.isPreview then
     pv:ClearAllPoints()

@@ -210,7 +210,7 @@ function Nav:DescribeTaxi(player, target)
     end
   end
   if player and player.wx and player.instance == target.instance then state.dist = dist(player, target) end
-  state.flightLeft = self.deps.taxiLeft and self.deps.taxiLeft() or nil
+  if self.deps.taxiLeft then state.flightLeft, state.flightApprox = self.deps.taxiLeft() end
   return state
 end
 

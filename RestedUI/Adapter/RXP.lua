@@ -818,6 +818,8 @@ function Adapter:GetFlightTime(fromId, toId)
     local back = fpdb and fpdb[toId]
     t = back and back[fromId]
   end
+  -- RestedXP kennt die Strecke nicht: selbst gemessene Dauer (ns.FlightTimes)
+  if type(t) ~= "number" and ns.FlightTimes then t = ns.FlightTimes.Get(ns.gdb and ns.gdb.flights, faction, fromId, toId) end
   return type(t) == "number" and t or nil
 end
 

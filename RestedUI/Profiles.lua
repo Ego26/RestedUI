@@ -11,8 +11,8 @@ ns.Profiles = Profiles
 Profiles.DEFAULT = "Default"
 local OLD_DEFAULT = "Standard"
 -- Schlüssel, die ins Profil gehören (alles aus ns.DEFAULTS plus das Andock-Layout)
-local GLOBAL_KEYS = { npcs = true, failNoticeForVersion = true }
-local GLOBAL_DEFAULTS = { npcs = {} }
+local GLOBAL_KEYS = { npcs = true, failNoticeForVersion = true, flights = true }
+local GLOBAL_DEFAULTS = { npcs = {}, flights = {} }
 
 local function isProfileKey(k)
   return (ns.DEFAULTS[k] ~= nil or k == "dock" or k == "showRXPWindow") and not GLOBAL_KEYS[k]

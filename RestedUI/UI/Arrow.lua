@@ -55,8 +55,10 @@ function Arrow:ConnectNavigator()
       for _, n in ipairs(nodes) do if n.id == id then return n end end
       return nil
     end,
-    -- Restflugzeit (RestedXPs Flugzeit minus vergangene Zeit seit dem Abflug)
+    -- Restflugzeit: RestedXPs Flugzeit, selbst gemessene oder geschätzte (dann „ca.“)
     taxiLeft = function()
+      local cur = ns.FlightTimes and ns.FlightTimes:Current()
+      if cur and cur.left then return cur.left, cur.approx end
       local fi = currentFlight()
       if not (fi and fi.sec) then return nil end
       return math.max(0, fi.sec - (GetTime() - fi.started))
@@ -240,6 +242,7 @@ function Arrow:Update()
     f.tex:Show()
     local text = s.dist and ns.Geo.FormatDistance(s.dist, unit()) or ""
     local left = ns.Geo.FormatTime(s.flightLeft)
+    if left and s.flightApprox then left = string.format(ns.L.APPROX_TIME, left) end
     if left then
       local landing = string.format(ns.L.NAV_LANDING_IN, left)
       text = text ~= "" and (text .. "  ·  " .. landing) or landing

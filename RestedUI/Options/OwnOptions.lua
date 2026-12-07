@@ -50,6 +50,7 @@ function OO.Sections()
           refreshWindow()
         end },
       { key = "ticks", label = "TICKS", kind = "toggle", path = { "window", "ticks" }, onChange = refreshWindow },
+      { key = "flightBar", label = "FLIGHT_BAR", kind = "toggle", path = { "window", "flightBar" }, onChange = refreshWindow },
       { key = "portrait", label = "SHOW_PORTRAIT", kind = "toggle", path = { "window", "portrait" }, onChange = refreshWindow },
       { key = "mapPreview", label = "MAP_PREVIEW", kind = "toggle", path = { "window", "mapPreview" },
         onChange = refreshWindow },

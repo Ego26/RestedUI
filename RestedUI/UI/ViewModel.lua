@@ -6,7 +6,7 @@ ns.ViewModel = VM
 
 VM.H = {
   header = 44, progress = 27, cardChrome = 24, npcRow = 56, task = 30,
-  sectionTitle = 22, nextRow = 24, sideRow = 24, footer = 44, noguideBody = 96, previewBar = 56,
+  sectionTitle = 22, nextRow = 24, sideRow = 24, footer = 44, noguideBody = 96, previewBar = 56, flightBar = 30,
   maxHeight = 620,
 }
 VM.MAX_NEXT = 3
@@ -535,6 +535,21 @@ function VM.ChromeStored(height, parts, dims)
   if parts.top ~= "inside" then h = h + dims.top - dims.pad end
   if parts.bottom ~= "inside" then h = h + dims.footer - dims.pad end
   return h
+end
+
+-- Flugleiste im Fenster (Nutzer-Kommentar: Fluguhr fehlte): „Flug nach Ratschet · 1:42“, bei Schätzung
+-- „ca.“; frac = Anteil geflogen, nur mit bekannter Gesamtdauer. fmt: Sekunden → Text (Geo.FormatTime)
+function VM.FlightLine(cur, fmt)
+  if not cur then return nil end
+  local L = ns.L
+  local text = cur.name and string.format(L.FLIGHT_TO, cur.name) or L.FLIGHT_UNKNOWN
+  local t = cur.left and (fmt or ns.Geo.FormatTime)(cur.left)
+  if t then
+    if cur.approx then t = string.format(L.APPROX_TIME, t) end
+    text = text .. " · " .. t
+  end
+  local frac = (cur.left and cur.total and cur.total > 0) and math.min(1, math.max(0, 1 - cur.left / cur.total)) or nil
+  return text, frac
 end
 
 -- aufgeklapptes „Nebenbei“ oben klappt beim Schrittwechsel wieder zu (Spieltest: schob den neuen Schritt

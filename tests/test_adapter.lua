@@ -897,6 +897,18 @@ return {
     S.uninstall()
   end,
 
+  -- Nutzer-Kommentar (Fluguhr): Strecken, die RestedXP nicht kennt, aus der eigenen Messung
+  ["Flugzeit: unbekannte Strecke aus selbst gemessener Dauer"] = function()
+    local ns = setup({ rxp = S.newRXPWithNav() })
+    ns.Adapter:Init()
+    T.loadAddonFile("RestedUI/Nav/FlightTimes.lua", ns)
+    ns.gdb = { flights = {} }
+    ns.FlightTimes.Record(ns.gdb.flights, _G.UnitFactionGroup("player"), 2, 99, 77)
+    T.eq(ns.Adapter:GetFlightTime(2, 99), 77)
+    T.eq(ns.Adapter:GetFlightTime(2, 7), 120, "RestedXPs Zeit hat Vorrang")
+    S.uninstall()
+  end,
+
   ["RestedXP-Pfeil bleibt unsichtbar, Pins werden nach UpdateMap entfernt"] = function()
     local rxp = S.newRXPWithNav()
     local pins = S.newPins()

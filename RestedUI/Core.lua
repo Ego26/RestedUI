@@ -2,7 +2,7 @@ local ADDON, ns = ...
 
 -- Event-Namen des RestedUI-Busses ----------------------------------------
 ns.E = {}
-for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED", "APPEARANCE_CHANGED", "NAV_CHANGED", "PRESTEP_CHANGED", "VISIBILITY_CHANGED" }) do
+for _, name in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "ADAPTER_READY", "ADAPTER_FAILED", "WINDOW_MOVED", "APPEARANCE_CHANGED", "NAV_CHANGED", "PRESTEP_CHANGED", "VISIBILITY_CHANGED", "FLIGHT_CHANGED" }) do
   ns.E[name] = name
 end
 
@@ -144,6 +144,8 @@ ns.DEFAULTS = {
     view = "normal",
     -- Haken vor jeder Aufgabe, Klick hakt von Hand ab; Erledigtes bleibt abgehakt stehen (Nutzerwunsch)
     ticks = true,
+    -- Flugleiste oben im Fenster während des Flugs (Nutzer-Kommentar: Fluguhr fehlte)
+    flightBar = true,
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
@@ -424,6 +426,11 @@ function ns.StartNavigation()
       end
       return ns.NpcBook.IdByName(ns.gdb.npcs, name)
     end)
+  end
+  -- Flugzeiten selbst messen (auch ohne Pfeil), für Fenster, Pfeil und Wegplanung
+  if ns.FlightTimes then
+    local ok, err = pcall(ns.FlightTimes.Start, ns.FlightTimes)
+    if not ok then report(err) end
   end
   local arrowOk = false
   if ns.Arrow then

@@ -2,6 +2,28 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Hinzugefügt
+
+- **Flugzeit im Guide-Fenster.** Im Flug zeigt eine schmale Leiste oben
+  im Fenster, wohin es geht und wie lange noch bis zur Landung. RestedUI
+  lernt jetzt die Dauer jeder Strecke, die du fliegst: Strecken, die
+  RestedXP nicht kennt, haben ab dem zweiten Flug eine genaue Zeit, und
+  auch der Pfeil plant damit. Beim ersten Flug wird geschätzt und „ca.
+  1:40“ angezeigt. „Flugzeit im Fenster“ unter Alle Einstellungen →
+  Fenster schaltet die Leiste ab.
+
+### Geändert
+
+- **RestedUI hat wieder eigene Profile, getrennt von RestedXP.** Bisher
+  folgte RestedUI RestedXPs Profil, und weil RestedXP für jeden
+  Charakter ein eigenes anlegt, fing jeder neue Charakter bei null an.
+  Jetzt gilt ein Profil „Standard“ für alle Charaktere. Deine aktuellen
+  Einstellungen wandern beim ersten Einloggen hinein, die alten Profile
+  je Charakter bleiben in der Liste. Verwaltet werden sie unter Alle
+  Einstellungen → RestedUI-Profil.
+
 ## [1.6.0] - 2026-12-06
 
 ### Hinzugefügt

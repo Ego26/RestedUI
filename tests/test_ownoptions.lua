@@ -173,6 +173,15 @@ return {
     T.truthy(ns.L.TICKS); T.truthy(ns.L.TICKS_DESC); T.truthy(ns.L.TICK_TIP); T.truthy(ns.L.UNTICK_TIP)
   end,
 
+  -- Nutzer-Kommentar (cralor): Fluguhr im Fenster, abschaltbar
+  ["Schalter: Flugzeit im Fenster, standardmäßig an"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("flightBar")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "flightBar")
+    T.eq(ns.DEFAULTS.window.flightBar, true)
+    T.truthy(ns.L.FLIGHT_BAR); T.truthy(ns.L.FLIGHT_BAR_DESC)
+  end,
+
   -- Nutzer-Kommentar (cralor): Schalter für das NPC-Porträt
   ["Schalter: NPC-Porträt, standardmäßig an"] = function()
     local ns = load("deDE")
