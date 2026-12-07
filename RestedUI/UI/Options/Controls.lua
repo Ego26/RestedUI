@@ -164,7 +164,25 @@ function C.Toggle(parent, width, text, desc, get, set)
 end
 
 -- Schieberegler mit Wertanzeige; setzt beim Loslassen
-function C.Range(parent, width, text, desc, min, max, step, get, set, format)
+-- Fenster mit dem Regler beim Ziehen festhalten (Spieltest: das Zahnrad-Menü hängt am Guide-Fenster, das beim
+-- Skalieren mitwandert – der Regler lief unter der Maus weg); danach dockt es wieder an (panel.Redock)
+local function pin(f)
+  local p = outerPanel(f)
+  local okL, l = pcall(function() return p:GetLeft() end)
+  local okT, t = pcall(function() return p:GetTop() end)
+  if not (okL and okT and l and t) then return end
+  p:ClearAllPoints()
+  p:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
+end
+
+local function unpin(f)
+  local p = outerPanel(f)
+  local redock = rawget(p, "Redock")
+  if redock then pcall(redock) end
+end
+
+-- live(v): beim Ziehen sofort anwenden (Nutzer: „muss immer live mitgehen“); set(v) einmal beim Loslassen
+function C.Range(parent, width, text, desc, min, max, step, get, set, format, live)
   local f = base(parent, width)
   label(f, text, desc)
   f.valueText = W.Text(f, 11, "semibold", "text")
@@ -215,14 +233,21 @@ function C.Range(parent, width, text, desc, min, max, step, get, set, format)
     if updating then return end
     if step and step > 0 then v = math.floor((v - min) / step + 0.5) * step + min end
     f.valueText:SetText(fmt(v))
+    if f.enabled and live and v ~= f.lastLive then
+      f.lastLive = v
+      pcall(live, v)
+    end
     f.pending = v
   end)
+  s:SetScript("OnMouseDown", function() if f.enabled and live then pin(f) end end)
   s:SetScript("OnMouseUp", function()
+    f.lastLive = nil
     if f.pending and f.enabled then
       local v = f.pending
       f.pending = nil
       set(v)
     end
+    if live then unpin(f) end
   end)
   f:Refresh()
   return f
@@ -611,8 +636,15 @@ function C.Color(parent, width, text, desc, hasAlpha, get, set, onDone)
     sw.fill:SetVertexColor(r or 1, g or 1, b or 1, a or 1)
   end
   sw:SetScript("OnClick", function()
-    if not f.enabled or not ColorPickerFrame then return end
+    if not f.enabled then return end
     local r, g, b, a = get()
+    -- Modern: RestedUIs Farbwähler; Blizzard-Look: der des Spiels (Nutzerwunsch)
+    if ns.ColorPicker and not Theme.IsBlizzard() then
+      ns.ColorPicker.Open({ r = r, g = g, b = b, a = a, hasAlpha = hasAlpha, anchor = f,
+        onChange = function(nr, ng, nb, na) set(nr, ng, nb, na) end, onDone = onDone })
+      return
+    end
+    if not ColorPickerFrame then return end
     local function apply()
       local nr, ng, nb = ColorPickerFrame:GetColorRGB()
       local na = hasAlpha and (ColorPickerFrame.GetColorAlpha and ColorPickerFrame:GetColorAlpha()

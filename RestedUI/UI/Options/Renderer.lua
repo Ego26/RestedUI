@@ -135,7 +135,12 @@ function R:BuildOwnControl(page, it, style, text, desc, get, set, width)
     end
     return page:Add(C.Select(page, width, text, desc, entries, get, set))
   elseif it.kind == "range" then
-    return page:Add(C.Range(page, width, text, desc, it.min, it.max, it.step, get, set, it.format))
+    -- beim Ziehen speichern und anwenden; Loslassen gleicht beide Oberflächen ab
+    local function live(v)
+      OO.Set(ns.db, it.path, v)
+      if it.onChange then pcall(it.onChange, v) end
+    end
+    return page:Add(C.Range(page, width, text, desc, it.min, it.max, it.step, get, set, it.format, live))
   elseif it.kind == "action" then
     return page:Add(C.Button(page, width, text, desc, function() pcall(it.run); page:RefreshValues() end))
   elseif it.kind == "color" then
@@ -242,7 +247,9 @@ function R:AddRXPOption(page, app, opts, path, opt)
     local max = opt.softMax or opt.max or 1
     local step = opt.bigStep or opt.step or 0.01
     local fmt = opt.isPercent and function(v) return math.floor(v * 100 + 0.5) .. " %" end or nil
-    c = page:Add(C.Range(page, width, name, desc, min, max, step, get, set, fmt))
+    -- beim Ziehen nur setzen (RestedXP wendet es an); Melden und ggf. Neuaufbau beim Loslassen
+    local function live(v) pcall(AM.Set, app, opts, path, opt, v) end
+    c = page:Add(C.Range(page, width, name, desc, min, max, step, get, set, fmt, live))
   elseif kind == "select" then
     c = page:Add(C.Select(page, width, name, desc, function() return entriesOf(opts, path, opt) end, get, set))
   elseif kind == "multiselect" then

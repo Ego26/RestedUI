@@ -256,6 +256,95 @@ return {
     if not ok then error(err, 0) end
   end,
 
+  -- Modern: eigener Farbwähler; Blizzard-Look: der des Spiels
+  ["Farbfeld öffnet im Modern-Look RestedUIs Farbwähler, im Blizzard-Look den des Spiels"] = function()
+    local function click(skin)
+      local ns, restore = load()
+      ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+      local opened, game = nil, false
+      ns.ColorPicker = { Open = function(o) opened = o end }
+      local oldCPF = _G.ColorPickerFrame
+      _G.ColorPickerFrame = setmetatable({ SetupColorPickerAndShow = function() game = true end },
+        { __index = function() return function() end end })
+      local oldBlizz = ns.Theme.IsBlizzard
+      ns.Theme.IsBlizzard = function() return skin == "blizzard" end
+      local ok, err = pcall(function()
+        local sw
+        local origCF = _G.CreateFrame
+        _G.CreateFrame = function(kind, ...)
+          local o = origCF(kind, ...)
+          if kind == "Button" then
+            rawset(o, "SetScript", function(_, ev, fn) if ev == "OnClick" then sw = fn end end)
+          end
+          return o
+        end
+        local c = ns.OptionControls.Color(anyObject(), 300, "Farbe", nil, false,
+          function() return 1, 0, 0 end, function() end, function() end)
+        _G.CreateFrame = origCF
+        c.enabled = true
+        T.truthy(sw, "Klick-Handler")
+        sw()
+      end)
+      ns.Theme.IsBlizzard = oldBlizz
+      _G.ColorPickerFrame = oldCPF
+      restore()
+      if not ok then error(err, 0) end
+      return opened, game
+    end
+    local opened, game = click("modern")
+    T.truthy(opened, "eigener Farbwähler"); T.eq(game, false)
+    T.eq(opened.r, 1); T.eq(opened.g, 0)
+    opened, game = click("blizzard")
+    T.eq(opened, nil); T.eq(game, true, "Farbwähler des Spiels")
+  end,
+
+  -- Nutzer: „Wenn ich die Pfeilgröße per Schieberegler verstelle muss es immer live mitgehen.“ Beim Ziehen
+  -- wirkt der Wert sofort; Loslassen meldet einmal (RestedXP-Seiten bauen sich erst dann neu auf). Das Fenster
+  -- mit dem Regler bleibt beim Ziehen stehen (Popover hängt am Guide-Fenster, das mitskaliert) und dockt danach an.
+  ["Regler wirkt beim Ziehen sofort, Loslassen meldet einmal, Fenster dockt danach an"] = function()
+    local ns, restore = load()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    local scripts = {}
+    local origCF = _G.CreateFrame
+    _G.CreateFrame = function(kind, name, parent, ...)
+      local o = origCF(kind, name, parent, ...)
+      rawset(o, "GetParent", function() return parent end)
+      if kind == "Slider" then
+        rawset(o, "SetScript", function(_, ev, fn) scripts[ev] = fn end)
+        rawset(o, "GetThumbTexture", function() return anyObject() end)
+      end
+      return o
+    end
+    local ok, err = pcall(function()
+      local redocked, pinned = 0, nil
+      local panel = anyObject()
+      rawset(panel, "GetParent", function() return _G.UIParent end)
+      rawset(panel, "GetLeft", function() return 100 end)
+      rawset(panel, "GetTop", function() return 700 end)
+      rawset(panel, "SetPoint", function(_, a, rel, b, x, y) pinned = { a, b, x, y } end)
+      rawset(panel, "Redock", function() redocked = redocked + 1 end)
+      local row = anyObject()
+      rawset(row, "GetParent", function() return panel end)
+      local live, final = {}, {}
+      local c = ns.OptionControls.Range(row, 300, "Größe", nil, 0.1, 2, 0.05,
+        function() return 1 end, function(v) final[#final + 1] = v end, nil, function(v) live[#live + 1] = v end)
+      c.enabled = true
+      _G.CreateFrame = origCF
+      scripts.OnMouseDown()
+      T.eq(pinned and pinned[1], "TOPLEFT", "festgehalten"); T.eq(pinned[3], 100); T.eq(pinned[4], 700)
+      scripts.OnValueChanged(nil, 0.52)
+      scripts.OnValueChanged(nil, 0.6)
+      T.eq(#live, 2, "sofort beim Ziehen"); T.near(live[1], 0.5, 1e-9, "auf Schritt gerundet")
+      T.eq(#final, 0)
+      scripts.OnMouseUp()
+      T.eq(#final, 1); T.near(final[1], 0.6, 1e-9)
+      T.eq(redocked, 1, "danach wieder angedockt")
+    end)
+    _G.CreateFrame = origCF
+    restore()
+    if not ok then error(err, 0) end
+  end,
+
   ["select: Popover baut eine Auswahlliste"] = function()
     local ns, restore = load()
     ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)

@@ -2185,6 +2185,8 @@ function GW:BuildSettings()
     self:Hide()
   end)
   tinsert(UISpecialFrames, "RestedUISettingsPopup")
+  -- Regler losgelassen (Fenster skaliert): wieder seitlich ans Fenster
+  p.Redock = function() GW:DockSettings() end
 
   local R, OO = ns.OptionRenderer, ns.OwnOptions
   local inner = popW - 2 * POP_PAD

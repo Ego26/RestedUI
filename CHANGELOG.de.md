@@ -6,15 +6,26 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Hinzugefügt
 
-- **Pfeilfarbe.** „Pfeilfarbe“ unter Navigation in den Einstellungen
-  öffnet den Farbwähler des Spiels, der Pfeil kann unterwegs also jede
-  Farbe tragen. Am Ziel wird er weiter grün, und Flüge und Schiffe
-  behalten ihre eigenen Farben, damit diese Signale nicht verloren gehen.
-  Ein Knopf daneben setzt ihn wieder auf Gold.
+- **Pfeilfarbe.** Mit „Pfeilfarbe“ unter Navigation in den Einstellungen
+  kann der Pfeil unterwegs jede Farbe tragen. Am Ziel wird er weiter
+  grün, und Flüge und Schiffe behalten ihre eigenen Farben, damit diese
+  Signale nicht verloren gehen. Ein Knopf daneben setzt ihn wieder auf
+  Gold.
+- **Farbwähler im RestedUI-Stil.** Im Modern-Look öffnen Farbfelder einen
+  eigenen Farbwähler neben den Einstellungen: Farbrad und
+  Helligkeitsbalken des Spiels, eine Reihe RestedUI-Farben zum schnellen
+  Wählen, „vorher“ und „jetzt“ nebeneinander (Klick auf „vorher“ geht
+  zurück), ein Hex-Feld und, wo eine Farbe durchsichtig sein darf, ein
+  Deckkraft-Regler. Der Pfeil ändert sich schon beim Ziehen; Abbrechen
+  oder Esc stellt die alte Farbe wieder her. Der Blizzard-Look behält den
+  Farbwähler des Spiels.
 - **Größen als Regler.** Skalierung des Fensters, Pfeilgröße und
   Hintergrund-Deckkraft sind jetzt Regler über den ganzen Bereich:
   Fenster und Pfeil von 10 % bis 200 %, der Hintergrund von ganz
-  durchsichtig bis deckend. Beides ein Wunsch auf CurseForge.
+  durchsichtig bis deckend. Jeder Regler in den Einstellungen wirkt jetzt
+  schon beim Ziehen statt erst beim Loslassen, und das Zahnrad-Menü bleibt
+  stehen, während das Fenster darunter wächst oder schrumpft. Beides ein
+  Wunsch auf CurseForge.
 - **Deine Erfahrung bei Farm-Schritten.** Verlangt ein Schritt, bis zu
   einer bestimmten Erfahrung zu farmen („Farmt, bis ihr 57.500
   Erfahrungspunkte in Stufe 37 seid“), zeigt jetzt eine goldene Leiste

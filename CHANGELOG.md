@@ -6,15 +6,23 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Added
 
-- **Arrow color.** "Arrow color" under Navigation in the settings opens
-  the game's color picker, so the arrow can wear any color while you're
-  on the way. It still turns green when you arrive, and flights and boats
-  keep their own colors, so those signals don't get lost. A button next
-  to it sets it back to gold.
+- **Arrow color.** "Arrow color" under Navigation in the settings lets
+  the arrow wear any color while you're on the way. It still turns green
+  when you arrive, and flights and boats keep their own colors, so those
+  signals don't get lost. A button next to it sets it back to gold.
+- **A color picker in RestedUI's style.** In the Modern look, color
+  fields open RestedUI's own picker next to the settings: the game's
+  color wheel and brightness bar, a row of RestedUI colors for a quick
+  pick, "before" and "now" side by side (click "before" to go back), a
+  hex field and, where a color may be see-through, an opacity slider.
+  The arrow changes while you drag; Cancel or Esc puts the old color
+  back. The Blizzard look keeps the game's own picker.
 - **Sizes as sliders.** Window scale, arrow size and background opacity
   are now sliders over the whole range: the window and the arrow go from
-  10 % to 200 %, the background from fully see-through to solid. Both
-  wishes came from CurseForge.
+  10 % to 200 %, the background from fully see-through to solid. Every
+  slider in the settings now acts while you drag instead of when you let
+  go, and the gear menu stays put while the window grows or shrinks
+  under it. Both wishes came from CurseForge.
 - **Your experience on grind steps.** When a step asks you to grind to a
   certain amount of experience ("Grind until you are 57,500 xp into
   level 37"), a gold bar under the task now shows where you stand
