@@ -428,6 +428,7 @@ function MO.RingRadius(size) return size * RING_OUTER end
 -- Bildschirmeinheiten, s = Skala, prio kleiner = wichtiger (bleibt stehen). widthOf(label) = Breite der Pille
 -- in Einheiten (× s). Ein Durchgang nur aus den Lagen (Spieltest: Bild für Bild wuchsen Pillen und gaben beim
 -- Hineinzoomen nichts mehr her). → hidden { [i] = bleibender Index }, labels { [bleibender] = Beschriftung }
+MO.DOT_GAP = 3 -- Mindestabstand getrennter Punkte (Spieltest: mit 1 Pixel klebten 86 und 89 aneinander)
 function MO.Cluster(items, widthOf)
   local order = {}
   for i = 1, #items do order[i] = i end
@@ -455,10 +456,10 @@ function MO.Cluster(items, widthOf)
     local ia, ib = items[a.keeper], items[b.keeper]
     local dx, dy = math.abs(ia.x - ib.x), math.abs(ia.y - ib.y)
     if a.round and b.round then
-      local min = a.hw + b.hw + 1
+      local min = a.hw + b.hw + MO.DOT_GAP
       return dx * dx + dy * dy < min * min
     end
-    return dx < a.hw + b.hw + 1 and dy < a.hh + b.hh + 1
+    return dx < a.hw + b.hw + MO.DOT_GAP and dy < a.hh + b.hh + MO.DOT_GAP
   end
   -- immer das erste berührende Paar zusammenlegen (in den wichtigeren), bis sich nichts mehr berührt
   local merged = true

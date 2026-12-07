@@ -152,11 +152,14 @@ return {
     }, w)
     T.eq(hidden[1], 2, "Wegpunkt (prio 1) bleibt"); T.eq(hidden[2], nil); T.eq(labels[2], "80·81")
     hidden, labels = MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
-                                  { x = 21, y = 0, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
-    T.eq(next(hidden), nil, "1 Pixel Abstand reicht"); T.eq(labels[1], "80"); T.eq(labels[2], "81")
+                                  { x = 23, y = 0, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
+    T.eq(next(hidden), nil, "3 Pixel Abstand reicht"); T.eq(labels[1], "80"); T.eq(labels[2], "81")
+    T.eq(MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
+                      { x = 22, y = 0, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)[1], 2,
+      "Spieltest: mit 2 Pixeln klebten 86 und 89 aneinander → einer")
     hidden = MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
-                          { x = 15, y = 15, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
-    T.eq(next(hidden), nil, "schräg 21,2 auseinander: runde Punkte berühren sich nicht")
+                          { x = 17, y = 17, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
+    T.eq(next(hidden), nil, "schräg 24 auseinander: runde Punkte berühren sich nicht")
   end,
   -- Spieltest: „86–89“, dann „86·87·89“ + „88“, dann „86·89“ + „87·88“ – die breite Pille schluckte Bild für
   -- Bild weitere Punkte und gab sie beim Hineinzoomen nicht wieder her. Jetzt in einem Durchgang, nur aus den Lagen.
