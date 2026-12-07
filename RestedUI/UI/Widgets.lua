@@ -526,8 +526,8 @@ function W.FontCovers(path)
   return r
 end
 
--- /rui fonts: Messung jeder Schrift zum Nachsehen (warum fehlt eine in der Liste?). Misst zweimal: am
--- versteckten Text der Prüfung und an einem sichtbaren außerhalb des Bildschirms.
+-- /rui fonts: Messung jeder Schrift zum Nachsehen (warum fehlt eine in der Liste?), am versteckten Text
+-- der Prüfung
 local function reportLine(fs, path)
   if not pcall(fs.SetFont, fs, path, 64, "") then return "SetFont fehlgeschlagen" end
   local ok, info = ns.Fonts.Covers(function(text)
@@ -549,12 +549,7 @@ function W.FontReport()
   if not (CreateFrame and UIParent and ns.Fonts and ns.Fonts.Covers) then return out end
   local hidden = CreateFrame("Frame", nil, UIParent)
   hidden:Hide()
-  local shown = CreateFrame("Frame", nil, UIParent)
-  shown:SetPoint("TOP", UIParent, "BOTTOM", 0, -5000)
-  shown:SetSize(400, 40)
-  shown:Show()
-  local hfs, sfs = hidden:CreateFontString(), shown:CreateFontString()
-  sfs:SetAllPoints()
+  local hfs = hidden:CreateFontString()
   local fonts = {
     { "Inter", ns.Fonts.Path("inter", "regular", "modern") },
     { "Friz Quadrata", ns.Fonts.Path("friz") },
@@ -574,25 +569,8 @@ function W.FontReport()
       preload(path)
       out[#out + 1] = name .. " [" .. tostring(covered[path]) .. "] " .. path
       out[#out + 1] = "  64: " .. reportLine(hfs, path)
-      -- Wächst das Ersatzkästchen mit der Größe? Zählen Breiten in Bruchteilen (10 Zeichen am Stück)?
-      local function at(size, text)
-        if not pcall(sfs.SetFont, sfs, path, size, "") then return "?" end
-        sfs:SetText(text)
-        local w = sfs:GetStringWidth()
-        return type(w) == "number" and string.format("%.2f", w) or tostring(w)
-      end
-      local nd = ns.Fonts.NOTDEF
-      out[#out + 1] = "  Kästchen 8/16/32/64: " .. at(8, nd) .. " " .. at(16, nd) .. " " .. at(32, nd) .. " "
-        .. at(64, nd) .. "  x10@16: " .. at(16, nd:rep(10)) .. "  x10@64: " .. at(64, nd:rep(10))
-      local chars = {}
-      for _, ch in ipairs({ "a", "e", "Z", "1", "?", "\226\128\147", "\195\164", "\195\159" }) do
-        chars[#chars + 1] = ch .. "=" .. at(64, ch) .. "/" .. at(64, ch:rep(10))
-      end
-      out[#out + 1] = "  @64 (1x/10x): " .. table.concat(chars, " ")
     end
   end
-  hidden:Hide()
-  shown:Hide()
   return out
 end
 
