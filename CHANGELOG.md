@@ -70,6 +70,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   when you zoom out, become one dot with all numbers, like "80·81". The
   same zoom always gives the same dots, and the dot the line leads to
   always stays where it is.
+- The arrow and the map line lead to the step you are doing, like Zygor.
+  RestedXP sends the arrow to an "On the side" goal first; that goal now
+  keeps its own dot on the map, and the line no longer seems to end at an
+  unrelated step that happens to be in the same spot. "Arrow leads to the
+  current step" under All settings → Navigation brings back RestedXP's
+  choice.
 - After a reload in flight, RestedUI still knows where you are flying:
   the flight bar, the arrow and the map line carry on. If the landing
   spot is unknown, the map shows no line instead of a straight one from

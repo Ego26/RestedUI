@@ -998,6 +998,31 @@ return {
     S.uninstall()
   end,
 
+  -- Nutzer (wie Zygor): Pfeil und Linie zum aktuellen Schritt, nicht zum Nebenbei-Ziel, das RestedXP voranstellt
+  -- (Spieltest: Linie zu „Lauf zur schimmernden Ebene“, an derselben Stelle stand zufällig Schritt 89)
+  ["Pfeilziel: aktueller Schritt vor Nebenbei-Schritt, abschaltbar"] = function()
+    local rxp = S.newRXPWithNav()
+    local side = { wx = 900, wy = 900, instance = 0, zone = 1441, x = 70, y = 70, arrow = true, text = "Lauf",
+                   step = { index = 84, active = true, sticky = true } }
+    local cur = { wx = 800, wy = 800, instance = 0, zone = 1441, x = 77, y = 77, arrow = true, text = "Kravel",
+                  step = { index = 86, active = true } }
+    rxp.activeWaypoints = { side, cur }
+    rxp.arrowFrame.element = side
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.db = { nav = {} }
+    T.eq(ns.Adapter:GetArrowTarget().stepIndex, 86)
+    local isTarget = {}
+    for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do isTarget[w.stepIndex] = w.isTarget end
+    T.eq(isTarget[86], true); T.eq(isTarget[84], false, "Nebenbei-Ziel bekommt einen eigenen Punkt")
+    cur.skip = true
+    T.eq(ns.Adapter:GetArrowTarget().stepIndex, 84, "aktueller Schritt ohne offenen Wegpunkt: wie RestedXP")
+    cur.skip = nil
+    ns.db.nav.arrowCurrent = false
+    T.eq(ns.Adapter:GetArrowTarget().stepIndex, 84, "aus: wie RestedXP")
+    S.uninstall()
+  end,
+
   ["Pfeilziel nur, solange RestedXPs Element noch aktiv ist"] = function()
     local rxp = S.newRXPWithNav()
     local ns = setup({ rxp = rxp })

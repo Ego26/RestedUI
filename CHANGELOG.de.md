@@ -74,6 +74,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   berühren würden, werden zu einem Punkt mit allen Nummern, etwa „80·81“.
   Gleiche Zoomstufe ergibt immer dieselben Punkte, und der Punkt, zu dem
   die Linie führt, bleibt immer an seiner Stelle.
+- Pfeil und Kartenlinie führen zum Schritt, den du gerade machst, wie bei
+  Zygor. RestedXP schickt den Pfeil zuerst zu einem Nebenbei-Ziel; das
+  behält jetzt einen eigenen Punkt auf der Karte, und die Linie endet nicht
+  mehr scheinbar an einem fremden Schritt, der zufällig an derselben Stelle
+  liegt. „Pfeil zum aktuellen Schritt“ unter Alle Einstellungen →
+  Navigation stellt RestedXPs Wahl wieder her.
 - Nach einem Reload im Flug weiß RestedUI weiter, wohin du fliegst:
   Flugleiste, Pfeil und Kartenlinie laufen weiter. Ist der Landeplatz
   unbekannt, zeigt die Karte keine Linie statt einer geraden vom Flugzeug

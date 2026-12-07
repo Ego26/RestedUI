@@ -84,6 +84,8 @@ function OO.Sections()
       { key = "nextPins", label = "NAV_NEXT_PINS", kind = "toggle", path = { "nav", "nextPins" }, onChange = mapRefresh },
       { key = "patrols", label = "NAV_PATROLS", kind = "toggle", path = { "nav", "patrols" },
         onChange = function() mapRefresh(); refreshWindow() end },
+      { key = "arrowCurrent", label = "NAV_ARROW_CURRENT", kind = "toggle", path = { "nav", "arrowCurrent" },
+        onChange = function() if ns.Navigator then ns.Navigator:Invalidate() end; mapRefresh() end },
       { key = "hearthDetour", label = "NAV_HEARTH_DETOUR", kind = "toggle", path = { "nav", "hearthDetour" },
         onChange = function() if ns.Arrow then ns.Arrow.detourAt = nil end; mapRefresh() end },
       { key = "minSave", label = "OPT_MIN_SAVE", kind = "range", path = { "nav", "minSaveSec" },
