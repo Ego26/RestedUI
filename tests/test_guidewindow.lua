@@ -150,4 +150,21 @@ return {
     T.eq(GW.cardHeads.used, 0)
     T.eq(GW.cardStripes.used, 2)
   end,
+  ["Nebenbei: Kopf und Streifen je Quest, Questnamen aus → nur Streifen"] = function()
+    local function titles(ns, created)
+      if created then return end
+      _G.C_QuestLog = { GetTitleForQuestID = function(id) return id == 7 and "Defias" or nil end }
+    end
+    local GW = build(titles)
+    T.eq(GW.groupHeads.used, 1)
+    T.eq(GW.sideStripes.used, 1)
+    GW = build(function(ns, created) titles(ns, created); ns.db.window.questNames = false end)
+    T.eq(GW.groupHeads.used, 0)
+    T.eq(GW.sideStripes.used, 1)
+  end,
+
+  ["Danach: Streifen nur an Zeilen mit Questfarbe"] = function()
+    local GW = build()
+    T.eq(GW.nextStripes.used, 1, "Schritt 51 (Quest 7, Kartenfarbe), nicht Schritt 52")
+  end,
 }

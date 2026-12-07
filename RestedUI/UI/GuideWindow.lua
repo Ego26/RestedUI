@@ -559,7 +559,8 @@ function GW:Create()
   self.taskRows = pool(createTaskRow)
   self.sideRows = pool(createSmallRow)
   self.groupHeads = pool(createGroupHead)
-  self.groupLines = pool(createStripe)
+  self.sideStripes = pool(createStripe)
+  self.nextStripes = pool(createStripe)
   self.cardHeads = pool(createGroupHead)
   self.cardStripes = pool(createStripe)
   self.nextRows = pool(createSmallRow)
@@ -1410,7 +1411,7 @@ end
 -- „Nebenbei“ in Gruppen je Quest: Überschrift (Punkt + Name in Questfarbe), Aufgaben eingerückt mit Linie
 -- atTop: oben als Leiste mit Anzahl, per Klick auf- und zuklappbar (eingeklappt nur Questnamen)
 local function layoutSideGroups(self, groups, y, arrowStep, atTop)
-  releaseAll(self.sideRows); releaseAll(self.groupHeads); releaseAll(self.groupLines)
+  releaseAll(self.sideRows); releaseAll(self.groupHeads); releaseAll(self.sideStripes)
   local card = self.sideCard
   if #groups == 0 then card:Hide(); return y end
   local outerY = y
@@ -1433,17 +1434,13 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
     self.sideCaret:Hide(); self.sideToggle:Hide()
   end
   y, rowW = openSection(self, card, self.sideTitle, title, y)
+  -- wie im Schritt (Nutzer 2026-12-07): Questkopf (Schalter „Questnamen“), Aufgaben eingerückt, Streifen in der
+  -- Kartenfarbe über Kopf und Aufgaben; ohne Quest weder Kopf noch Streifen
+  local showNames = ns.db.window.questNames ~= false
   for _, g in ipairs(groups) do
-    local indent, top = 0, nil
-    if g.title then
-      local head = acquire(self.groupHeads, card)
-      head:ClearAllPoints()
-      head:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -y)
-      head:SetSize(rowW, GROUP_HEAD)
-      head.text:SetTextColor(Theme.RGBA(g.color or "text"))
-      head.text:SetText(g.title)
-      y = y + GROUP_HEAD
-      indent, top = GROUP_INDENT, y
+    local indent, top = g.questId and GROUP_INDENT or 0, y
+    if showNames and g.title then
+      y = y + placeQuestHead(self.groupHeads, card, CARD_PAD + indent, y, rowW - indent, g)
     end
     for _, it in ipairs(g.items) do
       local row = acquire(self.sideRows, card)
@@ -1468,20 +1465,14 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
       row.ctx = { stepIndex = it.stepIndex, task = it.task }
       y = y + h
     end
-    if top and y > top then
-      local line = acquire(self.groupLines, card)
-      line:ClearAllPoints()
-      line:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + 3, -(top - 4))
-      line:SetSize(1, math.max(1, y - top))
-      line.tex:SetVertexColor(Theme.RGBA(g.color or "muted", 0.45))
-    end
+    if g.questId and y > top then placeStripe(self.sideStripes, card, CARD_PAD, top + 3, y - 3, g.color) end
     y = y + 4
   end
   return closeSection(card, y, outerY)
 end
 
 local function layoutSection(self, card, titleFS, rowsPool, titleText, items, y)
-  releaseAll(rowsPool)
+  releaseAll(rowsPool); releaseAll(self.nextStripes)
   if #items == 0 then card:Hide(); return y end
   local outerY = y
   local inner, rowW = openSection(self, card, titleFS, titleText, y)
@@ -1503,6 +1494,8 @@ local function layoutSection(self, card, titleFS, rowsPool, titleText, items, y)
     local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 14) -- wie die Aufgaben oben
     row:SetSize(rowW, h)
     row.ctx = item.ctx
+    -- schmaler Streifen in der Questfarbe (wie Schritt und Nebenbei) im Rand der Karte
+    if item.color then placeStripe(self.nextStripes, card, CARD_PAD - 7, y + 4, y + h - 4, item.color) end
     y = y + h
   end
   return closeSection(card, y, outerY)
