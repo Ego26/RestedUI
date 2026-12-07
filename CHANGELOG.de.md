@@ -17,6 +17,15 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Geändert
 
+- **Die Karte zeigt die Überfahrt.** Sagt der Guide „Nehmt das Boot nach
+  Booty Bay“ (oder einen Zeppelin), endet die Linie nicht mehr am Anleger:
+  Eine gestrichelte Linie führt übers Meer bis dorthin, wo das Boot
+  anlegt, auf der Kontinentkarte und auf der Azeroth-Karte.
+- **Beim Blättern wandern die Kartenpunkte mit.** Blätterst du mit
+  „Zurück“ zu einem früheren Schritt, zeigen die nummerierten Punkte auf
+  der Karte diesen Schritt und die danach, genau wie das Fenster. Pfeil
+  und Linie bleiben beim Schritt, an dem du bist; „Zum aktuellen Schritt“
+  stellt alles zurück.
 - **RestedUI hat wieder eigene Profile, getrennt von RestedXP.** Bisher
   folgte RestedUI RestedXPs Profil, und weil RestedXP für jeden
   Charakter ein eigenes anlegt, fing jeder neue Charakter bei null an.

@@ -84,7 +84,7 @@ end
 
 -- Weltkarte mit Rahmen-Attrappen zeichnen (Mitte = Weltpunkt / 10), zweimal (Wiederverwendung) und aufräumen
 -- wie bei offener Karte → ok, err, placed (alle gesetzten Nadeln)
-local function drawWorld(upcoming, point)
+local function drawWorld(upcoming, point, tweak)
   local ns = load()
   T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
   local placed = {}
@@ -140,6 +140,7 @@ local function drawWorld(upcoming, point)
                    TargetInfo = function() return nil, {} end }
   ns.Navigator = { leg = 1, GetState = function()
     return { status = "ok", point = point } end }
+  if tweak then tweak(ns) end
   local ok, err = pcall(function()
     ns.MapOverlay:Start()
     ns.MapOverlay:RefreshWorld()
@@ -333,6 +334,20 @@ return {
     for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
     T.truthy(by[86], "Ziel hat einen Punkt mit Nummer")
     T.eq(by[86].alpha, 1); T.eq(by[89].alpha, 0); T.eq(by[86].badgeLabel, "86"); T.eq(rawget(by[86], "stacked"), true)
+  end,
+  -- Spieltest: zurück zu Schritt 86 blättern, um die Punkte zu prüfen → die Karte folgt der Vorschau
+  ["Vorschau: Karte zeigt den angezeigten Schritt und die danach"] = function()
+    local ok, err, placed = drawWorld({}, { wx = 800, wy = 800, instance = 1 }, function(ns)
+      ns.GuideWindow = { previewIndex = 86 }
+      ns.Adapter.GetStepsFrom = function(_, from, n)
+        T.eq(from, 85); T.eq(n, ns.db.window.nextCount + 1)
+        return { { index = 86, location = { mapID = 1442, x = 40, y = 40 } } }
+      end
+    end)
+    T.truthy(ok, tostring(err))
+    local by = {}
+    for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
+    T.truthy(by[86], "Punkt des angezeigten Schritts")
   end,
   ["einzelne „Danach“-Punkte: eigene Nummer, spätere blasser"] = function()
     local ok, err, placed = drawWorld({ { index = 89, location = { mapID = 1442, x = 40, y = 40 } },

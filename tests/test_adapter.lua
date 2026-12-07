@@ -72,6 +72,17 @@ return {
     S.uninstall()
   end,
 
+  -- Vorschau (Spieltest: erledigte Schritte ließen sich auf der Karte nicht mehr prüfen): ab einem Schritt,
+  -- auch erledigte und aktive
+  ["GetStepsFrom liefert Schritte ab einem Index, auch erledigte"] = function()
+    local ns, _, _, rxp = setup()
+    ns.Adapter:Init()
+    rxp.currentGuide.steps[1].completed = true
+    T.eq(indices(ns.Adapter:GetStepsFrom(0, 3)), "1,2,3")
+    T.eq(indices(ns.Adapter:GetStepsFrom(3, 5)), "4,5")
+    S.uninstall()
+  end,
+
   ["PrevStep bei Schritt 1 bleibt bei 1"] = function()
     local ns, ctl, fired, rxp = setup()
     ns.Adapter:Init()

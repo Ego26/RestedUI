@@ -274,6 +274,19 @@ function Adapter:GetUpcomingSteps(fromIndex, n)
   return out
 end
 
+-- n Schritte ab fromIndex + 1, auch erledigte und aktive (Vorschau: die Karte zeigt den angezeigten Schritt)
+function Adapter:GetStepsFrom(fromIndex, n)
+  local out = {}
+  local g = rxp and rxp.currentGuide
+  if not (g and g.steps) then return out end
+  for i = (fromIndex or 0) + 1, #g.steps do
+    if #out >= n then break end
+    local step = g.steps[i]
+    if step and not isHiddenStep(step) then out[#out + 1] = ns.Mapping.MapStep(step, mapDeps) end
+  end
+  return out
+end
+
 function Adapter:GetGuideList()
   local out = {}
   if not (rxp and rxp.guideList) then return out end

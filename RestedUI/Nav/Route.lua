@@ -212,6 +212,33 @@ function Route.Plan(player, target, nodes, flightTime, speed, opts, edges, islan
   return r
 end
 
+-- Boot-/Zeppelin-Schritt (Spieltest: „Nehmt das Boot nach Booty Bay“): der Guide führt nur zum Anleger, die
+-- Linie endete dort. Liegt am Ziel ein Anleger (edges aus Transports) zu place, kommt die Überfahrt als letzter
+-- Abschnitt dazu (Linie übers Meer). Passt kein Name (übersetzt), zählt der einzige Anleger dieser Art am Ziel.
+Route.DOCK_NEAR = 150
+function Route.Crossing(route, target, edges, place, kind)
+  if not (route and route.legs and target and target.wx and type(place) == "string" and place ~= "") then return route end
+  local want, cands, best = place:lower(), {}, nil
+  for _, e in ipairs(edges or {}) do
+    local f = e.from
+    if (not kind or e.kind == kind) and f and f.instance == target.instance and dist(f, target) <= Route.DOCK_NEAR then
+      cands[#cands + 1] = e
+    end
+  end
+  for _, e in ipairs(cands) do
+    local name = ((e.to and e.to.name) or ""):lower()
+    if name ~= "" and (name:find(want, 1, true) or want:find(name, 1, true)) then best = e break end
+  end
+  if not best and #cands == 1 then best = cands[1] end
+  if not best then return route end
+  local out, legs = {}, {}
+  for k, v in pairs(route) do out[k] = v end
+  for i, l in ipairs(route.legs) do legs[i] = l end
+  legs[#legs + 1] = { kind = best.kind, from = best.from, to = best.to, sec = best.sec }
+  out.legs, out.total = legs, (route.total or 0) + (best.sec or 0)
+  return out
+end
+
 -- Ruhestein (wie Zygors Reiseplanung). h = { ready, name, point?, guide?, reserved? }:
 -- guide = ein offener Guide-Schritt sagt „Ruhestein nach …“; point = gelernter Heimatort;
 -- reserved = der Guide braucht den Ruhestein in den nächsten Schritten selbst.

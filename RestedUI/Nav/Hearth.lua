@@ -56,6 +56,25 @@ local TRAVEL_PLACE = { "[Bb]oot nach (.+)", "[Ss]chiff nach (.+)", "[Zz]eppelin 
                        "[Bb]oat to (.+)", "[Ss]hip to (.+)", "[Zz]eppelin to (.+)" }
 function H.TravelPlace(text) return textPlace(text, TRAVEL_PLACE) end
 
+-- offener Boot-/Zeppelin-Schritt: Ziel und Art ("ship"/"zeppelin") oder nil. Ohne active: aktive Schritte
+function H.Travel(active)
+  if not active then
+    local A = ns.Adapter
+    local ok, s = pcall(A.GetActiveSteps, A)
+    if not ok then return nil end
+    active = s
+  end
+  for _, s in ipairs(active or {}) do
+    for _, t in ipairs(s.tasks or {}) do
+      if type(t) == "table" and not (t.info or t.completed or t.skipped) then
+        local place = H.TravelPlace(t.text)
+        if place then return place, tostring(t.text):find("[Zz]eppelin") and "zeppelin" or "ship" end
+      end
+    end
+  end
+  return nil
+end
+
 -- Spieltest: „Nehmt das Boot nach Booty Bay“, obwohl der Ruhestein in Booty Bay steht → wie Zygor: der
 -- Ruhestein ist die Reise. Offene Boot-/Zeppelin-Aufgabe zum Heimatort in einem aktiven Schritt oder nil
 function H.BoatHome(active, bind)

@@ -41,6 +41,11 @@ function Nav:Plan(player, target, now)
   local nodes, speed = d.nodes(), d.speed()
   local edges, islands = d.edges and d.edges() or nil, d.islands and d.islands() or nil
   self.route = ns.Route.Plan(player, target, nodes, d.flightTime, speed, opts, edges, islands)
+  -- Boot-/Zeppelin-Schritt: Überfahrt gehört zum Weg (Linie übers Meer, wie OpenMap)
+  if d.travel and edges then
+    local place, kind = d.travel()
+    if place then self.route = ns.Route.Crossing(self.route, target, edges, place, kind) end
+  end
   -- Ruhestein, wenn der Guide ihn vorsieht oder er deutlich schneller ist (auch zum Hafen und weiter)
   if d.hearth then
     local planFrom = function(p) return ns.Route.Plan(p, target, nodes, d.flightTime, speed, opts, edges, islands) end

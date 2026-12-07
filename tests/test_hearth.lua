@@ -18,6 +18,14 @@ return {
     T.eq(H.TravelPlace("Sprich mit Kravel"), nil)
     T.eq(H.TravelPlace(nil), nil)
   end,
+  ["Travel: Ziel und Art des offenen Boot-/Zeppelin-Schritts"] = function()
+    local H = load()
+    local p, k = H.Travel({ { tasks = { { text = "Sprich mit X" }, { text = "Nehmt das Boot nach Booty Bay" } } } })
+    T.eq(p, "Booty Bay"); T.eq(k, "ship")
+    p, k = H.Travel({ { tasks = { { text = "Take the zeppelin to Undercity" } } } })
+    T.eq(p, "Undercity"); T.eq(k, "zeppelin")
+    T.eq(H.Travel({ { tasks = { { text = "Nehmt das Boot nach Booty Bay", completed = true } } } }), nil)
+  end,
   ["BoatHome: offene Boot-Aufgabe zum Heimatort"] = function()
     local H = load()
     local boat = { kind = "goto", text = "Nehmt das Boot nach Booty Bay" }

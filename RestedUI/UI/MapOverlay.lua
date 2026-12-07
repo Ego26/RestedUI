@@ -1187,7 +1187,8 @@ local function worldSignature(state)
   local parts = { tostring(ns.NavShown()), tostring(ns.AreasShown()), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
     state and state.status or "", tostring(HBD:GetPlayerZone()),
     tostring(ns.db.window and ns.db.window.stepNumbers ~= false), tostring(ns.db.nav.nextPins ~= false),
-    tostring(ns.db.window and ns.db.window.nextCount), tostring(ns.Adapter:GetCurrentIndex()) }
+    tostring(ns.db.window and ns.db.window.nextCount), tostring(ns.Adapter:GetCurrentIndex()),
+    tostring(ns.GuideWindow and ns.GuideWindow.previewIndex) }
   local p = state and state.point
   if p and p.wx then parts[#parts + 1] = string.format("%.0f:%.0f", p.wx, p.wy) end
   local r = state and state.route
@@ -1303,7 +1304,15 @@ function MO:RefreshWorld()
   if nav then
     local numbers = ns.db.window.stepNumbers ~= false
     local n = ns.db.window.nextCount or ns.ViewModel.MAX_NEXT
-    local okU, upcoming = pcall(ns.Adapter.GetUpcomingSteps, ns.Adapter, ns.Adapter:GetCurrentIndex() or 0, n)
+    -- Vorschau im Fenster (Spieltest: erledigte Schritte ließen sich nicht mehr prüfen): Punkte des angezeigten
+    -- Schritts und der danach, wie im Fenster; Pfeil und Linie bleiben beim aktuellen Schritt
+    local preview = ns.GuideWindow and ns.GuideWindow.previewIndex
+    local okU, upcoming
+    if preview and ns.Adapter.GetStepsFrom then
+      okU, upcoming = pcall(ns.Adapter.GetStepsFrom, ns.Adapter, preview - 1, n + 1)
+    else
+      okU, upcoming = pcall(ns.Adapter.GetUpcomingSteps, ns.Adapter, ns.Adapter:GetCurrentIndex() or 0, n)
+    end
     local toWorld = function(mapID, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, mapID) end
     badges = MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers)
     for i, p in ipairs(badges) do

@@ -92,6 +92,7 @@ function Arrow:ConnectNavigator()
     opts = function() return ns.db.nav end,
     -- Ruhestein (wie Zygor): bereit, Heimatort, sieht der Guide ihn gerade vor?
     hearth = function() return ns.Hearth and ns.Hearth.Info() or nil end,
+    travel = function() if ns.Hearth then return ns.Hearth.Travel() end end,
   })
   if ns.Hearth then ns.Hearth:Start() end
   if ns.HearthButton then ns.HearthButton:Start() end

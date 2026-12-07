@@ -1893,11 +1893,14 @@ function GW:ShowPreview(index, cursor)
   self.previewKey = guide and guide.key
   self.scroll:SetVerticalScroll(0)
   self:Refresh()
+  if ns.MapOverlay and ns.MapOverlay.Schedule then ns.MapOverlay:Schedule() end -- Karte folgt der Vorschau
 end
 
 function GW:ExitPreview()
+  local was = self.previewIndex
   self.previewIndex, self.previewCursor = nil, nil
   self:Refresh()
+  if was and ns.MapOverlay and ns.MapOverlay.Schedule then ns.MapOverlay:Schedule() end
 end
 
 function GW:Back()

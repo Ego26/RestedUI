@@ -237,6 +237,29 @@ return {
     T.eq(R.Hearth(walk, player, dock, { ready = false, trip = true, name = "Booty Bay" }, 7), walk, "abklingend: Boot")
   end,
 
+  -- Spieltest: „Nehmt das Boot nach Booty Bay“ – die Linie endete am Anleger, keine Überfahrt übers Meer (OpenMap
+  -- zeigt sie gepunktet) → Überfahrt als letzter Abschnitt, wenn am Ziel ein passender Anleger liegt
+  ["Crossing: Boot-Schritt bekommt die Überfahrt als letzten Abschnitt"] = function()
+    local R = load()
+    local dock = { wx = 3000, wy = 0, instance = 1 }
+    local walk = R.Plan(player, dock, {}, flight, 7)
+    local ratchet = { wx = 3040, wy = 0, instance = 1, name = "Ratchet" }
+    local bb = { wx = -500, wy = 0, instance = 0, name = "Booty Bay" }
+    local other = { wx = 3020, wy = 0, instance = 1, name = "Ratchet" }
+    local edges = { { kind = "ship", sec = 240, from = ratchet, to = bb },
+                    { kind = "zeppelin", sec = 210, from = other, to = { wx = 0, wy = 0, instance = 0, name = "Undercity" } },
+                    { kind = "ship", sec = 240, from = bb, to = ratchet } }
+    local r = R.Crossing(walk, dock, edges, "Booty Bay", "ship")
+    T.eq(legKinds(r), legKinds(walk) .. ",ship"); T.eq(r.legs[#r.legs].to, bb); T.eq(r.legs[#r.legs].from, ratchet)
+    T.eq(r.total, walk.total + 240)
+    T.eq(#walk.legs + 1, #r.legs, "Original bleibt unverändert")
+    T.eq(legKinds(R.Crossing(walk, dock, edges, "Beutebucht", "ship")), legKinds(walk) .. ",ship",
+      "Name passt nicht (übersetzt): einziger Schiffsanleger am Ziel")
+    T.eq(R.Crossing(walk, { wx = 9000, wy = 0, instance = 1 }, edges, "Booty Bay", "ship"), walk,
+      "kein Anleger am Ziel: unverändert")
+    T.eq(R.Crossing(walk, dock, edges, nil, "ship"), walk)
+  end,
+
   ["Ruhestein: nicht bereit → Route bleibt"] = function()
     local R = load()
     local walk = R.Plan(player, { wx = 3650, wy = 0, instance = 0 }, {}, flight, 7)
