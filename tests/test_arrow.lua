@@ -36,7 +36,115 @@ local function run(setup)
   return rec, computed
 end
 
+-- Navigator-Anbindung: liefert die Abhängigkeiten, die der Pfeil dem Navigator gibt.
+-- parts: Attrappen für Departure, QuestService, Adapter-Felder …; now: Spielzeit
+local function connect(parts, clock)
+  local ns = { W = {} }
+  T.loadAddonFile("RestedUI/Locale.lua", ns)
+  T.loadAddonFile("RestedUI/Core.lua", ns)
+  T.loadAddonFile("RestedUI/UI/Arrow.lua", ns)
+  ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+  local deps
+  ns.Navigator = { SetDeps = function(_, d) deps = d end, Invalidate = function() end }
+  ns.Adapter = { GetFlightNodes = function() parts.nodeReads = (parts.nodeReads or 0) + 1; return parts.nodes or {} end,
+    GetFlightInfo = function() return parts.flight end,
+    GetRecentFlyLocation = function() return parts.flyLoc end,
+    GetArrowChain = function() return "chain" end }
+  ns.Route = { FlyNode = function(loc, nodes) return loc and { fromLoc = loc, count = #nodes } or nil end }
+  for k, v in pairs(parts.ns or {}) do ns[k] = v end
+  local olds = { LibStub = _G.LibStub, GetTime = _G.GetTime, CreateFrame = _G.CreateFrame }
+  _G.LibStub = function() return nil end
+  _G.GetTime = function() return clock.now end
+  _G.CreateFrame = nil
+  ns.Arrow:ConnectNavigator()
+  _G.LibStub, _G.CreateFrame = olds.LibStub, olds.CreateFrame
+  return deps, ns, function() _G.GetTime = olds.GetTime end
+end
+
+local function targetOf(name) return { GetNavTarget = function() return name end } end
+
 return {
+  ["Navigator-Ziel: Bevor du gehst, dann Quest-Umweg, dann Guide, Abstecher, Fundgebiet"] = function()
+    local clock = { now = 0 }
+    local order = { "dep", "quest", "guide", "detour", "area" }
+    for first = 1, #order + 1 do
+      local has = {}
+      for i = first, #order do has[order[i]] = true end
+      local qs = targetOf(has.quest and "quest" or nil); qs.deps = {}
+      local deps, ns, done = connect({ ns = {
+        Departure = targetOf(has.dep and "dep" or nil), QuestService = qs,
+        MapOverlay = { GetAreaTarget = function() return has.area and "area" or nil end },
+      } }, clock)
+      ns.Arrow.GuideTarget = function() return has.guide and "guide" or nil end
+      ns.Arrow.DetourTarget = function() return has.detour and "detour" or nil end
+      T.eq(deps.target(), order[first], "ab " .. tostring(order[first]))
+      -- Guide-Kette nur, wenn der Pfeil RestedXPs Ziel folgt
+      local own = order[first] == "dep" or order[first] == "quest"
+      T.eq(type(deps.chain()), own and "table" or "string", tostring(order[first]))
+      if own then T.eq(#deps.chain(), 0) end
+      done()
+    end
+    -- Quest-Umweg ohne angeschlossenen Dienst (deps fehlt) zählt nicht
+    local deps, ns, done = connect({ ns = { QuestService = targetOf("quest") } }, clock)
+    ns.Arrow.GuideTarget = function() return "guide" end
+    T.eq(deps.target(), "guide"); T.eq(deps.chain(), "chain")
+    done()
+  end,
+
+  ["Navigator-Flugziel: laufender Flug, sonst Flugkarten-Haken, sonst abgehakter Flug-Schritt"] = function()
+    local clock = { now = 1000 }
+    local nodes = { { id = 1, name = "Sturmwind" }, { id = 2, name = "Westfall" } }
+    local parts = { nodes = nodes, flight = { dest = 2, started = 900, sec = 120 },
+      ns = { TaxiHint = { DestId = function() return 1 end } } }
+    local deps, _, done = connect(parts, clock)
+    T.eq(deps.taxiDest().name, "Westfall", "laufender Flug")
+    clock.now = 900 + 151 -- Flugzeit + 30 s vorbei: alter Eintrag
+    T.eq(deps.taxiDest().name, "Sturmwind", "Haken auf der Flugkarte")
+    done()
+    parts.ns, parts.flyLoc = {}, "Westfall-Ort"
+    deps, _, done = connect(parts, clock)
+    local n = deps.taxiDest()
+    T.eq(n.fromLoc, "Westfall-Ort", "abgehakter Flug-Schritt"); T.eq(n.count, 2)
+    parts.flyLoc = nil
+    T.eq(deps.taxiDest(), nil)
+    -- ohne Flugzeit gilt ein Flug höchstens 30 min
+    parts.flight = { dest = 2, started = 0 }
+    clock.now = 1799; T.eq(deps.taxiDest().name, "Westfall")
+    clock.now = 1801; T.eq(deps.taxiDest(), nil)
+    done()
+  end,
+
+  ["Navigator-Restflugzeit: selbst gemessen zuerst, sonst RestedXPs Flugzeit"] = function()
+    local clock = { now = 1000 }
+    local parts = { flight = { dest = 2, started = 950, sec = 120 },
+      ns = { FlightTimes = { Current = function() return { left = 42, approx = true } end } } }
+    local deps, _, done = connect(parts, clock)
+    local left, approx = deps.taxiLeft()
+    T.eq(left, 42); T.eq(approx, true)
+    done()
+    parts.ns = { FlightTimes = { Current = function() return {} end } }
+    deps, _, done = connect(parts, clock)
+    T.eq(deps.taxiLeft(), 70)
+    clock.now = 1200; T.eq(deps.taxiLeft(), nil, "Flug vorbei")
+    parts.flight = { dest = 2, started = 1190 }
+    T.eq(deps.taxiLeft(), nil, "ohne Flugzeit")
+    done()
+  end,
+
+  ["Navigator-Flugpunkte: höchstens alle 30 s gelesen, nach dem Lernen sofort"] = function()
+    local clock = { now = 100 }
+    local parts = { nodes = { { id = 1 } } }
+    local deps, ns, done = connect(parts, clock)
+    deps.nodes(); deps.nodes(); deps.taxiDest()
+    clock.now = 129; deps.nodes()
+    T.eq(parts.nodeReads, 1)
+    clock.now = 131; deps.nodes()
+    T.eq(parts.nodeReads, 2)
+    ns.Arrow.resetNodes(); deps.taxiDest()
+    T.eq(parts.nodeReads, 3, "nach dem Lernen")
+    done()
+  end,
+
   -- Spieltest: „sobald er skaliert rutscht er nach oben“ – die Mitte des Pfeils bleibt stehen
   ["Pfeil skalieren: Mitte bleibt am selben Bildschirmort, Lage gespeichert"] = function()
     local G = dofile("tests/scalegeo.lua")

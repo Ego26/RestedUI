@@ -23,71 +23,100 @@ local function currentFlight()
   return fi
 end
 
+-- Flugpunkte von RestedXP, höchstens alle 30 s neu gelesen (nach dem Lernen sofort: Arrow.resetNodes)
+local nodes, nodesAt = {}, -100
+local function flightNodes()
+  local now = GetTime()
+  if now - nodesAt > 30 then nodes, nodesAt = ns.Adapter:GetFlightNodes(), now end
+  return nodes
+end
+
+-- eigenes Ziel statt RestedXPs: „Hin“ aus „Bevor du gehst“ (kurz, im Ort), dann gelenkter Vorschritt
+local function ownTarget()
+  return (ns.Departure and ns.Departure:GetNavTarget())
+    or (ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget())
+end
+
+-- … vor RestedXPs Ziel, Fundgebiet als Rückfall
+local function navTarget()
+  return ownTarget() or Arrow:GuideTarget() or Arrow:DetourTarget()
+    or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
+end
+
+-- im Flug: tatsächlich gewählter Landeplatz (von der Flugkarte), für Linie und „Im Flug nach …“.
+-- RestedXP merkt sich jeden Flug (Ziel, Start, Flugzeit); eigener Haken auf TakeTaxiNode als Rückfall
+local function taxiDest()
+  local fi = currentFlight()
+  local id = (fi and fi.dest) or (ns.TaxiHint and ns.TaxiHint:DestId())
+  local list = flightNodes()
+  if id then
+    for _, n in ipairs(list) do if n.id == id then return n end end
+  end
+  -- Rückfall: Ziel des gerade abgehakten Flug-Schritts („Fliegt nach Westfall“)
+  local okL, loc = pcall(ns.Adapter.GetRecentFlyLocation, ns.Adapter)
+  return okL and ns.Route.FlyNode(loc, list) or nil
+end
+
+-- Restflugzeit: RestedXPs Flugzeit, selbst gemessene oder geschätzte (dann „ca.“)
+local function taxiLeft()
+  local cur = ns.FlightTimes and ns.FlightTimes:Current()
+  if cur and cur.left then return cur.left, cur.approx end
+  local fi = currentFlight()
+  if not (fi and fi.sec) then return nil end
+  return math.max(0, fi.sec - (GetTime() - fi.started))
+end
+
+-- Schiffe/Zeppeline/Tram und Portal-Inseln (Teldrassils Krone mit Darnassus), einmal in Weltkoordinaten
+local edgesCache, islandsCache
+local function zonePoint(map, x, y) return ns.Geo.ZonePoint(HBD, map, x, y) end
+local function edges()
+  if not edgesCache and ns.Transports and HBD then
+    edgesCache = ns.Transports.Edges(UnitFactionGroup and UnitFactionGroup("player"), zonePoint)
+  end
+  return edgesCache
+end
+local function islands()
+  if not islandsCache and ns.Transports and HBD then islandsCache = ns.Transports.Islands(zonePoint) end
+  return islandsCache
+end
+
+-- Flugpunkt gelernt oder Flugkarte offen (RestedXP trägt bekannte Flugpunkte dabei ein): Liste neu lesen
+-- und sofort neu planen (Spieltest Gadgetzan: Pfeil zeigte nach dem Lernen weiter den Fußweg)
+function Arrow:WatchTaxiMap()
+  self.resetNodes = function() nodesAt = -100 end
+  if not CreateFrame or self.taxiWatch then return end
+  local w = CreateFrame("Frame")
+  w:RegisterEvent("TAXIMAP_OPENED")
+  w:RegisterEvent("UI_INFO_MESSAGE")
+  w:SetScript("OnEvent", function(_, event, a1, a2)
+    local msg = a2 or a1 -- (Typ, Text); ältere Clients nur Text
+    if event == "UI_INFO_MESSAGE" and not (msg == _G.ERR_NEWTAXIPATH or msg == _G.ERR_TAXINOPATHS) then return end
+    -- RestedXP zuerst eintragen lassen
+    C_Timer.After(0.3, function()
+      if Arrow.resetNodes then Arrow.resetNodes() end
+      ns.Navigator:Invalidate()
+    end)
+  end)
+  self.taxiWatch = w
+end
+
 -- Navigator mit den echten WoW-Funktionen verbinden
 function Arrow:ConnectNavigator()
   HBD = LibStub("HereBeDragons-2.0", true)
-  local nodes, nodesAt = {}, -100
-  local edgesCache, islandsCache
+  nodes, nodesAt, edgesCache, islandsCache = {}, -100, nil, nil
   ns.Navigator:SetDeps({
     playerPos = function() return ns.Geo.PlayerPoint(HBD) end,
-    target = function()
-      -- „Hin“ aus „Bevor du gehst“ zuerst (kurz, im Ort), dann gelenkter Vorschritt
-      -- vor RestedXPs Ziel, Fundgebiet als Rückfall
-      return (ns.Departure and ns.Departure:GetNavTarget())
-        or (ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget())
-        or Arrow:GuideTarget() or Arrow:DetourTarget() or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
-    end,
+    target = navTarget,
     onTaxi = function() return UnitOnTaxi and UnitOnTaxi("player") end,
-    nodes = function()
-      local now = GetTime()
-      if now - nodesAt > 30 then nodes, nodesAt = ns.Adapter:GetFlightNodes(), now end
-      return nodes
-    end,
+    nodes = flightNodes,
     flightTime = function(a, b) return ns.Adapter:GetFlightTime(a, b) end,
-    -- im Flug: tatsächlich gewählter Landeplatz (von der Flugkarte), für Linie und „Im Flug nach …“
-    taxiDest = function()
-      -- RestedXP merkt sich jeden Flug (Ziel, Start, Flugzeit); eigener Haken auf TakeTaxiNode als Rückfall
-      local fi = currentFlight()
-      local id = (fi and fi.dest) or (ns.TaxiHint and ns.TaxiHint:DestId())
-      local now = GetTime()
-      if now - nodesAt > 30 then nodes, nodesAt = ns.Adapter:GetFlightNodes(), now end
-      if id then
-        for _, n in ipairs(nodes) do if n.id == id then return n end end
-      end
-      -- Rückfall: Ziel des gerade abgehakten Flug-Schritts („Fliegt nach Westfall“)
-      local okL, loc = pcall(ns.Adapter.GetRecentFlyLocation, ns.Adapter)
-      return okL and ns.Route.FlyNode(loc, nodes) or nil
-    end,
-    -- Restflugzeit: RestedXPs Flugzeit, selbst gemessene oder geschätzte (dann „ca.“)
-    taxiLeft = function()
-      local cur = ns.FlightTimes and ns.FlightTimes:Current()
-      if cur and cur.left then return cur.left, cur.approx end
-      local fi = currentFlight()
-      if not (fi and fi.sec) then return nil end
-      return math.max(0, fi.sec - (GetTime() - fi.started))
-    end,
-    -- Schiffe/Zeppeline/Tram, einmal in Weltkoordinaten umgerechnet
-    edges = function()
-      if not edgesCache and ns.Transports and HBD then
-        local faction = UnitFactionGroup and UnitFactionGroup("player")
-        edgesCache = ns.Transports.Edges(faction, function(map, x, y) return ns.Geo.ZonePoint(HBD, map, x, y) end)
-      end
-      return edgesCache
-    end,
-    -- Gebiete, die man zu Fuß nur per Portal verlässt (Teldrassils Krone mit Darnassus)
-    islands = function()
-      if not islandsCache and ns.Transports and HBD then
-        islandsCache = ns.Transports.Islands(function(map, x, y) return ns.Geo.ZonePoint(HBD, map, x, y) end)
-      end
-      return islandsCache
-    end,
+    taxiDest = taxiDest,
+    taxiLeft = taxiLeft,
+    edges = edges,
+    islands = islands,
     speed = function() return ns.Geo.PlayerSpeed() end,
     -- Guide-Kette (.goto-Zwischenpunkte) nur, wenn der Pfeil RestedXPs Ziel folgt
-    chain = function()
-      if ns.Departure and ns.Departure:GetNavTarget() then return {} end
-      if ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget() then return {} end
-      return ns.Adapter:GetArrowChain()
-    end,
+    chain = function() return ownTarget() and {} or ns.Adapter:GetArrowChain() end,
     -- im Questgebiet des Schritts gilt das Ziel als erreicht (Fundorte aus Questie)
     inArea = function(player, target)
       return ns.MapOverlay and ns.QuestieData and ns.MapOverlay:InTargetArea(player, target) or false
@@ -99,24 +128,7 @@ function Arrow:ConnectNavigator()
   })
   if ns.Hearth then ns.Hearth:Start() end
   if ns.HearthButton then ns.HearthButton:Start() end
-  -- Flugpunkt gelernt oder Flugkarte offen (RestedXP trägt bekannte Flugpunkte dabei ein): Liste neu lesen
-  -- und sofort neu planen (Spieltest Gadgetzan: Pfeil zeigte nach dem Lernen weiter den Fußweg)
-  self.resetNodes = function() nodesAt = -100 end
-  if CreateFrame and not self.taxiWatch then
-    local w = CreateFrame("Frame")
-    w:RegisterEvent("TAXIMAP_OPENED")
-    w:RegisterEvent("UI_INFO_MESSAGE")
-    w:SetScript("OnEvent", function(_, event, a1, a2)
-      local msg = a2 or a1 -- (Typ, Text); ältere Clients nur Text
-      if event == "UI_INFO_MESSAGE" and not (msg == _G.ERR_NEWTAXIPATH or msg == _G.ERR_TAXINOPATHS) then return end
-      -- RestedXP zuerst eintragen lassen
-      C_Timer.After(0.3, function()
-        if Arrow.resetNodes then Arrow.resetNodes() end
-        ns.Navigator:Invalidate()
-      end)
-    end)
-    self.taxiWatch = w
-  end
+  self:WatchTaxiMap()
 end
 
 function Arrow:Create()
