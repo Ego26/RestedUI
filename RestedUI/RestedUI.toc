@@ -62,6 +62,7 @@ UI\GuideMenu.lua
 UI\ContextMenu.lua
 UI\StepList.lua
 UI\GuideWindow.lua
+UI\SettingsPopover.lua
 UI\FocusBar.lua
 UI\Dock.lua
 UI\NpcMarker.lua

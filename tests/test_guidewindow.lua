@@ -29,7 +29,8 @@ local function load()
   local ns = {}
   for _, f in ipairs({ "RestedUI/Locale.lua", "RestedUI/Core.lua", "RestedUI/Theme.lua", "RestedUI/Fonts.lua",
                        "RestedUI/UI/Widgets.lua", "RestedUI/UI/ViewModel.lua", "RestedUI/UI/History.lua",
-                       "RestedUI/Nav/Geo.lua", "RestedUI/Nav/Hearth.lua", "RestedUI/UI/GuideWindow.lua" }) do
+                       "RestedUI/Nav/Geo.lua", "RestedUI/Nav/Hearth.lua", "RestedUI/UI/GuideWindow.lua",
+                       "RestedUI/UI/SettingsPopover.lua" }) do
     T.loadAddonFile(f, ns)
   end
   ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
@@ -229,5 +230,27 @@ return {
     end)
     T.truthy(shown, "Kartenausschnitt gezeigt")
     T.eq(shown and shown.mapID, 1434); T.eq(shown and shown.x, 0.3); T.eq(shown and shown.y, 0.2)
+  end,
+  -- Profilwechsel/neue Schrift: offenes Zahnrad-Menü wird neu gebaut und wieder geöffnet, geschlossenes bleibt zu
+  ["Zahnrad-Menü: Neuaufbau öffnet nur, was offen war"] = function()
+    local ns, restore = load()
+    local GW = ns.GuideWindow
+    local opened = 0
+    GW.OpenSettings = function() opened = opened + 1 end
+    GW.gearButton = anyObject()
+    local function popover(shown)
+      return { IsShown = function() return shown end, Hide = function(self) self.hidden = true end }
+    end
+    local old = popover(true)
+    GW.settings = old
+    GW:RebuildSettings()
+    T.truthy(old.hidden, "altes Menü versteckt")
+    T.eq(GW.settings, nil); T.eq(opened, 1)
+    GW.settings = popover(false)
+    GW:RebuildSettings()
+    T.eq(GW.settings, nil); T.eq(opened, 1)
+    GW:RebuildSettings() -- ohne Menü: nichts zu tun
+    T.eq(opened, 1)
+    restore()
   end,
 }
