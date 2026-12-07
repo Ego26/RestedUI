@@ -1011,6 +1011,12 @@ function GW:LayoutCard(main, y)
         if ns.ReportError then ns.ReportError(rep) end
       end
     end
+    -- Ruhestein-Schritt zu einem anderen Ort als dem Heimatort (Spieltest: „nach Die Nijelspitze“,
+    -- Heimatort Beutebucht): orange Zeile wie bei fehlendem Ruf
+    if it.task and not it.rep and ns.Hearth and ns.Hearth.TaskWarning then
+      local warn = ns.Hearth.TaskWarning(it.task, ns.Hearth.Bind(), L("HEARTH_WRONG_BIND"))
+      if warn then it.rep = { met = false, title = warn } end
+    end
   end
   if GW.showDoneStep ~= main.index then GW.showDone, GW.showDoneStep = false, main.index end
   if #done > 0 then

@@ -23,11 +23,57 @@ function H.Point(store, name)
   return nil
 end
 
--- offene „Ruhestein benutzen“-Aufgabe (RestedXP .hs) in einem aktiven Schritt
-function H.GuideWants(steps)
+-- Ort aus dem Guide-Text „Ruhestein nach X“ / „Hearth to X“ (ohne Farbcodes und Satzende)
+local TEXT_PLACE = { "[Rr]uhestein nach (.+)", "[Hh]earth back to (.+)", "[Hh]earth to (.+)" }
+local function textPlace(text)
+  if type(text) ~= "string" then return nil end
+  local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub(">>", "")
+  for _, pat in ipairs(TEXT_PLACE) do
+    local p = plain:match(pat)
+    if p then
+      p = p:gsub("[%.!%(\n].*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+      if p ~= "" then return p end
+    end
+  end
+  return nil
+end
+
+local function norm(s)
+  s = s:lower():gsub("^%s+", ""):gsub("%s+$", "")
+  for _, a in ipairs({ "der ", "die ", "das ", "the " }) do
+    if s:sub(1, #a) == a then s = s:sub(#a + 1) end
+  end
+  return s
+end
+
+-- Spieltest: der Guide sagt „Ruhestein nach Die Nijelspitze“, der Heimatort ist aber Beutebucht (den
+-- „Heimatort setzen“-Schritt übersprungen). Liefert den Ort aus dem Text, wenn er nicht zum Heimatort
+-- passt; nil, wenn er passt oder sich nichts sicher sagen lässt.
+function H.WrongBind(text, bind)
+  if type(bind) ~= "string" or bind == "" then return nil end
+  local place = textPlace(text)
+  if not place then return nil end
+  local a, b = norm(place), norm(bind)
+  if a:find(b, 1, true) or b:find(a, 1, true) then return nil end
+  return place
+end
+
+local function openHs(t)
+  return t and t.kind == "hearth" and not t.info and t.ref and t.ref.tag == "hs" and not (t.completed or t.skipped)
+end
+
+-- Warnzeile unter der Aufgabe im Fenster („Dein Ruhestein führt nach Beutebucht.“) oder nil
+function H.TaskWarning(task, bind, fmt)
+  if not (openHs(task) and H.WrongBind(task.text, bind)) then return nil end
+  return string.format(fmt, bind)
+end
+
+-- offene „Ruhestein benutzen“-Aufgabe (RestedXP .hs) in einem aktiven Schritt; bind = Heimatort.
+-- Will der Schritt an einen anderen Ort, zählt er nicht (der Ruhestein brächte dich woanders hin).
+function H.GuideWants(steps, bind)
   for _, s in ipairs(steps or {}) do
     for _, t in ipairs(s.tasks or {}) do
-      if t.kind == "hearth" and not t.info and t.ref and t.ref.tag == "hs" and not (t.completed or t.skipped) then
+      if openHs(t) and not H.WrongBind(t.text, bind) then
         return true
       end
     end
@@ -36,6 +82,11 @@ function H.GuideWants(steps)
 end
 
 -- Ruhestein im Gepäck und nicht abklingend
+function H.Bind()
+  local name = GetBindLocation and GetBindLocation()
+  return (type(name) == "string" and name ~= "") and name or nil
+end
+
 function H.Ready()
   if GetItemCount and (GetItemCount(H.ITEM) or 0) == 0 then return false end
   local getCD = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
@@ -46,10 +97,7 @@ function H.Ready()
   return not (start and duration and duration > 1.5 and start + duration > GetTime())
 end
 
-local function bindName()
-  local name = GetBindLocation and GetBindLocation()
-  return (type(name) == "string" and name ~= "") and name or nil
-end
+local function bindName() return H.Bind() end
 
 local function learnHere()
   local hbd = LibStub and LibStub("HereBeDragons-2.0", true)
@@ -63,7 +111,7 @@ function H.Info()
   if not (name and H.Ready()) then return nil end
   local A = ns.Adapter
   local okS, steps = pcall(A.GetActiveSteps, A)
-  local guide = okS and H.GuideWants(steps) or false
+  local guide = okS and H.GuideWants(steps, name) or false
   local reserved = false
   if not guide then
     local okC, cur = pcall(A.GetCurrentIndex, A)
