@@ -314,6 +314,21 @@ return {
     S.uninstall()
   end,
 
+  ["Begruessungsfenster beim Einloggen bleibt zu, solange RestedUI RestedXP ersetzt"] = function()
+    local ns, ctl, fired, rxp = setup()
+    local opened = {}
+    rxp.ui = { v2 = { configurator = { Open = function(self, login) opened[#opened + 1] = login and "login" or "hand" end } } }
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPWindowVisible(false)
+    rxp.ui.v2.configurator:Open(true)
+    rxp.ui.v2.configurator:Open()
+    T.eq(table.concat(opened, ","), "hand")
+    ns.Adapter:SetRXPWindowVisible(true)
+    rxp.ui.v2.configurator:Open(true)
+    T.eq(table.concat(opened, ","), "hand,login")
+    S.uninstall()
+  end,
+
   ["SetRXPWindowVisible(false) macht unsichtbar ohne Hide"] = function()
     local ns, ctl, fired, rxp = setup()
     ns.Adapter:Init()

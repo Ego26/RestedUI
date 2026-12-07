@@ -1127,9 +1127,25 @@ function Adapter:GetPartySteps(name)
   return type(steps) == "table" and steps or nil
 end
 
+-- RestedXPs Begrüßungsfenster („Welcome, select a guide“) öffnet sich bei jedem neuen Charakter
+-- (Spieltest). Ersetzt RestedUI das Fenster, wählt man den Guide bei uns – nur das automatische
+-- Öffnen beim Einloggen fällt weg, von Hand (RestedXP-Menü) geht es weiter.
+local welcomeHooked = false
+local function hookWelcome()
+  local cfg = rxp and type(rxp.ui) == "table" and type(rxp.ui.v2) == "table" and rxp.ui.v2.configurator
+  if welcomeHooked or type(cfg) ~= "table" or type(cfg.Open) ~= "function" then return end
+  welcomeHooked = true
+  local open = cfg.Open
+  cfg.Open = function(self, login, ...)
+    if login and rxpHidden then return end
+    return open(self, login, ...)
+  end
+end
+
 function Adapter:SetRXPWindowVisible(visible)
   if not (rxp and rxp.RXPFrame) then return end
   rxpHidden = not visible
+  hookWelcome()
   hookAlpha(rxp.RXPFrame)
   hookV2()
   if visible then

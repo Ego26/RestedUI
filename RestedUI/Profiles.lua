@@ -125,13 +125,21 @@ function Profiles.MakeOwn(obj, global)
   return true
 end
 
--- Hinweis für neue Charaktere (Nutzerwunsch): ein Charakter, der RestedUI noch nicht kannte, bekommt einmal
--- die Zeile „nutzt Profil Standard · [Eigenes Profil]“. fresh = RestedUICharDB fehlte beim Laden.
+-- Karte für neue Charaktere (Nutzerwunsch): ein Charakter, der RestedUI noch nicht kannte, bekommt die Karte
+-- „Neuer Charakter“ mit [Behalten] [Eigenes Profil]; sie bleibt, bis man sich entscheidet. Nach „Eigenes
+-- Profil“ kurz die Bestätigung mit [OK]. fresh = RestedUICharDB fehlte beim Laden.
+-- Zustand: "pending" (Frage), "created" (Bestätigung), "done" (weg)
 function Profiles.MarkFresh(cdb, fresh)
   if fresh and cdb and cdb.charHint == nil then cdb.charHint = "pending" end
 end
-function Profiles.CharHintDue(cdb, enabled)
-  return (enabled ~= false and cdb ~= nil and cdb.charHint == "pending") and true or false
+function Profiles.CharHintState(cdb, enabled)
+  if enabled == false or not cdb then return nil end
+  local s = cdb.charHint
+  if s == "pending" or s == "created" then return s end
+  return nil
+end
+function Profiles.CharHintCreated(cdb)
+  if cdb then cdb.charHint = "created" end
 end
 function Profiles.CharHintDone(cdb)
   if cdb then cdb.charHint = "done" end

@@ -84,21 +84,34 @@ return {
     teardown()
   end,
 
-  -- Nutzerwunsch: neuer Charakter → kleine Zeile „nutzt Profil Standard · [Eigenes Profil]“, einmal
-  ["Neuer Charakter: Hinweis einmal fällig, bekannte Charaktere nie"] = function()
+  -- Nutzerwunsch: neuer Charakter → Karte „Neuer Charakter“ mit [Behalten] [Eigenes Profil]; sie bleibt,
+  -- bis man sich entscheidet (Spieltest: nach 20 Sekunden weg „bringt nichts“)
+  ["Neuer Charakter: Karte bleibt bis zur Entscheidung, bekannte Charaktere nie"] = function()
     local ns = load()
     local P = ns.Profiles
     local cdb = {}
     P.MarkFresh(cdb, true)
-    T.eq(P.CharHintDue(cdb, true), true)
-    T.eq(P.CharHintDue(cdb, false), false, "Schalter aus")
+    T.eq(P.CharHintState(cdb, true), "pending")
+    T.eq(P.CharHintState(cdb, false), nil, "Schalter aus")
     P.MarkFresh(cdb, false)
-    T.eq(P.CharHintDue(cdb, true), true, "nach /reload noch fällig, bis gesehen")
+    T.eq(P.CharHintState(cdb, true), "pending", "nach /reload noch da, bis entschieden")
     P.CharHintDone(cdb)
-    T.eq(P.CharHintDue(cdb, true), false)
+    T.eq(P.CharHintState(cdb, true), nil, "Behalten")
     local known = {}
     P.MarkFresh(known, false)
-    T.eq(P.CharHintDue(known, true), false, "Charakter kannte RestedUI schon")
+    T.eq(P.CharHintState(known, true), nil, "Charakter kannte RestedUI schon")
+    teardown()
+  end,
+
+  ["Neuer Charakter: nach „Eigenes Profil“ Bestätigung, bis OK"] = function()
+    local ns = load()
+    local P = ns.Profiles
+    local cdb = {}
+    P.MarkFresh(cdb, true)
+    P.CharHintCreated(cdb)
+    T.eq(P.CharHintState(cdb, true), "created")
+    P.CharHintDone(cdb)
+    T.eq(P.CharHintState(cdb, true), nil)
     teardown()
   end,
 

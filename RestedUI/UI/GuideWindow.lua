@@ -519,29 +519,23 @@ function GW:Create()
   fb:Hide()
   self.flightBar = fb
 
-  -- neuer Charakter (Nutzerwunsch): „Neuer Charakter · nutzt Profil „Standard““ + [Eigenes Profil];
-  -- einmal, verschwindet nach CHAR_HINT_SECS oder bei Klick
-  local ch = CreateFrame("Button", nil, content)
-  ch:SetHeight(H.charHint)
-  ch.text = W.Text(ch, 11, "regular", "muted")
-  ch.text:SetPoint("LEFT", 16, 1)
-  ch.text:SetJustifyH("LEFT")
-  ch.text:SetWordWrap(true) -- Spieltest: „nutzt Profil „Stand…“ war abgeschnitten
-  ch.own = W.Button(ch, L("CHAR_HINT_OWN"), "secondary", function()
-    if ns.Profiles and ns.Profiles.dbObj then pcall(ns.Profiles.MakeCharProfile, ns.Profiles.dbObj) end
-    GW:CharHintDone()
-  end)
+  -- neuer Charakter (Nutzerwunsch, Mockup „Karte im Fenster“): Karte im Stil von „Bevor du gehst“ mit
+  -- [Behalten] [Eigenes Profil]; bleibt, bis man sich entscheidet (Spieltest: nach 20 s weg brachte nichts).
+  -- Nach „Eigenes Profil“ die Bestätigung mit [OK].
+  local ch = W.Panel(content, Theme.RADIUS.card, "card", "gold")
+  ch:SetBorder("gold", 0.35)
+  ch.icon = ch:CreateTexture(nil, "ARTWORK")
+  ch.title = W.Text(ch, 13, "semibold", "text")
+  ch.body = W.Text(ch, 11, "regular", "muted")
+  ch.body:SetJustifyH("LEFT")
+  ch.body:SetWordWrap(true)
+  ch.keep = W.Button(ch, L("CHAR_CARD_KEEP"), "secondary", function() GW:CharHintDone() end)
+  ch.own = W.Button(ch, L("CHAR_HINT_OWN"), "secondary", function() GW:CharHintOwn() end)
   ch.own.label:SetTextColor(Theme.RGBA("gold"))
-  ch.own:SetHeight(22)
-  ch.own:SetWidth(math.ceil(ch.own.label:GetStringWidth() or 80) + 20)
-  ch.own:SetPoint("RIGHT", -14, 1)
-  ch.text:SetPoint("RIGHT", ch.own, "LEFT", -8, 0)
-  ch:SetScript("OnClick", function() GW:CharHintDone() end)
-  ch:SetScript("OnUpdate", function()
-    if GW.charHintAt and GetTime() - GW.charHintAt > GW.CHAR_HINT_SECS then GW:CharHintDone() end
-  end)
+  ch.ok = W.Button(ch, L("CHAR_CARD_OK"), "secondary", function() GW:CharHintDone() end)
+  for _, b in ipairs({ ch.keep, ch.own, ch.ok }) do b:SetHeight(24) end
   ch:Hide()
-  self.charHintBar = ch
+  self.charCard = ch
 
   local portrait = W.Panel(card, Theme.RADIUS.card, "card", "gold")
   portrait:SetSize(PORTRAIT, PORTRAIT)
@@ -1156,32 +1150,76 @@ end
 -- „Bevor du gehst“: Kopf (Ort, Grund), je Punkt eine Zeile (orange = zu erledigen, grau = Hinweis),
 -- „Hin“ nur mit bekanntem NPC; unten, was schon passt, und „Passt so“
 local DEP_ICON = { repair = "repair", bags = "vendor", food = "food", ammo = "ammo", trainer = "train" }
--- Hinweis für neue Charaktere an parent (Inhalt oder Fenster) bei y; liefert die belegte Höhe
-GW.CHAR_HINT_SECS = 20
-function GW:PlaceCharHint(parent, y, vm)
-  local ch = self.charHintBar
-  if not (ns.Profiles and ns.Profiles.CharHintDue(ns.cdb, ns.db.window.charHint) and not (vm and vm.isPreview)) then
+-- Karte für neue Charaktere an parent (Inhalt oder Fenster) bei y; liefert die belegte Höhe samt Abstand.
+-- gapTop: Abstand über der Karte (ohne Guide unter dem Kopf), darunter immer 10 wie bei den anderen Karten
+function GW:PlaceCharHint(parent, y, vm, gapTop)
+  local ch = self.charCard
+  local state = ns.Profiles and ns.Profiles.CharHintState(ns.cdb, ns.db.window.charHint)
+  if not state or (vm and vm.isPreview) then
     ch:Hide()
     return 0
   end
+  gapTop = gapTop or 0
   local obj = ns.Profiles.dbObj
   local prof = obj and obj.GetCurrentProfile and obj:GetCurrentProfile() or ns.Profiles.DEFAULT
-  ch.text:SetText(string.format(L("CHAR_HINT_TEXT"), ns.Profiles.DisplayName(prof)))
+  local name = ns.Profiles.DisplayName(prof)
+  local created = state == "created"
+
   if ch:GetParent() ~= parent then ch:SetParent(parent) end
   ch:SetFrameLevel(parent:GetFrameLevel() + 5)
+  local w = (parent:GetWidth() or 0) - 2 * CARD_X
+  local inner = w - 2 * CARD_PAD
   ch:ClearAllPoints()
-  ch:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
-  ch:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
-  ch:Show()
-  local h = math.max(H.charHint, math.ceil(ch.text:GetStringHeight() or 0) + 14)
+  ch:SetPoint("TOPLEFT", parent, "TOPLEFT", CARD_X, -(y + gapTop))
+  ch:SetWidth(w)
+
+  ns.W.SetIcon(ch.icon, Theme.Icon(created and "done" or "sliders"), 16)
+  ch.icon:SetVertexColor(Theme.RGBA(created and "turnin" or "gold"))
+  ch.icon:ClearAllPoints()
+  ch.icon:SetPoint("TOPLEFT", CARD_PAD, -(CARD_PAD + 1))
+  ch.title:ClearAllPoints()
+  ch.title:SetPoint("TOPLEFT", CARD_PAD + 24, -CARD_PAD)
+  ch.title:SetWidth(inner - 24)
+  ch.title:SetText(L(created and "CHAR_CARD_DONE_TITLE" or "CHAR_CARD_TITLE"))
+  ch.body:ClearAllPoints()
+  ch.body:SetPoint("TOPLEFT", ch.title, "BOTTOMLEFT", 0, -3)
+  ch.body:SetWidth(inner - 24)
+  local key = created and "CHAR_CARD_DONE_TEXT"
+    or (prof == ns.Profiles.DEFAULT and "CHAR_CARD_SHARED" or "CHAR_CARD_PROFILE")
+  ch.body:SetText(string.format(L(key), name))
+
+  local h = CARD_PAD + math.ceil(ch.title:GetStringHeight() or 15) + 3
+    + math.ceil(ch.body:GetStringHeight() or 13) + 10
+  ch.keep:SetShown(not created); ch.own:SetShown(not created); ch.ok:SetShown(created)
+  ch.keep:ClearAllPoints(); ch.own:ClearAllPoints(); ch.ok:ClearAllPoints()
+  if created then
+    ch.ok:SetWidth(64)
+    ch.ok:SetPoint("TOPRIGHT", -CARD_PAD, -h)
+  else
+    -- zwei gleich breite Knöpfe unter dem Text, bündig mit dem Titel
+    local bw = math.floor((inner - 24 - 8) / 2)
+    ch.keep:SetWidth(bw); ch.own:SetWidth(bw)
+    ch.keep:SetPoint("TOPLEFT", CARD_PAD + 24, -h)
+    ch.own:SetPoint("TOPLEFT", ch.keep, "TOPRIGHT", 8, 0)
+  end
+  h = h + 24 + CARD_PAD
   ch:SetHeight(h)
-  self.charHintAt = self.charHintAt or GetTime()
-  return h
+  ch:Show()
+  return gapTop + h + 10
+end
+
+function GW:CharHintOwn()
+  local made = ns.Profiles and ns.Profiles.dbObj and select(2, pcall(ns.Profiles.MakeCharProfile, ns.Profiles.dbObj))
+  if made and type(made) == "string" then
+    ns.Profiles.CharHintCreated(ns.cdb)
+  elseif ns.Profiles then
+    ns.Profiles.CharHintDone(ns.cdb)
+  end
+  self:Refresh()
 end
 
 function GW:CharHintDone()
   if ns.Profiles then ns.Profiles.CharHintDone(ns.cdb) end
-  self.charHintAt = nil
   self:Refresh()
 end
 
@@ -1570,11 +1608,13 @@ function GW:Refresh()
     self.scroll:Hide(); self.footer:Hide(); self.empty:Show()
     -- Spieltest: neuer Charakter hat meist noch keinen Guide – der Hinweis gehört auch hierher
     local base = H.header + H.progress
-    local hint = self:PlaceCharHint(f, base, vm)
+    local hint = self:PlaceCharHint(f, base, vm, 8)
+    local stored = self.sizing and f:GetHeight() or ns.db.window.height
+    local height, off = VM.EmptyLayout(stored, base, hint)
     self.empty:ClearAllPoints()
-    self.empty:SetPoint("TOPLEFT", 0, -(base + hint))
-    self.empty:SetPoint("TOPRIGHT", 0, -(base + hint))
-    self:ApplyHeight(VM.Height(vm) + hint)
+    self.empty:SetPoint("TOPLEFT", 0, -off)
+    self.empty:SetPoint("TOPRIGHT", 0, -off)
+    self:ApplyHeight(height)
     return
   end
   self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.bottom ~= "hidden")
@@ -1592,7 +1632,7 @@ function GW:Refresh()
   else
     fb:Hide()
   end
-  -- neuer Charakter: Hinweis-Zeile (unter der Flugleiste)
+  -- neuer Charakter: Karte (unter der Flugleiste)
   y = y + self:PlaceCharHint(self.content, y, vm)
   local pv = self.previewBar
   if vm.isPreview then
@@ -1923,6 +1963,8 @@ function GW:StopMoving()
   local p = ns.db.window.point
   if p and (self.compactShift or 0) ~= 0 then p[5] = p[5] + self.compactShift end
   self:PlaceWindow()
+  -- Fenster auf die andere Bildschirmseite gezogen: Schnell-Einstellungen wechseln die Seite mit
+  if self.settings and self.settings:IsShown() then self:DockSettings() end
   ns.Fire(ns.E.WINDOW_MOVED)
 end
 
@@ -2026,6 +2068,9 @@ function GW:ApplyAppearance()
   if self.depCard then
     self.depCard:SetFill("card", math.max(a, GW.DEP_MIN_ALPHA)); self.depCard:SetBorder("warn", 0.35)
   end
+  if self.charCard then
+    self.charCard:SetFill("card", math.max(a, GW.DEP_MIN_ALPHA)); self.charCard:SetBorder("gold", 0.35)
+  end
   if self.partyCard then self.partyCard:SetFill("card", a) end
   if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
 
@@ -2070,7 +2115,6 @@ end
 function GW:ResetPosition()
   if not self.frame then return end
   ns.db.window.point = nil
-  ns.db.window.popPoint = nil -- Schnell-Einstellungen wieder am Zahnrad
   ns.ApplyDefaults(ns.db, ns.DEFAULTS)
   self:PlaceWindow()
   ns.Fire(ns.E.WINDOW_MOVED)
@@ -2111,16 +2155,8 @@ function GW:BuildSettings()
   local popW = math.floor(POP_W * W.FontScale() + 0.5)
   p:SetWidth(popW)
   p:EnableMouse(true)
-  -- verschiebbar an jeder freien Stelle (Spieltest); Position bleibt, /rui reset holt es zurück
-  p:SetMovable(true)
-  p:RegisterForDrag("LeftButton")
-  p:SetScript("OnDragStart", function(self) self:StartMoving() end)
-  p:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    local t = {}
-    savePoint(self, t)
-    ns.db.window.popPoint = t.point
-  end)
+  -- immer seitlich am Fenster angeheftet, nicht frei verschiebbar (Spieltest: frei abgelegt landete es
+  -- weit weg vom Fenster)
   p:Hide()
   _G.RestedUISettingsPopup = p
   -- Klick außerhalb schließt (wie ein App-Popover); Auswahllisten zählen als „innen“
@@ -2185,15 +2221,19 @@ function GW:OpenSettings(anchor)
     self.settings = p
   end
   if p:IsShown() then p:Hide(); return end
-  if ns.db.window.popPoint then
-    applyPoint(p, ns.db.window.popPoint) -- vom Spieler verschoben
-    self:UpdateSettings()
-    p:Show()
-    return
-  end
+  ns.db.window.popPoint = nil -- frühere, frei verschobene Lage gilt nicht mehr
+  self:DockSettings(anchor)
+  self:UpdateSettings()
+  p:Show()
+end
+
+-- oben bündig seitlich am RestedUI-Fenster (wandert mit): rechts daneben, am rechten Bildschirmrand
+-- links daneben; ohne sichtbares Fenster unter dem Zahnrad
+function GW:DockSettings(anchor)
+  local p = self.settings
+  if not p then return end
+  anchor = anchor or self.gearButton
   p:ClearAllPoints()
-  -- Standard: oben bündig rechts am RestedUI-Fenster angeheftet (wandert mit), am rechten
-  -- Bildschirmrand links daneben (Spieltest)
   local win = self.frame
   if win and win:IsShown() and win:GetLeft() then
     local r = win:GetEffectiveScale() / p:GetEffectiveScale()
@@ -2203,11 +2243,9 @@ function GW:OpenSettings(anchor)
     else
       p:SetPoint("TOPRIGHT", win, "TOPLEFT", -VM.DOCK_GAP, 0)
     end
-    self:UpdateSettings()
-    p:Show()
     return
   end
-  -- Rückfall ohne Fenster: unter dem Zahnrad, nie über den Bildschirmrand
+  if not anchor then p:SetPoint("CENTER"); return end
   local ratio = anchor:GetEffectiveScale() / p:GetEffectiveScale()
   local side = VM.PopoverSide((anchor:GetLeft() or 0) * ratio, (anchor:GetRight() or 0) * ratio, p:GetWidth(),
     UIParent:GetWidth())
@@ -2216,8 +2254,6 @@ function GW:OpenSettings(anchor)
   else
     p:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -8)
   end
-  self:UpdateSettings()
-  p:Show()
 end
 
 function GW:UpdateSettings()

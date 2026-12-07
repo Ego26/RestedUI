@@ -6,7 +6,7 @@ ns.ViewModel = VM
 
 VM.H = {
   header = 44, progress = 27, cardChrome = 24, npcRow = 56, task = 30,
-  sectionTitle = 22, nextRow = 24, sideRow = 24, footer = 44, noguideBody = 96, previewBar = 56, flightBar = 30, charHint = 32,
+  sectionTitle = 22, nextRow = 24, sideRow = 24, footer = 44, noguideBody = 96, previewBar = 56, flightBar = 30,
   maxHeight = 620,
 }
 VM.MAX_NEXT = 3
@@ -704,6 +704,15 @@ end
 VM.GAP_HOLD = 1.5
 function VM.HoldGap(lastOkAt, now)
   return (lastOkAt ~= nil and now - lastOkAt < VM.GAP_HOLD) and true or false
+end
+
+-- Kein Guide: Fensterhöhe und Abstand des Inhalts von oben. stored = gezogene Höhe (nil = automatisch),
+-- top = Kopf und Balken, hint = Hinweiskarte darüber. Gezogene Höhe bleibt (Spieltest: das Fenster
+-- schrumpfte beim Loslassen unter die Mindesthöhe), der Inhalt sitzt mittig im freien Platz.
+function VM.EmptyLayout(stored, top, hint)
+  local natural = top + hint + VM.H.noguideBody
+  local h = math.max(natural, stored or 0)
+  return h, top + hint + math.floor((h - natural) / 2)
 end
 
 function VM.ScrollThumb(contentH, viewH, offset, trackH)

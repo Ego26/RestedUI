@@ -47,14 +47,24 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   sicher zuordnen lässt, bleibt wie bei RestedXP. Im englischen Spiel
   ändert sich nichts; „Namen im Guide in Spielsprache“ unter Alle
   Einstellungen → Fenster schaltet es ab.
-- **Ein kurzer Hinweis für neue Charaktere.** Nutzt ein Charakter
-  RestedUI zum ersten Mal, sagt eine Zeile im Fenster, welches Profil er
-  nutzt, mit Knopf für ein eigenes Profil. Sie verschwindet nach 20
-  Sekunden oder per Klick und kommt nicht wieder; „Hinweis für neue
+- **Eine Karte für neue Charaktere.** Nutzt ein Charakter RestedUI zum
+  ersten Mal, steht oben im Fenster „Neuer Charakter – nutzt deine
+  Einstellungen „Standard“ wie alle anderen Charaktere“, mit den Knöpfen
+  „Behalten“ und „Eigenes Profil“. Die Karte bleibt, bis du dich
+  entscheidest; nach „Eigenes Profil“ bestätigt sie kurz, dass
+  Änderungen ab jetzt nur für diesen Charakter gelten. „Hinweis für neue
   Charaktere“ schaltet sie ab.
 
 ### Behoben
 
+- RestedXPs Begrüßungsfenster „Welcome, select a guide“ springt bei
+  neuen Charakteren nicht mehr auf. Den Guide wählst du im RestedUI-Fenster;
+  aus RestedXPs Menü lässt sich das Fenster weiter von Hand öffnen.
+- Ohne geladenen Guide behält das Fenster die Höhe, auf die du es gezogen
+  hast, statt beim Loslassen zu schrumpfen, und „Guide wählen“ steht mittig.
+- Die Schnell-Einstellungen am Zahnrad hängen immer seitlich am
+  Guide-Fenster, rechts daneben oder am rechten Bildschirmrand links
+  daneben, und wechseln die Seite mit, wenn du das Fenster verschiebst.
 - Das Guide-Fenster zittert nicht mehr alle zwei Sekunden, solange „Bevor
   du gehst“ offen ist; nur die Entfernungen ändern sich.
 - Der Griff zum Ziehen sitzt innerhalb der runden Ecke, der Scrollbalken

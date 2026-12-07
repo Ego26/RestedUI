@@ -44,13 +44,24 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   sure stay as RestedXP wrote them. Nothing changes in an English client;
   "Names in the guide in game language" under All settings → Window
   turns it off.
-- **A short hint for new characters.** The first time a character uses
-  RestedUI, one line in the window says which profile it uses, with a
-  button for its own profile. It goes away after 20 seconds or a click and
-  never comes back; "Hint for new characters" turns it off.
+- **A card for new characters.** The first time a character uses
+  RestedUI, the top of the window says "New character – uses your settings
+  "Default" like all your other characters", with the buttons "Keep" and
+  "Own profile". The card stays until you choose; after "Own profile" it
+  confirms that changes now only apply to this character. "Hint for new
+  characters" turns it off.
 
 ### Fixed
 
+- RestedXP's welcome window "Welcome, select a guide" no longer pops up on
+  new characters. You pick the guide in the RestedUI window; RestedXP's
+  menu still opens it by hand.
+- Without a loaded guide, the window keeps the height you dragged it to
+  instead of shrinking when you let go, and "Choose guide" sits in the
+  middle.
+- The quick settings on the gear always hang at the side of the guide
+  window, to the right or, at the right edge of the screen, to the left,
+  and switch sides when you move the window.
 - The guide window no longer twitches every two seconds while "Before you
   leave" is open; only the distances update.
 - The resize grip sits inside the rounded corner, and the scroll bar is a
