@@ -311,6 +311,36 @@ return {
     T.truthy(rowWith(GW.taskRows, "repDetail", "100 / 200 XP · about 3 mobs left"), "XP-Zeile")
   end,
 
+  -- Absicherung beim Aufteilen der Aufgabenzeile: erreichtes Ziel → Haken und eine Zeile, keine Leiste
+  ["Hinweis: XP-Ziel erreicht → Haken, keine Leiste"] = function()
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.Adapter.main.tasks = { { kind = "xp", text = "Erreicht Stufe 20" } }
+      ns.XPGoal = { ForTask = function() return { met = true, title = "Stufe 20 erreicht", progress = 1,
+                                                   detail = "200 / 200 XP" } end }
+    end)
+    local row = rowWith(GW.taskRows, "rep", "Stufe 20 erreicht")
+    T.truthy(row, "Zeile da")
+    T.eq(row.repIcon.shown, true, "Haken")
+    T.eq(row.repTrack.shown, false, "keine Leiste")
+    T.eq(row.repDetail.shown, false, "kein Stand")
+  end,
+
+  -- Guide-Text, der ein Ziel farbig nennt, steht als Hinweis unter diesem Ziel
+  ["Ziel mit Guide-Hinweis: Hinweis unter dem Ziel"] = function()
+    local hint = "|cFFFFD100Rote Tücher|r tragen die Defias"
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.Adapter.main.tasks = {
+        { kind = "collect", questId = 9, text = "Rote Tücher 2/10" },
+        { kind = "complete", info = true, text = hint },
+      }
+    end)
+    local row = rowWith(GW.taskRows, "note", hint)
+    T.truthy(row, "Hinweis unter dem Ziel")
+    T.eq(row.note.shown, true)
+  end,
+
   ["Hinweis: Ruhestein zum falschen Heimatort"] = function()
     local GW = build(function(ns, created)
       if not created then return end

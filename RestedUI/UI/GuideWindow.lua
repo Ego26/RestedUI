@@ -814,6 +814,102 @@ function GW:Create()
 end
 
 -- Layout ---------------------------------------------------------------------
+-- Blöcke einer Aufgabenzeile, von oben nach unten. Jeder hängt unter below und gibt zurück: zusätzliche Höhe,
+-- neues unterstes Element.
+
+-- Hinweise unter dem Aufgabentext (Questziel-Notizen)
+local function layoutTaskNotes(row, item, width, below)
+  local notes = {}
+  for _, n in ipairs(item.notes or {}) do notes[#notes + 1] = n.text or "" end
+  if #notes == 0 then
+    row.note:SetText("")
+    row.note:Hide()
+    return 0, below
+  end
+  row.note:SetWidth(width - TEXT_X - 2)
+  row.note:SetText(table.concat(notes, "\n"))
+  row.note:Show()
+  return math.ceil((row.note:GetStringHeight() or 12) + 3), row.note
+end
+
+-- Ruf- bzw. Fortschrittsziel: Zeile (erreicht: grüner Haken, blass), schmale Leiste wie der Rufbalken des Spiels,
+-- Stand darunter
+local function layoutTaskRep(row, rep, width, below)
+  row.repIcon:Hide(); row.repTrack:Hide(); row.repFill:Hide(); row.repDetail:Hide()
+  if not rep then
+    row.rep:SetText("")
+    row.rep:Hide()
+    return 0, below
+  end
+  local h, textW = 0, width - TEXT_X - 2
+  row.rep:ClearAllPoints()
+  if rep.met then
+    row.repIcon:ClearAllPoints()
+    row.repIcon:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -4)
+    row.repIcon:Show()
+    row.rep:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 16, -3)
+    row.rep:SetWidth(textW - 16)
+    row.rep:SetTextColor(Theme.RGBA("turnin"))
+    row.rep:SetAlpha(0.85)
+  else
+    row.rep:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
+    row.rep:SetWidth(textW)
+    row.rep:SetTextColor(Theme.RGBA("warn"))
+    row.rep:SetAlpha(1)
+  end
+  -- Farmschritt/Rufziel: die Aufgabe nennt das Ziel schon, dann nur Leiste und Stand
+  if rep.title then
+    row.rep:SetText(rep.title)
+    row.rep:Show()
+    h = h + math.ceil((row.rep:GetStringHeight() or 12) + 3)
+    below = row.rep
+  else
+    row.rep:SetText("")
+    row.rep:Hide()
+  end
+  if rep.met then return h, below end
+  -- Stand in der aktuellen Stufe
+  if rep.progress then
+    row.repTrack:ClearAllPoints()
+    row.repTrack:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -5)
+    row.repTrack:SetWidth(textW)
+    row.repTrack:Show()
+    row.repFill:ClearAllPoints()
+    row.repFill:SetPoint("TOPLEFT", row.repTrack, "TOPLEFT", 0, 0)
+    row.repFill:SetWidth(math.max(1, textW * rep.progress))
+    row.repFill:SetVertexColor(Theme.RGBA(rep.tone or "warn"))
+    row.repFill:Show()
+    h = h + 9
+    below = row.repTrack
+  end
+  if rep.detail then
+    row.repDetail:ClearAllPoints()
+    row.repDetail:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -4)
+    row.repDetail:SetWidth(textW)
+    row.repDetail:SetText(rep.detail)
+    row.repDetail:Show()
+    h = h + math.ceil((row.repDetail:GetStringHeight() or 12) + 4)
+    below = row.repDetail
+  end
+  return h, below
+end
+
+-- Gruppe: wer bei diesem Ziel wie weit ist
+local function layoutTaskParty(row, item, width, below)
+  local partyText = item.party and ns.Party and ns.Party.ProgressText(item.party, ns.Party.ClassHex, Theme.Hex("turnin"))
+  if not partyText then
+    row.party:SetText("")
+    row.party:Hide()
+    return 0, below
+  end
+  row.party:ClearAllPoints()
+  row.party:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
+  row.party:SetWidth(width - TEXT_X - 2)
+  row.party:SetText(partyText)
+  row.party:Show()
+  return math.ceil((row.party:GetStringHeight() or 12) + 3), row.party
+end
+
 -- item: {task} (Zeile wie bisher), Questziel {task, name, count, notes} oder Sammelzeile {summary, text}
 local function layoutTaskRow(row, item, width)
   local task = item.task
@@ -834,89 +930,11 @@ local function layoutTaskRow(row, item, width)
   row.text:SetWidth(width - TEXT_X - 2 - countW)
   row.text:SetText(item.summary and item.text or item.name or (task and task.text) or "")
   local h = math.ceil((row.text:GetStringHeight() or 14) + 14)
-  local notes = {}
-  for _, n in ipairs(item.notes or {}) do notes[#notes + 1] = n.text or "" end
-  if #notes > 0 then
-    row.note:SetWidth(width - TEXT_X - 2)
-    row.note:SetText(table.concat(notes, "\n"))
-    row.note:Show()
-    h = h + math.ceil((row.note:GetStringHeight() or 12) + 3)
-  else
-    row.note:SetText("")
-    row.note:Hide()
-  end
-  local below = #notes > 0 and row.note or row.text
-  local rep = item.rep
-  row.repIcon:Hide(); row.repTrack:Hide(); row.repFill:Hide(); row.repDetail:Hide()
-  if rep then
-    local textW = width - TEXT_X - 2
-    row.rep:ClearAllPoints()
-    if rep.met then
-      -- erreicht: grüner Haken, eine blasse Zeile
-      row.repIcon:ClearAllPoints()
-      row.repIcon:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -4)
-      row.repIcon:Show()
-      row.rep:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 16, -3)
-      row.rep:SetWidth(textW - 16)
-      row.rep:SetTextColor(Theme.RGBA("turnin"))
-      row.rep:SetAlpha(0.85)
-    else
-      row.rep:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
-      row.rep:SetWidth(textW)
-      row.rep:SetTextColor(Theme.RGBA("warn"))
-      row.rep:SetAlpha(1)
-    end
-    -- Farmschritt/Rufziel: die Aufgabe nennt das Ziel schon, dann nur Leiste und Stand
-    if rep.title then
-      row.rep:SetText(rep.title)
-      row.rep:Show()
-      h = h + math.ceil((row.rep:GetStringHeight() or 12) + 3)
-      below = row.rep
-    else
-      row.rep:SetText("")
-      row.rep:Hide()
-    end
-    if not rep.met then
-      -- schmale Leiste wie der Rufbalken des Spiels: Stand in der aktuellen Stufe
-      if rep.progress then
-        row.repTrack:ClearAllPoints()
-        row.repTrack:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -5)
-        row.repTrack:SetWidth(textW)
-        row.repTrack:Show()
-        row.repFill:ClearAllPoints()
-        row.repFill:SetPoint("TOPLEFT", row.repTrack, "TOPLEFT", 0, 0)
-        row.repFill:SetWidth(math.max(1, textW * rep.progress))
-        row.repFill:SetVertexColor(Theme.RGBA(rep.tone or "warn"))
-        row.repFill:Show()
-        h = h + 9
-        below = row.repTrack
-      end
-      if rep.detail then
-        row.repDetail:ClearAllPoints()
-        row.repDetail:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -4)
-        row.repDetail:SetWidth(textW)
-        row.repDetail:SetText(rep.detail)
-        row.repDetail:Show()
-        h = h + math.ceil((row.repDetail:GetStringHeight() or 12) + 4)
-        below = row.repDetail
-      end
-    end
-  else
-    row.rep:SetText("")
-    row.rep:Hide()
-  end
-  local partyText = item.party and ns.Party and ns.Party.ProgressText(item.party, ns.Party.ClassHex, Theme.Hex("turnin"))
-  if partyText then
-    row.party:ClearAllPoints()
-    row.party:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
-    row.party:SetWidth(width - TEXT_X - 2)
-    row.party:SetText(partyText)
-    row.party:Show()
-    h = h + math.ceil((row.party:GetStringHeight() or 12) + 3)
-  else
-    row.party:SetText("")
-    row.party:Hide()
-  end
+  local add, below = layoutTaskNotes(row, item, width, row.text)
+  h = h + add
+  add, below = layoutTaskRep(row, item.rep, width, below)
+  h = h + add
+  h = h + layoutTaskParty(row, item, width, below)
   h = math.max(H.task, h)
   row:SetHeight(h)
   local dim = task and (task.completed or task.skipped)
