@@ -141,7 +141,7 @@ function Arrow:Create()
   f.tex:SetTexture(Theme.TEX.arrow)
   f.tex:SetSize(48, 48)
   f.tex:SetPoint("TOP", 0, -16)
-  f.tex:SetVertexColor(Theme.RGBA("gold"))
+  f.tex:SetVertexColor(Theme.RGBA(Theme.ArrowColor(ns.db.nav.arrowColor)))
 
   local function dragStart() if not ns.db.window.locked then f:StartMoving() end end
   local function dragStop()
@@ -291,7 +291,7 @@ function Arrow:Update()
   if s.arrived then
     f.tex:SetVertexColor(Theme.RGBA("turnin"))
   else
-    f.tex:SetVertexColor(Theme.RGBA("gold"))
+    f.tex:SetVertexColor(Theme.RGBA(Theme.ArrowColor(ns.db.nav.arrowColor)))
   end
   if HBD and s.point then
     local pl = ns.Geo.PlayerPoint(HBD)

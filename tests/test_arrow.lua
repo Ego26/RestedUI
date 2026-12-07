@@ -50,6 +50,45 @@ return {
     T.eq(rec.hidden, true)
   end,
 
+  -- CurseForge-Wunsch: Farbe des Pfeils wählen. Nur der Fußweg; Grün am Ziel trägt eine Bedeutung und bleibt
+  ["gewählte Pfeilfarbe auf dem Weg, Grün am Ziel bleibt"] = function()
+    local function color(choice, arrived)
+      local ns = load()
+      T.loadAddonFile("RestedUI/Theme.lua", ns)
+      T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+      T.loadAddonFile("RestedUI/UI/Arrow.lua", ns)
+      ns.db.nav.arrowColor = choice
+      local got
+      local tex = setmetatable({}, { __index = function(_, k)
+        if k == "SetVertexColor" then return function(_, r, g, b) got = { r, g, b } end end
+        return function() end
+      end })
+      local f = stub({})
+      rawset(f, "tex", tex); rawset(f, "stone", stub({})); rawset(f, "hint", stub({})); rawset(f, "info", stub({}))
+      ns.Arrow.frame = f
+      -- Ziel-Zeile und Hinweise lesen Schritte; hier geht es nur um die Farbe
+      ns.Arrow.UpdateGoal, ns.Arrow.UpdatePill, ns.Arrow.ShowStone = function() end, function() end, function() end
+      ns.Navigator = { deps = {}, Compute = function()
+        return { status = "ok", point = { wx = 1, wy = 1, instance = 0 }, dist = 10, arrived = arrived }
+      end }
+      local oldTime = _G.GetTime
+      _G.GetTime = function() return 0 end
+      local ok, err = pcall(ns.Arrow.Update, ns.Arrow)
+      _G.GetTime = oldTime
+      T.truthy(ok, tostring(err))
+      return got, ns.Theme
+    end
+    local got, Theme = color("blue", false)
+    local r, g, b = Theme.RGBA("areaBlue")
+    T.eq(got[1], r); T.eq(got[2], g); T.eq(got[3], b)
+    got = color("blue", true)
+    r, g, b = Theme.RGBA("turnin")
+    T.eq(got[1], r, "am Ziel grün"); T.eq(got[2], g)
+    got = color("unbekannt", false)
+    r, g, b = Theme.RGBA("gold")
+    T.eq(got[1], r, "unbekannte Wahl: Gold"); T.eq(got[3], b)
+  end,
+
   ["Pfeil an: Pfeil sichtbar"] = function()
     local rec, computed = run(function() end)
     T.eq(computed, 1)

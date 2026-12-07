@@ -7,7 +7,7 @@ local ADDON, ns = ...
 local OO = {}
 ns.OwnOptions = OO
 
-OO.SCALES = { 0.8, 0.9, 1.0, 1.1, 1.25 }
+OO.SCALES = { 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25 } -- CurseForge-Wunsch: Fenster deutlich kleiner
 
 local function percent(v) return math.floor((v or 0) * 100 + 0.5) .. " %" end
 
@@ -105,8 +105,12 @@ function OO.Sections()
       -- aus = gar kein Pfeil: RestedXPs Pfeil bleibt ebenfalls versteckt (Nutzer)
       { key = "arrow", label = "NAV_ARROW", kind = "toggle", path = { "nav", "arrow" }, onChange = mapRefresh },
       { key = "arrowScale", label = "OPT_ARROW_SCALE", kind = "range", path = { "nav", "arrowScale" },
-        min = 0.6, max = 1.6, step = 0.1, format = percent, needs = "arrow",
+        min = 0.4, max = 1.6, step = 0.1, format = percent, needs = "arrow",
         onChange = function() if ns.Arrow then ns.Arrow:ApplyScale() end end },
+      -- Farbe auf dem Weg (CurseForge-Wunsch); der Pfeil übernimmt sie beim nächsten Bild
+      { key = "arrowColor", label = "OPT_ARROW_COLOR", kind = "cycle", path = { "nav", "arrowColor" },
+        values = { "gold", "white", "blue", "violet", "red" }, needs = "arrow",
+        display = function(v) return ns.L["ARROW_COLOR_" .. string.upper(v)] end },
       -- Weg und Questgebiete: unabhängig vom Pfeil (Nutzer-Meldung: Pfeil aus → Gebiete waren mit weg)
       { key = "mapLine", label = "NAV_MAPLINE", kind = "toggle", path = { "nav", "mapLine" }, onChange = mapRefresh },
       { key = "areas", label = "NAV_AREAS", kind = "toggle", path = { "nav", "areas" }, onChange = mapRefresh },

@@ -37,6 +37,10 @@ local HEX = {
   white = "ffffff",
 }
 
+-- Pfeilfarbe auf dem Weg (CurseForge-Wunsch); Grün am Ziel und die Reisefarben tragen eine Bedeutung und bleiben
+local ARROW = { gold = "gold", white = "white", blue = "areaBlue", violet = "areaViolet", red = "areaRed" }
+function Theme.ArrowColor(choice) return ARROW[choice] or "gold" end
+
 local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppelin", tram = "tram", portal = "portal", hearth = "turnin" }
 function Theme.TravelColor(kind) return TRAVEL[kind] or "gold" end
 
