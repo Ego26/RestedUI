@@ -640,7 +640,7 @@ MO.AZEROTH_MAP = 947
 MO.CONTINENT_MAP = { [0] = 1415, [1] = 1414 }
 
 -- Striche entlang einer Linie (Bildschirmkoordinaten): je dash lang, gap Abstand, letztes Stück gekürzt
-local MAX_DASHES = 400
+local MAX_DASHES = 600
 function MO.Dashes(x1, y1, x2, y2, dash, gap)
   local out = {}
   local dx, dy = x2 - x1, y2 - y1
@@ -656,15 +656,47 @@ function MO.Dashes(x1, y1, x2, y2, dash, gap)
   return out
 end
 
--- Abschnitt auf dieser Karte zeichnen? Übersicht: alles; Kontinentkarte: nur, was ganz auf ihr liegt
-function MO.VisibleOn(seg, mapInst, azeroth)
+-- Abschnitt auf dieser Karte zeichnen? Übersicht: alles; Kontinentkarte: ein Ende auf ihr (Spieltest mit
+-- OpenMap: beim Zoomen wechselt die Karte zwischen Kalimdor und Azeroth, die Überfahrt nach Booty Bay kam und
+-- ging); Zonenkarte: nur, was ganz auf ihrem Kontinent liegt
+function MO.VisibleOn(seg, mapInst, azeroth, continent)
   if azeroth then return true end
-  return seg.inst == mapInst and (seg.instB or seg.inst) == mapInst
+  local b = seg.instB or seg.inst
+  if continent then return seg.inst == mapInst or b == mapInst end
+  return seg.inst == mapInst and b == mapInst
 end
 
--- Weltpunkt → Kartenkoordinaten (0–1, darf über den Rand hinaus)
-local function toMap(mapID, azeroth, wx, wy, inst)
+-- Azeroth-Koordinaten (ax, ay) → Kontinentkarte, deren Rechteck auf der Azeroth-Karte l..r × t..b ist
+-- (darf weit außerhalb liegen: der andere Kontinent)
+function MO.RectPoint(ax, ay, l, r, t, b)
+  if not (ax and ay and l and r and t and b) or r - l <= 0 or b - t <= 0 then return nil end
+  return (ax - l) / (r - l), (ay - t) / (b - t)
+end
+
+local mapRects = {}
+local function rectOnAzeroth(mapID)
+  local c = mapRects[mapID]
+  if c == nil then
+    c = false
+    if C_Map and C_Map.GetMapRectOnMap then
+      local ok, l, r, t, b = pcall(C_Map.GetMapRectOnMap, mapID, MO.AZEROTH_MAP)
+      if ok and l then c = { l, r, t, b } end
+    end
+    mapRects[mapID] = c
+  end
+  return c or nil
+end
+
+-- Weltpunkt → Kartenkoordinaten (0–1, darf über den Rand hinaus). mapInst: Kontinent der Karte; liegt der Punkt
+-- auf einem anderen (Überfahrt), über die Azeroth-Karte umrechnen
+local function toMap(mapID, azeroth, wx, wy, inst, mapInst)
   if azeroth then return HBD:GetAzerothWorldMapCoordinatesFromWorld(wx, wy, inst, true) end
+  if mapInst and inst and inst ~= mapInst then
+    local rc = rectOnAzeroth(mapID)
+    if not rc then return nil end
+    local ax, ay = HBD:GetAzerothWorldMapCoordinatesFromWorld(wx, wy, inst, true)
+    return MO.RectPoint(ax, ay, rc[1], rc[2], rc[3], rc[4])
+  end
   return HBD:GetZoneCoordinatesFromWorld(wx, wy, mapID, true)
 end
 
@@ -692,6 +724,7 @@ local function renderWorld()
   local mapID = wm:GetMapID()
   if not mapID then return end
   local azeroth = mapID == MO.AZEROTH_MAP
+  local continent = mapID == MO.CONTINENT_MAP[0] or mapID == MO.CONTINENT_MAP[1]
   local mapInst
   if not azeroth then
     local okI, _, _, inst = pcall(HBD.GetWorldCoordinatesFromZone, HBD, 0.5, 0.5, mapID)
@@ -723,12 +756,12 @@ local function renderWorld()
   local pinScale = worldPinScale(wm, scale)
   local pl = player()
   for _, s in ipairs(segs.world) do
-    if MO.VisibleOn(s, mapInst, azeroth) then
+    if MO.VisibleOn(s, mapInst, azeroth, continent) then
       local instB = s.instB or s.inst
       local sx, sy = s.ax, s.ay
       if s.live and pl and pl.instance == s.inst then sx, sy = pl.wx, pl.wy end
-      local ax, ay = toMap(mapID, azeroth, sx, sy, s.inst)
-      local bx, by = toMap(mapID, azeroth, s.bx, s.by, instB)
+      local ax, ay = toMap(mapID, azeroth, sx, sy, s.inst, mapInst)
+      local bx, by = toMap(mapID, azeroth, s.bx, s.by, instB, mapInst)
       if ax and ay and bx and by then
         local rb = ringAt("world", instB, s.bx, s.by) * pinScale
         local x1, y1, x2, y2

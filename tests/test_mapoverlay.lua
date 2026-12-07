@@ -361,6 +361,15 @@ return {
   end,
   -- Spieltest: Zahlen nicht immer mittig – Zahl und Scheibe wurden getrennt gerundet. Jetzt der ganze Punkt
   -- gemeinsam: Scheibe in ganzen Pixeln mit Kante auf dem Raster, Zahl in ihrer Mitte (≤ ½ Pixel daneben)
+  -- Punkt auf dem anderen Kontinent über die Azeroth-Karte: Lage im Rechteck des Kontinents (darf außerhalb liegen)
+  ["RectPoint: Azeroth-Koordinaten → Kontinentkarte"] = function()
+    local MO = load().MapOverlay
+    local x, y = MO.RectPoint(0.3, 0.5, 0.1, 0.35, 0.2, 0.8)
+    T.near(x, 0.8, 1e-9); T.near(y, 0.5, 1e-9)
+    x = MO.RectPoint(0.85, 0.5, 0.1, 0.35, 0.2, 0.8)
+    T.near(x, 3, 1e-9, "Östliche Königreiche rechts außerhalb der Kalimdor-Karte")
+    T.eq(MO.RectPoint(0.5, 0.5, 0.3, 0.3, 0.2, 0.8), nil, "leeres Rechteck")
+  end,
   ["DotGeometry: Scheibe und Zahl gemeinsam auf ganzen Pixeln, Zahl mittig"] = function()
     local MO = load().MapOverlay
     local g = MO.DotGeometry(100.3, 50, 20, 1.1, 11, 8)
@@ -466,11 +475,15 @@ return {
     T.eq(s[2].kind, "ship"); T.eq(s[2].dash, true); T.eq(s[2].inst, 1); T.eq(s[2].instB, 0)
   end,
 
-  ["Sichtbar: Kontinentkarte nur eigene Instanz, Übersicht alles"] = function()
+  -- Spieltest mit OpenMap: beim Zoomen wechselt die Karte zwischen Kalimdor und Azeroth, die Überfahrt nach
+  -- Booty Bay verschwand auf der Kalimdor-Karte → auf Kontinentkarten zählt ein Ende auf diesem Kontinent
+  ["Sichtbar: Zonenkarte nur eigene Instanz, Kontinentkarte ein Ende darauf, Übersicht alles"] = function()
     local MO = load().MapOverlay
     local cross = { inst = 1, instB = 0 }
     T.eq(MO.VisibleOn(cross, 1, false), false)
     T.eq(MO.VisibleOn(cross, 1, true), true)
+    T.eq(MO.VisibleOn(cross, 1, false, true), true, "Kontinentkarte: Start auf Kalimdor")
+    T.eq(MO.VisibleOn({ inst = 0, instB = 0 }, 1, false, true), false, "ganz woanders")
     T.eq(MO.VisibleOn({ inst = 1, instB = 1 }, 1, false), true)
     T.eq(MO.AZEROTH_MAP, 947)
     T.eq(MO.CONTINENT_MAP[0], 1415); T.eq(MO.CONTINENT_MAP[1], 1414)

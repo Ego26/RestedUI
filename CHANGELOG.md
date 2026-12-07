@@ -20,7 +20,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 - **The map shows the sea crossing.** When the guide says "Take the boat to
   Booty Bay" (or a zeppelin), the line no longer stops at the dock: a
   dashed line continues across the sea to where the boat lands, on the
-  continent map and on the map of Azeroth.
+  continent map and on the map of Azeroth. It also stays put while you
+  zoom with OpenMap, which switches between those maps as you go.
 - **Browsing steps moves the map dots with you.** Page back with "Back" to
   an earlier step, and the numbered dots on the map show that step and
   the ones after it, just like the window. Arrow and line stay with the

@@ -20,7 +20,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - **Die Karte zeigt die Überfahrt.** Sagt der Guide „Nehmt das Boot nach
   Booty Bay“ (oder einen Zeppelin), endet die Linie nicht mehr am Anleger:
   Eine gestrichelte Linie führt übers Meer bis dorthin, wo das Boot
-  anlegt, auf der Kontinentkarte und auf der Azeroth-Karte.
+  anlegt, auf der Kontinentkarte und auf der Azeroth-Karte. Sie bleibt
+  auch beim Zoomen mit OpenMap stehen, das dabei zwischen diesen Karten
+  wechselt.
 - **Beim Blättern wandern die Kartenpunkte mit.** Blätterst du mit
   „Zurück“ zu einem früheren Schritt, zeigen die nummerierten Punkte auf
   der Karte diesen Schritt und die danach, genau wie das Fenster. Pfeil
