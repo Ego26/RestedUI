@@ -60,7 +60,9 @@ return {
     if not ok then error(err, 0) end
   end,
 
-  ["fontFace: Liste ohne Schriften, denen Buchstaben fehlen; gewählte bleibt"] = function()
+  -- Nutzerwunsch „nur Schriften, die alles gut darstellen“: auch die gewählte fliegt raus, wenn sie
+  -- untauglich ist (gezeichnet wird dann „Passend zum Aussehen“, der Knopf zeigt das)
+  ["fontFace: Liste nur mit tauglichen Schriften, auch die gewählte"] = function()
     local ns = load()
     ns.db = { window = { fontFace = "lsm:MoK" } }
     local oldLS = _G.LibStub
@@ -73,7 +75,7 @@ return {
     local ok, err = pcall(function()
       local t = {}
       for _, e in ipairs(ns.OwnOptions.Find("fontFace").values()) do t[#t + 1] = e.value end
-      T.eq(table.concat(t, ","), "auto,inter,friz,arialn,lsm:Expressway,lsm:MoK")
+      T.eq(table.concat(t, ","), "auto,inter,friz,arialn,lsm:Expressway")
     end)
     _G.LibStub = oldLS
     if not ok then error(err, 0) end

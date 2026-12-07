@@ -341,7 +341,7 @@ return {
       starter = { name = "Backus" }, location = {}, worth = false, minutes = 28, travelMin = 10, questMin = 18,
       questCount = 6, rate = 1100, xp = 7970, followCount = 0 }, "Dämmerwald")
     T.eq(r.chain, "Vorher nötig: Der vermisste Diplomat (6 Teile)")
-    T.eq(r.basis, "Weg ~10 min + 6 Quests ~18 min · ≈ 285 XP/min, dein Tempo ≈ 1100 XP/min")
+    T.eq(r.basis, "Weg ~10 min + 6 Quests ~18 min · ~285 XP/min, dein Tempo ~1100 XP/min")
     local m = VM.PrestepLines({ missingName = "C", quest = { name = "A" }, chainNames = { "A", "A", "B", "C" },
       starter = { name = "N" }, location = {}, followCount = 0 }, "Z")
     T.eq(m.chain, "Vorher nötig: A (2 Teile), B")
@@ -350,7 +350,7 @@ return {
     local one = VM.PrestepLines({ missingName = "X", quest = { name = "X" }, chainNames = { "X" },
       starter = { name = "N" }, location = {}, worth = true, minutes = 5, travelMin = 2, questMin = 3,
       questCount = 1, rate = 100, xp = 1000, followCount = 0 }, "Z")
-    T.eq(one.basis, "Weg ~2 min + 1 Quest ~3 min · ≈ 200 XP/min, dein Tempo ≈ 100 XP/min")
+    T.eq(one.basis, "Weg ~2 min + 1 Quest ~3 min · ~200 XP/min, dein Tempo ~100 XP/min")
   end,
 
   -- Spieltest: Tooltips auf der Karte wie bei Zygor/RestedXP
@@ -411,7 +411,7 @@ return {
     T.eq(lines[1].text, "Talk to Vincent Hyal"); T.eq(lines[1].kind, "talk")
     T.eq(lines[2].kind, "turnin")
     T.eq(lines[3].text, "Flieg nach Southshore"); T.eq(lines[3].kind, "fly")
-    T.eq(foot, "6 m · 1 s", "Meter wie der Pfeil (7 yd ≈ 6 m), Zeit wie der Pfeil")
+    T.eq(foot, "6 m · 1 s", "Meter wie der Pfeil (7 yd ~6 m), Zeit wie der Pfeil")
     local _, _, foot2 = VM.PinTip("target", { dist = 200, eta = 90, unit = "yd" })
     T.eq(foot2, "200 yd · 1:30")
     T.eq((VM.PinTip("target", {})), "Ziel")

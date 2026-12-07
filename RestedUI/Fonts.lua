@@ -36,17 +36,40 @@ function Fonts.Path(face, weight, skin, lsm)
   return F[weight or "regular"] or F.regular
 end
 
--- Zeigt eine Schrift die Buchstaben der Spielsprache? (Nutzerwunsch: Harry P & Co. ohne Umlaute raus)
--- Eine Schrift zeichnet jedes fehlende Zeichen als dasselbe Ersatzkästchen (oder gar nicht): fehlend =
--- gleich breit wie ein Zeichen, das keine Schrift hat (Privatbereich U+E000), oder 0 breit.
--- measure(text) → Breite. true/false; nil = unklar (nicht geladen, alle Zeichen gleich breit) → bleibt.
+-- Zeigt eine Schrift alles, was RestedUI in der Spielsprache schreibt? (Nutzerwunsch: nur Schriften, die
+-- alles gut darstellen.) Geprüft: lateinische Buchstaben, Ziffern, Satzzeichen, die Buchstaben der Sprache
+-- und jedes Sonderzeichen der RestedUI-Texte („ “ – … ·). Eine Schrift zeichnet jedes fehlende Zeichen als
+-- dasselbe Ersatzkästchen (oder gar nicht): fehlend = gleich breit wie ein Zeichen, das keine Schrift hat
+-- (Privatbereich U+E000), oder 0 breit. measure(text) → Breite. true/false; nil = unklar (nicht geladen,
+-- alle Zeichen gleich breit).
 Fonts.NOTDEF = "\238\128\128"
 local LETTERS = {
   deDE = "äöüßÄÖÜ", frFR = "éèàçêôùÉ", esES = "ñáéíóúÑ", esMX = "ñáéíóúÑ", itIT = "àèéìòù",
   ptBR = "ãõçáéêó", ruRU = "абвгджзклмнпрстуфцчшщыэюяАБВЖЯ", koKR = "가나다라한글", zhCN = "中文字体的是",
   zhTW = "中文字體的是",
 }
-local BASE = "AaBbEeMmQqWwZz"
+local BASE = "AaBbEeMmQqWwZz0123456789.,:;!?()%+-/'"
+
+local UTF8 = "[%z\1-\127\194-\244][\128-\191]*"
+local required, requiredFor
+function Fonts.RequiredChars()
+  local loc = GetLocale and GetLocale() or "enUS"
+  if required and requiredFor == loc then return required end
+  local set, list = {}, {}
+  local function add(text, pattern)
+    for ch in text:gmatch(pattern or UTF8) do
+      if not set[ch] then set[ch] = true; list[#list + 1] = ch end
+    end
+  end
+  add(BASE)
+  add(LETTERS[loc] or "")
+  local texts = ns.LOCALES and (ns.LOCALES[loc] or ns.LOCALES.enUS) or {}
+  for _, v in pairs(texts) do
+    if type(v) == "string" then add(v, "[\194-\244][\128-\191]*") end -- Sonderzeichen der Texte
+  end
+  required, requiredFor = list, loc
+  return list
+end
 
 function Fonts.Covers(measure)
   local nd = measure(Fonts.NOTDEF)
@@ -54,8 +77,7 @@ function Fonts.Covers(measure)
   if type(nd) ~= "number" or type(wi) ~= "number" or type(ww) ~= "number" then return nil end
   if wi <= 0 and ww <= 0 then return nil end -- Schrift noch nicht geladen
   if wi == ww and wi == nd then return nil end -- alle Zeichen gleich breit: nicht zu unterscheiden
-  local sample = BASE .. (LETTERS[GetLocale and GetLocale() or ""] or "")
-  for ch in sample:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+  for _, ch in ipairs(Fonts.RequiredChars()) do
     local w = measure(ch)
     if type(w) ~= "number" then return nil end
     if w <= 0 or w == nd then return false end
@@ -64,7 +86,14 @@ function Fonts.Covers(measure)
 end
 
 -- Auswahlliste { {value, text} } in Anzeige-Reihenfolge. covers(path) → true/false/nil (Fonts.Covers
--- über eine Messung); Schriften mit false fehlen, außer der gerade gewählten (keep)
+-- über eine Messung). Fremde Schriften nur mit true; die gewählte (keep) auch, solange unklar (lädt noch).
+-- Feste Schriften fehlen nur bei false (Inter/Arial Narrow ohne kyrillische/CJK-Zeichen).
+local function lsmOK(covers, path, chosen)
+  if not covers then return true end
+  local ok = covers(path)
+  return ok == true or (chosen and ok == nil)
+end
+
 function Fonts.Faces(lsm, covers, keep)
   local out = {}
   for _, v in ipairs(FIXED) do
@@ -81,7 +110,7 @@ function Fonts.Faces(lsm, covers, keep)
       -- Client-Schrift (ruRU/koKR/zhCN: andere Datei als FRIZQT__) steht schon als „Friz Quadrata“ da
       if type(name) == "string" and not name:lower():find("morpheus", 1, true)
         and not BUILTIN[path] and path ~= normPath(STANDARD_TEXT_FONT)
-        and (keep == "lsm:" .. name or not covers or covers(lsm:Fetch("font", name, true)) ~= false) then
+        and lsmOK(covers, lsm:Fetch("font", name, true), keep == "lsm:" .. name) then
         names[#names + 1] = name
       end
     end

@@ -134,10 +134,13 @@ return {
       ["Harry P"] = "Fonts/harry.ttf", Expressway = "Fonts/exp.ttf", MoK = "Fonts/mok.ttf" })
     local covers = function(path) return path ~= "Fonts/harry.ttf" and path ~= "Fonts/mok.ttf" end
     T.eq(values(ns.Fonts.Faces(m, covers)), "auto,inter,friz,arialn,lsm:Expressway")
-    T.eq(values(ns.Fonts.Faces(m, covers, "lsm:MoK")), "auto,inter,friz,arialn,lsm:Expressway,lsm:MoK",
-      "gewählte Schrift bleibt sichtbar")
-    T.eq(values(ns.Fonts.Faces(m, function() return nil end)), "auto,inter,friz,arialn,lsm:Expressway,lsm:Harry P,lsm:MoK",
-      "unklar: alles bleibt")
+    T.eq(values(ns.Fonts.Faces(m, covers, "lsm:MoK")), "auto,inter,friz,arialn,lsm:Expressway",
+      "gewählte, aber untauglich: auch raus (gezeichnet wird dann „Passend“)")
+    -- Nutzerwunsch „nur Schriften, die alles gut darstellen“: unklar = nicht in der Liste
+    T.eq(values(ns.Fonts.Faces(m, function() return nil end)), "auto,inter,friz,arialn",
+      "unklar: fremde Schriften raus, feste bleiben")
+    T.eq(values(ns.Fonts.Faces(m, function() return nil end, "lsm:MoK")), "auto,inter,friz,arialn,lsm:MoK",
+      "gewählte, noch unklar (lädt): bleibt")
   end,
   -- ruRU/koKR/zhCN: Inter und Arial Narrow haben keine kyrillischen/CJK-Zeichen → auch die festen Einträge
   ["Faces: feste Schriften ohne die Zeichen der Sprache fallen raus"] = function()
@@ -145,5 +148,18 @@ return {
     local covers = function(path) return path ~= ns.Fonts.Path("arialn", "regular", "modern") end
     T.eq(values(ns.Fonts.Faces(nil, covers)), "auto,inter,friz")
     T.eq(values(ns.Fonts.Faces(nil, covers, "arialn")), "auto,inter,friz,arialn", "gewählte bleibt")
+  end,
+  -- „alles gut darstellen“: jedes Zeichen, das RestedUI in der Sprache schreibt, nicht nur Buchstaben
+  ["Covers: auch die Satzzeichen der Texte („ “ … –)"] = function()
+    local ns = load()
+    local NOTDEF = ns.Fonts.NOTDEF
+    local function without(ch)
+      return function(t) if t == NOTDEF or t == ch then return 9 end return #t + 3 end
+    end
+    T.eq(ns.Fonts.Covers(without("„")), false)
+    T.eq(ns.Fonts.Covers(without("…")), false)
+    T.eq(ns.Fonts.Covers(without("·")), false)
+    T.eq(ns.Fonts.Covers(without("7")), false, "Ziffern")
+    T.eq(ns.Fonts.Covers(without("√")), true, "nicht benutzt: egal")
   end,
 }

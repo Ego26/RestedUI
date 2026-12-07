@@ -32,4 +32,18 @@ return {
     local ns = load("frFR")
     T.eq(ns.L.NO_GUIDE, ns.LOCALES.enUS.NO_GUIDE)
   end,
+  -- Nutzerwunsch „nur Schriften, die alles gut darstellen“: Texte nur mit Zeichen, die jede ordentliche
+  -- Schrift hat (Latin-1 und übliche Satzzeichen), sonst fliegt fast jede Schrift aus der Liste
+  ["Texte ohne seltene Symbole"] = function()
+    local ns = load()
+    for loc, t in pairs(ns.LOCALES) do
+      for k, v in pairs(t) do
+        if type(v) == "string" then
+          for _, sym in ipairs({ "≈", "›", "→", "←", "✓", "✗", "★" }) do
+            T.truthy(not v:find(sym, 1, true), loc .. "." .. k .. " enthält " .. sym)
+          end
+        end
+      end
+    end
+  end,
 }

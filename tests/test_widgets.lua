@@ -251,6 +251,41 @@ return {
     if not ok then error(err, 0) end
   end,
 
+  -- Nutzerwunsch „nur Schriften nutzen, die alles gut darstellen“: gespeicherte, aber untaugliche Schrift
+  -- (vor der Prüfung gewählt) → gezeichnet wird „Passend zum Aussehen“, sobald die Messung es zeigt
+  ["Untaugliche gespeicherte Schrift wird nicht benutzt"] = function()
+    local ns, parent = load("normal")
+    local NOTDEF, timers = ns.Fonts.NOTDEF, {}
+    local oldCF, oldUI, oldGL, oldLS, oldT = _G.CreateFrame, _G.UIParent, _G.GetLocale, _G.LibStub, _G.C_Timer
+    _G.UIParent, _G.GetLocale = {}, function() return "deDE" end
+    _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    local m = { Fetch = function(_, _, name) return name == "Bad" and "Fonts/bad.ttf" or nil end }
+    _G.LibStub = function() return m end
+    _G.CreateFrame = function()
+      local f = mockFrame()
+      function f:CreateFontString()
+        local fs = fontString()
+        function fs:SetAllPoints() end
+        function fs:GetStringWidth()
+          if self.text == NOTDEF or (self.path == "Fonts/bad.ttf" and self.text == "ä") then return 9 end
+          return #(self.text or "") + 3
+        end
+        return fs
+      end
+      return f
+    end
+    local ok, err = pcall(function()
+      ns.db.window.fontFace = "lsm:Bad"
+      local fs = ns.W.Text(parent, 12)
+      T.eq(fs.path, "Fonts/bad.ttf", "noch ungeprüft")
+      ns.W.ApplyFonts()
+      for _, fn in ipairs(timers) do fn() end
+      T.eq(fs.path, ns.Theme.FONT.regular, "nach der Messung: Passend zum Aussehen")
+    end)
+    _G.CreateFrame, _G.UIParent, _G.GetLocale, _G.LibStub, _G.C_Timer = oldCF, oldUI, oldGL, oldLS, oldT
+    if not ok then error(err, 0) end
+  end,
+
   ["Spät registrierte LSM-Schrift greift per Callback"] = function()
     local paths, cb = {}, nil
     local lsm = {
@@ -431,6 +466,20 @@ return {
       ns.W.ApplyFonts()
       T.eq(icon.label.path, ns.Theme.FONT.semibold)
       T.eq(text.label.path, ns.Fonts.Path("arialn", "semibold", "modern"))
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+  end,
+
+  ["Plaketten-Symbol (•) behält die Schrift des Aussehens"] = function()
+    local ns = load("normal")
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return mockFrame() end
+    local ok, err = pcall(function()
+      local b = ns.W.Badge({}, 24)
+      ns.db.window.fontFace = "arialn"
+      ns.W.ApplyFonts()
+      T.eq(b.glyph.path, ns.Theme.FONT.bold)
     end)
     _G.CreateFrame = oldCF
     if not ok then error(err, 0) end

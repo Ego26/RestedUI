@@ -388,14 +388,20 @@ end
 local WEIGHTS = { regular = "regular", semibold = "semibold", bold = "bold" }
 
 -- Schriftart aus den Einstellungen (ns.Fonts: Inter, Friz Quadrata, Arial Narrow, LibSharedMedia)
--- face: fest vorgegeben (Symboltexte: "auto"), sonst die Wahl aus den Einstellungen
+-- Messergebnis je Schriftdatei (W.FontCovers): false = zeigt nicht alles, was RestedUI schreibt
+local covered = {}
+
+-- face: fest vorgegeben (Symboltexte: "auto"), sonst die Wahl aus den Einstellungen. Eine gewählte
+-- Schrift, die nachweislich nicht alles darstellt, wird nicht benutzt („Passend zum Aussehen“).
 local function fontPath(weight, face)
   weight = WEIGHTS[weight] or "regular"
   local F = ns.Fonts
   if not F then return Theme.FONT[weight] end
   local db = ns.db and ns.db.window
   local skin = Theme.Skin and Theme.Skin() or "modern"
-  return F.Path(face or (db and db.fontFace) or "auto", weight, skin, F.LSM())
+  local path = F.Path(face or (db and db.fontFace) or "auto", weight, skin, F.LSM())
+  if not face and covered[path] == false then return F.Path("auto", weight, skin) end
+  return path
 end
 
 function W.SetFont(fs, size, weight, face)
@@ -447,7 +453,16 @@ local function preload(path)
   if pcall(fs.SetFont, fs, path, 14, "") then pcall(fs.SetText, fs, "cache") end
 end
 
+-- gewählte fremde Schrift jetzt (geladen) prüfen; taugt sie nicht, alles in „Passend“ neu setzen
+local function checkFace()
+  local face = ns.db and ns.db.window and ns.db.window.fontFace
+  if type(face) ~= "string" or face:sub(1, 4) ~= "lsm:" or not (ns.Fonts and W.FontCovers) then return end
+  local path = ns.Fonts.Path(face, "regular", "modern", ns.Fonts.LSM())
+  if covered[path] == nil and W.FontCovers(path) == false then W.ApplyFontScale(W.FontScale()) end
+end
+
 local function retext()
+  checkFace()
   for fs in pairs(registry) do
     local kind = fs.GetObjectType and fs:GetObjectType()
     local t = (kind == nil or kind == "FontString") and fs.GetText and fs:GetText()
@@ -487,7 +502,7 @@ function W.ResetLayoutScale() widthFactor = nil end
 -- Text; true/false gemerkt. Unklar (Schrift lädt erst) frühestens nach 1 s neu messen: die Liste fragt
 -- bei jedem Auffrischen. Laden passiert hier, also erst beim Öffnen des Zahnrad-Menüs, nicht beim Login
 -- (CJK-Schriften sind über 10 MB groß).
-local covered, unclearAt, probe = {}, {}, nil
+local unclearAt, probe = {}, nil
 function W.FontCovers(path)
   if type(path) ~= "string" or path == "" then return nil end
   if covered[path] ~= nil then return covered[path] end
@@ -682,6 +697,7 @@ function W.Badge(parent, size)
     function f:SetFill(token) setFill(self, token, 0) end
   end
   f.glyph = W.Text(f, 11, "bold", "muted")
+  W.SymbolFont(f.glyph) -- „•“ und andere Symbole: Schrift des Aussehens
   f.glyph:SetPoint("CENTER", 0, 0)
   f.glyph:SetJustifyH("CENTER")
   f.icon = f:CreateTexture(nil, "ARTWORK")
