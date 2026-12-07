@@ -251,6 +251,17 @@ return {
     T.eq(keys(ns.cdb.tabs), "a"); T.eq(ns.cdb.tabs.active, 1); T.eq(#w.loaded, 0)
   end,
 
+  -- Review: kaputte gespeicherte Tabs (Zahl statt Eintrag, Eintrag ohne Gruppe/Name, Unsinn als active) →
+  -- weg damit statt Lua-Fehler
+  ["Gespeicherte Tabs kaputt: unbrauchbare Einträge fallen weg, kein Fehler"] = function()
+    local GT, ns = ui({ current = "a", tabs = { list = { 5, { group = "G" }, "x", e("a"), e("b") }, active = "x" } })
+    local s = GT:State()
+    T.eq(keys(s), "a,b")
+    T.eq(s.active, 1)
+    local ok, err = pcall(function() GT:Update(300) end)
+    T.truthy(ok, tostring(err))
+  end,
+
   ["Leiste: Schalter aus → Enabled false"] = function()
     local GT, ns = ui({ current = "a" })
     T.eq(GT:Enabled(), true)
@@ -263,6 +274,26 @@ return {
     local s = { list = {}, active = 1 }
     T.eq(GT.Sync(s, guide("a")), true)
     T.eq(keys(s), "a"); T.eq(s.active, 1); T.eq(s.list[1].title, "Guide a"); T.eq(s.list[1].group, "G")
+  end,
+
+  -- Review: RestedXP kann den Schlüssel eines Guides ändern (Update, Neu-Import) → derselbe Guide (Gruppe + Name)
+  -- in einem anderen Tab wird wiedererkannt statt den aktiven Tab zu ersetzen (sonst zweimal derselbe Guide)
+  ["Sync: anderer Schlüssel, gleicher Guide in anderem Tab → dorthin, kein doppelter Tab"] = function()
+    local GT = load()
+    local old = e("a"); old.key = "alt-a"
+    local s = { list = { old, e("b") }, active = 2 }
+    GT.Sync(s, guide("a"))
+    T.eq(keys(s), "a,b")
+    T.eq(s.active, 1)
+  end,
+
+  ["Add: gleicher Guide mit vorläufigem Schlüssel → kein zweiter Tab"] = function()
+    local GT = load()
+    local s = { list = { e("a"), e("b") }, active = 2 }
+    local entry = e("a"); entry.key = "?G||a"
+    GT.Add(s, entry)
+    T.eq(#s.list, 2)
+    T.eq(s.active, 1)
   end,
 
   ["Sync: bekannter Guide → nur aktiv"] = function()

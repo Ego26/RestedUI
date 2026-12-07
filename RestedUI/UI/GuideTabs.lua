@@ -6,8 +6,12 @@ local _, ns = ...
 local GT = {}
 ns.GuideTabs = GT
 
-local function find(state, key)
+-- Tab mit diesem Schlüssel; sonst (group, name angegeben) derselbe Guide unter anderem Schlüssel – RestedXP kann
+-- ihn ändern (Update, Neu-Import), „+“ vergibt vorläufige (Review: sonst zweimal derselbe Guide)
+local function find(state, key, group, name)
   for i, t in ipairs(state.list) do if t.key == key then return i end end
+  if not (group and name) then return nil end
+  for i, t in ipairs(state.list) do if t.group == group and t.name == name then return i end end
 end
 
 local function clampActive(state)
@@ -22,10 +26,11 @@ function GT.Sync(state, guide)
   if not (guide and guide.key) then return false end
   clampActive(state)
   local entry = { group = guide.group, name = guide.name, key = guide.key, title = guide.displayName or guide.name }
-  local i = find(state, guide.key)
+  local i = find(state, guide.key, guide.group, guide.name)
   if i then
-    local changed = state.active ~= i or state.list[i].title ~= entry.title
-    state.active, state.list[i].title = i, entry.title
+    local t = state.list[i]
+    local changed = state.active ~= i or t.title ~= entry.title or t.key ~= entry.key
+    state.active, t.title, t.key = i, entry.title, entry.key
     return changed
   end
   if #state.list == 0 then
@@ -38,7 +43,7 @@ end
 
 -- „+“: neuer Tab ans Ende (schon offen → nur aktiv)
 function GT.Add(state, entry)
-  local i = find(state, entry.key)
+  local i = find(state, entry.key, entry.group, entry.name)
   if not i then
     state.list[#state.list + 1] = entry
     i = #state.list
@@ -97,12 +102,25 @@ local TAB_H, PAD, CLOSE_W, MIN_W, MAX_W, GAP, SIDE, BTN_W = 22, 10, 14, 48, 120,
 
 local function L(k) return ns.L[k] end
 
--- gespeicherte Tabs des Charakters (alte/kaputte Werte → leer)
+-- brauchbarer gespeicherter Tab: Tabelle mit Gruppe, Name und Schlüssel
+local function validEntry(t)
+  return type(t) == "table" and type(t.group) == "string" and type(t.name) == "string" and t.key ~= nil
+end
+local checked = setmetatable({}, { __mode = "k" }) -- einmal je geladener Liste prüfen
+
+-- gespeicherte Tabs des Charakters (alte/kaputte Werte → leer, unbrauchbare Einträge fallen weg)
 function GT:State()
   local s = ns.cdb and ns.cdb.tabs
   if type(s) ~= "table" or type(s.list) ~= "table" then
     s = { list = {}, active = 1 }
     if ns.cdb then ns.cdb.tabs = s end
+  end
+  if not checked[s] then
+    local list = {}
+    for _, t in ipairs(s.list) do if validEntry(t) then list[#list + 1] = t end end
+    s.list = list
+    clampActive(s)
+    checked[s] = true
   end
   return s
 end
