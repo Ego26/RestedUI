@@ -47,6 +47,22 @@ return {
     T.eq(H.TaskWarning({ kind = "talk", text = "Ruhestein nach Die Nijelspitze" }, "Beutebucht", fmt), nil)
   end,
 
+  -- Spieltest: beim Ruhestein-Schritt keine Linie; der Stein führt woanders hin, also zeigen, wo es hingeht:
+  -- zum Ort des nächsten Schritts mit Koordinaten (die Nijelspitze, Schritt 80)
+  ["Detour: Ziel ist der nächste Schritt mit Ort, wenn der Ruhestein woanders hinführt"] = function()
+    local H = load()
+    local hs = { kind = "hearth", ref = { tag = "hs" }, text = "Ruhestein nach Die Nijelspitze" }
+    local active = { { index = 79, tasks = { hs } } }
+    local upcoming = { { index = 80, tasks = {} }, { index = 81, location = { mapID = 1443, x = 66, y = 7 } } }
+    local toWorld = function(map, x, y) return x * 1000, y * 1000, 1 end
+    local t = H.Detour(active, "Beutebucht", upcoming, toWorld)
+    T.eq(t.stepIndex, 81); T.eq(t.detour, "Die Nijelspitze"); T.eq(t.instance, 1)
+    T.eq(t.wx, 660); T.eq(t.wy, 70); T.eq(t.zone, 1443); T.eq(t.x, 0.66)
+    T.eq(H.Detour(active, "Nijelspitze", upcoming, toWorld), nil, "Ruhestein passt: Guide wie gewohnt")
+    T.eq(H.Detour(active, "Beutebucht", { { index = 80, tasks = {} } }, toWorld), nil, "kein Ort bekannt")
+    T.eq(H.Detour({ { index = 79, tasks = { { kind = "talk" } } } }, "Beutebucht", upcoming, toWorld), nil)
+  end,
+
   ["GuideWants: Ruhestein-Schritt zu einem anderen Ort zählt nicht (sonst führt der Pfeil falsch)"] = function()
     local H = load()
     local hs = { kind = "hearth", ref = { tag = "hs" }, text = "Ruhestein nach Die Nijelspitze" }

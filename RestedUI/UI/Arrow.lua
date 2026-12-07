@@ -35,7 +35,7 @@ function Arrow:ConnectNavigator()
       -- vor RestedXPs Ziel, Fundgebiet als Rückfall
       return (ns.Departure and ns.Departure:GetNavTarget())
         or (ns.QuestService and ns.QuestService.deps and ns.QuestService:GetNavTarget())
-        or ns.Adapter:GetArrowTarget() or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
+        or ns.Adapter:GetArrowTarget() or Arrow:DetourTarget() or (ns.MapOverlay and ns.MapOverlay:GetAreaTarget())
     end,
     onTaxi = function() return UnitOnTaxi and UnitOnTaxi("player") end,
     nodes = function()
@@ -315,6 +315,19 @@ function Arrow:UpdatePill(s)
   pill:Show()
 end
 
+-- Ruhestein-Schritt, aber der Ruhestein führt woanders hin: zum Ort des nächsten Schritts
+-- (einmal pro Sekunde bestimmt, liest Schritte)
+function Arrow:DetourTarget()
+  if ns.db and ns.db.nav and ns.db.nav.hearthDetour == false then self.detour = nil; return nil end
+  local now = GetTime()
+  if not (self.detourAt and now - self.detourAt < 1) then
+    self.detourAt = now
+    local ok, t = pcall(ns.Hearth and ns.Hearth.DetourTarget or function() end, ns.Hearth)
+    self.detour = ok and t or nil
+  end
+  return self.detour
+end
+
 -- Ziel-Zeile höchstens zweimal pro Sekunde neu bestimmen (liest Schritte und Vorschritte)
 local GOAL_EVERY = 0.5
 function Arrow:UpdateGoal()
@@ -334,6 +347,15 @@ function Arrow:UpdateGoal()
   local side = ok and ns.ViewModel.SideTarget(steps, nav and nav.point and nav.point.stepIndex,
     ns.Adapter:GetCurrentIndex())
   local goal = ns.ViewModel.ArrowGoal(title, tasks, side ~= nil) or ""
+  -- Pfeil führt am Ruhestein vorbei: sagen, wohin statt „Ruhestein nach …“
+  local det = self.detour
+  if det and nav and nav.point and nav.point.detour then
+    local okU, up = pcall(ns.Adapter.GetUpcomingSteps, ns.Adapter, ns.Adapter:GetCurrentIndex() or 0, 5)
+    local dstep
+    for _, s in ipairs(okU and up or {}) do if s.index == det.stepIndex then dstep = s end end
+    local dt, dtasks = ns.ViewModel.TargetInfo(nil, dstep)
+    goal = string.format(ns.L.HEARTH_DETOUR_GOAL, ns.ViewModel.ArrowGoal(dt, dtasks, false) or det.detour)
+  end
   -- im Flug mit weiterer Reise nach der Landung (Schiff, Portal …): das kommt als Nächstes, nicht der Guide-Text
   if nav and nav.status == "taxi" and nav.nextHint then
     goal = string.format(ns.L.ARROW_THEN, nav.nextHint)

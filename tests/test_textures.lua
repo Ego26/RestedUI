@@ -111,6 +111,24 @@ return {
     end
   end,
 
+  -- Spieltest: Schrittnummern auf der Weltkarte pixelig – der 64er-Kreis wurde auf ~18 Punkte verkleinert.
+  -- Kreis als Symbol „disc“ in allen Pixelgrößen: Mitte deckend, Ecken leer, Rand geglättet
+  ["Kreis für Kartennadeln (icon_disc) in allen Pixelgrößen, geglättet"] = function()
+    for _, px in ipairs({ 12, 14, 16, 20, 24, 32 }) do
+      local t = checkBase("RestedUI/Media/Textures/icon_disc_" .. px .. ".tga", px)
+      local h = math.floor(px / 2)
+      local _, _, _, mid = t.px(h, h)
+      local _, _, _, corner = t.px(0, 0)
+      T.eq(mid, 255, "Mitte " .. px); T.eq(corner, 0, "Ecke " .. px)
+      local soft = false
+      for x = 0, px - 1 do
+        local _, _, _, a = t.px(x, h)
+        if a > 0 and a < 255 then soft = true end
+      end
+      T.truthy(soft, "Rand geglättet " .. px)
+    end
+  end,
+
   -- Symbole 1:1 (W.ICON_PX): jedes Symbol in jeder Größe, sonst zeigt WoW ein leeres/grünes Feld
   ["Jedes Symbol in allen Pixelgrößen; Winkel ▾ für die Guide-Auswahl zeigt nach unten"] = function()
     local names = {}

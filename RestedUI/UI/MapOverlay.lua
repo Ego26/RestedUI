@@ -154,6 +154,20 @@ local function clickTip(self, button)
                    ok = ok, did = ok and res or nil, err = (not ok) and tostring(res) or nil }
 end
 
+-- Kreise der Weltkarten-Nadeln in der passenden vorgerasterten Größe (Spieltest: der auf ~18 Punkte
+-- verkleinerte 64er-Kreis war pixelig). Erst sicher, wenn die Nadel auf der Karte hängt: beim Zeigen erneut.
+local function crispCircles(f)
+  local size = rawget(f, "crispSize")
+  if not (size and ns.W and ns.W.IconVariant) then return end
+  local okS, scale = pcall(f.GetEffectiveScale, f)
+  local ph
+  if GetPhysicalScreenSize then _, ph = GetPhysicalScreenSize() end
+  local disc = Theme.Icon("disc")
+  f.tex:SetTexture((ns.W.IconVariant(disc, size, okS and scale or nil, ph)))
+  local badge = rawget(f, "badgeDisc")
+  if badge then badge:SetTexture((ns.W.IconVariant(disc, size - 3, okS and scale or nil, ph))) end
+end
+
 local function acquire(kind, texPath, size, r, g, b, a, tip)
   local p = pools[kind]
   p.used = p.used + 1
@@ -165,10 +179,12 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
     f:SetScript("OnEnter", showTip)
     f:SetScript("OnLeave", hideTip)
     f:SetScript("OnMouseUp", clickTip)
+    f:HookScript("OnShow", crispCircles)
     f.mapKind = kind
     p.items[p.used] = f
   end
   f:SetSize(size, size)
+  f.crispSize = nil
   f.tex:SetTexture(texPath)
   f.tex:SetVertexColor(r, g, b, a)
   -- nur Punkte mit Tooltip fangen die Maus (Linien-Anker und Punktlinien nicht)
@@ -557,6 +573,10 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show
   local r, g, b, a = color(token, alpha)
   local f = acquire("world", texPath, size, r, g, b, a, tip)
   Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, show or SHOW())
+  if texPath == Theme.TEX.circle then
+    f.crispSize = size
+    crispCircles(f)
+  end
   if texPath == Theme.TEX.ring then
     MO.ringFrame = f
     local list = rings.world
@@ -575,9 +595,10 @@ local function stepBadge(f, text)
     disc = f:CreateTexture(nil, "OVERLAY", nil, 2)
     disc:SetPoint("TOPLEFT", f, "TOPLEFT", 1.5, -1.5)
     disc:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1.5, 1.5)
-    disc:SetTexture(Theme.TEX.circle)
+    disc:SetTexture(Theme.TEX.circle) -- Rückfall; crispCircles setzt die passende Größe
     f.badgeDisc = disc
   end
+  crispCircles(f)
   disc:SetVertexColor(Theme.RGBA("gold", 0.9))
   disc:Show()
   if not text then return end

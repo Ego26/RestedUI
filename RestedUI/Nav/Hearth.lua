@@ -68,6 +68,47 @@ function H.TaskWarning(task, bind, fmt)
   return string.format(fmt, bind)
 end
 
+-- Ruhestein führt woanders hin (Spieltest: keine Linie beim Ruhestein-Schritt): Ziel ist der Ort des
+-- nächsten Schritts mit Koordinaten – dorthin hätte der Ruhestein laut Guide gebracht. toWorld(map, x, y)
+-- mit x, y in 0–1 → wx, wy, instance. nil, wenn der Ruhestein passt oder kein Ort bekannt ist.
+function H.Detour(active, bind, upcoming, toWorld)
+  local place
+  for _, s in ipairs(active or {}) do
+    for _, t in ipairs(s.tasks or {}) do
+      if openHs(t) then place = place or H.WrongBind(t.text, bind) end
+    end
+  end
+  if not place then return nil end
+  for _, s in ipairs(upcoming or {}) do
+    local loc = s.location
+    if loc and loc.mapID and loc.x and loc.y then
+      local x, y = loc.x / 100, loc.y / 100
+      local ok, wx, wy, inst = pcall(toWorld, loc.mapID, x, y)
+      if ok and wx and wy then
+        return { wx = wx, wy = wy, instance = inst, zone = loc.mapID, x = x, y = y, stepIndex = s.index,
+                 detour = place }
+      end
+    end
+  end
+  return nil
+end
+
+-- Spiel: Ziel für den Pfeil (siehe H.Detour)
+function H:DetourTarget()
+  local A = ns.Adapter
+  local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+  if not (A and HBD) then return nil end
+  local bind = H.Bind()
+  if not bind then return nil end
+  local okS, active = pcall(A.GetActiveSteps, A)
+  if not okS then return nil end
+  local okC, cur = pcall(A.GetCurrentIndex, A)
+  local okU, upcoming = pcall(A.GetUpcomingSteps, A, (okC and cur) or 0, 5)
+  return H.Detour(active, bind, okU and upcoming or {}, function(map, x, y)
+    return HBD:GetWorldCoordinatesFromZone(x, y, map)
+  end)
+end
+
 -- offene „Ruhestein benutzen“-Aufgabe (RestedXP .hs) in einem aktiven Schritt; bind = Heimatort.
 -- Will der Schritt an einen anderen Ort, zählt er nicht (der Ruhestein brächte dich woanders hin).
 function H.GuideWants(steps, bind)

@@ -285,6 +285,20 @@ for _, v in ipairs(ICON_SIZES) do
 end
 SIZE, SS = 64, 4
 
+-- Kreis für Kartennadeln (Schrittnummern) in festen Pixelgrößen (Spieltest: der verkleinerte 64er-Kreis
+-- war auf der Weltkarte pixelig)
+-- halber Pixel Luft zum Rand, damit die Kante in jeder Größe geglättet ist
+local function discInside(px, py)
+  local c, r = SIZE / 2, SIZE / 2 - 0.5
+  local dx, dy = px - c, py - c
+  return dx * dx + dy * dy <= r * r
+end
+for _, v in ipairs(ICON_SIZES) do
+  SIZE, SS = v[1], v[2]
+  writeTGA(dir .. "icon_disc" .. v[3] .. ".tga", discInside)
+end
+SIZE, SS = 64, 4
+
 -- Offizielles Discord-Symbol (Discord-Markenrichtlinien: unverändert, nur in Blurple/Schwarz/Weiß;
 -- erlaubt, um auf einen Discord-Server hinzuweisen). Pfad aus dem offiziellen SVG (24×24, Quelle:
 -- Simple Icons, discord.svg); gefüllt nach gerade/ungerade (Augen sind Löcher).

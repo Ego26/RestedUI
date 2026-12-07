@@ -154,7 +154,7 @@ ns.DEFAULTS = {
   failNoticeForVersion = nil,
   -- Navigation (Teil 2); Schwellwerte gehen direkt an ns.Route.Plan
   nav = {
-    arrow = true, mapLine = true, areas = true, nextPins = true, patrols = true, arrowScale = 1,
+    arrow = true, mapLine = true, areas = true, nextPins = true, patrols = true, hearthDetour = true, arrowScale = 1,
     arrowPoint = { "TOP", "UIParent", "TOP", 0, -120 },
     minSaveSec = 60, minSaveFactor = 0.25, learnRadius = 150, learnMaxDetourSec = 60,
   },
