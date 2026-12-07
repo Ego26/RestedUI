@@ -6,6 +6,22 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Added
 
+- **Blizzard look.** RestedUI can now fit in with the game's standard
+  interface instead of its own modern style: windows get the dark tooltip
+  background and grey tooltip frame, headings turn Blizzard gold, text
+  carries the game's shadow, buttons are the red game buttons, the step
+  bar is a game status bar, and cards in the window are separated by thin
+  gold lines instead of rounded boxes. Switches in the settings become
+  game checkboxes. "Look" under the gear menu → Display (and All
+  settings → Window) switches between Modern and Blizzard; switching
+  reloads the interface after you confirm. Modern stays the default.
+  Thanks for the suggestion on CurseForge.
+- **Choose the font.** "Font" in the gear menu picks the font for
+  everything RestedUI draws: Inter, Friz Quadrata (the game's font),
+  Arial Narrow, or any font another addon shares through LibSharedMedia.
+  "Match the look" uses Inter for Modern and Friz Quadrata for Blizzard.
+  The change shows at once, no reload needed; "Font size" stays where it
+  was.
 - **Flight time in the guide window.** While you fly, a slim bar at the
   top of the window shows where you're headed and how long until you
   land. RestedUI now learns the time of every route you fly, so routes

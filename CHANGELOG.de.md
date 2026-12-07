@@ -6,6 +6,23 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Hinzugefügt
 
+- **Aussehen „Blizzard“.** RestedUI fügt sich auf Wunsch in die
+  Standard-Oberfläche des Spiels ein statt im eigenen modernen Stil:
+  Fenster bekommen den dunklen Tooltip-Hintergrund und den grauen
+  Tooltip-Rahmen, Überschriften leuchten in Blizzard-Gold, Text trägt den
+  Schatten des Spiels, Knöpfe sind die roten Spielknöpfe, die
+  Schrittleiste ist ein Statusbalken wie im Spiel, und Karten im Fenster
+  trennen dünne goldene Linien statt runder Kästen. Schalter in den
+  Einstellungen werden zu Spiel-Kästchen. „Aussehen“ im Zahnrad-Menü unter
+  Darstellung (und unter Alle Einstellungen → Fenster) wechselt zwischen
+  Modern und Blizzard; nach deiner Bestätigung lädt die Oberfläche neu.
+  Modern bleibt Standard. Danke für den Wunsch auf CurseForge.
+- **Schriftart wählen.** „Schriftart“ im Zahnrad-Menü bestimmt die Schrift
+  für alles, was RestedUI zeichnet: Inter, Friz Quadrata (die Schrift des
+  Spiels), Arial Narrow oder jede Schrift, die ein anderes Addon über
+  LibSharedMedia teilt. „Passend zum Aussehen“ nimmt Inter bei Modern und
+  Friz Quadrata bei Blizzard. Die Änderung wirkt sofort, ohne Reload;
+  „Schriftgröße“ bleibt, wo sie war.
 - **Flugzeit im Guide-Fenster.** Im Flug zeigt eine schmale Leiste oben
   im Fenster, wohin es geht und wie lange noch bis zur Landung. RestedUI
   lernt jetzt die Dauer jeder Strecke, die du fliegst: Strecken, die
