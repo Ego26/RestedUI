@@ -52,8 +52,12 @@ local function ui(w)
   w.loaded = {}
   ns.Adapter = {
     IsReady = function() return true end,
-    GetGuide = function() return w.current and guide(w.current) or nil end,
-    HasGuide = function() return true end,
+    -- ohne Guide liefert RestedXP seinen leeren Guide (isEmpty), nicht nil
+    GetGuide = function()
+      if w.empty then return { key = "empty", group = "", name = "empty", displayName = "", isEmpty = true } end
+      return w.current and guide(w.current) or nil
+    end,
+    HasGuide = function(_, _, name) return not (w.missing and w.missing[name]) end,
     GuideKey = function(_, _, name) return name end,
     LoadGuide = function(_, group, name)
       w.loaded[#w.loaded + 1] = group .. "/" .. name
@@ -66,6 +70,7 @@ local function ui(w)
   local saved = {}
   for _, k in ipairs(names) do saved[k] = _G[k] end
   _G.CreateFrame = function() return anyObject() end
+  if w.tabs then ns.cdb.tabs = w.tabs end
   GT:Create(anyObject())
   ns.Fire(ns.E.GUIDE_CHANGED)
   GT:Update(300)
@@ -161,6 +166,43 @@ return {
     T.eq(t.close.shown, false)
   end,
 
+  -- Review: RestedXP lädt Guides beim Einloggen über mehrere Frames (Hardcore) oder leert die Liste beim
+  -- Neu-Import – „gibt es nicht“ heißt dann nur „noch nicht“. Gespeicherte Tabs bleiben.
+  ["Login: gespeicherte Tabs bleiben, solange RestedXP noch lädt"] = function()
+    local w = { current = "a", tabs = { list = { e("a"), e("b"), e("c") }, active = 1 }, missing = { b = true, c = true } }
+    local _, ns = ui(w)
+    T.eq(keys(ns.cdb.tabs), "a,b,c")
+    ns.Fire(ns.E.GUIDE_CHANGED)
+    T.eq(keys(ns.cdb.tabs), "a,b,c")
+  end,
+
+  -- Review: ohne Guide (RestedXPs leerer Guide) keine Leiste, und der leere Guide ersetzt keinen Tab
+  ["Leerer Guide: keine Leiste, Tabs bleiben"] = function()
+    local w = { current = "a", tabs = { list = { e("a"), e("b") }, active = 1 } }
+    local GT, ns = ui(w)
+    w.empty = true
+    ns.Fire(ns.E.GUIDE_CHANGED)
+    T.eq(GT:Enabled(), false)
+    T.eq(keys(ns.cdb.tabs), "a,b")
+  end,
+
+  -- Review: Nachbar-Guide gibt es nicht mehr → übersprungen und entfernt, der nächste gültige lädt
+  ["× am aktiven: fehlender Nachbar wird übersprungen"] = function()
+    local w = { current = "a", tabs = { list = { e("a"), e("b"), e("c") }, active = 1 } }
+    local GT, ns = ui(w)
+    w.missing = { b = true }
+    withFrames(function() click(GT.tabs.items[1].close) end)
+    T.eq(keys(ns.cdb.tabs), "c"); T.eq(w.loaded[1], "G/c")
+  end,
+
+  ["Tab-Klick auf fehlenden Guide: Tab verschwindet, nichts geladen"] = function()
+    local w = { current = "a", tabs = { list = { e("a"), e("b") }, active = 1 } }
+    local GT, ns = ui(w)
+    w.missing = { b = true }
+    withFrames(function() click(GT.tabs.items[2]) end)
+    T.eq(keys(ns.cdb.tabs), "a"); T.eq(ns.cdb.tabs.active, 1); T.eq(#w.loaded, 0)
+  end,
+
   ["Leiste: Schalter aus → Enabled false"] = function()
     local GT, ns = ui({ current = "a" })
     T.eq(GT:Enabled(), true)
@@ -226,16 +268,6 @@ return {
     local s = { list = { e("a"), e("b"), e("c") }, active = 3 }
     T.eq(GT.Close(s, 1), nil, "nichts zu laden")
     T.eq(keys(s), "b,c"); T.eq(s.active, 2)
-  end,
-
-  ["Prune: fehlender Guide verschwindet, active bleibt gültig"] = function()
-    local GT = load()
-    local s = { list = { e("a"), e("b"), e("c") }, active = 3 }
-    GT.Prune(s, function(_, name) return name ~= "b" and name ~= "c" end)
-    T.eq(keys(s), "a"); T.eq(s.active, 1)
-    local bad = { list = { e("a") }, active = 7 }
-    GT.Prune(bad, function() return true end)
-    T.eq(bad.active, 1, "Index außerhalb → gültig")
   end,
 
   ["Fit: alles passt"] = function()

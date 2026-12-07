@@ -61,17 +61,6 @@ function GT.Close(state, i)
   return nil
 end
 
--- Guides, die es nicht mehr gibt (exists(group, name) == false), still entfernen
-function GT.Prune(state, exists)
-  local activeKey = state.list[state.active] and state.list[state.active].key
-  for i = #state.list, 1, -1 do
-    local t = state.list[i]
-    if exists(t.group, t.name) == false then table.remove(state.list, i) end
-  end
-  state.active = activeKey and find(state, activeKey) or state.active
-  clampActive(state)
-end
-
 -- Welche Tabs passen in avail neben „+“ (plusW)? Passt nicht alles, braucht „»“ (moreW) Platz. Der aktive Tab
 -- bleibt immer sichtbar (an letzter Stelle). Rückgabe: Liste der sichtbaren Nummern, ob „»“ nötig ist.
 function GT.Fit(widths, avail, plusW, moreW, active)
@@ -117,18 +106,23 @@ function GT:State()
   return s
 end
 
--- Schalter an und ein Guide geladen
-function GT:Enabled()
+-- geladener Guide; RestedXPs leerer Guide (nichts geladen) zählt nicht
+local function currentGuide()
   local A = ns.Adapter
-  return ns.db.window.guideTabs ~= false and A ~= nil and A:IsReady() and A:GetGuide() ~= nil
+  local g = A and A:IsReady() and A:GetGuide()
+  return (g and not g.isEmpty) and g or nil
 end
 
+-- Schalter an und ein Guide geladen
+function GT:Enabled()
+  return ns.db.window.guideTabs ~= false and currentGuide() ~= nil
+end
+
+-- Kein Aufräumen hier (Review): beim Einloggen lädt RestedXP seine Guides über mehrere Frames, beim Neu-Import
+-- leert es die Liste – „gibt es nicht“ hieße dann nur „noch nicht“. Aufgeräumt wird beim Laden eines Tabs (GT:Load).
 function GT:OnGuideChanged()
-  local A = ns.Adapter
-  if not (A and A:IsReady()) then return end
-  local s = self:State()
-  GT.Prune(s, function(group, name) return A:HasGuide(group, name) end)
-  GT.Sync(s, A:GetGuide())
+  local g = currentGuide()
+  if g then GT.Sync(self:State(), g) end
 end
 
 -- neu zeichnen: über das Fenster (es reserviert die Zeile), sonst nur die Leiste
@@ -136,12 +130,28 @@ function GT:Changed()
   if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:Refresh() else self:Update(self.lastWidth) end
 end
 
+-- Tab-Guide laden; gibt es ihn nicht mehr, verschwindet der Tab still (false)
 function GT:Load(entry)
-  if entry then ns.Adapter:LoadGuide(entry.group, entry.name) end
+  if not entry then return false end
+  if ns.Adapter:HasGuide(entry.group, entry.name) then
+    ns.Adapter:LoadGuide(entry.group, entry.name)
+    return true
+  end
+  local s = self:State()
+  local i = find(s, entry.key)
+  if i then
+    table.remove(s.list, i)
+    if s.active > i then s.active = s.active - 1 end
+    clampActive(s)
+  end
+  return false
 end
 
+-- schließen; fehlt der Guide des Nachbarn, der nächste gültige
 function GT:CloseTab(i)
-  self:Load(GT.Close(self:State(), i))
+  local s = self:State()
+  local nxt = GT.Close(s, i)
+  while nxt and not self:Load(nxt) do nxt = s.list[s.active] end
   self:Changed()
 end
 
@@ -163,7 +173,7 @@ function GT:OpenMore(anchor)
   local s, nodes = self:State(), {}
   for _, i in ipairs(self.hidden or {}) do
     local entry = s.list[i]
-    nodes[#nodes + 1] = { label = entry.title or entry.name, run = function() GT:Load(entry) end }
+    nodes[#nodes + 1] = { label = entry.title or entry.name, run = function() GT:Load(entry); GT:Changed() end }
   end
   ns.GuideMenu:OpenList(anchor, nodes)
 end
@@ -206,8 +216,8 @@ local function createTab(bar)
   t:SetScript("OnClick", function(self)
     local s = GT:State()
     if self.index == s.active then return end
-    s.active = self.index
-    GT:Load(s.list[self.index])
+    local entry = s.list[self.index]
+    if GT:Load(entry) then s.active = find(s, entry.key) or s.active end
     GT:Changed()
   end)
   t:SetScript("OnEnter", function(self)
