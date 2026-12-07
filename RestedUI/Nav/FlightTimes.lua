@@ -83,7 +83,7 @@ function FT:Current()
     return FT.Estimate(ns.Geo.PlayerPoint(HBD), node, speed)
   end)
   local name = node and node.name
-  if not name and fi.dest and _G.RXPCData and _G.RXPCData.flightPaths then name = _G.RXPCData.flightPaths[fi.dest] end
+  if not name and fi.dest then name = (ns.Adapter:GetFlightNames() or {})[fi.dest] end
   return { name = name, left = left, approx = approx, total = total }
 end
 

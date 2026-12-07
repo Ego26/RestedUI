@@ -11,6 +11,7 @@ local CARD_PAD = 12
 local COMPACT_PAD = 8 -- Ansicht „Kompakt“: Rand oben/unten statt Kopf und Fuß
 local PORTRAIT = 56 -- NPC-3D-Porträt (Teil 5)
 local TEXT_X = 34 -- Badge (24, W.BADGE_SIZE) + Abstand
+local DIM_ALPHA = 0.45 -- abgehakte, erledigte oder abgeblendete Zeilen
 -- Aufbau Jetzt / Nebenbei / Danach (Nutzer 2026-12-07): Überschrift jedes Blocks über seiner Karte
 local SECTION_HEAD = 20
 -- Questkopf und Einzug der Aufgaben darunter; Streifen links hält Kopf und Aufgaben einer Quest zusammen
@@ -853,7 +854,7 @@ local function layoutTaskRow(row, item, width)
   h = math.max(H.task, h)
   row:SetHeight(h)
   local dim = task and (task.completed or task.skipped)
-  row:SetAlpha(item.summary and 0.6 or dim and 0.45 or 1)
+  row:SetAlpha(item.summary and 0.6 or dim and DIM_ALPHA or 1)
   return h
 end
 
@@ -1010,7 +1011,7 @@ function GW:LayoutCard(main, y, partyRows)
   -- Streifen in der Kartenfarbe über Kopf und Aufgaben; Aufgaben ohne Quest ohne Kopf und Streifen.
   -- Reihenfolge wie bei RestedXP
   releaseAll(self.cardHeads); releaseAll(self.cardStripes)
-  for _, block in ipairs(VM.QuestBlocks(items, questTitle, self.questColors or {}, showQuest)) do
+  for _, block in ipairs(VM.QuestBlocks(items, questTitle, self.questColors, showQuest)) do
     local indent, top = block.questId and GROUP_INDENT or 0, inner
     if block.title then
       inner = inner + placeQuestHead(self.cardHeads, card, CARD_PAD + indent, inner, innerW - indent, block)
@@ -1042,7 +1043,7 @@ function GW:LayoutCard(main, y, partyRows)
     local sc = self.sizing and self.sizeCache
     local areas = sc and sc.areas or {}
     if not (sc and sc.areas) and ns.QuestieData and ns.QuestieData:IsAvailable() and ns.db.nav.areas then
-      local colors = self.questColors or {}
+      local colors = self.questColors
       for _, task in ipairs(main.tasks) do
         if not (task.completed or task.skipped) then
           for _, p in ipairs(ns.QuestieData:GetAreaPoints(task, loc.mapID)) do
@@ -1440,7 +1441,7 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
       row.keepTicked = true
       setTick(row, ts, { it.task })
       paintBadge(row)
-      row:SetAlpha((ts == "ticked" or ts == "done") and 0.45 or 1)
+      row:SetAlpha((ts == "ticked" or ts == "done") and DIM_ALPHA or 1)
       -- erste Aufgabe des Nebenbei-Schritts, auf den der Pfeil zeigt: Pfeilsymbol und helle Schrift
       local marked = arrowStep ~= nil and it.stepIndex == arrowStep
       arrowStep = (not marked) and arrowStep or nil
@@ -1476,7 +1477,7 @@ local function layoutSection(self, card, titleFS, rowsPool, titleText, items, y)
     row.badgeKind, row.badgeColor = item.icon or item.kind, item.color
     setTick(row, item.tick, item.tickTasks)
     paintBadge(row)
-    row:SetAlpha((item.tick == "ticked" or item.tick == "done") and 0.45 or 1)
+    row:SetAlpha((item.tick == "ticked" or item.tick == "done") and DIM_ALPHA or 1)
     row.text:SetWidth(rowW - TEXT_X - 2)
     row.text:SetText(item.text)
     local h = math.max(H.nextRow, math.ceil(row.text:GetStringHeight() or 14) + 14) -- wie die Aufgaben oben
@@ -1499,8 +1500,7 @@ function GW:UpdateTitleHint()
   t:SetPoint("RIGHT", on and -16 or 0, 0)
   if not on then c:Hide(); return end
   W.SetIcon(c, Theme.Icon("caret"), 10)
-  local okW, bw = pcall(self.titleButton.GetWidth, self.titleButton)
-  local maxW = (okW and tonumber(bw) or 200) - 16
+  local maxW = (tonumber(self.titleButton:GetWidth()) or 200) - 16
   local w = math.min(math.ceil(t:GetStringWidth() or 0), maxW)
   c:ClearAllPoints()
   c:SetPoint("LEFT", t, "LEFT", w + 5, -1)
@@ -1647,7 +1647,7 @@ function GW:Refresh()
   self.sideStep = cur
   if sideTop then
     self.arrowSide = self:ArrowSideStep()
-    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors or {}, self.sideKeep), y, self.arrowSide, true)
+    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors, self.sideKeep), y, self.arrowSide, true)
   end
 
   -- „Jetzt“: Überschrift über allem zum aktuellen Schritt (Vorschritt, Karte, Ruhestein, Bevor du gehst, Gruppe)
@@ -1713,7 +1713,7 @@ function GW:Refresh()
   end
 
   -- Farbe je Quest wie auf der Karte; „Nebenbei“ nach Quest gruppiert (Spieltest)
-  local colors = self.questColors or {}
+  local colors = self.questColors
   self.arrowSide = self:ArrowSideStep()
   if not sideTop then
     y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors, self.sideKeep), y, self.arrowSide)

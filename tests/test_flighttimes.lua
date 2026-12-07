@@ -6,6 +6,25 @@ local function load()
 end
 
 return {
+  -- RestedXP nur über den Adapter: Zielname ohne Knotenlage aus seinen Flugpunkt-Namen
+  ["Current: Zielname kommt über den Adapter, auch ohne Knotenlage"] = function()
+    local ns = {}
+    T.loadAddonFile("RestedUI/Nav/FlightTimes.lua", ns)
+    local FT = ns.FlightTimes
+    local oldTime, oldRXP = _G.GetTime, _G.RXPCData
+    _G.GetTime = function() return 110 end
+    _G.RXPCData = nil
+    ns.Adapter = { GetFlightInfo = function() return { started = 100, dest = 5 } end,
+                   GetFlightNodes = function() return {} end,
+                   GetFlightNames = function() return { [5] = "Ratchet" } end }
+    ns.Geo = { PlayerPoint = function() return nil end }
+    FT.flying, FT.takeoff = true, 100
+    local ok, cur = pcall(FT.Current, FT)
+    _G.GetTime, _G.RXPCData = oldTime, oldRXP
+    T.truthy(ok, tostring(cur))
+    T.eq(cur.name, "Ratchet")
+  end,
+
   -- Spieltest: nach einem Reload im Flug waren Ziel und Restzeit weg (nur „Im Flug“, Linie gerade zum Ziel)
   ["Resume: gemerkter Flug gilt nach einem Reload weiter, nicht nach Neustart oder zu lange her"] = function()
     local FT = load()
