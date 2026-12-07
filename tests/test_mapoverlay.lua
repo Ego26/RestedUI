@@ -420,6 +420,15 @@ return {
     T.eq(m[1], true); T.eq(m[2], nil)
   end,
 
+  -- Ohne OpenMap (normale Spielkarte): im Kampf hing die Linie ab dir an der Stelle vor dem Kampf fest
+  ["Linie ab dem Spieler: im Kampf (Position geheim) kein Anfang"] = function()
+    local MO = load().MapOverlay
+    T.eq(MO.LiveStart({ wx = 5, wy = 6, instance = 0, stale = true }), nil)
+    local p = MO.LiveStart({ wx = 5, wy = 6, instance = 0 })
+    T.eq(p.wx, 5, "lesbare Position: Anfang beim Spieler")
+    T.eq(MO.LiveStart(nil), nil)
+  end,
+
   ["durchsichtige Kartenfläche erkennen"] = function()
     local ns = load()
     local function canvas(a) return { GetEffectiveAlpha = function() return a end } end

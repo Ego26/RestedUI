@@ -813,15 +813,25 @@ local function renderWorld()
                     lines = linePools.world.used, level = blobLevel }
 end
 
+-- Anfang der Linie ab dem Spieler; nil im Kampf (Position geheim, Geo.PlayerPoint gibt die letzte lesbare):
+-- dann fehlt dieses Stück, statt an der Stelle vor dem Kampf festzuhängen (Spieltest, auch ohne OpenMap)
+function MO.LiveStart(pl)
+  if not pl or pl.stale then return nil end
+  return pl
+end
+
 -- Weltkarte offen: Anfang der Live-Abschnitte jedes Bild an die Spielerposition setzen
 local function followWorld()
   local h = lineHosts.world
   if not (h and h.live and h.live[1]) then return end
-  local pl = player()
-  if not pl then return end
+  local raw = player()
+  if not raw then return end
+  local pl = MO.LiveStart(raw)
   local canvas = h:GetParent()
   for _, e in ipairs(h.live) do
-    if pl.instance == e.inst then
+    if not pl then
+      for k = 1, 2 do if e[k] then e[k]:Hide() end end
+    elseif pl.instance == e.inst then
       local x, y = toMap(e.mapID, e.az, pl.wx, pl.wy, pl.instance)
       local x1, y1, x2, y2
       if x and y then x1, y1, x2, y2 = MO.LiveShorten(x * e.W, -y * e.H, e.bx, e.by, e.rb, e.scale) end

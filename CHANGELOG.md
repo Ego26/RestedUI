@@ -106,11 +106,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   no longer shows its number on the map more than once. The number sits
   on the point the arrow leads to; the other waypoints of that step are
   small gold dots, and their tip still says "2 of 11".
-- In combat, the dotted route on the world map no longer runs across your
-  character. The game hides your position from addons while you fight, so
-  the dots started where you stood when the fight began. Until the fight
-  ends, the map now leaves out the part that starts at you; the target
-  and the rest of the route stay.
+- In combat, the route on the world map no longer starts where you stood
+  when the fight began. The game hides your position from addons while
+  you fight, so the line from you stayed stuck at that spot (with OpenMap
+  its dots even ran across your character). Until the fight ends, the map
+  now leaves out the part that starts at you; the target and the rest of
+  the route stay.
 - Map tips no longer list the same step twice. When a step's target and
   one of its waypoints sat on the same spot, the dot said "2 steps here"
   and showed that step two times; it now shows the step once, as a normal

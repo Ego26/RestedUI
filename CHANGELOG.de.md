@@ -114,11 +114,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   zeigt seine Nummer auf der Karte nicht mehr mehrfach. Die Nummer steht
   am Punkt, zu dem der Pfeil führt; die übrigen Wegpunkte des Schritts
   sind kleine goldene Punkte, ihr Tipp nennt weiter „2 von 11“.
-- Im Kampf läuft die gepunktete Route auf der Weltkarte nicht mehr über
-  deine Figur. Das Spiel verbirgt Addons die Position, solange du kämpfst;
-  die Punkte begannen deshalb dort, wo du zu Kampfbeginn standest. Bis der
-  Kampf vorbei ist, fehlt jetzt das Stück, das bei dir beginnt; Ziel und
-  restliche Route bleiben.
+- Im Kampf beginnt die Route auf der Weltkarte nicht mehr dort, wo du zu
+  Kampfbeginn standest. Das Spiel verbirgt Addons die Position, solange du
+  kämpfst; die Linie ab dir hing deshalb an dieser Stelle fest (mit OpenMap
+  liefen ihre Punkte sogar über deine Figur). Bis der Kampf vorbei ist,
+  fehlt jetzt das Stück, das bei dir beginnt; Ziel und restliche Route
+  bleiben.
 - Kartentipps zeigen denselben Schritt nicht mehr doppelt. Lagen Ziel und
   ein Wegpunkt eines Schritts an derselben Stelle, hieß es „2 Schritte
   hier“ mit zweimal demselben Schritt; jetzt steht er einmal da, als
