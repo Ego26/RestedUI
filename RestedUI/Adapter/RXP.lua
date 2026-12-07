@@ -206,11 +206,15 @@ function Adapter:Init()
   end
 
   events = aceEvent:Embed({})
-  local function on(msg, event)
-    events:RegisterMessage(msg, function() queue(event) end)
+  -- AceEvent kennt pro Objekt und Nachricht nur einen Empfänger: eine zweite Anmeldung ersetzt die erste.
+  -- Deshalb eine Anmeldung je Nachricht, die alle zugehörigen Ereignisse einreiht.
+  local function on(msg, ...)
+    local list = { ... }
+    events:RegisterMessage(msg, function()
+      for _, event in ipairs(list) do queue(event) end
+    end)
   end
-  on("RXP_GUIDE_LOADED", ns.E.GUIDE_CHANGED)
-  on("RXP_GUIDE_LOADED", ns.E.STEP_CHANGED)
+  on("RXP_GUIDE_LOADED", ns.E.GUIDE_CHANGED, ns.E.STEP_CHANGED)
   on("RXP_STEP_ACTIVATED", ns.E.STEP_CHANGED)
   on("RXP_STEP_DEACTIVATED", ns.E.STEP_CHANGED)
   on("RXP_STEP_COMPLETE", ns.E.STEP_CHANGED)

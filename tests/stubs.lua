@@ -125,19 +125,20 @@ function S.install(opts)
   local aceEvent = {}
   ctl.events = {}
   function aceEvent:Embed(target)
+    -- wie CallbackHandler: pro Objekt und Name genau ein Empfänger, eine zweite Anmeldung ersetzt die erste
     function target:RegisterMessage(msg, fn)
       ctl.messages[msg] = ctl.messages[msg] or {}
-      table.insert(ctl.messages[msg], fn)
+      ctl.messages[msg][self] = fn
     end
     function target:RegisterEvent(ev, fn)
       ctl.events[ev] = ctl.events[ev] or {}
-      table.insert(ctl.events[ev], fn)
+      ctl.events[ev][self] = fn
     end
     return target
   end
 
   function ctl.fireEvent(ev, ...)
-    for _, fn in ipairs(ctl.events[ev] or {}) do fn(ev, ...) end
+    for _, fn in pairs(ctl.events[ev] or {}) do fn(ev, ...) end
   end
 
   ctl.combat = false
@@ -173,7 +174,7 @@ function S.install(opts)
   end
 
   function ctl.send(msg, ...)
-    for _, fn in ipairs(ctl.messages[msg] or {}) do fn(msg, ...) end
+    for _, fn in pairs(ctl.messages[msg] or {}) do fn(msg, ...) end
   end
 
   return ctl
