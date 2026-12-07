@@ -153,6 +153,62 @@ return {
     T.truthy(tr:find("click LeftButton Guide importieren", 1, true) and tr:find("run ok=true", 1, true), tr)
   end,
 
+  -- Guide-Tabs „+“: das Menü reicht die Wahl an den Aufrufer weiter statt selbst zu laden; danach (ohne onPick)
+  -- lädt ein Klick wieder ganz normal
+  ["Guide-Menü: mit onPick lädt der Klick nicht selbst, danach wieder normal"] = function()
+    local ns, restore = load()
+    T.loadAddonFile("RestedUI/UI/GuideMenu.lua", ns)
+    _G.UISpecialFrames = {}
+    _G.tinsert = _G.tinsert or table.insert
+    local loaded = {}
+    ns.Adapter = {
+      GetGuideList = function() return { { display = "Route", weight = 1,
+        guides = { { name = "1-10", group = "Route", displayName = "1-10" } } } } end,
+      ShowUnusedGuides = function() return false end,
+      CanImport = function() return false end,
+      LoadGuide = function(_, group, name) loaded[#loaded + 1] = group .. "/" .. name end,
+    }
+    local made = {}
+    _G.CreateFrame = function()
+      local o = anyObject()
+      local scripts = {}
+      rawset(o, "scripts", scripts)
+      rawset(o, "SetScript", function(_, name, fn) scripts[name] = fn end)
+      made[#made + 1] = o
+      return o
+    end
+    -- Gruppe aufklappen, dann den Guide in der zweiten Ebene anklicken
+    local function pickGuide()
+      local p = _G.RestedUIGuideMenu
+      for i, n in ipairs(p.nodes) do
+        if n.children then p.rows[i].scripts.OnClick(p.rows[i], "LeftButton") break end
+      end
+      for _, f in ipairs(made) do
+        local nodes = rawget(f, "nodes")
+        if f ~= p and nodes and nodes[1] and nodes[1].name == "1-10" then
+          f.rows[1].scripts.OnClick(f.rows[1], "LeftButton")
+          return
+        end
+      end
+      error("Guide-Zeile nicht gefunden")
+    end
+    local picked
+    local ok, err = pcall(function()
+      ns.GuideMenu:Open(anyObject(), { onPick = function(group, name, label) picked = { group, name, label } end })
+      pickGuide()
+      T.eq(picked and table.concat(picked, "/"), "Route/1-10/1-10")
+      T.eq(#loaded, 0, "nicht selbst geladen")
+      picked = nil
+      rawset(_G.RestedUIGuideMenu, "IsShown", function() return false end)
+      ns.GuideMenu:Open(anyObject())
+      pickGuide()
+      T.eq(picked, nil, "ohne onPick kein Rückruf")
+      T.eq(loaded[1], "Route/1-10", "normal geladen")
+    end)
+    restore()
+    T.truthy(ok, tostring(err))
+  end,
+
   -- Spieltest: „Wegpunkt 3 von 5 dieses Schritts“ lief in „Klicken: Schritt öffnen“
   ["Karten-Tooltip: zu breite Fußzeile → Klick-Hinweis in eigener Zeile"] = function()
     local ns, restore = load()

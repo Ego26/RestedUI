@@ -329,6 +329,15 @@ return {
     S.uninstall()
   end,
 
+  -- Guide-Tabs: gespeicherte Tabs, deren Guide es nicht mehr gibt, verschwinden still
+  ["HasGuide: bekannter und unbekannter Guide"] = function()
+    local ns = setup()
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:HasGuide("RestedXP Alliance 30-40", "32-33 Hillsbrad/Arathi"), true)
+    T.eq(ns.Adapter:HasGuide("X", "unbekannt"), false)
+    S.uninstall()
+  end,
+
   ["Begruessungsfenster beim Einloggen bleibt zu, solange RestedUI RestedXP ersetzt"] = function()
     local ns, ctl, fired, rxp = setup()
     local opened = {}

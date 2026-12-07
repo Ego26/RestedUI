@@ -456,6 +456,13 @@ function Adapter:LoadGuide(group, name)
   if g then rxp:LoadGuide(g) end
 end
 
+-- gibt es diesen Guide (noch)? Guide-Tabs räumen sonst still auf
+function Adapter:HasGuide(group, name)
+  if not (rxp and group and name) then return false end
+  local ok, g = pcall(rxp.GetGuideTable, group, name)
+  return ok and g ~= nil
+end
+
 function Adapter:LoadNextGuide()
   if rxp and rxp.functions and rxp.functions.next then rxp.functions.next() end
 end

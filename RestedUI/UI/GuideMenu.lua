@@ -193,8 +193,9 @@ local function getRow(p, i, depth)
       trace("run ok=" .. tostring(ok) .. (ok and "" or (" " .. tostring(err))))
       if not ok and ns.ReportError then ns.ReportError(err) end
     else
+      local onPick = M.onPick
       M:Close()
-      ns.Adapter:LoadGuide(node.group, node.name)
+      if onPick then onPick(node.group, node.name, node.label) else ns.Adapter:LoadGuide(node.group, node.name) end
     end
   end)
   b:SetScript("OnEnter", function(self)
@@ -302,8 +303,10 @@ function M:OpenLevel(depth, nodes, anchor)
   p:Show()
 end
 
-function M:Open(anchor)
+-- opts.onPick(group, name, label): Guide-Wahl an den Aufrufer (Guide-Tabs „+“) statt selbst zu laden
+function M:Open(anchor, opts)
   if levels[1] and levels[1]:IsShown() then self:Close(); return end
+  self.onPick = opts and opts.onPick or nil
   local A, L = ns.Adapter, ns.L
   local actions = {}
   if A:CanImport() then
