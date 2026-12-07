@@ -70,11 +70,82 @@ local function sumXP(ids, getPre)
   return any and total or nil
 end
 
+local function countKeys(t)
+  local n = 0
+  for _ in pairs(t) do n = n + 1 end
+  return n
+end
+
+-- Ort je Questgeber (Weltkoordinaten aus den Guides direkt, sonst Zonenkoordinaten umrechnen);
+-- mehrere mit Ort → der nächstgelegene auf dem Kontinent des Spielers → starter, location
+local function nearestStarter(starters, me, worldOf)
+  local starter, location, bestD
+  for _, s in ipairs(starters or {}) do
+    local loc = s.world
+    if not loc and s.uiMap and s.x and s.y then loc = worldOf(s.uiMap, s.x, s.y) end
+    if loc then
+      local dist = (me and me.wx and loc.instance == me.instance)
+        and ns.Geo.Distance(me.wx, me.wy, loc.wx, loc.wy) or math.huge
+      -- gleich weit (z. B. derselbe Ort doppelt): Questgeber mit Namen bevorzugen
+      if not location or dist < bestD or (dist == bestD and s.name and not starter.name) then
+        starter, location, bestD = s, loc, dist
+      end
+    end
+  end
+  return starter or (starters or {})[1], location
+end
+
+-- Folgequests der Kette: im Guide (follow) und in den nächsten Guides (#next, later – XP zählen mit, eigene
+-- Anzahl, Spieltest)
+function QSvc:FollowQuests(chainSet, guideIds)
+  local d = self.deps
+  local follow = ns.QuestCheck.Dependents(chainSet, guideIds, self.getPre, d.state)
+  if self.upcoming == nil then
+    local ok, ids = pcall(function()
+      return d.adapter.GetUpcomingGuideQuestIds and d.adapter:GetUpcomingGuideQuestIds(3) or {}
+    end)
+    self.upcoming = ok and ids or {}
+  end
+  local later = {}
+  if next(self.upcoming) then
+    local all = {}
+    for id in pairs(guideIds) do all[id] = true end
+    for id in pairs(self.upcoming) do all[id] = true end
+    for id in pairs(ns.QuestCheck.Dependents(chainSet, all, self.getPre, d.state)) do
+      if not follow[id] then later[id] = true end
+    end
+  end
+  return follow, later
+end
+
+-- Lohnt der Umweg? Umweg über den Questgeber zum Pfeilziel, Zeit für die Kettenquests, XP der Kette und der
+-- Folgequests → Felder worth, minutes, xp … in p
+function QSvc:RateDetour(p, m, player, chainSet, follow, later)
+  local d = self.deps
+  local target = d.adapter:GetArrowTarget()
+  local detour
+  if target and target.instance == p.location.instance then
+    detour = d.travelSec(player, p.location) + d.travelSec(p.location, target) - d.travelSec(player, target)
+  else
+    detour = d.travelSec(player, p.location)
+  end
+  -- Zeit für die Kettenquests nach ihren Zielen (Überbringen ≈ 30 s, je Ziel ~3 min)
+  local questSec = 0
+  for _, id in ipairs(m.chain) do questSec = questSec + ns.QuestCheck.QuestSeconds(self.getQuest(id)) end
+  local r = ns.QuestCheck.Evaluate({
+    detourSec = math.max(0, detour), chainXP = sumXP(chainSet, self.getPre),
+    followXP = (sumXP(follow, self.getPre) or 0) + (sumXP(later, self.getPre) or 0),
+    questCount = #m.chain, questSec = questSec,
+    xpPerMin = d.xpPerMin(), maxTimeOnlySec = d.settings().maxTimeOnlySec,
+  })
+  p.worth, p.minutes, p.xp, p.timeOnly = r.worth, r.minutes, r.xp, r.timeOnly
+  p.travelMin, p.questMin, p.questCount, p.rate = r.travelMin, r.questMin, r.questCount, r.rate
+end
+
 function QSvc:BuildPrestep(m, guideIds)
   local d = self.deps
   local getQuest = self.getQuest
-  local firstId = m.chain[1] or m.questId
-  local quest = getQuest(firstId)
+  local quest = getQuest(m.chain[1] or m.questId)
   if not quest then return nil end
   local p = { questId = m.questId, forQuest = m.forQuest, kind = m.kind, chain = m.chain, quest = quest }
   -- ohne Questie: Karte zeigt dezent, was Questie genauer machen würde
@@ -92,77 +163,22 @@ function QSvc:BuildPrestep(m, guideIds)
     local q = getQuest(id)
     p.chainNames[i] = q and q.name or tostring(id)
   end
-  -- Ort je Questgeber (Weltkoordinaten aus den Guides direkt, sonst Zonenkoordinaten umrechnen);
-  -- mehrere mit Ort → der nächstgelegene auf dem Kontinent des Spielers
-  local me = d.playerPos()
-  local bestD
-  for _, s in ipairs(quest.starters or {}) do
-    local loc = s.world
-    if not loc and s.uiMap and s.x and s.y then loc = d.worldOf(s.uiMap, s.x, s.y) end
-    if loc then
-      local dist = (me and me.wx and loc.instance == me.instance)
-        and ns.Geo.Distance(me.wx, me.wy, loc.wx, loc.wy) or math.huge
-      -- gleich weit (z. B. derselbe Ort doppelt): Questgeber mit Namen bevorzugen
-      if not p.location or dist < bestD or (dist == bestD and s.name and not p.starter.name) then
-        p.starter, p.location, bestD = s, loc, dist
-      end
-    end
-  end
-  p.starter = p.starter or (quest.starters or {})[1]
+  local player = d.playerPos()
+  p.starter, p.location = nearestStarter(quest.starters, player, d.worldOf)
 
   local chainSet = {}
   for _, id in ipairs(m.chain) do chainSet[id] = true end
-  local follow = ns.QuestCheck.Dependents(chainSet, guideIds, self.getPre, d.state)
-  local followCount = 0
-  for _ in pairs(follow) do followCount = followCount + 1 end
-  p.followCount = followCount
+  local follow, later = self:FollowQuests(chainSet, guideIds)
+  p.followCount, p.followLater = countKeys(follow), countKeys(later)
 
-  -- Folgequests in den nächsten Guides (#next): XP zählen mit, eigene Anzahl (Spieltest)
-  if self.upcoming == nil then
-    local ok, ids = pcall(function()
-      return d.adapter.GetUpcomingGuideQuestIds and d.adapter:GetUpcomingGuideQuestIds(3) or {}
-    end)
-    self.upcoming = ok and ids or {}
-  end
-  local later = {}
-  if next(self.upcoming) then
-    local all = {}
-    for id in pairs(guideIds) do all[id] = true end
-    for id in pairs(self.upcoming) do all[id] = true end
-    for id in pairs(ns.QuestCheck.Dependents(chainSet, all, self.getPre, d.state)) do
-      if not follow[id] then later[id] = true end
-    end
-  end
-  local laterCount = 0
-  for _ in pairs(later) do laterCount = laterCount + 1 end
-  p.followLater = laterCount
-
-  local player = d.playerPos()
   if p.location and player and player.instance ~= p.location.instance then
     -- Weltkoordinaten verschiedener Kontinente sind nicht vergleichbar → nicht bewerten
     p.otherContinent = true
   elseif p.location and player then
-    local target = d.adapter:GetArrowTarget()
-    local detour
-    if target and target.instance == p.location.instance then
-      detour = d.travelSec(player, p.location) + d.travelSec(p.location, target) - d.travelSec(player, target)
-    else
-      detour = d.travelSec(player, p.location)
-    end
-    -- Zeit für die Kettenquests nach ihren Zielen (Überbringen ≈ 30 s, je Ziel ~3 min)
-    local questSec = 0
-    for _, id in ipairs(m.chain) do questSec = questSec + ns.QuestCheck.QuestSeconds(getQuest(id)) end
-    local r = ns.QuestCheck.Evaluate({
-      detourSec = math.max(0, detour), chainXP = sumXP(chainSet, self.getPre),
-      followXP = (sumXP(follow, self.getPre) or 0) + (sumXP(later, self.getPre) or 0),
-      questCount = #m.chain, questSec = questSec,
-      xpPerMin = d.xpPerMin(), maxTimeOnlySec = d.settings().maxTimeOnlySec,
-    })
-    p.worth, p.minutes, p.xp, p.timeOnly = r.worth, r.minutes, r.xp, r.timeOnly
-    p.travelMin, p.questMin, p.questCount, p.rate = r.travelMin, r.questMin, r.questCount, r.rate
+    self:RateDetour(p, m, player, chainSet, follow, later)
   end
-  -- einmal automatisch gelenkt bleibt gelenkt (sonst springt der Pfeil hin und her)
-  -- einmal automatisch gelenkt bleibt gelenkt; false = Spieler hat „Nicht mehr hinführen“ gewählt
+  -- einmal automatisch gelenkt bleibt gelenkt (sonst springt der Pfeil hin und her);
+  -- false = Spieler hat „Nicht mehr hinführen“ gewählt
   if p.worth and not p.breadcrumb and p.location and not p.otherContinent and self.guided[p.questId] == nil then
     self.guided[p.questId] = true
   end

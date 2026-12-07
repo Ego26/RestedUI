@@ -68,6 +68,22 @@ local function stepWith(kind, id)
   return { { index = 1, tasks = { { kind = kind, questId = id } } } }
 end
 
+-- Absicherung beim Aufteilen von BuildPrestep: gleich weit → Questgeber mit Namen; keiner mit Ort → der erste
+local function withStarters(starters)
+  local ns = load()
+  local w = world()
+  w.deps.questie = {
+    IsAvailable = function() return true end,
+    GetQuest = function(_, id)
+      if id ~= 1301 then return QUESTS[id] end
+      return { id = 1301, name = "James Hyal", preSingle = {}, preGroup = {}, starters = starters }
+    end,
+  }
+  ns.QuestService:SetDeps(w.deps)
+  ns.QuestService:Refresh()
+  return ns.QuestService.presteps[1]
+end
+
 return {
   ["fehlende Quest erzeugt Vorschritt mit Ort und Bewertung"] = function()
     local ns = load()
@@ -176,6 +192,20 @@ return {
     local p = ns.QuestService.presteps[1]
     T.eq(p.starter.name, "Nah")
     T.eq(p.location.wx, 200, "Weltkoordinaten direkt übernommen")
+  end,
+
+  ["Questgeber gleich weit (derselbe Ort doppelt): der mit Namen"] = function()
+    local p = withStarters({
+      { kind = "npc", world = { wx = 200, wy = 0, instance = 0 } },
+      { kind = "npc", name = "Benannt", world = { wx = 200, wy = 0, instance = 0 } },
+    })
+    T.eq(p.starter.name, "Benannt")
+  end,
+
+  ["Questgeber ohne Ort: der erste wird genannt, kein Ort"] = function()
+    local p = withStarters({ { kind = "item", name = "Brief" }, { kind = "item", name = "Zettel" } })
+    T.eq(p.starter.name, "Brief")
+    T.eq(p.location, nil)
   end,
 
   ["ohne Questie: Vorschritt trägt den Hinweis-Schalter (noQuestie)"] = function()
