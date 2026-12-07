@@ -92,7 +92,7 @@ end
 
 -- Leiste -------------------------------------------------------------------------
 local W, Theme = ns.W, ns.Theme
-local TAB_H, PAD, CLOSE_W, MIN_W, MAX_W, GAP, SIDE, BTN_W = 22, 8, 14, 48, 150, 4, 12, 22
+local TAB_H, PAD, CLOSE_W, MIN_W, MAX_W, GAP, SIDE, BTN_W = 22, 10, 14, 48, 200, 2, 12, 20
 
 local function L(k) return ns.L[k] end
 
@@ -191,9 +191,9 @@ end
 
 local function createTab(bar)
   local t = CreateFrame("Button", nil, bar)
-  W.Decorate(t, 7, "surface", "border")
+  W.Decorate(t, 5, "surface", "border")
   t:SetHeight(TAB_H)
-  t.text = W.Text(t, 11, "semibold", "muted")
+  t.text = W.Text(t, 12, "semibold", "muted")
   t.text:SetPoint("LEFT", PAD, 0)
   t.text:SetJustifyH("LEFT")
   t.text:SetWordWrap(false)
@@ -231,27 +231,39 @@ local function createTab(bar)
   return t
 end
 
+-- „+“ und „»“ wie bei Zygor nur als Zeichen, ohne eigene Fläche; hell beim Darüberfahren
+local function glyphButton(parent, glyph, tip, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(BTN_W, TAB_H)
+  b.label = W.Text(b, 16, "semibold", "muted")
+  W.SymbolFont(b.label)
+  b.label:SetPoint("CENTER")
+  b.label:SetText(glyph)
+  b:SetScript("OnClick", function(self) onClick(self) end)
+  b:SetScript("OnEnter", function(self) self.label:SetTextColor(Theme.RGBA("text")); tooltip(self, tip) end)
+  b:SetScript("OnLeave", function(self) self.label:SetTextColor(Theme.RGBA("muted")); hideTooltip(self) end)
+  return b
+end
+
 function GT:Create(parent)
   local bar = CreateFrame("Frame", nil, parent)
   bar:SetHeight(ns.ViewModel.H.tabs)
   self.bar = bar
   self.tabs = { items = {}, used = 0 }
-  self.plus = W.Button(bar, "+", "icon", function(btn) GT:OpenAdd(btn) end)
-  self.plus:SetSize(BTN_W, TAB_H)
-  self.plus.tooltip = L("TAB_ADD")
-  self.more = W.Button(bar, "»", "icon", function(btn) GT:OpenMore(btn) end)
-  self.more:SetSize(BTN_W, TAB_H)
-  self.more.tooltip = L("TAB_MORE")
+  self.plus = glyphButton(bar, "+", L("TAB_ADD"), function(btn) GT:OpenAdd(btn) end)
+  self.more = glyphButton(bar, "»", L("TAB_MORE"), function(btn) GT:OpenMore(btn) end)
   self.more:Hide()
   ns.On(ns.E.GUIDE_CHANGED, function() GT:OnGuideChanged() end)
   self:OnGuideChanged()
   return bar
 end
 
+-- wie Zygor (Spieltest: der goldene Block war zu wuchtig): aktiver Tab als ruhige helle Fläche mit weißer
+-- Schrift, die übrigen nur angedeutet
 local function styleTab(t, active)
-  t:SetFill(active and "gold" or "surface", active and 0.16 or 0.9)
-  t:SetBorder(active and "gold" or "border", active and 0.6 or 0.8)
-  t.text:SetTextColor(Theme.RGBA(active and "gold" or "muted"))
+  t:SetFill("surface", active and 1 or 0.45)
+  t:SetBorder("border", active and 1 or 0)
+  t.text:SetTextColor(Theme.RGBA(active and "text" or "muted"))
 end
 
 -- Tabs nebeneinander, so viele wie passen; der Rest hinter „»“
@@ -269,6 +281,7 @@ function GT:Update(width)
     return
   end
   local widths = {}
+  local closeW = #s.list > 1 and CLOSE_W or 0 -- einziger Tab hat kein ×
   for i, entry in ipairs(s.list) do
     local t = pool.items[i]
     if not t then t = createTab(bar); pool.items[i] = t end
@@ -276,7 +289,7 @@ function GT:Update(width)
     t.text:SetWidth(0) -- ungekürzt messen
     t.text:SetText(t.title)
     local tw = math.ceil((t.text.GetUnboundedStringWidth and t.text:GetUnboundedStringWidth()) or t.text:GetStringWidth() or 0)
-    widths[i] = math.max(MIN_W, math.min(MAX_W, tw + 2 * PAD + CLOSE_W)) + GAP
+    widths[i] = math.max(MIN_W, math.min(MAX_W, tw + 2 * PAD + closeW)) + GAP
   end
   for i = #s.list + 1, #pool.items do pool.items[i]:Hide() end
   pool.used = #s.list
@@ -288,9 +301,9 @@ function GT:Update(width)
     visible[i] = true
     local t, w = pool.items[i], math.min(widths[i] - GAP, room)
     t:ClearAllPoints()
-    t:SetPoint("LEFT", bar, "LEFT", x, 0)
+    t:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 0)
     t:SetWidth(w)
-    t.text:SetWidth(w - 2 * PAD - CLOSE_W)
+    t.text:SetWidth(w - 2 * PAD - closeW)
     styleTab(t, i == s.active)
     t:Show()
     x = x + w + GAP
@@ -300,7 +313,7 @@ function GT:Update(width)
     if not visible[i] then pool.items[i]:Hide(); self.hidden[#self.hidden + 1] = i end
   end
   self.plus:ClearAllPoints()
-  self.plus:SetPoint("LEFT", bar, "LEFT", x, 0)
+  self.plus:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", x, 0)
   self.more:ClearAllPoints()
   self.more:SetPoint("LEFT", self.plus, "RIGHT", GAP, 0)
   self.more:SetShown(more)

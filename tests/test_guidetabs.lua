@@ -22,9 +22,10 @@ local function anyObject()
     if k == "SetText" then return function(self, t) rawset(self, "label", t) end end
     if k == "Show" then return function(self) rawset(self, "shown", true) end end
     if k == "Hide" then return function(self) rawset(self, "shown", false) end end
+    if k == "SetWidth" then return function(self, v) rawset(self, "width", v) end end
     if k == "SetShown" then return function(self, on) rawset(self, "shown", on and true or false) end end
     if k == "SetScript" then return function(self, name, fn) self.scripts[name] = fn end end
-    if k == "GetStringWidth" then return function(self) return 7 * #(rawget(self, "label") or "") end end
+    if k == "GetStringWidth" or k == "GetUnboundedStringWidth" then return function(self) return 7 * #(rawget(self, "label") or "") end end
     if k:find("^Get") then return function() return 0 end end
     if k:find("^Is") then return function() return false end end
     if k:find("^Create") then return function() return anyObject() end end
@@ -164,6 +165,12 @@ return {
     local t = GT.tabs.items[1]
     t.scripts.OnEnter(t)
     T.eq(t.close.shown, false)
+  end,
+
+  -- Spieltest: „36-38 Schlingend…“ – der einzige Tab hält keinen Platz für das × frei und kürzt nicht zu früh
+  ["Leiste: einziger Tab zeigt den ganzen Titel"] = function()
+    local GT = ui({ current = "Schlingendorntal" }) -- „Guide Schlingendorntal“, 22 Zeichen à 7 px
+    T.eq(GT.tabs.items[1].text.width, 154)
   end,
 
   -- Review: RestedXP lädt Guides beim Einloggen über mehrere Frames (Hardcore) oder leert die Liste beim
