@@ -157,7 +157,7 @@ ns.DEFAULTS = {
     departure = true, -- „Bevor du gehst“
     party = true, -- Gruppe (Party Steps)
     -- Nutzer-Kommentare (CurseForge): Nebenbei oben (zugeklappt), Schrittnummern, Questnamen, Guide-Auswahl am Titel
-    sideTop = false, sideOpen = false, stepNumbers = true, questNames = true, xpProgress = true, guideHint = true, portrait = true,
+    sideTop = false, sideOpen = false, stepNumbers = true, questNames = true, xpProgress = true, guideHint = true, guideTabs = true, portrait = true,
     -- Ansicht: "normal", "compact" (Bedienung nur bei Maus) oder "focus" (Pille + Pfeil)
     view = "normal",
     -- Haken vor jeder Aufgabe, Klick hakt von Hand ab; Erledigtes bleibt abgehakt stehen (Nutzerwunsch)
@@ -181,7 +181,7 @@ ns.DEFAULTS = {
   -- Optionen
   minimap = { angle = 200, hide = false },
 }
-ns.CDEFAULTS = { skippedQuests = {}, hearth = {}, departure = {} }
+ns.CDEFAULTS = { skippedQuests = {}, hearth = {}, departure = {}, tabs = { list = {}, active = 1 } }
 
 -- Anpassungswerte (Zahnrad-Menü schaltet zyklisch durch)
 ns.FONT_SIZES = { "small", "normal", "large" }

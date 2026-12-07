@@ -463,6 +463,13 @@ function Adapter:HasGuide(group, name)
   return ok and g ~= nil
 end
 
+-- Schlüssel eines Guides (wie GetGuide().key), damit „+“ den Tab vor dem Laden anlegen kann
+function Adapter:GuideKey(group, name)
+  if not (rxp and group and name) then return nil end
+  local ok, g = pcall(rxp.GetGuideTable, group, name)
+  return ok and g and g.key or nil
+end
+
 function Adapter:LoadNextGuide()
   if rxp and rxp.functions and rxp.functions.next then rxp.functions.next() end
 end

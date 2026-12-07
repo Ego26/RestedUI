@@ -335,6 +335,8 @@ return {
     ns.Adapter:Init()
     T.eq(ns.Adapter:HasGuide("RestedXP Alliance 30-40", "32-33 Hillsbrad/Arathi"), true)
     T.eq(ns.Adapter:HasGuide("X", "unbekannt"), false)
+    T.eq(ns.Adapter:GuideKey("X", "unbekannt"), nil)
+    T.truthy(ns.Adapter:GuideKey("RestedXP Alliance 30-40", "32-33 Hillsbrad/Arathi") ~= nil, "Schlüssel bekannt")
     S.uninstall()
   end,
 

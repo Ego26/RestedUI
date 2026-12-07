@@ -92,6 +92,8 @@ function OO.Sections()
         onChange = refreshWindow },
       { key = "guideHint", label = "GUIDE_HINT", kind = "toggle", path = { "window", "guideHint" },
         onChange = function() if ns.GuideWindow and ns.GuideWindow.UpdateTitleHint then ns.GuideWindow:UpdateTitleHint() end end },
+      { key = "guideTabs", label = "GUIDE_TABS", kind = "toggle", path = { "window", "guideTabs" },
+        onChange = refreshWindow },
       -- drei Ansichten statt Fokus-Schalter (Nutzer-Kommentar): Normal, Kompakt, Fokus
       { key = "view", label = "VIEW_MODE", kind = "cycle", path = { "window", "view" },
         values = { "normal", "compact", "focus" }, display = function(v) return ns.L["VIEW_" .. string.upper(v)] end,

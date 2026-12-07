@@ -303,6 +303,13 @@ function M:OpenLevel(depth, nodes, anchor)
   p:Show()
 end
 
+-- einfache Liste (Guide-Tabs „»“): nodes = { { label, run } … }
+function M:OpenList(anchor, nodes)
+  if levels[1] and levels[1]:IsShown() then self:Close(); return end
+  self.onPick = nil
+  self:OpenLevel(1, nodes, anchor)
+end
+
 -- opts.onPick(group, name, label): Guide-Wahl an den Aufrufer (Guide-Tabs „+“) statt selbst zu laden
 function M:Open(anchor, opts)
   if levels[1] and levels[1]:IsShown() then self:Close(); return end

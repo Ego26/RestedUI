@@ -5,7 +5,7 @@ local VM = {}
 ns.ViewModel = VM
 
 VM.H = {
-  header = 44, progress = 27, task = 30,
+  header = 44, tabs = 26, progress = 27, task = 30,
   nextRow = 24, footer = 44, noguideBody = 96, previewBar = 56, flightBar = 30,
   maxHeight = 620,
 }

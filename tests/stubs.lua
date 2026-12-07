@@ -101,7 +101,7 @@ function S.newRXP()
   rxp.settings = { profile = {} }
 
   rxp.guideTables = {
-    ["RestedXP Alliance 30-40||32-33 Hillsbrad/Arathi"] = { name = "32-33 Hillsbrad/Arathi", subgroup = "30-40" },
+    ["RestedXP Alliance 30-40||32-33 Hillsbrad/Arathi"] = { key = "G|S|N", name = "32-33 Hillsbrad/Arathi", subgroup = "30-40" },
     ["RestedXP Alliance 30-40||Old"] = { name = "Old", inactive = true },
   }
   -- Form wie GuideLoader.lua:196: {name = ..., group = ...}
