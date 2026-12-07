@@ -167,6 +167,28 @@ return {
     T.eq(t.close.shown, false)
   end,
 
+  -- Spieltest (Blizzard-Look): der Tooltip über dem × verdeckte das × und die Tab-Zeile. Das × braucht keinen
+  -- Tooltip; der volle Titel erscheint unter der Leiste, nie über den Tabs.
+  ["Leiste: Tooltips verdecken die Tabs nicht"] = function()
+    local GT = ui({ current = "a", tabs = { list = { e("a"), e("b") }, active = 1 } })
+    local tip = { owned = nil }
+    function tip:SetOwner(owner, anchor) self.owner, self.anchor = owner, anchor end
+    function tip:SetText() end
+    function tip:Show() self.shown = true end
+    function tip:IsOwned(o) return self.owner == o end
+    function tip:Hide() self.shown = false end
+    local old = _G.GameTooltip
+    _G.GameTooltip = tip
+    local t = GT.tabs.items[1]
+    t.scripts.OnEnter(t)
+    T.eq(tip.anchor, "ANCHOR_BOTTOM", "Titel unter der Leiste")
+    t.scripts.OnLeave(t)
+    tip.shown = nil
+    t.close.scripts.OnEnter(t.close)
+    _G.GameTooltip = old
+    T.eq(tip.shown, nil, "kein Tooltip am ×")
+  end,
+
   -- Spieltest: der einzige Tab hält keinen Platz für das × frei
   ["Leiste: einziger kurzer Tab zeigt den ganzen Titel"] = function()
     local GT = ui({ current = "Tempel" }) -- „Guide Tempel“, 12 Zeichen à 7 px

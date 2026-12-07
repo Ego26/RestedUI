@@ -179,9 +179,10 @@ function GT:OpenMore(anchor)
   ns.GuideMenu:OpenList(anchor, nodes)
 end
 
+-- unter der Leiste (Spieltest, Blizzard-Look: oben angehängt lag der Tooltip über der Tab-Zeile und dem ×)
 local function tooltip(owner, text)
   if not GameTooltip then return end
-  GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+  GameTooltip:SetOwner(owner, "ANCHOR_BOTTOM")
   GameTooltip:SetText(text, 1, 1, 1)
   GameTooltip:Show()
 end
@@ -207,9 +208,9 @@ local function createTab(bar)
   c.label:SetPoint("CENTER")
   c.label:SetText("×")
   c:SetScript("OnClick", function() GT:CloseTab(t.index) end)
-  c:SetScript("OnEnter", function(self) self.label:SetTextColor(Theme.RGBA("text")); tooltip(self, L("TAB_CLOSE")) end)
+  c:SetScript("OnEnter", function(self) self.label:SetTextColor(Theme.RGBA("text")) end) -- × erklärt sich selbst
   c:SetScript("OnLeave", function(self)
-    self.label:SetTextColor(Theme.RGBA("muted")); hideTooltip(self)
+    self.label:SetTextColor(Theme.RGBA("muted"))
     if not t:IsMouseOver() then self:Hide() end
   end)
   c:Hide()
