@@ -11,6 +11,8 @@ local CARD_PAD = 12
 local COMPACT_PAD = 8 -- Ansicht „Kompakt“: Rand oben/unten statt Kopf und Fuß
 local PORTRAIT = 56 -- NPC-3D-Porträt (Teil 5)
 local TEXT_X = 34 -- Badge (24, W.BADGE_SIZE) + Abstand
+-- Aufbau Jetzt / Nebenbei / Danach (Nutzer 2026-12-07): Überschrift jedes Blocks über seiner Karte
+local SECTION_HEAD = 20
 
 local function L(key) return ns.L[key] end
 
@@ -588,15 +590,19 @@ function GW:Create()
   self.sideCard:Hide()
   self.nextCard = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   self.nextCard:Hide()
-  self.sideTitle = W.Text(self.sideCard, 12, "semibold", "muted")
+  self.sideTitle = W.Text(self.sideCard, 12, "semibold", "headingMuted")
+  -- Überschrift über dem aktuellen Schritt („Jetzt · Schritt 50“), Stil wie „Nebenbei“ und „Danach“
+  self.nowTitle = W.Text(content, 12, "semibold", "headingMuted")
+  self.nowTitle:Hide()
   -- „Nebenbei“ oben (Schalter): Kopfzeile klappt die Aufgaben auf und zu
   self.sideCaret = self.sideCard:CreateTexture(nil, "OVERLAY")
   self.sideCaret:SetVertexColor(Theme.RGBA("muted"))
   self.sideCaret:Hide()
   local st = CreateFrame("Button", nil, self.sideCard)
-  st:SetPoint("TOPLEFT", 0, 0)
-  st:SetPoint("TOPRIGHT", 0, 0)
-  st:SetHeight(CARD_PAD + 20) -- Kopfzeile des Abschnitts (SECTION_HEAD)
+  -- Überschriftzeile über der Karte
+  st:SetPoint("BOTTOMLEFT", self.sideCard, "TOPLEFT", 0, 0)
+  st:SetPoint("BOTTOMRIGHT", self.sideCard, "TOPRIGHT", 0, 0)
+  st:SetHeight(SECTION_HEAD)
   st:SetScript("OnClick", function()
     ns.db.window.sideOpen = not ns.db.window.sideOpen
     GW:Refresh()
@@ -605,7 +611,7 @@ function GW:Create()
     GW.sideTitle:SetTextColor(Theme.RGBA("text")); GW.sideCaret:SetVertexColor(Theme.RGBA("text"))
   end)
   st:SetScript("OnLeave", function()
-    GW.sideTitle:SetTextColor(Theme.RGBA("muted")); GW.sideCaret:SetVertexColor(Theme.RGBA("muted"))
+    GW.sideTitle:SetTextColor(Theme.RGBA("headingMuted")); GW.sideCaret:SetVertexColor(Theme.RGBA("muted"))
   end)
   st:Hide()
   self.sideToggle = st
@@ -1388,25 +1394,25 @@ function GW:ArrowSideStep()
   return VM.SideTarget(vm.side, nav and nav.point and nav.point.stepIndex, vm.main and vm.main.index)
 end
 
--- Abschnitt als Karte unter dem Schritt: Überschrift innen, Zeilen mit dem Einzug der Schrittkarte
-local SECTION_HEAD = 20
+-- Abschnitt als Karte: Überschrift darüber (wie „Jetzt“), Zeilen mit dem Einzug der Schrittkarte. Die
+-- Überschrift bleibt Kind der Karte, damit sie mitwandert („Danach“ unter dem Fenster in Kompakt)
 local function openSection(self, card, titleFS, titleText, y)
   local cardW = self:GetWidth() - 2 * CARD_X
   card:ClearAllPoints()
-  card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
+  card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -(y + SECTION_HEAD))
   card:SetWidth(cardW)
   card:Show()
   titleFS:ClearAllPoints()
-  titleFS:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -CARD_PAD)
+  titleFS:SetPoint("BOTTOMLEFT", card, "TOPLEFT", CARD_PAD, 5)
   titleFS:SetText(titleText)
   titleFS:Show()
-  return CARD_PAD + SECTION_HEAD, cardW - 2 * CARD_PAD
+  return CARD_PAD, cardW - 2 * CARD_PAD
 end
 
 local function closeSection(card, inner, y)
   local h = inner + CARD_PAD - 4
   card:SetHeight(h)
-  return y + h + 10
+  return y + SECTION_HEAD + h + 10
 end
 
 -- „Nebenbei“ in Gruppen je Quest: Überschrift (Punkt + Name in Questfarbe), Aufgaben eingerückt mit Linie
@@ -1418,18 +1424,18 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
   if #groups == 0 then card:Hide(); return y end
   local outerY = y
   local rowW
-  local title = L("ON_THE_SIDE")
+  -- Überschrift immer mit Anzahl; oben als Leiste eingeklappt nur Questnamen und Pfeil-Aufgabe
+  local open = not atTop or (ns.db.window.sideOpen and true or false)
+  local count
+  groups, count = VM.SideCollapsed(groups, open, arrowStep)
+  local title = VM.SideHeading(count)
   if atTop then
-    local open = ns.db.window.sideOpen and true or false
-    local count
-    groups, count = VM.SideCollapsed(groups, open, arrowStep)
-    title = title .. "  ·  " .. (count == 1 and L("SIDE_COUNT_ONE") or string.format(L("SIDE_COUNT"), count))
     local c = self.sideCaret
     W.SetIcon(c, Theme.Icon("caret"), 10)
     -- Pfeil nach unten = aufklappen, nach oben = zuklappen
     if open then c:SetTexCoord(0, 1, 1, 0) else c:SetTexCoord(0, 1, 0, 1) end
     c:ClearAllPoints()
-    c:SetPoint("TOPRIGHT", card, "TOPRIGHT", -CARD_PAD, -(CARD_PAD + 3))
+    c:SetPoint("BOTTOMRIGHT", card, "TOPRIGHT", -CARD_PAD, 7)
     c:Show()
     self.sideToggle:Show()
   else
@@ -1673,6 +1679,17 @@ function GW:Refresh()
     y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors or {}, self.sideKeep), y, self.arrowSide, true)
   end
 
+  -- „Jetzt“: Überschrift über allem zum aktuellen Schritt (Vorschritt, Karte, Ruhestein, Bevor du gehst, Gruppe)
+  if vm.main then
+    self.nowTitle:ClearAllPoints()
+    self.nowTitle:SetPoint("BOTTOMLEFT", self.content, "TOPLEFT", CARD_X + CARD_PAD, -(y + SECTION_HEAD - 5))
+    self.nowTitle:SetText(VM.NowHeading(vm.main.index, vm.isPreview))
+    self.nowTitle:Show()
+    y = y + SECTION_HEAD
+  else
+    self.nowTitle:Hide()
+  end
+
   -- Vorschritt (Teil 3): fehlende Quest vor dem RestedXP-Schritt
   local presteps = (not vm.isPreview and ns.QuestService) and ns.QuestService.presteps or {}
   if presteps[1] then
@@ -1748,7 +1765,7 @@ function GW:Refresh()
     local nh = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, 0)
     if nh > 0 then
       self.nextCard:ClearAllPoints()
-      self.nextCard:SetPoint("TOPLEFT", self.shellBottom, "TOPLEFT", CARD_X, -COMPACT_PAD)
+      self.nextCard:SetPoint("TOPLEFT", self.shellBottom, "TOPLEFT", CARD_X, -(COMPACT_PAD + SECTION_HEAD))
       self.nextCard:SetWidth(self:GetWidth() - 2 * CARD_X)
     end
     local sh = (nh > 0 and (COMPACT_PAD + nh - 4) or 0) + H.footer
