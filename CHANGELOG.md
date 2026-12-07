@@ -62,8 +62,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   goes elsewhere" under All settings → Navigation turns this off.
 - The yellow dots and step numbers on the world map are sharp again
   instead of pixelated, also after zooming the map, and the numbers fit
-  inside their dots. Two upcoming steps at the same place share one dot
-  instead of two numbers lying on top of each other.
+  inside their dots. Dots and rings never lie on top of each other any
+  more: where two would touch, only the more important one shows (the
+  arrow's target, then the current step, then the next steps in order).
+  Zoom in and the others appear.
 - RestedXP's welcome window "Welcome, select a guide" no longer pops up on
   new characters. You pick the guide in the RestedUI window; RestedXP's
   menu still opens it by hand.

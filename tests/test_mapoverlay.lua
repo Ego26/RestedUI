@@ -139,6 +139,22 @@ return {
     T.eq(#pins, 2, "Spieltest: „80“ lag über „81“ und sah verschmiert aus")
     T.eq(pins[1].step, 80); T.eq(pins[1].label, "80"); T.eq(pins[2].step, 82)
   end,
+  ["Declutter: Punkte, die sich auf dem Bildschirm berühren, weichen dem wichtigeren"] = function()
+    local MO = load().MapOverlay
+    local items = {
+      { x = 0, y = 0, r = 10, prio = 2 },   -- Danach 80
+      { x = 15, y = 0, r = 10, prio = 2 },  -- Danach 81, berührt 80
+      { x = 50, y = 0, r = 10, prio = 2 },  -- Danach 82, frei
+      { x = 30, y = 0, r = 10, prio = 1 },  -- Wegpunkt des aktuellen Schritts: wichtiger als 82? berührt 82 nicht
+      { x = 58, y = 0, r = 10, prio = 0 },  -- Zielring: geht immer vor
+    }
+    local hidden = MO.Declutter(items)
+    T.eq(hidden[1], nil); T.eq(hidden[2], true, "81 läge über 80")
+    T.eq(hidden[3], true, "82 läge unter dem Zielring")
+    T.eq(hidden[4], nil); T.eq(hidden[5], nil)
+    T.eq(next(MO.Declutter({ { x = 0, y = 0, r = 10, prio = 2 }, { x = 21, y = 0, r = 10, prio = 2 } })), nil,
+      "1 Pixel Abstand reicht")
+  end,
   ["BadgeAt: Ziel sitzt auf einem nummerierten Punkt → kein zweiter Ring darüber"] = function()
     local MO = load().MapOverlay
     local badges = { { wx = 100, wy = 200, instance = 1, step = 80 } }

@@ -210,6 +210,34 @@ local function crispCircles(f)
   end
 end
 
+-- Karte verschoben/gezoomt: Punkte und Ringe, die sich auf dem Bildschirm berühren, ausblenden (der wichtigere
+-- bleibt: Zielring, dann Wegpunkt des aktuellen Schritts, dann „Danach“ in Reihenfolge); jedes Bild neu
+function MO.DeclutterWorld()
+  local p, frames, items = pools.world, {}, {}
+  for i = 1, p.used do
+    local f = p.items[i]
+    local prio = f and rawget(f, "dotPrio")
+    if prio and f:IsVisible() then
+      local cx, cy = f:GetCenter()
+      local s = f:GetEffectiveScale()
+      if cx and s then
+        frames[#frames + 1] = f
+        items[#items + 1] = { x = (cx + (rawget(f, "shiftX") or 0)) * s, y = cy * s, r = f:GetWidth() * s / 2,
+                              prio = prio }
+      end
+    end
+  end
+  local hidden = MO.Declutter(items)
+  for i, f in ipairs(frames) do
+    local hide = hidden[i] or false
+    if (rawget(f, "cluttered") or false) ~= hide then
+      f.cluttered = hide
+      f:SetAlpha(hide and 0 or 1)
+      f:EnableMouse(not hide and f.tip ~= nil)
+    end
+  end
+end
+
 -- Karte verschoben/gezoomt: Zahlen wieder auf ganze Pixel (jedes Bild, nur bei offener Karte)
 function MO.SnapBadges()
   if not GetPhysicalScreenSize then return end
@@ -258,6 +286,8 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   end
   f.badgeLabel = nil -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
   f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
+  f.dotPrio = nil -- nimmt an „nie übereinander“ teil (MO.DeclutterWorld), setzt worldPin
+  if rawget(f, "cluttered") then f.cluttered = nil; f:SetAlpha(1) end
   f:EnableMouse(tip ~= nil)
   f:Show()
   return f
@@ -313,6 +343,30 @@ local function player() return ns.Geo.PlayerPoint(HBD) end
 local RING_OUTER = 30 / 64
 local MINI_PLAYER_GAP = 8 -- px: halbe Größe des Spielerpfeils auf der Minimap
 function MO.RingRadius(size) return size * RING_OUTER end
+
+-- Punkte dürfen nie übereinander liegen (Nutzer): items { x, y, r, prio } in Bildschirmeinheiten; der
+-- wichtigere (kleinere prio, sonst früher) bleibt, wer ihn berührt (weniger als 1 Einheit Abstand), weicht.
+-- → { [i] = true } für die auszublendenden
+function MO.Declutter(items)
+  local order = {}
+  for i = 1, #items do order[i] = i end
+  table.sort(order, function(a, b)
+    local pa, pb = items[a].prio or 9, items[b].prio or 9
+    if pa ~= pb then return pa < pb end
+    return a < b
+  end)
+  local kept, hidden = {}, {}
+  for _, i in ipairs(order) do
+    local it, clash = items[i], false
+    for _, k in ipairs(kept) do
+      local o = items[k]
+      local dx, dy, min = it.x - o.x, it.y - o.y, it.r + o.r + 1
+      if dx * dx + dy * dy < min * min then clash = true; break end
+    end
+    if clash then hidden[i] = true else kept[#kept + 1] = i end
+  end
+  return hidden
+end
 
 -- nummerierter Punkt am Ort p (wenige Yards)? Dann markiert er das Ziel schon (Spieltest: der Zielring lag
 -- fast deckungsgleich auf dem Punktrand und sah unsauber aus)
@@ -648,7 +702,10 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show
   Pins:AddWorldMapIconWorld(MO.world, f, instance, wx, wy, show or SHOW())
   if texPath == Theme.TEX.circle then
     f.crispSize = size
+    f.dotPrio = 2
     crispCircles(f)
+  elseif texPath == Theme.TEX.ring then
+    f.dotPrio = 0
   end
   if texPath == Theme.TEX.ring then
     MO.ringFrame = f
@@ -1046,6 +1103,7 @@ function MO:RefreshWorld()
       end
       -- wie die „Danach“-Kreise (Spieltest: kleiner Punkt mit Nummer daneben, ohne Tooltip auf der Nummer)
       local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, w.instance, w.wx, w.wy, tip)
+      f.dotPrio = 1
       stepBadge(f, MO.PinNumber(si, ns.db.window.stepNumbers ~= false))
       local dx = MO.PinShift(w, badges)
       if dx ~= 0 then MO.ShiftPin(f, dx) end
@@ -1248,7 +1306,7 @@ function MO:Start()
     h:GetParent():HookScript("OnSizeChanged", function() MO.Draw(renderWorld) end)
     local acc = 0
     h:SetScript("OnUpdate", function(self, elapsed)
-      if not MO.disabled then MO.Draw(followWorld); MO.SnapBadges() end
+      if not MO.disabled then MO.Draw(followWorld); MO.DeclutterWorld(); MO.SnapBadges() end
       acc = acc + elapsed
       if acc < 0.2 then return end
       acc = 0
