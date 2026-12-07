@@ -64,9 +64,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   mit dem Ruhestein, als brächte er dich ans Ziel des Guides. Stattdessen
   führen Pfeil und Kartenlinie dorthin, wo der Guide weitergeht, unter dem
   Pfeil steht „(statt Ruhestein)“. Bist du dort angekommen, gilt die
-  Ruhestein-Aufgabe als erledigt und der Guide geht weiter. „Weg zeigen,
-  wenn der Ruhestein woanders hinführt“ unter Alle Einstellungen →
-  Navigation schaltet das ab.
+  Ruhestein-Aufgabe als erledigt und der Guide geht weiter.
+- Schickt dich der Guide mit Boot oder Zeppelin genau dorthin, wo dein
+  Ruhestein gesetzt ist, sagt der Pfeil wie bei Zygor „Ruhestein nach Booty
+  Bay (statt Boot)“, solange der Ruhestein bereit ist. Bei Ankunft gilt
+  der Schritt als erledigt. RestedXP schickt dich immer zum Anleger.
+  „Ruhestein klug nutzen“ unter Alle Einstellungen → Navigation schaltet
+  beides ab.
 - Die gelben Punkte und Schrittnummern auf der Weltkarte sind wieder scharf
   statt verpixelt, auch nach dem Zoomen der Karte, und die Zahlen sitzen
   genau in der Mitte ihrer Punkte. Punkte liegen nie übereinander und

@@ -25,10 +25,10 @@ end
 
 -- Ort aus dem Guide-Text „Ruhestein nach X“ / „Hearth to X“ (ohne Farbcodes und Satzende)
 local TEXT_PLACE = { "[Rr]uhestein nach (.+)", "[Hh]earth back to (.+)", "[Hh]earth to (.+)" }
-local function textPlace(text)
+local function textPlace(text, patterns)
   if type(text) ~= "string" then return nil end
   local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub(">>", "")
-  for _, pat in ipairs(TEXT_PLACE) do
+  for _, pat in ipairs(patterns or TEXT_PLACE) do
     local p = plain:match(pat)
     if p then
       p = p:gsub("[%.!%(\n].*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -44,6 +44,31 @@ local function norm(s)
     if s:sub(1, #a) == a then s = s:sub(#a + 1) end
   end
   return s
+end
+
+local function samePlace(a, b)
+  a, b = norm(a), norm(b)
+  return a ~= "" and b ~= "" and (a:find(b, 1, true) or b:find(a, 1, true)) and true or false
+end
+
+-- Ziel eines Boot-, Schiff- oder Zeppelin-Schritts („Nehmt das Boot nach Booty Bay“) oder nil
+local TRAVEL_PLACE = { "[Bb]oot nach (.+)", "[Ss]chiff nach (.+)", "[Zz]eppelin nach (.+)",
+                       "[Bb]oat to (.+)", "[Ss]hip to (.+)", "[Zz]eppelin to (.+)" }
+function H.TravelPlace(text) return textPlace(text, TRAVEL_PLACE) end
+
+-- Spieltest: „Nehmt das Boot nach Booty Bay“, obwohl der Ruhestein in Booty Bay steht → wie Zygor: der
+-- Ruhestein ist die Reise. Offene Boot-/Zeppelin-Aufgabe zum Heimatort in einem aktiven Schritt oder nil
+function H.BoatHome(active, bind)
+  if type(bind) ~= "string" or bind == "" then return nil end
+  for _, s in ipairs(active or {}) do
+    for _, t in ipairs(s.tasks or {}) do
+      if type(t) == "table" and not (t.info or t.completed or t.skipped) then
+        local place = H.TravelPlace(t.text)
+        if place and samePlace(place, bind) then return t end
+      end
+    end
+  end
+  return nil
 end
 
 -- Spieltest: der Guide sagt „Ruhestein nach Die Nijelspitze“, der Heimatort ist aber Beutebucht (den
@@ -97,6 +122,13 @@ end
 -- near = am Ziel des Pfeils): diese offene Ruhestein-Aufgabe gilt als erledigt (wie Zygor; Spieltest: der
 -- Schritt blieb sonst hängen, weil man den Ruhestein nie benutzt). zones = Namen des aktuellen Orts.
 function H.Arrived(active, bind, zones, near)
+  -- Boot zum Heimatort (per Ruhestein oder doch mit dem Boot): angekommen, wenn der Ort passt
+  local boat = H.BoatHome(active, bind)
+  if boat then
+    for _, z in ipairs(zones or {}) do
+      if type(z) == "string" and samePlace(z, bind) then return boat end
+    end
+  end
   for _, s in ipairs(active or {}) do
     for _, t in ipairs(s.tasks or {}) do
       local place = openHs(t) and H.WrongBind(t.text, bind)
@@ -189,6 +221,20 @@ local function learnHere()
   if ns.cdb and H.Learn(ns.cdb.hearth, bindName(), p) and ns.Navigator then ns.Navigator:Invalidate() end
 end
 
+-- Boot-Schritt zum Heimatort und Ruhestein bereit (Schalter „Ruhestein klug nutzen“): diese Aufgabe, sonst nil
+function H.TripTask(steps)
+  if ns.db and ns.db.nav and ns.db.nav.hearthDetour == false then return nil end
+  local name = bindName()
+  if not (name and H.Ready()) then return nil end
+  if not steps then
+    local A = ns.Adapter
+    local ok, s = pcall(A.GetActiveSteps, A)
+    if not ok then return nil end
+    steps = s
+  end
+  return H.BoatHome(steps, name)
+end
+
 -- Was der Navigator braucht: nil, wenn der Ruhestein nicht bereit ist
 function H.Info()
   local name = bindName()
@@ -202,7 +248,7 @@ function H.Info()
     local okU, up = pcall(A.FindUpcomingHearth, A, ((okC and cur) or 1) - 1, 9)
     reserved = okU and up ~= nil
   end
-  return { ready = true, name = name, guide = guide, reserved = reserved,
+  return { ready = true, name = name, guide = guide, reserved = reserved, trip = H.TripTask(okS and steps or nil) ~= nil,
            point = H.Point(ns.cdb and ns.cdb.hearth, name) }
 end
 

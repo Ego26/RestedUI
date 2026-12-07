@@ -224,6 +224,18 @@ return {
     T.truthy(r.total < 60, "Ruhestein + 50 yd")
   end,
 
+  -- Spieltest: „Nehmt das Boot nach Booty Bay“, Ruhestein steht in Booty Bay → der Ruhestein IST die Reise
+  -- (trip): auch wenn das Ziel (Anleger) nah ist oder der Heimatort woanders liegt als der Anleger
+  ["Ruhestein statt Boot zum Heimatort (trip): immer Ruhestein, nur ein Abschnitt"] = function()
+    local R = load()
+    local dock = { wx = 300, wy = 0, instance = 0 }
+    local walk = R.Plan(player, dock, {}, flight, 7)
+    local home = { wx = -9000, wy = 0, instance = 1 }
+    local r = R.Hearth(walk, player, dock, { ready = true, trip = true, name = "Booty Bay", point = home }, 7)
+    T.eq(r.mode, "hearth"); T.eq(legKinds(r), "hearth"); T.eq(r.legs[1].to, home); T.eq(r.legs[1].name, "Booty Bay")
+    T.eq(R.Hearth(walk, player, dock, { ready = false, trip = true, name = "Booty Bay" }, 7), walk, "abklingend: Boot")
+  end,
+
   ["Ruhestein: nicht bereit → Route bleibt"] = function()
     local R = load()
     local walk = R.Plan(player, { wx = 3650, wy = 0, instance = 0 }, {}, flight, 7)

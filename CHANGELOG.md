@@ -60,9 +60,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   with the hearthstone as if it took you where the guide expects. Instead,
   the arrow and the map line lead to where the guide continues, with
   "(instead of hearthing)" below the arrow. Once you arrive there, the
-  hearthstone task counts as done and the guide moves on. "Guide when the
-  hearthstone goes elsewhere" under All settings → Navigation turns this
-  off.
+  hearthstone task counts as done and the guide moves on.
+- When the guide sends you by boat or zeppelin to the place your
+  hearthstone is set to, the arrow says "Hearth to Booty Bay (instead of
+  the boat)", like Zygor, as long as the hearthstone is ready. The step
+  counts as done once you arrive. RestedXP always sends you to the dock.
+  "Use the hearthstone smartly" under All settings → Navigation turns
+  both off.
 - The yellow dots and step numbers on the world map are sharp again
   instead of pixelated, also after zooming the map, and the numbers sit
   exactly in the middle of their dots. Dots never lie on top of each

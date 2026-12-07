@@ -7,6 +7,32 @@ local function load()
 end
 
 return {
+  -- Spieltest: „Nehmt das Boot nach Booty Bay“, obwohl der Ruhestein in Booty Bay steht (wie Zygor: Ruhestein)
+  ["TravelPlace: Ziel aus Boot-, Schiff- und Zeppelin-Schritten"] = function()
+    local H = load()
+    T.eq(H.TravelPlace("Nehmt das Boot nach |cFFFFFFFFBooty Bay|r"), "Booty Bay")
+    T.eq(H.TravelPlace("Take the boat to Booty Bay."), "Booty Bay")
+    T.eq(H.TravelPlace("Nehmt den Zeppelin nach Orgrimmar"), "Orgrimmar")
+    T.eq(H.TravelPlace("Take the zeppelin to Undercity"), "Undercity")
+    T.eq(H.TravelPlace("Nehmt das Schiff nach Theramore"), "Theramore")
+    T.eq(H.TravelPlace("Sprich mit Kravel"), nil)
+    T.eq(H.TravelPlace(nil), nil)
+  end,
+  ["BoatHome: offene Boot-Aufgabe zum Heimatort"] = function()
+    local H = load()
+    local boat = { kind = "goto", text = "Nehmt das Boot nach Booty Bay" }
+    T.eq(H.BoatHome({ { tasks = { boat } } }, "Booty Bay"), boat)
+    T.eq(H.BoatHome({ { tasks = { boat } } }, "Beutebucht"), nil, "anderer Heimatort")
+    T.eq(H.BoatHome({ { tasks = { { text = boat.text, completed = true } } } }, "Booty Bay"), nil, "erledigt")
+    T.eq(H.BoatHome({ { tasks = { boat } } }, nil), nil, "Heimatort unbekannt")
+  end,
+  ["Arrived: Boot-Aufgabe zum Heimatort gilt bei Ankunft dort als erledigt"] = function()
+    local H = load()
+    local boat = { kind = "goto", text = "Nehmt das Boot nach Booty Bay" }
+    T.eq(H.Arrived({ { tasks = { boat } } }, "Booty Bay", { "Stranglethorn Vale", "Booty Bay" }, false), boat)
+    T.eq(H.Arrived({ { tasks = { boat } } }, "Booty Bay", { "Das Brachland", "Ratschet" }, false), nil)
+  end,
+
   ["Learn/Point: Heimatort je Name merken"] = function()
     local H = load()
     local store = {}
