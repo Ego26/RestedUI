@@ -646,7 +646,7 @@ return {
   end,
 
   -- Teil 6: Tiefe ohne Mausfänger – Schatten sind Texturen ganz unten im Rahmen
-  ["Shadow: 8 Randtexturen unter Rahmen und Füllung, über den Rand hinaus"] = function()
+  ["Shadow: 12 Randtexturen unter Rahmen und Füllung, über den Rand hinaus"] = function()
     local ns = load("normal")
     local texs = {}
     local frame = {}
@@ -661,13 +661,48 @@ return {
       return t
     end
     local sh = ns.W.Shadow(frame, 12)
-    T.eq(#texs, 8, "ohne Mittelstück")
+    T.eq(#texs, 12, "ohne Mittelstück")
     for _, t in ipairs(texs) do
       T.eq(t.layer, "BACKGROUND"); T.eq(t.sub, -8)
       T.truthy(t.path:find("shadow", 1, true), "Schattentextur")
       T.eq(t.color[1], 0); T.truthy(t.color[4] > 0 and t.color[4] <= 0.6, "dezent")
     end
     T.eq(sh.TL.points[1][4], -12, "ragt links hinaus"); T.eq(sh.TL.points[1][5], 12, "ragt oben hinaus")
+  end,
+
+  -- Spieltest: bei durchscheinendem Fenster war innen ein hellerer Kasten – der Schatten ragte 18 px ins
+  -- Fenster und dunkelte den Rand ab. Jetzt nur die äußere Hälfte des Verlaufs, ganz außerhalb.
+  ["Shadow: liegt ganz außerhalb des Rahmens"] = function()
+    local ns = load("normal")
+    local frame = {}
+    function frame:CreateTexture()
+      local t = { points = {} }
+      function t:SetTexture() end
+      function t:SetTexCoord(...) self.tc = { ... } end
+      function t:SetVertexColor() end
+      function t:SetSize(w, h) self.w, self.h = w, h end
+      function t:SetPoint(...) self.points[#self.points + 1] = { ... } end
+      return t
+    end
+    local sh = ns.W.Shadow(frame, 12)
+    local h = 12 / 64
+    -- Streifen über/unter dem Rahmen: 24 breit, 12 hoch, enden an der Rahmenkante
+    for _, k in ipairs({ "TL", "TR", "BL", "BR" }) do
+      T.eq(sh[k].w, 24, k); T.eq(sh[k].h, 12, k)
+    end
+    T.eq(sh.TL.points[1][4], -12); T.eq(sh.TL.points[1][5], 12)
+    T.eq(sh.BR.points[1][4], 12); T.eq(sh.BR.points[1][5], -12)
+    -- Streifen neben dem Rahmen: 12 × 12, beginnen auf Höhe der Rahmenkante
+    for _, k in ipairs({ "TLv", "TRv", "BLv", "BRv" }) do
+      T.eq(sh[k].w, 12, k); T.eq(sh[k].h, 12, k); T.eq(sh[k].points[1][5], 0, k)
+    end
+    T.eq(sh.TLv.points[1][4], -12); T.eq(sh.BRv.points[1][4], 12)
+    -- nur die äußere Hälfte des Verlaufs; Übergänge zu den Kanten bei 24/64 wie im Bild
+    T.eq(sh.TL.tc[2], 24 / 64); T.eq(sh.TL.tc[4], h)
+    T.eq(sh.TLv.tc[2], h); T.eq(sh.TLv.tc[3], h); T.eq(sh.TLv.tc[4], 24 / 64)
+    T.eq(sh.BRv.tc[1], 1 - h); T.eq(sh.BRv.tc[3], 1 - 24 / 64); T.eq(sh.BRv.tc[4], 1 - h)
+    T.eq(sh.T.tc[1], 24 / 64); T.eq(sh.T.tc[4], h); T.eq(sh.B.tc[3], 1 - h)
+    T.eq(sh.L.tc[2], h); T.eq(sh.L.tc[3], 24 / 64); T.eq(sh.R.tc[1], 1 - h)
   end,
 
   -- Spieltest: rechter Goldrand am Porträt fehlte. Der Rand ist der Streifen zwischen Rand- und

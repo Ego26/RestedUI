@@ -294,8 +294,11 @@ function W.Shadow(frame, spread, alpha)
     return s
   end
   spread = spread or 12
-  local c = spread * 2
-  local f = SHADOW_EDGE
+  -- ganz außerhalb des Rahmens (Spieltest: bei durchscheinendem Fenster dunkelte die innere Hälfte einen
+  -- Randstreifen ab, innen blieb ein hellerer Kasten). Jede Ecke als zwei Streifen außen herum – sie decken
+  -- dasselbe ab wie früher die halbe Ecke außen, das innere Viertel entfällt; die Übergänge bleiben nahtlos.
+  local sp, c = spread, spread * 2
+  local f, h = SHADOW_EDGE, SHADOW_EDGE / 2
   local s = {}
   local function tex(l, r, t, b)
     local x = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
@@ -304,14 +307,20 @@ function W.Shadow(frame, spread, alpha)
     x:SetVertexColor(0, 0, 0, alpha or 0.45)
     return x
   end
-  s.TL = tex(0, f, 0, f); s.TL:SetSize(c, c); s.TL:SetPoint("TOPLEFT", frame, "TOPLEFT", -spread, spread)
-  s.TR = tex(1 - f, 1, 0, f); s.TR:SetSize(c, c); s.TR:SetPoint("TOPRIGHT", frame, "TOPRIGHT", spread, spread)
-  s.BL = tex(0, f, 1 - f, 1); s.BL:SetSize(c, c); s.BL:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -spread, -spread)
-  s.BR = tex(1 - f, 1, 1 - f, 1); s.BR:SetSize(c, c); s.BR:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", spread, -spread)
-  s.T = tex(f, 1 - f, 0, f); s.T:SetPoint("TOPLEFT", s.TL, "TOPRIGHT"); s.T:SetPoint("BOTTOMRIGHT", s.TR, "BOTTOMLEFT")
-  s.B = tex(f, 1 - f, 1 - f, 1); s.B:SetPoint("TOPLEFT", s.BL, "TOPRIGHT"); s.B:SetPoint("BOTTOMRIGHT", s.BR, "BOTTOMLEFT")
-  s.L = tex(0, f, f, 1 - f); s.L:SetPoint("TOPLEFT", s.TL, "BOTTOMLEFT"); s.L:SetPoint("BOTTOMRIGHT", s.BL, "TOPRIGHT")
-  s.R = tex(1 - f, 1, f, 1 - f); s.R:SetPoint("TOPLEFT", s.TR, "BOTTOMLEFT"); s.R:SetPoint("BOTTOMRIGHT", s.BR, "TOPRIGHT")
+  -- Ecken oben/unten: Streifen über bzw. unter dem Rahmen
+  s.TL = tex(0, f, 0, h); s.TL:SetSize(c, sp); s.TL:SetPoint("TOPLEFT", frame, "TOPLEFT", -sp, sp)
+  s.TR = tex(1 - f, 1, 0, h); s.TR:SetSize(c, sp); s.TR:SetPoint("TOPRIGHT", frame, "TOPRIGHT", sp, sp)
+  s.BL = tex(0, f, 1 - h, 1); s.BL:SetSize(c, sp); s.BL:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -sp, -sp)
+  s.BR = tex(1 - f, 1, 1 - h, 1); s.BR:SetSize(c, sp); s.BR:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", sp, -sp)
+  -- Ecken seitlich: Streifen links bzw. rechts neben dem Rahmen
+  s.TLv = tex(0, h, h, f); s.TLv:SetSize(sp, sp); s.TLv:SetPoint("TOPLEFT", frame, "TOPLEFT", -sp, 0)
+  s.TRv = tex(1 - h, 1, h, f); s.TRv:SetSize(sp, sp); s.TRv:SetPoint("TOPRIGHT", frame, "TOPRIGHT", sp, 0)
+  s.BLv = tex(0, h, 1 - f, 1 - h); s.BLv:SetSize(sp, sp); s.BLv:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -sp, 0)
+  s.BRv = tex(1 - h, 1, 1 - f, 1 - h); s.BRv:SetSize(sp, sp); s.BRv:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", sp, 0)
+  s.T = tex(f, 1 - f, 0, h); s.T:SetPoint("TOPLEFT", s.TL, "TOPRIGHT"); s.T:SetPoint("BOTTOMRIGHT", s.TR, "BOTTOMLEFT")
+  s.B = tex(f, 1 - f, 1 - h, 1); s.B:SetPoint("TOPLEFT", s.BL, "TOPRIGHT"); s.B:SetPoint("BOTTOMRIGHT", s.BR, "BOTTOMLEFT")
+  s.L = tex(0, h, f, 1 - f); s.L:SetPoint("TOPLEFT", s.TLv, "BOTTOMLEFT"); s.L:SetPoint("BOTTOMRIGHT", s.BLv, "TOPRIGHT")
+  s.R = tex(1 - h, 1, f, 1 - f); s.R:SetPoint("TOPLEFT", s.TRv, "BOTTOMLEFT"); s.R:SetPoint("BOTTOMRIGHT", s.BRv, "TOPRIGHT")
   -- kein Mittelstück: es läge unter durchscheinenden Fenstern und dunkelte sie zusätzlich ab
   function s:SetAlpha(a) for k, t in pairs(self) do if type(t) == "table" and t.SetVertexColor then t:SetVertexColor(0, 0, 0, a) end end end
   frame._shadow = s
