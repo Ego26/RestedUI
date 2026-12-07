@@ -82,6 +82,77 @@ local function mapWithArea(setup)
   }
 end
 
+-- Weltkarte mit Rahmen-Attrappen zeichnen (Mitte = Weltpunkt / 10), zweimal (Wiederverwendung) und aufräumen
+-- wie bei offener Karte → ok, err, placed (alle gesetzten Nadeln)
+local function drawWorld(upcoming, point)
+  local ns = load()
+  T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+  local placed = {}
+  local function region()
+    local r = { shown = true }
+    for _, m in ipairs({ "SetTexture", "SetPoint", "ClearAllPoints", "SetSize", "SetTexCoord", "SetVertexColor",
+                         "SetFont", "SetTextColor", "SetSnapToPixelGrid", "SetAllPoints", "SetDrawLayer",
+                         "SetBlendMode", "SetRotation", "SetDrawEdge" }) do r[m] = function() end end
+    function r:Show() self.shown = true end
+    function r:Hide() self.shown = false end
+    function r:GetVertexColor() return 0, 0, 0, 0.75 end
+    function r:SetText(t) self.text = t end
+    function r:GetStringWidth() return #(self.text or "") * 6 end
+    function r:GetStringHeight() return 10 end
+    return r
+  end
+  local function frame()
+    local f = { w = 0, h = 0, alpha = 1 }
+    for _, m in ipairs({ "SetScript", "HookScript", "EnableMouse", "SetHitRectInsets", "Show", "Hide" }) do
+      f[m] = function() end
+    end
+    function f:SetSize(w, h) self.w, self.h = w, h end
+    function f:SetWidth(w) self.w = w end
+    function f:GetWidth() return self.w end
+    function f:GetHeight() return self.h end
+    function f:SetAlpha(a) self.alpha = a end
+    function f:IsVisible() return true end
+    function f:IsShown() return true end
+    function f:GetEffectiveScale() return 1 end
+    function f:GetCenter() return self.cx, self.cy end
+    function f:CreateTexture() return region() end
+    function f:CreateFontString() return region() end
+    f.tex = nil
+    return f
+  end
+  local Pins = {
+    AddWorldMapIconWorld = function(_, _, f, inst, wx, wy) f.cx, f.cy = wx / 10, wy / 10; placed[#placed + 1] = f end,
+    AddMinimapIconWorld = function() end, RemoveAllWorldMapIcons = function() end, RemoveAllMinimapIcons = function() end,
+  }
+  local HBD = { GetPlayerWorldPosition = function() return 100, 100, 1 end, GetPlayerZone = function() return 1442 end,
+                GetWorldCoordinatesFromZone = function(_, x, y) return x * 1000, y * 1000, 1 end }
+  local old = { LibStub = _G.LibStub, CreateFrame = _G.CreateFrame, C_Timer = _G.C_Timer }
+  _G.LibStub = function(name) return name == "HereBeDragons-2.0" and HBD or Pins end
+  _G.CreateFrame = frame
+  _G.C_Timer = { After = function() end, NewTicker = function() end }
+  ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+  ns.db.nav.areas = false
+  ns.Adapter = { GetActiveSteps = function() return {} end, GetMapWaypoints = function() return {} end,
+                 GetPathLines = function() return {} end, GetCurrentIndex = function() return 85 end,
+                 GetUpcomingSteps = function() return upcoming end }
+  ns.ViewModel = { QuestColors = function() return {} end, AreaMaps = function() return {} end,
+                   TargetInfo = function() return nil, {} end }
+  ns.Navigator = { leg = 1, GetState = function()
+    return { status = "ok", point = point } end }
+  local ok, err = pcall(function()
+    ns.MapOverlay:Start()
+    ns.MapOverlay:RefreshWorld()
+    ns.MapOverlay.DeclutterWorld()
+    -- Spieltest: nach einer Pille brach das nächste Neuzeichnen ab (Punkt wiederverwendet) → Karte leer
+    ns.MapOverlay.worldDirty = true
+    ns.MapOverlay:RefreshWorld()
+    ns.MapOverlay.DeclutterWorld()
+  end)
+  -- auch leere Werte zurücksetzen (pairs überspringt nil: die Attrappe blieb sonst für andere Tests stehen)
+  _G.LibStub, _G.CreateFrame, _G.C_Timer = old.LibStub, old.CreateFrame, old.C_Timer
+  return ok, err, placed
+end
+
 return {
   -- Nutzer-Meldung: „I do not want the RestedUI arrow enabled, however I like 'Areas on map' … it seems to
   -- turn the area highlights off when disabling RestedUI arrow.“ → Gebiete unabhängig vom Pfeil
@@ -130,58 +201,59 @@ return {
     T.eq(MO.BadgeFontPx("123", 12), 8, "nie unter 8 (Spieltest: kaum lesbar)")
     T.eq(MO.BadgeFontPx("80", nil), 10, "ohne Skala: 17")
   end,
-  ["UpcomingPins: zwei Schritte am selben Ort → ein Punkt mit der ersten Nummer"] = function()
+  -- Nutzer: jeder Schritt behält seinen eigenen Punkt (ein zusammengelegter öffnet nur einen Schritt)
+  ["UpcomingPins: Schritte am selben Ort bekommen je einen eigenen Punkt"] = function()
     local MO = load().MapOverlay
     local steps = { { index = 80, location = { mapID = 1, x = 66, y = 7 } },
-                    { index = 81, location = { mapID = 1, x = 66, y = 7 } },
-                    { index = 82, location = { mapID = 1, x = 50, y = 50 } } }
+                    { index = 81, location = { mapID = 1, x = 66, y = 7 } } }
     local pins = MO.UpcomingPins(steps, function(_, x, y) return x * 1000, y * 1000, 1 end, true, true)
-    T.eq(#pins, 2, "Spieltest: „80“ lag über „81“ und sah verschmiert aus")
-    T.eq(pins[1].step, 80); T.eq(pins[1].label, "80·81", "alle Schritte bleiben sichtbar (Nutzer)")
-    T.eq(table.concat(pins[1].steps, ","), "80,81"); T.eq(#pins[1].stepsData, 2)
-    T.eq(pins[2].step, 82); T.eq(pins[2].label, "82")
-    local plain = MO.UpcomingPins(steps, function(_, x, y) return x * 1000, y * 1000, 1 end, true, false)
-    T.eq(plain[1].label, nil, "Nummern aus")
+    T.eq(#pins, 2); T.eq(pins[1].label, "80"); T.eq(pins[2].label, "81")
+    T.eq(MO.UpcomingPins(steps, function(_, x, y) return x * 1000, y * 1000, 1 end, true, false)[1].label, nil,
+      "Nummern aus")
   end,
-  ["Cluster: berührende Punkte werden einer, der wichtigere bleibt, Nummern wandern mit"] = function()
+  -- Punkte nie übereinander, nie zusammengelegt (Nutzer): berührende Punkte rücken in eine Reihe nach Nummer,
+  -- der wichtigste bleibt an seinem Ort. offsets[i] = { dx, dy } in Bildschirmeinheiten.
+  ["Layout: berührende Punkte stehen nebeneinander, der wichtigere bleibt an seinem Ort"] = function()
     local MO = load().MapOverlay
-    local w = function(label) return #label <= 2 and 20 or #label * 6 + 15 end
-    local hidden, labels = MO.Cluster({
-      { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
-      { x = 15, y = 0, h = 20, s = 1, prio = 1, nums = { 81 } },
-    }, w)
-    T.eq(hidden[1], 2, "Wegpunkt (prio 1) bleibt"); T.eq(hidden[2], nil); T.eq(labels[2], "80·81")
-    hidden, labels = MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
-                                  { x = 23, y = 0, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
-    T.eq(next(hidden), nil, "3 Pixel Abstand reicht"); T.eq(labels[1], "80"); T.eq(labels[2], "81")
-    T.eq(MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
-                      { x = 22, y = 0, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)[2], 1,
-      "Spieltest: mit 2 Pixeln klebten 86 und 89 aneinander → einer")
-    hidden = MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
-                          { x = 17, y = 17, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
-    T.eq(next(hidden), nil, "schräg 24 auseinander: runde Punkte berühren sich nicht")
+    local off = select(2, MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 80 },
+                                      { x = 15, y = 4, h = 20, prio = 1, num = 81 } }))
+    T.eq(off[2][1], 0); T.eq(off[2][2], 0, "Wegpunkt (prio 1) bleibt")
+    T.eq(off[1][1], 15 - 23 - 0, "80 links daneben (Nummernfolge), 3 Pixel Abstand")
+    T.eq(off[1][2], 4, "in derselben Zeile")
+    off = select(2, MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 80 },
+                                { x = 23, y = 0, h = 20, prio = 2, num = 81 } }))
+    T.eq(off[1][1], 0); T.eq(off[2][1], 0, "3 Pixel Abstand: bleiben an ihrem Ort")
+    off = select(2, MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 80 },
+                                { x = 17, y = 17, h = 20, prio = 2, num = 81 } }))
+    T.eq(off[2][1], 0, "schräg 24 auseinander: berühren sich nicht")
   end,
-  -- Spieltest: „86–89“, dann „86·87·89“ + „88“, dann „86·89“ + „87·88“ – die breite Pille schluckte Bild für
-  -- Bild weitere Punkte und gab sie beim Hineinzoomen nicht wieder her. Jetzt in einem Durchgang, nur aus den Lagen.
-  ["Cluster: breite Pille nimmt Nachbarn im selben Durchgang auf, Ergebnis hängt nur von den Lagen ab"] = function()
+  ["Layout: drei am selben Ort – Linienziel in der Mitte an seinem Ort, die anderen links und rechts"] = function()
     local MO = load().MapOverlay
-    local w = function(label) return #label <= 2 and 20 or #label * 6 + 15 end
-    local items = {
-      { x = 0, y = 0, h = 20, s = 1, prio = 0, nums = { 89 } },   -- Ziel der Linie
-      { x = 15, y = 0, h = 20, s = 1, prio = 2, nums = { 87 } },  -- berührt 89
-      { x = -30, y = 0, h = 20, s = 1, prio = 2, nums = { 86 } }, -- berührt erst die Pille „87·89“
-    }
-    local hidden, labels = MO.Cluster(items, w)
-    T.eq(hidden[2], 1); T.eq(hidden[3], 1); T.eq(labels[1], "86·87·89")
-    local again = select(2, MO.Cluster(items, w))
-    T.eq(again[1], "86·87·89", "gleiche Lagen → gleiches Ergebnis")
+    local off = select(2, MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 89 },
+                                      { x = 0, y = 0, h = 20, prio = 0, num = 86 },
+                                      { x = 0, y = 0, h = 20, prio = 1, num = 85 } }))
+    T.eq(off[2][1], 0); T.eq(off[3][1], -23); T.eq(off[1][1], 23)
   end,
-  ["Cluster: Ring geht in einen nummerierten Punkt auf, nie umgekehrt"] = function()
+  -- Spieltest: Pillen schluckten Bild für Bild weitere Punkte und gaben sie beim Hineinzoomen nicht her →
+  -- ein Durchgang nur aus den echten Lagen; eine Reihe, die einen Nachbarn berührt, nimmt ihn auf
+  ["Layout: Reihe nimmt berührte Nachbarn im selben Durchgang auf, gleiches Ergebnis bei gleichen Lagen"] = function()
     local MO = load().MapOverlay
-    local hidden, labels = MO.Cluster({ { x = 5, y = 0, h = 20, s = 1, prio = 3 },
-                                        { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } } },
-      function(l) return #l <= 2 and 20 or #l * 6 + 15 end)
-    T.eq(hidden[1], 2); T.eq(labels[2], "80"); T.eq(labels[1], nil)
+    local items = { { x = 0, y = 0, h = 20, prio = 0, num = 89 },
+                    { x = 15, y = 0, h = 20, prio = 2, num = 87 },
+                    { x = -30, y = 0, h = 20, prio = 2, num = 86 } }
+    local _, off = MO.Layout(items)
+    T.eq(off[1][1], 0); T.eq(off[2][1], -23 - 15); T.eq(off[3][1], -46 + 30)
+    local _, again = MO.Layout(items)
+    T.eq(again[3][1], off[3][1])
+  end,
+  ["Layout: Ringe weichen Punkten und anderen Ringen, Punkte verschwinden nie"] = function()
+    local MO = load().MapOverlay
+    local hidden, off = MO.Layout({ { x = 5, y = 0, h = 20, prio = 3, ring = true },
+                                    { x = 0, y = 0, h = 20, prio = 2, num = 80 },
+                                    { x = 100, y = 0, h = 12, prio = 3, ring = true },
+                                    { x = 104, y = 0, h = 12, prio = 3, ring = true } })
+    T.eq(hidden[1], true); T.eq(hidden[2], nil); T.eq(off[2][1], 0)
+    T.eq(hidden[3], nil); T.eq(hidden[4], true)
   end,
   ["BadgeAt: Ziel sitzt auf einem nummerierten Punkt → kein zweiter Ring darüber"] = function()
     local MO = load().MapOverlay
@@ -192,99 +264,29 @@ return {
     T.eq(MO.BadgeAt(badges, nil), nil)
   end,
   -- Spieltest: herausgezoomt verschwand die 89 (Ziel der Linie) unter der 86, die Linie endete im Nichts
-  ["herausgezoomt: berührende Punkte werden einer mit beiden Nummern, der Punkt am Linienziel bleibt"] = function()
-    local ns = load()
-    T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
-    local placed = {}
-    local function region()
-      local r = { shown = true }
-      for _, m in ipairs({ "SetTexture", "SetPoint", "ClearAllPoints", "SetSize", "SetTexCoord", "SetVertexColor",
-                           "SetFont", "SetTextColor", "SetSnapToPixelGrid", "SetAllPoints", "SetDrawLayer",
-                           "SetBlendMode", "SetRotation", "SetDrawEdge" }) do r[m] = function() end end
-      function r:Show() self.shown = true end
-      function r:Hide() self.shown = false end
-      function r:GetVertexColor() return 0, 0, 0, 0.75 end
-      function r:SetText(t) self.text = t end
-      function r:GetStringWidth() return #(self.text or "") * 6 end
-      function r:GetStringHeight() return 10 end
-      return r
-    end
-    local function frame()
-      local f = { w = 0, h = 0, alpha = 1 }
-      for _, m in ipairs({ "SetScript", "HookScript", "EnableMouse", "SetHitRectInsets", "Show", "Hide" }) do
-        f[m] = function() end
-      end
-      function f:SetSize(w, h) self.w, self.h = w, h end
-      function f:SetWidth(w) self.w = w end
-      function f:GetWidth() return self.w end
-      function f:GetHeight() return self.h end
-      function f:SetAlpha(a) self.alpha = a end
-      function f:IsVisible() return true end
-      function f:IsShown() return true end
-      function f:GetEffectiveScale() return 1 end
-      function f:GetCenter() return self.cx, self.cy end
-      function f:CreateTexture() return region() end
-      function f:CreateFontString() return region() end
-      f.tex = nil
-      return f
-    end
-    local Pins = {
-      AddWorldMapIconWorld = function(_, _, f, inst, wx, wy) f.cx, f.cy = wx / 10, wy / 10; placed[#placed + 1] = f end,
-      AddMinimapIconWorld = function() end, RemoveAllWorldMapIcons = function() end, RemoveAllMinimapIcons = function() end,
-    }
-    local HBD = { GetPlayerWorldPosition = function() return 100, 100, 1 end, GetPlayerZone = function() return 1442 end,
-                  GetWorldCoordinatesFromZone = function(_, x, y) return x * 1000, y * 1000, 1 end }
-    local old = { LibStub = _G.LibStub, CreateFrame = _G.CreateFrame, C_Timer = _G.C_Timer }
-    _G.LibStub = function(name) return name == "HereBeDragons-2.0" and HBD or Pins end
-    _G.CreateFrame = frame
-    _G.C_Timer = { After = function() end, NewTicker = function() end }
-    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
-    ns.db.nav.areas = false
-    ns.Adapter = { GetActiveSteps = function() return {} end, GetMapWaypoints = function() return {} end,
-                   GetPathLines = function() return {} end, GetCurrentIndex = function() return 85 end,
-                   -- 86 bei 400/400, 89 (Ziel des Pfeils) 5 Einheiten daneben → auf dem Bildschirm 0,5 auseinander
-                   GetUpcomingSteps = function() return {
-                     { index = 86, location = { mapID = 1442, x = 40, y = 40 } },
-                     { index = 89, location = { mapID = 1442, x = 40.5, y = 40 } } } end }
-    ns.ViewModel = { QuestColors = function() return {} end, AreaMaps = function() return {} end,
-                     TargetInfo = function() return nil, {} end }
-    ns.Navigator = { leg = 1, GetState = function()
-      return { status = "ok", point = { wx = 405, wy = 400, instance = 1 } } end }
-    local ok, err = pcall(function()
-      ns.MapOverlay:Start()
-      ns.MapOverlay:RefreshWorld()
-      ns.MapOverlay.DeclutterWorld()
-      -- Spieltest: nach einer Pille brach das nächste Neuzeichnen ab (Punkt wiederverwendet) → Karte leer
-      ns.MapOverlay.worldDirty = true
-      ns.MapOverlay:RefreshWorld()
-      ns.MapOverlay.DeclutterWorld()
-    end)
-    for k, v in pairs(old) do _G[k] = v end
+  ["herausgezoomt: berührende Punkte stehen nebeneinander, der Punkt am Linienziel bleibt an seinem Ort"] = function()
+    -- 86 bei 400/400, 89 (Ziel des Pfeils) 5 Einheiten daneben → auf dem Bildschirm 0,5 auseinander
+    local ok, err, placed = drawWorld({ { index = 86, location = { mapID = 1442, x = 40, y = 40 } },
+                                        { index = 89, location = { mapID = 1442, x = 40.5, y = 40 } } },
+                                      { wx = 405, wy = 400, instance = 1 })
     T.truthy(ok, tostring(err))
     local by = {}
     for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
-    T.eq(by[89].alpha, 1, "Punkt am Linienziel bleibt")
-    T.eq(by[86].alpha, 0, "86 berührt ihn → geht in ihn auf")
-    T.eq(by[89].badgeLabel, "86·89", "keine Nummer verschwindet")
-    T.truthy(by[89].w > 20, "Pille, breiter als der runde Punkt")
+    T.eq(by[89].alpha, 1); T.eq(by[86].alpha, 1, "beide sichtbar, jeder eigener Punkt (Klick öffnet seinen Schritt)")
+    T.eq(rawget(by[89], "shiftX") or 0, 0, "Punkt am Linienziel bleibt")
+    T.near(by[86].shiftX, -22.5, 1e-9, "86 links daneben")
+    T.eq(by[86].badgeLabel, "86"); T.eq(by[89].badgeLabel, "89")
   end,
-  ["BadgeWidth: rund, solange die Zahl mit Rand hineinpasst, sonst Pille"] = function()
-    local MO = load().MapOverlay
-    T.eq(MO.BadgeWidth(12.4, 20), 20, "„88“ bleibt rund (Spieltest: war leicht oval)")
-    T.eq(MO.BadgeWidth(15, 20), 20)
-    T.eq(MO.BadgeWidth(30, 20), 42)
-  end,
-  ["JoinLabels: mehrere Schritte in einem Punkt"] = function()
-    local MO = load().MapOverlay
-    T.eq(MO.JoinLabels({ 80, 81 }), "80·81")
-    T.eq(MO.JoinLabels({ 81, 80, 80 }), "80·81", "sortiert, doppelte einmal")
-    T.eq(MO.JoinLabels({ 80, 81, 82 }), "80–82")
-    T.eq(MO.JoinLabels({ 5, 80, 81, 82, 90 }), "5·80–82·90")
-    T.eq(MO.JoinLabels({ 1, 3, 5, 7, 9 }), "1·3 +3", "lang: die ersten zwei, Rest gezählt")
-    T.eq(MO.JoinLabels({ 7 }), "7")
-    T.eq(MO.JoinLabels({}), nil)
-    T.eq(MO.BadgeFontPx("80·81", 17), 10, "Größe nach der längsten Zahl")
-    T.eq(MO.BadgeFontPx("5·123", 17), 8)
+  -- Spieltest: Linie zu 86 (Kravel), dort lagen auch 85 (Nebenbei) und 89 – die Pille zeigte „85·89“, die 86 fehlte,
+  -- weil das Linienziel ein Ring ohne Nummer war
+  ["Linienziel mit Schrittnummer ist selbst ein nummerierter Punkt und bleibt an seinem Ort"] = function()
+    local ok, err, placed = drawWorld({ { index = 89, location = { mapID = 1442, x = 40, y = 40 } } },
+                                      { wx = 400, wy = 400, instance = 1, stepIndex = 86 })
+    T.truthy(ok, tostring(err))
+    local by = {}
+    for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
+    T.truthy(by[86], "Ziel hat einen Punkt mit Nummer")
+    T.eq(rawget(by[86], "shiftX") or 0, 0); T.eq(by[89].shiftX, 23)
   end,
   ["Schrittnummer auf ganze Pixel: linke und untere Kante der Zahl rasten ein"] = function()
     local MO = load().MapOverlay
@@ -471,16 +473,6 @@ return {
     T.eq(MO.PinNumber(1234, true), nil, "vierstellig passt nicht in den Punkt")
   end,
 
-  -- Spieltest: Wegpunkt von Schritt 66 und Kreis von Schritt 68 am selben Ort (Smeed) lasen sich als
-  -- „6866“, der Punkt lag unter dem Kreis → Wegpunkt als eigener Kreis daneben (links)
-  ["PinShift: Wegpunkt-Kreis rückt neben einen Danach-Kreis am selben Ort"] = function()
-    local MO = load().MapOverlay
-    local badges = { { wx = 100, wy = 200, instance = 1 } }
-    T.eq(MO.PinShift({ wx = 110, wy = 195, instance = 1 }, badges), -(MO.NEXT_BADGE + 2))
-    T.eq(MO.PinShift({ wx = 300, wy = 200, instance = 1 }, badges), 0, "weit weg")
-    T.eq(MO.PinShift({ wx = 100, wy = 200, instance = 2 }, badges), 0, "anderer Kontinent")
-    T.eq(MO.PinShift({ wx = 100, wy = 200, instance = 1 }, {}), 0)
-  end,
 
   -- Spieltest: die Schritte unter „Danach“ fehlten auf der Karte (RestedXPs eigene Pins sind ausgeblendet)
   ["UpcomingPins: Punkte für die Schritte unter „Danach“ mit Ort, Nummer und Tooltip-Daten"] = function()

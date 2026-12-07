@@ -69,11 +69,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Navigation schaltet das ab.
 - Die gelben Punkte und Schrittnummern auf der Weltkarte sind wieder scharf
   statt verpixelt, auch nach dem Zoomen der Karte, und die Zahlen passen in
-  ihre Punkte. Punkte liegen nie mehr übereinander, und kein Schritt geht
-  verloren: Schritte am selben Ort oder Punkte, die sich beim Herauszoomen
-  berühren würden, werden zu einem Punkt mit allen Nummern, etwa „80·81“.
-  Gleiche Zoomstufe ergibt immer dieselben Punkte, und der Punkt, zu dem
-  die Linie führt, bleibt immer an seiner Stelle.
+  ihre Punkte. Punkte liegen nie mehr übereinander, und jeder Schritt
+  behält seinen eigenen Punkt, ein Klick öffnet also immer genau diesen
+  Schritt: Schritte am selben Ort oder Punkte, die sich beim Herauszoomen
+  berühren würden, stehen nebeneinander in Schrittfolge. Der Punkt, zu dem
+  die Linie führt, trägt auch seine Nummer und bleibt immer an seiner
+  Stelle; beim Hineinzoomen rücken die anderen zurück an ihren Ort.
 - Pfeil und Kartenlinie führen zum Schritt, den du gerade machst, wie bei
   Zygor. RestedXP schickt den Pfeil zuerst zu einem Nebenbei-Ziel; das
   behält jetzt einen eigenen Punkt auf der Karte, und die Linie endet nicht

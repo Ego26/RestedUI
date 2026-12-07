@@ -65,11 +65,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   off.
 - The yellow dots and step numbers on the world map are sharp again
   instead of pixelated, also after zooming the map, and the numbers fit
-  inside their dots. Dots never lie on top of each other any more, and no
-  step goes missing: steps at the same place, or dots that would touch
-  when you zoom out, become one dot with all numbers, like "80·81". The
-  same zoom always gives the same dots, and the dot the line leads to
-  always stays where it is.
+  inside their dots. Dots never lie on top of each other any more, and
+  every step keeps its own dot, so a click always opens that step: steps
+  at the same place, or dots that would touch when you zoom out, line up
+  side by side in step order. The dot the line leads to is numbered too
+  and always stays where it is; zoom in and the others move back to their
+  places.
 - The arrow and the map line lead to the step you are doing, like Zygor.
   RestedXP sends the arrow to an "On the side" goal first; that goal now
   keeps its own dot on the map, and the line no longer seems to end at an
