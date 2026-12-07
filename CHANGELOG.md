@@ -6,6 +6,15 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Added
 
+- **Guide tabs.** Tabs above the progress bar keep several guides open at
+  once, for example your leveling guide next to a dungeon. Click a tab to
+  switch; RestedXP remembers your step in every guide, so each one carries
+  on where you left it. "+" opens another guide in a new tab, "×" closes
+  one, and when the tabs no longer fit, "»" lists the rest. Long names end
+  in "..."; point at a tab to read the full title. Picking a guide from
+  the menu at the title replaces the tab you're on, or jumps to its tab if
+  it's already open. Each character keeps its own tabs. "Guide tabs"
+  under All settings → Window turns them off.
 - **Arrow color.** "Arrow color" under Navigation in the settings lets
   the arrow wear any color while you're on the way. It still turns green
   when you arrive, and flights and boats keep their own colors, so those
@@ -124,9 +133,27 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   "Own profile". The card stays until you choose; after "Own profile" it
   confirms that changes now only apply to this character. "Hint for new
   characters" turns it off.
+- **Less work in the background.** RestedUI now reads your bags only
+  after they change instead of every two seconds in town, translates the
+  guide's steps once per update, leaves the minimap lines alone while you
+  stand still, sorts the world map dots again only when you pan or zoom,
+  looks up Questie's search areas once per quest, listens for level-ups
+  only in your group, and redraws the window once when RestedXP reports
+  several changes at the same moment.
 
 ### Fixed
 
+- Changing the size of the guide window or the arrow no longer moves
+  them. The arrow used to slide up when you made it smaller and down when
+  you made it bigger; now it shrinks and grows around its middle, and the
+  window keeps its top left corner where you put it. Switching profiles
+  still puts both where that profile has them.
+- With a see-through background, the guide window no longer shows a
+  lighter box inside a darker edge. Its shadow now lies only outside the
+  window.
+- The soft fades at the top and bottom of the guide window's list no
+  longer lay a dark veil over the window's border; they are only as wide
+  as the cards.
 - The slim scroll bar on the right of the guide window no longer stays
   behind after the list it belongs to is gone, for example after
   collapsing the window or right after logging in without a guide.

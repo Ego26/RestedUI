@@ -6,6 +6,17 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Hinzugefügt
 
+- **Guide-Tabs.** Tabs über dem Fortschrittsbalken halten mehrere Guides
+  gleichzeitig offen, etwa deinen Leveling-Guide neben einem Dungeon. Ein
+  Klick auf einen Tab wechselt; RestedXP merkt sich deinen Schritt in
+  jedem Guide, also macht jeder dort weiter, wo du warst. „+“ öffnet einen
+  weiteren Guide in einem neuen Tab, „×“ schließt einen, und passen die
+  Tabs nicht mehr hin, listet „»“ die übrigen. Lange Namen enden auf
+  „...“; zeig auf einen Tab, um den ganzen Titel zu lesen. Wählst du im
+  Menü am Titel einen Guide, ersetzt er den Tab, auf dem du bist, oder
+  springt zu seinem Tab, wenn er schon offen ist. Jeder Charakter hat
+  seine eigenen Tabs. „Guide-Tabs“ unter Alle Einstellungen → Fenster
+  schaltet sie ab.
 - **Pfeilfarbe.** Mit „Pfeilfarbe“ unter Navigation in den Einstellungen
   kann der Pfeil unterwegs jede Farbe tragen. Am Ziel wird er weiter
   grün, und Flüge und Schiffe behalten ihre eigenen Farben, damit diese
@@ -139,9 +150,29 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   entscheidest; nach „Eigenes Profil“ bestätigt sie kurz, dass
   Änderungen ab jetzt nur für diesen Charakter gelten. „Hinweis für neue
   Charaktere“ schaltet sie ab.
+- **Weniger Arbeit im Hintergrund.** RestedUI liest deine Taschen jetzt
+  erst, wenn sie sich ändern, statt im Ort alle zwei Sekunden, übersetzt
+  die Schritte des Guides einmal pro Aktualisierung, lässt die Linien auf
+  der Minikarte in Ruhe, solange du stehst, sortiert die Punkte auf der
+  Weltkarte nur neu, wenn du sie verschiebst oder zoomst, liest Questies
+  Suchgebiete einmal pro Quest, achtet auf Stufenaufstiege nur in deiner
+  Gruppe und zeichnet das Fenster einmal neu, wenn RestedXP mehrere
+  Änderungen im selben Moment meldet.
 
 ### Behoben
 
+- Ändert man die Größe von Guide-Fenster oder Pfeil, wandern sie nicht
+  mehr weg. Der Pfeil rutschte beim Verkleinern nach oben und beim
+  Vergrößern nach unten; jetzt wird er um seine Mitte kleiner und
+  größer, und das Fenster behält seine linke obere Ecke dort, wo du es
+  hingestellt hast. Beim Profilwechsel kommen beide weiterhin dorthin, wo
+  das Profil sie hat.
+- Mit durchscheinendem Hintergrund zeigt das Guide-Fenster keinen
+  helleren Kasten mehr in einem dunkleren Rand. Sein Schatten liegt jetzt
+  nur noch außen.
+- Die weichen Ausblendkanten oben und unten an der Liste im Guide-Fenster
+  legen keinen dunklen Schleier mehr über den Fensterrand; sie sind nur
+  noch so breit wie die Karten.
 - Der schmale Scrollbalken rechts im Guide-Fenster bleibt nicht mehr
   stehen, wenn die Liste, zu der er gehört, weg ist, etwa nach dem
   Einklappen oder direkt nach dem Login ohne Guide. Danke für die Meldung
