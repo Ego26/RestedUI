@@ -167,10 +167,19 @@ return {
     T.eq(t.close.shown, false)
   end,
 
-  -- Spieltest: „36-38 Schlingend…“ – der einzige Tab hält keinen Platz für das × frei und kürzt nicht zu früh
-  ["Leiste: einziger Tab zeigt den ganzen Titel"] = function()
-    local GT = ui({ current = "Schlingendorntal" }) -- „Guide Schlingendorntal“, 22 Zeichen à 7 px
-    T.eq(GT.tabs.items[1].text.width, 154)
+  -- Spieltest: der einzige Tab hält keinen Platz für das × frei
+  ["Leiste: einziger kurzer Tab zeigt den ganzen Titel"] = function()
+    local GT = ui({ current = "Tempel" }) -- „Guide Tempel“, 12 Zeichen à 7 px
+    T.eq(GT.tabs.items[1].text.width, 84)
+  end,
+
+  -- Spieltest: lange Namen mit „…“ kürzen, damit zwei Tabs nebeneinander passen statt hinter »
+  ["Leiste: zwei lange Titel passen nebeneinander (300 px)"] = function()
+    local GT = ui({ current = "Schlingendorntal",
+                    tabs = { list = { e("Schlingendorntal"), e("Versunkener Tempel") }, active = 1 } })
+    T.eq(GT.tabs.items[1].shown, true)
+    T.eq(GT.tabs.items[2].shown, true)
+    T.eq(GT.more.shown, false, "kein »")
   end,
 
   -- Review: RestedXP lädt Guides beim Einloggen über mehrere Frames (Hardcore) oder leert die Liste beim

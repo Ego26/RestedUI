@@ -92,7 +92,8 @@ end
 
 -- Leiste -------------------------------------------------------------------------
 local W, Theme = ns.W, ns.Theme
-local TAB_H, PAD, CLOSE_W, MIN_W, MAX_W, GAP, SIDE, BTN_W = 22, 10, 14, 48, 200, 2, 12, 20
+-- MAX_W: lange Namen mit „…“ kürzen, zwei Tabs passen nebeneinander (Spieltest)
+local TAB_H, PAD, CLOSE_W, MIN_W, MAX_W, GAP, SIDE, BTN_W = 22, 10, 14, 48, 120, 2, 12, 20
 
 local function L(k) return ns.L[k] end
 
