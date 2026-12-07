@@ -177,7 +177,9 @@ return {
     T.eq(PL("bg", "border", "blizzard"), "frame")
     T.eq(PL("card", "border", "blizzard"), "frame", "Popups behalten ihren Rahmen")
     T.eq(PL("card", "sep", "blizzard"), "line"); T.eq(PL("card", nil, "blizzard"), "line")
-    T.eq(PL("card", "warn", "blizzard"), "outline"); T.eq(PL("warnBg", "warn", "blizzard"), "outline")
+    T.eq(PL("card", "warn", "blizzard"), "outline")
+    -- Review #3: schwebende Schilder (Taxi-Hinweis, Abreise-Pille) brauchen ihren Grund
+    T.eq(PL("warnBg", "warn", "blizzard"), "frame"); T.eq(PL("bg", "gold", "blizzard"), "frame")
     T.eq(PL("card", "gold", "blizzard"), "outline", "Porträtrahmen")
     T.eq(PL("surface", nil, "blizzard"), "fill"); T.eq(PL("surface", "border", "blizzard"), "frame")
   end,
@@ -216,6 +218,26 @@ return {
       local line = frame.textures[1]
       T.eq(line.h, 1); T.near(line.color[1], 0x8a / 255)
       p:SetFill("card", 0.4); p:SetBorder("sep"); p:FitBorder() -- dürfen nicht werfen
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+  end,
+
+  -- Review #3: Warn- und Charakterkarte heben die Deckkraft an (Lesbarkeit über Gras) → Fläche nötig
+  ["Blizzard: Randkarte hat eine Fläche, die der Deckkraft folgt"] = function()
+    local ns = load("normal")
+    ns.Theme.SetSkin("blizzard")
+    local frame = mockFrame()
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return frame end
+    local ok, err = pcall(function()
+      local p = ns.W.Panel({}, 10, "card", "warn", 0.3)
+      T.eq(frame.backdrop, nil)
+      T.eq(#frame.textures, 5, "Fläche + 4 Kanten")
+      local fill = frame.textures[1]
+      T.near(fill.color[4], 0.3)
+      p:SetFill("card", 0.85)
+      T.near(fill.color[4], 0.85)
     end)
     _G.CreateFrame = oldCF
     if not ok then error(err, 0) end

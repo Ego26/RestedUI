@@ -19,7 +19,7 @@ local function getPopup()
   popup:EnableMouse(true)
   popup:EnableMouseWheel(true)
   popup.rows, popup.offset, popup.steps = {}, 0, {}
-  popup.title = W.Text(popup, 10.5, "semibold", "muted")
+  popup.title = W.Text(popup, 10.5, "semibold", "headingMuted")
   popup.title:SetPoint("TOPLEFT", 14, -10)
   popup:SetScript("OnMouseWheel", function(self, delta)
     local maxOff = math.max(0, #self.steps - MAX_ROWS)

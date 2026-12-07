@@ -75,6 +75,16 @@ return {
     T.eq(Th.Skin(), "blizzard"); T.eq(Th.IsBlizzard(), true)
   end,
 
+  -- Review #2: Spec „Überschriften gold“ – eigene Farbe für Titel, in Modern unverändert
+  ["Überschriften: Modern wie Text/gedämpft, Blizzard gold"] = function()
+    local Th = load()
+    T.eq(Th.Hex("heading"), Th.Hex("text")); T.eq(Th.Hex("headingMuted"), Th.Hex("muted"))
+    Th.SetSkin("blizzard")
+    T.eq(Th.Hex("heading"), "ffffd100"); T.eq(Th.Hex("headingMuted"), "ffffd100")
+    Th.SetSkin("modern")
+    T.eq(Th.Hex("heading"), "fffafafa")
+  end,
+
   ["SetSkin: Unbekanntes und modern ergeben die heutigen Farben"] = function()
     local Th = load()
     local C = Th.C

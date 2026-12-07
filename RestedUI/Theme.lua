@@ -11,6 +11,8 @@ local HEX = {
   sep = "1c1c24",
   text = "fafafa",
   muted = "8b8b98",
+  heading = "fafafa", -- Titel (Modern = text; Blizzard gold)
+  headingMuted = "8b8b98", -- Abschnittstitel (Modern = muted; Blizzard gold)
   gold = "e6b24c",
   onGold = "1d1405",
   turnin = "4ade80", -- Spieltest: 34d399 wirkte am Pfeil türkis
@@ -43,7 +45,7 @@ function Theme.TravelColor(kind) return TRAVEL[kind] or "gold" end
 -- Fläche, Knöpfe tragen goldenen Text.
 local BLIZZARD = {
   text = "ffffff", muted = "a0a0a0", gold = "ffd100", bg = "06060a", border = "8f8f8f", sep = "8a6f24",
-  card = "06060a", surface = "202020", onGold = "ffd100",
+  card = "06060a", surface = "202020", onGold = "ffd100", heading = "ffd100", headingMuted = "ffd100",
 }
 local MODERN = {}
 for k, v in pairs(HEX) do MODERN[k] = v end

@@ -195,6 +195,25 @@ return {
     teardown()
   end,
 
+  -- Review #1: „Eigenes Profil“ = SetProfile (Standardwerte, modern) und gleich danach CopyProfile
+  -- (wieder blizzard) → der Dialog vom ersten Schritt muss wieder zugehen
+  ["Eigenes Profil im Blizzard-Look: kein falscher Reload-Dialog"] = function()
+    local ns = load()
+    local open = {}
+    _G.StaticPopupDialogs = {}
+    _G.StaticPopup_Show = function(name) open[name] = true end
+    _G.StaticPopup_Hide = function(name) open[name] = nil end
+    ns.Theme = { Skin = function() return "blizzard" end }
+    ns.Profiles.dbObj = { profile = { window = { skin = "modern" } } }
+    ns.Profiles:OnProfileChanged() -- SetProfile auf das neue, leere Profil
+    T.truthy(open.RESTEDUI_RELOAD)
+    ns.Profiles.dbObj = { profile = { window = { skin = "blizzard" } } }
+    ns.Profiles:OnProfileCopied() -- CopyProfile übernimmt den Blizzard-Look
+    T.eq(open.RESTEDUI_RELOAD, nil, "Dialog wieder zu")
+    _G.StaticPopupDialogs, _G.StaticPopup_Show, _G.StaticPopup_Hide = nil, nil, nil
+    teardown()
+  end,
+
   ["Init mit AceDB: Standardprofil „Standard“, Profilwechsel setzt ns.db um"] = function()
     local created, callbacks = nil, {}
     local db = { profile = { window = {} }, global = { npcs = {} } }

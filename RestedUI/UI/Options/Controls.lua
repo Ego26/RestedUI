@@ -95,7 +95,7 @@ end
 
 function C.Header(parent, width, text)
   local f = base(parent, width, 30)
-  f.text = W.Text(f, 13, "semibold", "text")
+  f.text = W.Text(f, 13, "semibold", "heading")
   f.text:SetPoint("BOTTOMLEFT", 0, 8)
   f.text:SetText(text or "")
   f.line = f:CreateTexture(nil, "ARTWORK")

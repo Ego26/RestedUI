@@ -131,12 +131,15 @@ end
 
 -- Aussehen „Blizzard“ (Spec 2026-12-07): eckig wie das Standard-UI statt runder Flächen.
 -- slices = Modern (runde 9-Slice-Flächen); frame = Tooltip-Fläche + Tooltip-Rahmen; line = keine Fläche, goldene
--- Trennlinie oben (Karten im Fenster); outline = keine Fläche, dünner farbiger Rand (Warnkarte, Porträt);
+-- Trennlinie oben (Karten im Fenster); outline = eckige Fläche mit dünnem farbigem Rand (Warnkarte, Porträt);
 -- fill = schlichte eckige Fläche (Chips, Beschriftungen)
 local OUTLINE = { warn = true, turnin = true, gold = true }
 function W.PanelLook(fillToken, borderToken, skin)
   if skin ~= "blizzard" then return "slices" end
-  if borderToken and OUTLINE[borderToken] then return "outline" end
+  if borderToken and OUTLINE[borderToken] then
+    -- Karten im Fenster: dünner Rand; schwebende Schilder (Taxi-Hinweis, Abreise) brauchen Grund
+    return fillToken == "card" and "outline" or "frame"
+  end
   if fillToken == "card" and (borderToken == nil or borderToken == "sep") then return "line" end
   if borderToken == nil then return "fill" end
   return "frame"
@@ -176,7 +179,7 @@ local BlizzMixin = {}
 function BlizzMixin:SetFill(token, alpha)
   if self._look == "frame" and self.SetBackdropColor then
     self:SetBackdropColor(Theme.RGBA(token, alpha))
-  elseif self._look == "fill" and self._flat then
+  elseif (self._look == "fill" or self._look == "outline") and self._flat then
     self._flat:SetVertexColor(Theme.RGBA(token, alpha))
   end
 end
@@ -215,6 +218,9 @@ local function decorateBlizzard(frame, fillToken, borderToken, fillAlpha)
     l:SetVertexColor(Theme.RGBA("sep"))
     frame._line = l
   elseif look == "outline" then
+    frame._flat = flatTex(frame, "BACKGROUND", 1) -- Grund: Warnkarte hebt die Deckkraft an
+    frame._flat:SetAllPoints()
+    frame:SetFill(fillToken, fillAlpha)
     local e = {}
     for i = 1, 4 do e[i] = flatTex(frame, "BORDER", 0) end
     e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT"); e[1]:SetHeight(1)

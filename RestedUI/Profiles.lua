@@ -83,7 +83,14 @@ function Profiles:OnProfileChanged()
   Profiles.ApplyAll()
   -- anderes Aussehen im neuen Profil: wirkt erst nach Reload (sonst halb umgefärbte Oberfläche)
   local want = ns.db and ns.db.window and ns.db.window.skin or "modern"
-  if ns.Theme and ns.Theme.Skin and want ~= ns.Theme.Skin() and ns.AskReload then ns.AskReload(ns.L.SKIN_RELOAD) end
+  if not (ns.Theme and ns.Theme.Skin) then return end
+  if want ~= ns.Theme.Skin() then
+    if ns.AskReload then ns.AskReload(ns.L.SKIN_RELOAD) end
+  elseif StaticPopup_Hide then
+    -- „Eigenes Profil“: SetProfile (Standardwerte) und gleich danach CopyProfile; passt das
+    -- Aussehen danach wieder, ist die Frage vom ersten Schritt hinfällig
+    StaticPopup_Hide("RESTEDUI_RELOAD")
+  end
 end
 Profiles.OnProfileCopied = Profiles.OnProfileChanged
 Profiles.OnProfileReset = Profiles.OnProfileChanged
