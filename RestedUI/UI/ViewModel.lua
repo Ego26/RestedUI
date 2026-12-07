@@ -700,6 +700,12 @@ function VM.ZoomFrac(widthYards, minYards, default)
 end
 
 -- Scrollbalken (Teil 6): Daumenhöhe und Abstand von oben; nil, wenn nichts überläuft
+-- Guide kurz weg (RestedXP lädt ihn neu, z. B. beim Profilwechsel): so lange die letzte Anzeige halten
+VM.GAP_HOLD = 1.5
+function VM.HoldGap(lastOkAt, now)
+  return (lastOkAt ~= nil and now - lastOkAt < VM.GAP_HOLD) and true or false
+end
+
 function VM.ScrollThumb(contentH, viewH, offset, trackH)
   if not (contentH and viewH and contentH > viewH and viewH > 0) then return nil end
   local h = math.max(24, trackH * viewH / contentH)

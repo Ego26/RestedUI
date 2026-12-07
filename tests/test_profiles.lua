@@ -120,6 +120,31 @@ return {
     teardown()
   end,
 
+  -- Spieltest: Profilseite hatte zu viel Text (lange Erklärungen der Bibliothek)
+  ["Profilseite schlank: nur unser kurzer Satz, Bedienelemente, Zurücksetzen zuletzt"] = function()
+    local ns = load()
+    local src = { type = "group", name = "Profile", args = {
+      desc = { type = "description", order = 1, name = "lang" },
+      descreset = { type = "description", order = 2, name = "lang" },
+      reset = { type = "execute", order = 3, name = "Profil zurücksetzen" },
+      current = { type = "description", order = 4, name = "Aktuelles Profil: X" },
+      choosedesc = { type = "description", order = 5, name = "lang" },
+      new = { type = "input", order = 6 }, choose = { type = "select", order = 7 },
+      copydesc = { type = "description", order = 8, name = "lang" }, copyfrom = { type = "select", order = 9 },
+      deldesc = { type = "description", order = 10, name = "lang" }, delete = { type = "select", order = 11 },
+    } }
+    local t = ns.Profiles.LeanOptions(src, "kurz")
+    local keys = {}
+    for k in pairs(t.args) do keys[#keys + 1] = k end
+    table.sort(keys)
+    T.eq(table.concat(keys, ","), "choose,copyfrom,current,delete,intro,new,reset")
+    T.eq(t.args.intro.name, "kurz"); T.truthy(t.args.intro.order < t.args.current.order)
+    T.truthy(t.args.reset.order > t.args.delete.order, "Zurücksetzen unten")
+    T.eq(src.args.reset.order, 3, "Original unverändert"); T.truthy(src.args.desc)
+    T.eq(t.name, "Profile")
+    teardown()
+  end,
+
   ["OptionsTable: eigene Profilseite aus AceDBOptions (RestedXPs Bibliothek)"] = function()
     local got
     local ns = load({ ["AceDBOptions-3.0"] = { GetOptionsTable = function(_, db) got = db; return { type = "group", args = {} } end } })

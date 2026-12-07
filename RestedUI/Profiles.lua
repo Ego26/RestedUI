@@ -153,6 +153,26 @@ function Profiles.DisplayName(name)
   return name
 end
 
+-- schlanke Kopie der AceDBOptions-Seite (Spieltest: „zu viel Text“): ohne die langen Erklärungen der
+-- Bibliothek, mit einem kurzen eigenen Satz; „Profil zurücksetzen“ ans Ende. Original bleibt unverändert.
+local LONG_TEXT = { desc = true, descreset = true, choosedesc = true, copydesc = true, deldesc = true }
+function Profiles.LeanOptions(src, intro)
+  local t = {}
+  for k, v in pairs(src) do t[k] = v end
+  local args = { intro = { type = "description", order = 0, name = intro, fontSize = "medium" } }
+  for k, v in pairs(src.args or {}) do
+    if not LONG_TEXT[k] then args[k] = v end
+  end
+  if args.reset then
+    local r = {}
+    for k, v in pairs(args.reset) do r[k] = v end
+    r.order = 100
+    args.reset = r
+  end
+  t.args = args
+  return t
+end
+
 -- Profilseite im Optionsfenster (AceDBOptions aus RestedXPs Bibliotheken, keine neue Abhängigkeit)
 function Profiles.OptionsTable()
   local Opt = LibStub and LibStub("AceDBOptions-3.0", true)

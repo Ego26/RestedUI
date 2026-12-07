@@ -47,6 +47,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   leave" is open; only the distances update.
 - The resize grip sits inside the rounded corner, and the scroll bar is a
   slim rounded bar in the gap next to the cards.
+- The list on the left of All settings no longer runs out of the window;
+  it scrolls when there are more entries than fit.
+- The RestedUI profile page is short: one sentence instead of the long
+  library texts, "Reset profile" at the end.
+- Switching RestedXP's profile no longer makes the guide window blink;
+  while RestedXP reloads the guide, the window keeps showing the step.
 
 ## [1.6.0] - 2026-12-06
 

@@ -47,24 +47,33 @@ function OW:Create()
   credit:SetWordWrap(false)
   credit:SetText("v" .. ns.Version() .. " · " .. ns.L.INFO_BY)
 
-  -- Navigation
-  local nav = CreateFrame("Frame", nil, f)
-  nav:SetPoint("TOPLEFT", 12, -HEADER_H)
-  nav:SetPoint("BOTTOMLEFT", 12, 12)
-  nav:SetWidth(NAV_W)
+  -- Navigation: scrollt, wenn die Einträge nicht ins Fenster passen (Spieltest: unten lief die Liste heraus)
+  local navFrame = CreateFrame("ScrollFrame", nil, f)
+  navFrame:SetPoint("TOPLEFT", 12, -HEADER_H)
+  navFrame:SetPoint("BOTTOMLEFT", 12, 12)
+  navFrame:SetWidth(NAV_W)
+  local nav = CreateFrame("Frame", nil, navFrame)
+  nav:SetSize(NAV_W, 1)
+  navFrame:SetScrollChild(nav)
+  navFrame:EnableMouseWheel(true)
+  navFrame:SetScript("OnMouseWheel", function(sf, delta)
+    local maxScroll = math.max(0, (nav.contentHeight or 0) - sf:GetHeight())
+    sf:SetVerticalScroll(math.max(0, math.min(maxScroll, sf:GetVerticalScroll() - delta * 40)))
+  end)
   nav.buttons = {}
-  self.nav = nav
+  self.nav, self.navFrame = nav, navFrame
+  self.navDecor = W.ScrollDecor(navFrame, function() return nav.contentHeight end, "bg")
 
   local sep = f:CreateTexture(nil, "ARTWORK")
   sep:SetTexture("Interface\\Buttons\\WHITE8X8")
   sep:SetVertexColor(Theme.RGBA("sep"))
   sep:SetWidth(1)
-  sep:SetPoint("TOPLEFT", nav, "TOPRIGHT", 8, 0)
-  sep:SetPoint("BOTTOMLEFT", nav, "BOTTOMRIGHT", 8, 0)
+  sep:SetPoint("TOPLEFT", navFrame, "TOPRIGHT", 8, 0)
+  sep:SetPoint("BOTTOMLEFT", navFrame, "BOTTOMRIGHT", 8, 0)
 
   -- Inhalt
   local scroll = CreateFrame("ScrollFrame", nil, f)
-  scroll:SetPoint("TOPLEFT", nav, "TOPRIGHT", 24, -4)
+  scroll:SetPoint("TOPLEFT", navFrame, "TOPRIGHT", 24, -4)
   scroll:SetPoint("BOTTOMRIGHT", -6, 12) -- 12 px rechts frei für den Scrollbalken
   scroll:EnableMouseWheel(true)
   scroll:SetScript("OnMouseWheel", function(sf, delta)
@@ -166,6 +175,11 @@ function OW:BuildNav()
       b:Hide()
     end
   end
+  self.nav.contentHeight = y
+  self.nav:SetHeight(math.max(1, y))
+  local maxScroll = math.max(0, y - (self.navFrame:GetHeight() or 0))
+  if self.navFrame:GetVerticalScroll() > maxScroll then self.navFrame:SetVerticalScroll(maxScroll) end
+  if self.navDecor then self.navDecor:Update() end
 end
 
 function OW:Select(key)
@@ -188,13 +202,8 @@ function OW:Select(key)
     elseif key == "info" then
       page = R:RenderInfo(self.scroll, CONTENT_W)
     elseif key == "profiles" then
-      -- AceDBOptions-Seite plus Satz, wofür dieses Profil gilt (eigene Kopie, Original unverändert)
-      local src = ns.Profiles.OptionsTable()
-      local args = { intro = { type = "description", order = -10, name = ns.L.PROFILE_INTRO, fontSize = "medium" } }
-      for k, v in pairs(src.args or {}) do args[k] = v end
-      local tbl = {}
-      for k, v in pairs(src) do tbl[k] = v end
-      tbl.args = args
+      -- AceDBOptions-Seite, schlank: kurzer Satz statt der langen Erklärungen (eigene Kopie)
+      local tbl = ns.Profiles.LeanOptions(ns.Profiles.OptionsTable(), ns.L.PROFILE_INTRO)
       page = R:RenderRXPGroup(self.scroll, CONTENT_W, "RestedUI", { type = "group", args = { profiles = tbl } },
         { "profiles" })
     elseif key:find("^own:") then

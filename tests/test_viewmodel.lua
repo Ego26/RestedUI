@@ -1029,4 +1029,12 @@ local function gameTips()
     T.eq(VM.SideOpenAfter(false, 38, 39), false)
     T.eq(VM.SideOpenAfter(nil, nil, 38), false)
   end,
+
+  -- Spieltest: RestedXP-Profil wechseln → RestedXP lädt den Guide neu, RestedUI blinkte (kurz „kein Guide“)
+  ["Guide kurz weg: letzte Anzeige halten, danach wirklich „kein Guide“"] = function()
+    local VM = load()
+    T.eq(VM.HoldGap(nil, 10), false, "nie einen Guide gehabt")
+    T.eq(VM.HoldGap(9, 10), true, "gerade noch da")
+    T.eq(VM.HoldGap(10 - VM.GAP_HOLD, 10), false, "Zeit um")
+  end,
 }

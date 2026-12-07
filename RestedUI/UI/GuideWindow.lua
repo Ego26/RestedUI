@@ -1488,6 +1488,18 @@ function GW:Refresh()
   if self.sideKeepStep ~= cur then self.sideKeep, self.sideKeepStep = {}, cur end
   local vm = VM.Build(guide, active, cur, A:GetUpcomingSteps(fromIndex, nextCount),
     { nextCount = nextCount, showSide = db.showSide ~= false, preview = preview or nil, sideKeep = self.sideKeep })
+  -- Spieltest: RestedXP-Profil gewechselt → RestedXP lädt den Guide neu, das Fenster blinkte („kein Guide“).
+  -- Kurz ohne Guide: alte Anzeige stehen lassen und danach noch einmal nachsehen.
+  local now = GetTime and GetTime() or 0
+  if vm.state == "ok" then
+    self.okAt = now
+  elseif self.vm and self.vm.state == "ok" and VM.HoldGap(self.okAt, now) then
+    if not self.holdPending and C_Timer and C_Timer.After then
+      self.holdPending = true
+      C_Timer.After(VM.GAP_HOLD, function() GW.holdPending = false; GW:Refresh() end)
+    end
+    return
+  end
   self.vm = vm
 
   self.title:SetText(vm.title or L("NO_GUIDE"))

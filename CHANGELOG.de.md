@@ -51,6 +51,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   du gehst“ offen ist; nur die Entfernungen ändern sich.
 - Der Griff zum Ziehen sitzt innerhalb der runden Ecke, der Scrollbalken
   ist ein schmaler, runder Balken in der Lücke neben den Karten.
+- Die Liste links in Alle Einstellungen läuft nicht mehr unten aus dem
+  Fenster; sie scrollt, wenn mehr Einträge da sind als hineinpassen.
+- Die Seite RestedUI-Profil ist kurz: ein Satz statt der langen Texte
+  der Bibliothek, „Profil zurücksetzen“ steht am Ende.
+- Beim Wechsel des RestedXP-Profils blinkt das Guide-Fenster nicht mehr;
+  solange RestedXP den Guide neu lädt, bleibt der Schritt stehen.
 
 ## [1.6.0] - 2026-12-06
 
