@@ -223,7 +223,11 @@ function P:Start()
   f:RegisterEvent("GROUP_ROSTER_UPDATE")
   f:RegisterEvent("GROUP_LEFT")
   f:RegisterEvent("UNIT_LEVEL")
-  f:SetScript("OnEvent", function(_, event)
+  f:SetScript("OnEvent", function(_, event, unit)
+    -- Stufe: nur Gruppenmitglieder in einer Gruppe (sonst löste jedes Level-Up in der Nähe einen Neuaufbau aus)
+    if event == "UNIT_LEVEL" and not (IsInGroup and IsInGroup() and type(unit) == "string" and unit:find("^party")) then
+      return
+    end
     if event == "GROUP_LEFT" then self.guides, self.steps = {}, {} end
     if enabled() then self:Changed() end
   end)
