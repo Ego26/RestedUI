@@ -485,6 +485,46 @@ function VM.QuestLine(task, titleOf)
   return { questId = id, title = title }
 end
 
+-- Aufbau Jetzt / Nebenbei / Danach (Nutzer 2026-12-07: „besser erkennen, was zueinander gehört“): Zeilen eines
+-- Schritts (wie VM.ObjectiveRows) in Blöcke je Quest. Nur Nachbarn derselben Quest kommen zusammen – RestedXPs
+-- Reihenfolge bleibt. Titel einmal je Quest (showNames: Schalter „Questnamen“), Farbe wie auf der Karte.
+-- → { { questId?, title?, color?, rows = { … } } }
+local function rowQuest(row)
+  local id = not row.summary and type(row.task) == "table" and tonumber(row.task.questId)
+  if not id or id == 0 then return nil end
+  return math.abs(id)
+end
+
+function VM.QuestBlocks(rows, titleOf, colors, showNames)
+  local blocks, cur, named = {}, nil, {}
+  for _, row in ipairs(rows or {}) do
+    local q = rowQuest(row)
+    if not cur or cur.questId ~= q then
+      cur = { questId = q, color = q and colors and (colors[q] or colors[-q]) or nil, rows = {} }
+      blocks[#blocks + 1] = cur
+    end
+    cur.rows[#cur.rows + 1] = row
+    if q and showNames and titleOf and not cur.title and not named[q] then
+      local line = VM.QuestLine(row.task, titleOf)
+      if line then cur.title, named[q] = line.title, true end
+    end
+  end
+  return blocks
+end
+
+-- Überschrift über dem aktuellen Schritt; in der Vorschau nur die Nummer (das ist nicht „jetzt“)
+function VM.NowHeading(index, isPreview)
+  local L = ns.L
+  if not index then return L.NOW end
+  return string.format(isPreview and L.STEP_HEAD or L.NOW_HEAD, index)
+end
+
+-- Überschrift „Nebenbei“ mit Anzahl der offenen Aufgaben
+function VM.SideHeading(count)
+  local L = ns.L
+  return L.ON_THE_SIDE .. "  ·  " .. (count == 1 and L.SIDE_COUNT_ONE or string.format(L.SIDE_COUNT, count))
+end
+
 -- keep: {[task] = true} – in „Nebenbei“ von Hand abgehakt, bleibt bis zum Schrittwechsel stehen
 -- (Fehlklick zurücknehmbar)
 local function sideTasks(s, keep)

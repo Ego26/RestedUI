@@ -997,6 +997,60 @@ local function gameTips()
   end,
 
   -- Nutzer-Kommentar: „RXP sagt, was zu tun ist, aber nicht für welche Quest“ → Questname unter der Aufgabe
+  -- Neuer Aufbau: Aufgaben einer Quest unter einem Kopf mit Streifen; nur Nachbarn zusammen, nie umsortieren
+  ["QuestBlocks: Folgen derselben Quest unter einem Kopf, Reihenfolge bleibt"] = function()
+    local VM = load()
+    local titles = { [9] = "Pläne", [11] = "Seide" }
+    local function titleOf(id) return titles[id] end
+    local r1, r2 = { task = { kind = "complete", questId = 9 } }, { task = { kind = "collect", questId = 9 } }
+    local r3, r4 = { task = { kind = "goto" } }, { task = { kind = "complete", questId = 11 } }
+    local r5 = { task = { kind = "complete", questId = 9 } }
+    local b = VM.QuestBlocks({ r1, r2, r3, r4, r5 }, titleOf, { [9] = "areaRed" }, true)
+    T.eq(#b, 4)
+    T.eq(b[1].questId, 9); T.eq(b[1].title, "Pläne"); T.eq(b[1].color, "areaRed")
+    T.eq(#b[1].rows, 2); T.eq(b[1].rows[1], r1); T.eq(b[1].rows[2], r2)
+    T.eq(b[2].questId, nil); T.eq(b[2].title, nil); T.eq(b[2].rows[1], r3)
+    T.eq(b[3].questId, 11); T.eq(b[3].title, "Seide"); T.eq(b[3].color, nil)
+    T.eq(b[4].questId, 9); T.eq(b[4].title, nil, "Name stand schon"); T.eq(b[4].color, "areaRed")
+    T.eq(b[4].rows[1], r5)
+  end,
+
+  ["QuestBlocks: Questnamen aus → keine Titel, Farben bleiben"] = function()
+    local VM = load()
+    local b = VM.QuestBlocks({ { task = { kind = "complete", questId = 9 } } }, function() return "Pläne" end,
+      { [9] = "areaRed" }, false)
+    T.eq(b[1].title, nil); T.eq(b[1].color, "areaRed"); T.eq(b[1].questId, 9)
+  end,
+
+  ["QuestBlocks: Annahme/Abgabe nennen die Quest selbst – Block ohne Titel, aber mit Farbe"] = function()
+    local VM = load()
+    local b = VM.QuestBlocks({ { task = { kind = "turnin", questId = 9 } } }, function() return "Pläne" end,
+      { [9] = "areaRed" }, true)
+    T.eq(b[1].questId, 9); T.eq(b[1].title, nil); T.eq(b[1].color, "areaRed")
+    -- Abgabe, dann Ziel derselben Quest: ein Block, Titel vom Ziel; negative ID (optional) gleiche Quest
+    local c = VM.QuestBlocks({ { task = { kind = "accept", questId = 9 } }, { task = { kind = "kill", questId = -9 } } },
+      function() return "Pläne" end, { [-9] = "areaBlue" }, true)
+    T.eq(#c, 1); T.eq(c[1].title, "Pläne"); T.eq(c[1].color, "areaBlue")
+  end,
+
+  ["QuestBlocks: Sammelzeile ist ein eigener Block ohne Quest"] = function()
+    local VM = load()
+    local b = VM.QuestBlocks({ { task = { kind = "complete", questId = 9 } }, { summary = true, text = "2 erledigt" } },
+      function() return "Pläne" end, {}, true)
+    T.eq(#b, 2); T.eq(b[2].questId, nil); T.eq(b[2].rows[1].summary, true)
+    T.eq(#VM.QuestBlocks({}, nil, nil, true), 0)
+    T.eq(#VM.QuestBlocks(nil, nil, nil, true), 0)
+  end,
+
+  ["NowHeading und SideHeading"] = function()
+    local VM = load()
+    T.eq(VM.NowHeading(50, false), "Jetzt · Schritt 50")
+    T.eq(VM.NowHeading(12, true), "Schritt 12")
+    T.eq(VM.NowHeading(nil, false), "Jetzt")
+    T.eq(VM.SideHeading(1), "Nebenbei  ·  1 Aufgabe")
+    T.eq(VM.SideHeading(3), "Nebenbei  ·  3 Aufgaben")
+  end,
+
   ["QuestLine: Questname für Aufgaben mit Quest, nicht bei Annahme/Abgabe (steht schon im Text)"] = function()
     local VM = load()
     local title = function(id) return ({ [1382] = "Seltsame Allianz", [5] = "Kolkarzentauren" })[id] end
