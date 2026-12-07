@@ -113,7 +113,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - Ein Schritt mit mehreren Wegpunkten, etwa eine Runde zum Absuchen,
   zeigt seine Nummer auf der Karte nicht mehr mehrfach. Die Nummer steht
   am Punkt, zu dem der Pfeil führt; die übrigen Wegpunkte des Schritts
-  sind kleine goldene Punkte, ihr Tipp nennt weiter „2 von 11“.
+  sind kleine goldene Punkte, ihr Tipp nennt weiter „2 von 11“. Das gilt
+  auch, wenn du einen Schritt vorab ansiehst: Läuft er schon und hat
+  eigene Wegpunkte, erscheint seine Nummer nicht ein zweites Mal.
 - Im Kampf läuft die gepunktete Route auf der Weltkarte nicht mehr über
   deine Figur. Das Spiel verbirgt Addons die Position, solange du kämpfst;
   die Punkte begannen deshalb dort, wo du zu Kampfbeginn standest. Bis der

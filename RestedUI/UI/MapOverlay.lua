@@ -1160,6 +1160,21 @@ function MO.NumberedWaypoints(wps, targetStep)
   return out
 end
 
+-- „Danach“-Punkte ohne die Schritte, deren Nummer schon an einem Wegpunkt oder am Linienziel steht (Spieltest:
+-- in der Vorschau von Schritt 40 stand „42“ zweimal – Vorschau-Punkt und Wegpunkt des aktiven Schritts 42)
+function MO.UntakenBadges(badges, wps, targetStep)
+  local taken = {}
+  if targetStep then taken[targetStep] = true end
+  for _, w in ipairs(wps or {}) do
+    if w.stepIndex and w.active and not w.isTarget then taken[w.stepIndex] = true end
+  end
+  local out = {}
+  for _, b in ipairs(badges or {}) do
+    if not taken[b.step] then out[#out + 1] = b end
+  end
+  return out
+end
+
 -- Linie als Kartenpunkte (OpenMap im Kampf, keine Linien-API): der Weg ab dem Spieler beginnt an seiner
 -- Position. Im Kampf ist sie geheim (Geo.PlayerPoint: letzte lesbare) – dann fehlt dieser Abschnitt, bis
 -- der Kampf endet (Spieltest: die Punkte begannen an der Stelle vor dem Kampf und lagen über dem Spieler)
@@ -1385,6 +1400,8 @@ function MO:RefreshWorld()
   -- Wegpunkte: Nummer je Schritt („2 von 3“), Inhalt des Schritts erst beim Darüberfahren
   -- Schritte unter „Danach“: eigener Kreis mit Nummer, Tooltip beim Überfahren, Klick → Vorschau
   local badges = {}
+  local wps = nav and ns.Adapter:GetMapWaypoints() or {}
+  local targetStep = state and state.point and state.point.wx and state.point.stepIndex
   if nav then
     local numbers = ns.db.window.stepNumbers ~= false
     local n = ns.db.window.nextCount or ns.ViewModel.MAX_NEXT
@@ -1398,7 +1415,8 @@ function MO:RefreshWorld()
       okU, upcoming = pcall(ns.Adapter.GetUpcomingSteps, ns.Adapter, ns.Adapter:GetCurrentIndex() or 0, n)
     end
     local toWorld = function(mapID, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, mapID) end
-    badges = MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers)
+    badges = MO.UntakenBadges(MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers), wps,
+      targetStep)
     for i, p in ipairs(badges) do
       local tip = { step = p.step }
       local s = p.stepData
@@ -1415,9 +1433,8 @@ function MO:RefreshWorld()
     end
   end
 
-  local wps = nav and ns.Adapter:GetMapWaypoints() or {}
   local total, seen = {}, {}
-  local numbered = MO.NumberedWaypoints(wps, state and state.point and state.point.wx and state.point.stepIndex)
+  local numbered = MO.NumberedWaypoints(wps, targetStep)
   for _, w in ipairs(wps) do
     if w.stepIndex then total[w.stepIndex] = (total[w.stepIndex] or 0) + 1 end
   end

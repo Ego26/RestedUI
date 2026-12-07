@@ -420,6 +420,19 @@ return {
     T.eq(m[1], true); T.eq(m[2], nil)
   end,
 
+  -- Spieltest: Vorschau von Schritt 40 zeigte „42“ zweimal – als Punkt aus der Vorschau und als Wegpunkt des
+  -- aktiven Schritts 42. Jede Schrittnummer nur einmal: Wegpunkte und Linienziel gehen vor
+  ["Danach-Punkte lassen Schritte aus, die schon eine Nummer auf der Karte haben"] = function()
+    local MO = load().MapOverlay
+    local badges = { { step = 40 }, { step = 42 }, { step = 43 } }
+    local wps = { { stepIndex = 42, active = true }, { stepIndex = 42, active = true } }
+    local out = MO.UntakenBadges(badges, wps, nil)
+    T.eq(#out, 2); T.eq(out[1].step, 40); T.eq(out[2].step, 43)
+    local out2 = MO.UntakenBadges(badges, {}, 43)
+    T.eq(#out2, 2, "Linienziel trägt die Nummer"); T.eq(out2[2].step, 42)
+    T.eq(#MO.UntakenBadges(badges, {}, nil), 3)
+  end,
+
   ["durchsichtige Kartenfläche erkennen"] = function()
     local ns = load()
     local function canvas(a) return { GetEffectiveAlpha = function() return a end } end
