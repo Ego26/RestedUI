@@ -136,6 +136,20 @@ return {
     teardown()
   end,
 
+  -- Performance: Fundorte ändern sich nie; Fenster und Karte fragen sie bei jeder Aktualisierung ab
+  ["Fundorte je Quest und Karte nur einmal aus Questie gelesen"] = function()
+    local d = fakeDB()
+    local reads, get = 0, d.Quest.Get
+    d.Quest.Get = function(...) reads = reads + 1; return get(...) end
+    local Q = load(d)
+    local a = Q:GetAreaPoints({ kind = "complete", questId = 100 }, 1437)
+    local b = Q:GetAreaPoints({ kind = "kill", questId = 100 }, 1437)
+    T.eq(reads, 1); T.eq(#b, #a)
+    T.eq(#Q:GetAreaPoints({ kind = "complete", questId = 100 }, 1424), 1, "andere Karte eigener Eintrag")
+    T.eq(reads, 2)
+    teardown()
+  end,
+
   ["Sammel-Ziel über npcDrops"] = function()
     local Q = load(fakeDB())
     local pts = Q:GetAreaPoints({ kind = "collect", questId = 200 }, 1437)

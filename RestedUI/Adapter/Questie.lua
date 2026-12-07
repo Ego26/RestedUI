@@ -67,10 +67,25 @@ function Q:IsAreaTask(task)
   return task ~= nil and AREA_KINDS[task.kind] == true and task.questId ~= nil
 end
 
+-- Questies Daten ändern sich nicht: Ergebnis je Quest und Karte behalten (Fenster und Karte fragen bei jeder
+-- Aktualisierung). Aufrufer lesen die Punkte nur.
+local areaCache = {}
+local readAreaPoints -- unten
+
 function Q:GetAreaPoints(task, uiMapID)
+  if not (self:IsAvailable() and task and AREA_KINDS[task.kind] and task.questId) then return {} end
+  local key = task.questId .. ":" .. tostring(uiMapID)
+  local out = areaCache[key]
+  if not out then
+    out = readAreaPoints(task.questId, uiMapID)
+    areaCache[key] = out
+  end
+  return out
+end
+
+function readAreaPoints(questId, uiMapID)
   local out = {}
-  if not (self:IsAvailable() and task and AREA_KINDS[task.kind] and task.questId) then return out end
-  local objectives = get("Quest", task.questId, "objectives")
+  local objectives = get("Quest", questId, "objectives")
   if type(objectives) ~= "table" then return out end
   for _, o in ipairs(objectives[1] or {}) do addSpawns(out, get("Npc", o[1], "spawns"), uiMapID) end
   for _, o in ipairs(objectives[2] or {}) do addSpawns(out, get("Object", o[1], "spawns"), uiMapID) end
