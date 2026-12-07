@@ -1529,9 +1529,9 @@ function GW:UpdateTitleHint()
   c:Show()
 end
 
-function GW:Refresh()
-  local f = self.frame
-  if not f then return end
+-- Daten für den Aufbau holen (beim Ziehen der Größe einmal) und die Vorschau prüfen → vm, guide, cur;
+-- nil, solange ein kurzes „kein Guide“ überbrückt wird
+function GW:BuildView()
   local A = ns.Adapter
   -- beim Ziehen der Größe: Daten einmal holen und merken, danach nur neu anordnen
   local sc = self.sizing and self.sizeCache
@@ -1572,9 +1572,138 @@ function GW:Refresh()
       self.holdPending = true
       C_Timer.After(VM.GAP_HOLD, function() GW.holdPending = false; GW:Refresh() end)
     end
-    return
+    return nil
   end
   self.vm = vm
+  return vm, guide, cur
+end
+
+-- ohne Guide: Hinweis mit „Guide wählen“, darüber die Karte für neue Charaktere
+function GW:LayoutEmpty(vm)
+  local f = self.frame
+  self.scroll:Hide(); self.footer:Hide(); self.empty:Show()
+  -- Spieltest: neuer Charakter hat meist noch keinen Guide – der Hinweis gehört auch hierher
+  -- nur der Kopf zählt: der Balken darunter ist ohne Guide unsichtbar (Spieltest: Block saß zu tief)
+  local base = H.header
+  local hint = self:PlaceCharHint(f, base, vm, 8)
+  local stored = self.sizing and f:GetHeight() or ns.db.window.height
+  local block = math.ceil(self.emptyText:GetStringHeight() or 16) + 14 + math.ceil(self.chooseButton:GetHeight() or 28)
+  local height, off = VM.EmptyLayout(stored, base, hint, block)
+  self.empty:SetHeight(block)
+  self.empty:ClearAllPoints()
+  self.empty:SetPoint("TOPLEFT", 0, -off)
+  self.empty:SetPoint("TOPRIGHT", 0, -off)
+  self:ApplyHeight(height)
+end
+
+-- oben im Inhalt: Flugleiste, Karte für neue Charaktere, Vorschau-Leiste → belegte Höhe
+function GW:LayoutTopBars(vm)
+  local y = 0
+  -- im Flug: Flugleiste ganz oben (nicht in der Vorschau)
+  local fb = self.flightBar
+  if ns.db.window.flightBar ~= false and ns.FlightTimes and ns.FlightTimes.flying and not vm.isPreview
+     and VM.FlightLine(ns.FlightTimes:Current()) then
+    fb:ClearAllPoints()
+    fb:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, 0)
+    fb:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+    fb:Show()
+    fb:Update()
+    y = H.flightBar
+  else
+    fb:Hide()
+  end
+  -- neuer Charakter: Karte (unter der Flugleiste)
+  y = y + self:PlaceCharHint(self.content, y, vm)
+  local pv = self.previewBar
+  if vm.isPreview then
+    pv:ClearAllPoints()
+    pv:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -y)
+    pv:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+    pv.text:SetText(string.format(L("PREVIEW"), vm.main.index))
+    pv:Show()
+    y = y + H.previewBar
+  else
+    pv:Hide()
+  end
+  return y
+end
+
+-- Ruhestein-Hinweis (nur für den aktuellen Schritt, nicht in der Vorschau) bei y → neues y
+function GW:LayoutHearthHint(vm, cur, y, width)
+  local hint = not vm.isPreview
+    and VM.HearthHint(ns.Hearth.CooldownLeft(), ns.Adapter:FindUpcomingHearth((cur or 1) - 1, 9))
+  self.hearthShown = hint and true or false
+  if hint then
+    self.hearthText:ClearAllPoints()
+    self.hearthText:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
+    self.hearthText:SetWidth(width - 28)
+    self.hearthText:SetText(hint)
+    self.hearthText:Show()
+    y = y + math.ceil(self.hearthText:GetStringHeight() or 14) + 10
+  else
+    self.hearthText:Hide()
+  end
+  return y
+end
+
+-- „Danach“: kommende Schritte mit Symbol in der Questfarbe; unter dem Fenster (Kompakt mit Maus oder
+-- abgesetzt), im Fenster oder gar nicht → neues y
+function GW:LayoutNext(vm, parts, y)
+  local nextItems = {}
+  for _, s in ipairs(vm.next) do
+    local t = s.tasks[1]
+    local q
+    for _, task in ipairs(s.tasks or {}) do if task.questId then q = task.questId break end end
+    nextItems[#nextItems + 1] = {
+      text = VM.Numbered(t and t.text or (s.title or ""), s.index, ns.db.window.stepNumbers ~= false),
+      kind = t and t.kind or "note", icon = t and t.icon,
+      color = q and (self.questColors[q] or self.questColors[-q]) or nil, quest = q,
+      ctx = { stepIndex = s.index, preview = true },
+      tick = ns.db.window.ticks ~= false and VM.StepTickState(s.tasks) or nil, tickTasks = s.tasks,
+    }
+  end
+  if parts.bottom == "outside" then
+    -- Kompakt mit Maus oder Normal abgesetzt: „Danach“ und die Knöpfe unter dem Fenster
+    if self.nextCard:GetParent() ~= self.shellBottom then
+      self.nextCard:SetParent(self.shellBottom)
+      self.nextCard:SetFrameLevel(self.shellBottom:GetFrameLevel() + 2)
+    end
+    local nh = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, 0)
+    if nh > 0 then
+      self.nextCard:ClearAllPoints()
+      self.nextCard:SetPoint("TOPLEFT", self.shellBottom, "TOPLEFT", CARD_X, -(COMPACT_PAD + SECTION_HEAD))
+      self.nextCard:SetWidth(self:GetWidth() - 2 * CARD_X)
+    end
+    local sh = (nh > 0 and (COMPACT_PAD + nh - 4) or 0) + H.footer
+    if self.shellBottom:GetHeight() ~= sh then
+      self.shellBottom:SetHeight(sh)
+      ns.Fire(ns.E.WINDOW_MOVED) -- angedockte RestedXP-Fenster richten sich nach der Gesamthöhe
+    end
+  elseif parts.next then
+    self:NextCardHome()
+    y = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, y)
+  else
+    releaseAll(self.nextRows)
+    self.nextCard:Hide()
+  end
+  return y
+end
+
+-- Weiter-Knopf wird am Guide-Ende zu „Nächster Guide“ (ohne Nachfolger: „Guide wählen“). Maßgeblich ist
+-- RestedXPs aktueller Schritt: dessen „Weiter“ bleibt am Ende stehen, solange ein Nebenbei-Schritt offen ist
+-- (Spieltest: 94/94, übrig „Fliegt nach Ratchet“, Klick ohne Wirkung)
+function GW:UpdateNextButton(vm, guide)
+  local atEnd = not vm.isPreview and vm.atLast and guide
+  self.nextIsGuide = atEnd and guide.next and true or false
+  self.endNoNext = atEnd and not guide.next and true or false
+  self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or self.endNoNext and L("CHOOSE_GUIDE") or L("NEXT"))
+end
+
+function GW:Refresh()
+  local f = self.frame
+  if not f then return end
+  local vm, guide, cur = self:BuildView()
+  if not vm then return end
 
   self.title:SetText(vm.title or L("NO_GUIDE"))
   self:UpdateTitleHint()
@@ -1617,58 +1746,17 @@ function GW:Refresh()
     return
   end
 
-  if vm.state ~= "ok" then
-    self.scroll:Hide(); self.footer:Hide(); self.empty:Show()
-    -- Spieltest: neuer Charakter hat meist noch keinen Guide – der Hinweis gehört auch hierher
-    -- nur der Kopf zählt: der Balken darunter ist ohne Guide unsichtbar (Spieltest: Block saß zu tief)
-    local base = H.header
-    local hint = self:PlaceCharHint(f, base, vm, 8)
-    local stored = self.sizing and f:GetHeight() or ns.db.window.height
-    local block = math.ceil(self.emptyText:GetStringHeight() or 16) + 14 + math.ceil(self.chooseButton:GetHeight() or 28)
-    local height, off = VM.EmptyLayout(stored, base, hint, block)
-    self.empty:SetHeight(block)
-    self.empty:ClearAllPoints()
-    self.empty:SetPoint("TOPLEFT", 0, -off)
-    self.empty:SetPoint("TOPRIGHT", 0, -off)
-    self:ApplyHeight(height)
-    return
-  end
+  if vm.state ~= "ok" then self:LayoutEmpty(vm); return end
   self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.bottom ~= "hidden")
 
-  local y = 0
-  -- im Flug: Flugleiste ganz oben (nicht in der Vorschau)
-  local fb = self.flightBar
-  if ns.db.window.flightBar ~= false and ns.FlightTimes and ns.FlightTimes.flying and not vm.isPreview
-     and VM.FlightLine(ns.FlightTimes:Current()) then
-    fb:ClearAllPoints()
-    fb:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, 0)
-    fb:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
-    fb:Show()
-    fb:Update()
-    y = H.flightBar
-  else
-    fb:Hide()
-  end
-  -- neuer Charakter: Karte (unter der Flugleiste)
-  y = y + self:PlaceCharHint(self.content, y, vm)
-  local pv = self.previewBar
-  if vm.isPreview then
-    pv:ClearAllPoints()
-    pv:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -y)
-    pv:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
-    pv.text:SetText(string.format(L("PREVIEW"), vm.main.index))
-    pv:Show()
-    y = y + H.previewBar
-  else
-    pv:Hide()
-  end
+  local y = self:LayoutTopBars(vm)
 
   -- „Nebenbei“ oben als schmale Leiste (Schalter, Nutzer-Kommentar: stand zu weit unten)
   local sideTop = ns.db.window.sideTop ~= false
   ns.db.window.sideOpen = VM.SideOpenAfter(ns.db.window.sideOpen, self.sideStep, cur)
   self.sideStep = cur
+  self.arrowSide = self:ArrowSideStep()
   if sideTop then
-    self.arrowSide = self:ArrowSideStep()
     y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors, self.sideKeep), y, self.arrowSide, true)
   end
 
@@ -1705,19 +1793,7 @@ function GW:Refresh()
     releaseAll(self.taskRows)
   end
 
-  -- Ruhestein-Hinweis (nur für den aktuellen Schritt, nicht in der Vorschau)
-  local hint = not vm.isPreview and VM.HearthHint(ns.Hearth.CooldownLeft(), A:FindUpcomingHearth((cur or 1) - 1, 9))
-  self.hearthShown = hint and true or false
-  if hint then
-    self.hearthText:ClearAllPoints()
-    self.hearthText:SetPoint("TOPLEFT", self.content, "TOPLEFT", 14, -y)
-    self.hearthText:SetWidth(width - 28)
-    self.hearthText:SetText(hint)
-    self.hearthText:Show()
-    y = y + math.ceil(self.hearthText:GetStringHeight() or 14) + 10
-  else
-    self.hearthText:Hide()
-  end
+  y = self:LayoutHearthHint(vm, cur, y, width)
 
   -- „Bevor du gehst“: nur für den aktuellen Schritt, im Ort mit Gasthaus und weitem Ziel
   local depState = not vm.isPreview and ns.Departure and ns.Departure.state
@@ -1734,50 +1810,12 @@ function GW:Refresh()
     self.partyCard:Hide()
   end
 
-  -- Farbe je Quest wie auf der Karte; „Nebenbei“ nach Quest gruppiert (Spieltest)
-  local colors = self.questColors
-  self.arrowSide = self:ArrowSideStep()
+  -- „Nebenbei“ nach Quest gruppiert, Farbe je Quest wie auf der Karte (Spieltest)
   if not sideTop then
-    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, colors, self.sideKeep), y, self.arrowSide)
+    y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors, self.sideKeep), y, self.arrowSide)
   end
 
-  local nextItems = {}
-  for _, s in ipairs(vm.next) do
-    local t = s.tasks[1]
-    local q
-    for _, task in ipairs(s.tasks or {}) do if task.questId then q = task.questId break end end
-    nextItems[#nextItems + 1] = {
-      text = VM.Numbered(t and t.text or (s.title or ""), s.index, ns.db.window.stepNumbers ~= false),
-      kind = t and t.kind or "note", icon = t and t.icon,
-      color = q and (colors[q] or colors[-q]) or nil, quest = q,
-      ctx = { stepIndex = s.index, preview = true },
-      tick = ns.db.window.ticks ~= false and VM.StepTickState(s.tasks) or nil, tickTasks = s.tasks,
-    }
-  end
-  if parts.bottom == "outside" then
-    -- Kompakt mit Maus oder Normal abgesetzt: „Danach“ und die Knöpfe unter dem Fenster
-    if self.nextCard:GetParent() ~= self.shellBottom then
-      self.nextCard:SetParent(self.shellBottom)
-      self.nextCard:SetFrameLevel(self.shellBottom:GetFrameLevel() + 2)
-    end
-    local nh = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, 0)
-    if nh > 0 then
-      self.nextCard:ClearAllPoints()
-      self.nextCard:SetPoint("TOPLEFT", self.shellBottom, "TOPLEFT", CARD_X, -(COMPACT_PAD + SECTION_HEAD))
-      self.nextCard:SetWidth(self:GetWidth() - 2 * CARD_X)
-    end
-    local sh = (nh > 0 and (COMPACT_PAD + nh - 4) or 0) + H.footer
-    if self.shellBottom:GetHeight() ~= sh then
-      self.shellBottom:SetHeight(sh)
-      ns.Fire(ns.E.WINDOW_MOVED) -- angedockte RestedXP-Fenster richten sich nach der Gesamthöhe
-    end
-  elseif parts.next then
-    self:NextCardHome()
-    y = layoutSection(self, self.nextCard, self.nextTitle, self.nextRows, L("NEXT_UP"), nextItems, y)
-  else
-    releaseAll(self.nextRows)
-    self.nextCard:Hide()
-  end
+  y = self:LayoutNext(vm, parts, y)
 
   -- Zurück nur, wenn es einen früheren besuchten Schritt gibt
   local canBack = ns.History and ns.History.Back(self:HistoryList(), self.previewCursor, cur) ~= nil
@@ -1804,13 +1842,7 @@ function GW:Refresh()
   if contentH <= scrollH then self.scroll:SetVerticalScroll(0) end
   self.scrollDecor:Update()
 
-  -- Weiter-Knopf wird am Guide-Ende zu „Nächster Guide“ (ohne Nachfolger: „Guide wählen“). Maßgeblich ist
-  -- RestedXPs aktueller Schritt: dessen „Weiter“ bleibt am Ende stehen, solange ein Nebenbei-Schritt offen ist
-  -- (Spieltest: 94/94, übrig „Fliegt nach Ratchet“, Klick ohne Wirkung)
-  local atEnd = not vm.isPreview and vm.atLast and guide
-  self.nextIsGuide = atEnd and guide.next and true or false
-  self.endNoNext = atEnd and not guide.next and true or false
-  self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or self.endNoNext and L("CHOOSE_GUIDE") or L("NEXT"))
+  self:UpdateNextButton(vm, guide)
 end
 
 -- Ansicht „Kompakt“ ---------------------------------------------------------------

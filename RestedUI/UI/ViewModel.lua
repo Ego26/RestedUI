@@ -26,7 +26,6 @@ function VM.HearthHint(cooldownLeft, stepIndex)
   return string.format(ns.L.HEARTH_HINT, time, stepIndex)
 end
 
--- Texte der Vorschritt-Karte. zoneText = Zonenname des Questgebers oder nil.
 -- Name einer Kreatur, wie das Spiel ihn zeigt (Forever weicht von Questie/RestedXP ab), sonst wie übergeben
 function VM.GameName(id, name)
   local CC = ns.CreatureCache
@@ -39,6 +38,7 @@ local function starterName(s)
   return s.kind == "npc" and VM.GameName(s.id, s.name) or s.name
 end
 
+-- Texte der Vorschritt-Karte. zoneText = Zonenname des Questgebers oder nil.
 function VM.PrestepLines(p, zoneText)
   local L = ns.L
   local name = p.missingName or (p.quest and p.quest.name) or "?"
@@ -746,7 +746,6 @@ function VM.ZoomFrac(widthYards, minYards, default)
   return math.min(1, minYards / widthYards)
 end
 
--- Scrollbalken: Daumenhöhe und Abstand von oben; nil, wenn nichts überläuft
 -- Guide kurz weg (RestedXP lädt ihn neu, z. B. beim Profilwechsel): so lange die letzte Anzeige halten
 VM.GAP_HOLD = 1.5
 function VM.HoldGap(lastOkAt, now)
@@ -765,6 +764,7 @@ function VM.EmptyLayout(stored, top, hint, block)
   return h, free + math.floor((h - free - block) / 2)
 end
 
+-- Scrollbalken: Daumenhöhe und Abstand von oben; nil, wenn nichts überläuft
 function VM.ScrollThumb(contentH, viewH, offset, trackH)
   if not (contentH and viewH and contentH > viewH and viewH > 0) then return nil end
   local h = math.max(24, trackH * viewH / contentH)

@@ -315,4 +315,57 @@ return {
     end)
     T.truthy(rowWith(GW.taskRows, "party", "Anna 0/1"), "Gruppenstand am ersten Ziel")
   end,
+  -- Ruhestein-Hinweis unter der Karte: sichtbar und belegt Platz
+  ["Ruhestein-Hinweis: sichtbar, Inhalt wird höher"] = function()
+    local plain = build().scroll.contentHeight
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.Hearth.CooldownLeft = function() return 372 end
+      ns.Adapter.FindUpcomingHearth = function() return 54 end
+    end)
+    T.eq(GW.hearthShown, true)
+    T.eq(GW.hearthText.shown, true)
+    T.truthy(GW.scroll.contentHeight > plain, "Hinweis belegt Platz")
+  end,
+
+  -- im Flug: Leiste ganz oben, der Rest rückt nach unten
+  ["Flugleiste: im Flug oben, Inhalt wird höher"] = function()
+    local plain = build().scroll.contentHeight
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.FlightTimes = { flying = true, Current = function() return { name = "Ratschet", left = 100, total = 200 } end }
+    end)
+    T.eq(GW.flightBar.shown, true)
+    T.truthy(GW.scroll.contentHeight > plain, "Leiste belegt Platz")
+  end,
+
+  -- letzter Schritt mit Nachfolger: Weiter-Knopf wird „Nächster Guide“
+  ["Weiter-Knopf am Guide-Ende: Nächster Guide"] = function()
+    local GW = build(function(ns, created)
+      if created then return end
+      ns.Adapter.GetGuide = function() return { key = "g", displayName = "Guide", stepCount = 50, next = "g2" } end
+    end)
+    T.eq(GW.nextIsGuide, true)
+    T.eq(GW.endNoNext, false)
+  end,
+
+  ["Ohne Guide: Hinweis statt Inhalt"] = function()
+    local GW = build(function(ns, created)
+      if created then return end
+      ns.Adapter.GetGuide = function() return nil end
+    end)
+    T.eq(GW.empty.shown, true)
+    T.eq(GW.scroll.shown, false)
+  end,
+
+  -- Spieltest Profilwechsel: Guide kurz weg → letzte Anzeige bleibt stehen
+  ["Guide kurz weg: letzte Anzeige bleibt"] = function()
+    local GW = build(function(ns, created)
+      if not created then return end
+      ns.GuideWindow:Refresh()
+      ns.Adapter.GetGuide = function() return nil end
+    end)
+    T.eq(GW.vm.state, "ok")
+    T.truthy(GW.empty.shown ~= true, "kein leerer Hinweis")
+  end,
 }
