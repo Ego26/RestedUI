@@ -301,8 +301,10 @@ function C.Select(parent, width, text, desc, entries, get, set)
   bindTip(f, b)
   function f:Refresh()
     local cur = get()
-    local shown = tostring(cur or "")
-    for _, e in ipairs(entries()) do if e.value == cur then shown = e.text break end end
+    local list = entries()
+    -- Wert nicht (mehr) in der Liste (Schrift-Addon entfernt): wirkt wie der erste Eintrag
+    local shown = list[1] and list[1].text or tostring(cur or "")
+    for _, e in ipairs(list) do if e.value == cur then shown = e.text break end end
     b:SetLabel(shown)
   end
   f:Refresh()
@@ -390,7 +392,6 @@ function C.Stepper(parent, width, text, desc, step, display, get, set, controlW)
   local plus = W.Button(f, "+", "icon", function() if f.enabled then set(step(get(), 1)) end end)
   plus:SetPoint("RIGHT", 0, 0)
   local minus = W.Button(f, "−", "icon", function() if f.enabled then set(step(get(), -1)) end end)
-  W.MinusText(minus.label)
   minus:SetPoint("RIGHT", -(cw - 24), 0)
   f.valueText = W.Text(f, 12, "semibold", "text")
   f.valueText:SetPoint("LEFT", minus, "RIGHT", 0, 0)

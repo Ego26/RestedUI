@@ -18,6 +18,14 @@ local function member(o)
 end
 
 return {
+  -- Review #13: Rückfallfarbe folgt dem Aussehen (war fest das Modern-Grau)
+  ["ClassHex ohne Klasse: gedämpfte Farbe des Aussehens"] = function()
+    local P, ns = load()
+    T.eq(P.ClassHex(nil), "ff8b8b98", "ohne Theme")
+    ns.Theme = { Hex = function(token) return token == "muted" and "ffa0a0a0" or "ff000000" end }
+    T.eq(P.ClassHex(nil), "ffa0a0a0")
+  end,
+
   ["Zeilen mit Zählern: Name, Stand, Ziel, fertig"] = function()
     local P = load()
     local lines = P.Lines("|cFFFFFFFFTötet|r Untote Verheerer\nUntoter Verheerer getötet: 15/30\nStaub: 8/8")

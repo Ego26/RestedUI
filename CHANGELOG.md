@@ -79,6 +79,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- The focus bar no longer shows a box at the end of a long task. It cut
+  the text by bytes, which could split an umlaut in half; it now counts
+  letters and ends with "..." like the game does.
 - When the guide says "Hearth to …" but your hearthstone is set somewhere
   else (for example because you didn't change it), an orange line below
   says "Your hearthstone takes you to Booty Bay." The arrow no longer plans

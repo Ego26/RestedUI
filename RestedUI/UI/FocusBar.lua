@@ -13,9 +13,14 @@ local function shorten(text)
   -- Farbcodes/Texturen beim Zählen ignorieren wäre aufwendig; wir kürzen nur
   -- reinen Text ohne Escape-Sequenzen hart, sonst lassen wir WoW abschneiden.
   if text:find("|", 1, true) then return text end
-  if #text > MAX_CHARS then return text:sub(1, MAX_CHARS - 1) .. "…" end
+  -- nach Zeichen, nicht nach Bytes (ein zerteiltes „ü“ wäre ein Kästchen); „...“ wie WoW selbst
+  -- beim Abschneiden, das „…“ fehlt vielen fremden Schriften
+  local chars = {}
+  for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do chars[#chars + 1] = ch end
+  if #chars > MAX_CHARS then return table.concat(chars, "", 1, MAX_CHARS - 1) .. "..." end
   return text
 end
+FB.Shorten = shorten
 
 function FB:Create()
   if self.frame then return self.frame end

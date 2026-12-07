@@ -225,6 +225,28 @@ return {
     if not ok then error(err, 0) end
   end,
 
+  -- Review #7: gespeicherte Schrift weg (Addon entfernt) → Knopf zeigte „lsm:Name“
+  ["select: fehlender Wert zeigt den ersten Eintrag statt des Rohwerts"] = function()
+    local ns, restore = load()
+    local W, lbl = ns.W, nil
+    local origB = W.Button
+    W.Button = function(...)
+      local b = origB(...)
+      local setLabel = b.SetLabel
+      b.SetLabel = function(self, t) lbl = t; return setLabel(self, t) end
+      return b
+    end
+    local ok, err = pcall(function()
+      ns.OptionControls.Select(anyObject(), 300, "Schriftart", nil,
+        function() return { { value = "auto", text = "Passend" }, { value = "inter", text = "Inter" } } end,
+        function() return "lsm:Weg" end, function() end)
+      T.eq(lbl, "Passend")
+    end)
+    W.Button = origB
+    restore()
+    if not ok then error(err, 0) end
+  end,
+
   ["confirm: Wert erst nach Bestätigung, dann Reload"] = function()
     local ns, restore = load()
     ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
@@ -250,6 +272,35 @@ return {
       setFn("blizzard")
       _G.StaticPopupDialogs.RESTEDUI_RELOAD.OnAccept()
       T.eq(ns.db.window.skin, "blizzard"); T.eq(reloaded, 1)
+    end)
+    C.Segmented = orig
+    for k, v in pairs(old) do _G[k] = v end
+    restore()
+    if not ok then error(err, 0) end
+  end,
+
+  -- Review #9: Profilwechsel mit abgebrochenem Reload → gespeichert „blizzard“, sichtbar Modern.
+  -- Maßstab ist das sichtbare Aussehen: „Blizzard“ fragt, „Modern“ speichert ohne Reload.
+  ["confirm: Aussehen vergleicht mit dem sichtbaren, nicht dem gespeicherten"] = function()
+    local ns, restore = load()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    ns.db.window.skin = "blizzard" -- aus dem neuen Profil, Reload abgebrochen
+    local C, R, OO = ns.OptionControls, ns.OptionRenderer, ns.OwnOptions
+    local orig, setFn = C.Segmented, nil
+    C.Segmented = function(...) setFn = select(7, ...); return orig(...) end
+    local old = { StaticPopupDialogs = _G.StaticPopupDialogs, StaticPopup_Show = _G.StaticPopup_Show }
+    local shown = 0
+    _G.StaticPopupDialogs = {}
+    _G.StaticPopup_Show = function() shown = shown + 1 end
+    local ok, err = pcall(function()
+      T.eq(ns.Theme.Skin(), "modern", "sichtbar")
+      local page = R.NewPage(anyObject(), 300)
+      R:AddOwnItem(page, OO.Find("skin"), "popover")
+      setFn("blizzard")
+      T.eq(shown, 1, "Blizzard ist nicht sichtbar: fragen")
+      setFn("modern")
+      T.eq(shown, 1, "Modern ist schon sichtbar: kein Dialog")
+      T.eq(ns.db.window.skin, "modern", "aber gespeichert")
     end)
     C.Segmented = orig
     for k, v in pairs(old) do _G[k] = v end

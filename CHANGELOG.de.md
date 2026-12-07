@@ -86,6 +86,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Die Fokusleiste zeigt am Ende einer langen Aufgabe kein Kästchen mehr.
+  Sie kürzte den Text nach Bytes und konnte dabei einen Umlaut zerteilen;
+  jetzt zählt sie Buchstaben und endet wie das Spiel mit „...“.
 - Sagt der Guide „Ruhestein nach …“, dein Heimatort ist aber ein anderer
   (etwa weil du ihn nicht umgesetzt hast), steht darunter in Orange
   „Dein Ruhestein führt nach Beutebucht.“ Der Pfeil plant dann nicht mehr

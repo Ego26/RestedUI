@@ -150,7 +150,7 @@ end
 -- Klassenfarbe als Farbcode (Spiel), sonst gedämpft
 function P.ClassHex(class)
   local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-  if not c then return "ff8b8b98" end
+  if not c then return ns.Theme and ns.Theme.Hex and ns.Theme.Hex("muted") or "ff8b8b98" end
   if c.colorStr then return c.colorStr end
   return string.format("ff%02x%02x%02x", math.floor(c.r * 255 + 0.5), math.floor(c.g * 255 + 0.5),
     math.floor(c.b * 255 + 0.5))

@@ -86,4 +86,13 @@ return {
     T.eq(list[5].text, "Accidental")
     T.eq(values(ns.Fonts.Faces(nil)), "auto,inter,friz,arialn")
   end,
+  -- Review #8: ruRU/koKR/zhCN – LibSharedMedias „Friz“ zeigt auf die Client-Schrift (andere Datei)
+  ["Faces: Client-Schrift nicht doppelt (ruRU)"] = function()
+    local ns = load()
+    local m = lsm({ "Friz Quadrata TT", "Expressway" }, {
+      ["Friz Quadrata TT"] = "Fonts\\FRIZQT___CYR.TTF", Expressway = "Fonts\\exp.ttf" })
+    withFont("Fonts\\FRIZQT___CYR.TTF", function()
+      T.eq(values(ns.Fonts.Faces(m)), "auto,inter,friz,arialn,lsm:Expressway")
+    end)
+  end,
 }

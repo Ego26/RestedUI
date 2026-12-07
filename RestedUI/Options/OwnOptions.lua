@@ -34,7 +34,8 @@ function OO.Sections()
         display = function(v) return ns.L["FONT_" .. tostring(v)] end, onChange = appearance },
       -- Aussehen: Wechsel lädt die Oberfläche neu (Renderer fragt vorher, confirm)
       { key = "skin", label = "SKIN", kind = "cycle", path = { "window", "skin" }, values = { "modern", "blizzard" },
-        display = function(v) return ns.L["SKIN_" .. string.upper(v)] end, confirm = "SKIN_RELOAD" },
+        display = function(v) return ns.L["SKIN_" .. string.upper(v)] end, confirm = "SKIN_RELOAD",
+        active = function() return ns.Theme and ns.Theme.Skin and ns.Theme.Skin() or nil end },
       { key = "fontFace", label = "FONT_FACE", kind = "select", path = { "window", "fontFace" },
         values = function() return ns.Fonts.Faces(ns.Fonts.LSM()) end,
         onChange = function()

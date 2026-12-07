@@ -54,7 +54,14 @@ function R:AddOwnItem(page, it, style)
   local function set(v)
     -- erst nach Bestätigung speichern, dann neu laden (Aussehen)
     if it.confirm then
-      if v == get() then return end
+      -- Maßstab ist, was gerade wirkt (it.active), nicht der gespeicherte Wert: nach einem Profilwechsel
+      -- mit abgebrochenem Reload unterscheiden sich beide
+      local live = it.active and it.active() or get()
+      if v == live then
+        if v ~= get() then OO.Set(db, it.path, v) end
+        page:RefreshValues()
+        return
+      end
       ns.AskReload(L[it.confirm], function() OO.Set(db, it.path, v) end, function() page:RefreshValues() end)
       page:RefreshValues()
       return

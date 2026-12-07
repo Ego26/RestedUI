@@ -43,8 +43,10 @@ function Fonts.Faces(lsm)
   if lsm and lsm.List then
     local names = {}
     for _, name in ipairs(lsm:List("font") or {}) do
+      local path = normPath(lsm:Fetch("font", name, true))
+      -- Client-Schrift (ruRU/koKR/zhCN: andere Datei als FRIZQT__) steht schon als „Friz Quadrata“ da
       if type(name) == "string" and not name:lower():find("morpheus", 1, true)
-        and not BUILTIN[normPath(lsm:Fetch("font", name, true))] then
+        and not BUILTIN[path] and path ~= normPath(STANDARD_TEXT_FONT) then
         names[#names + 1] = name
       end
     end

@@ -388,17 +388,18 @@ end
 local WEIGHTS = { regular = "regular", semibold = "semibold", bold = "bold" }
 
 -- Schriftart aus den Einstellungen (ns.Fonts: Inter, Friz Quadrata, Arial Narrow, LibSharedMedia)
-local function fontPath(weight)
+-- face: fest vorgegeben (Symboltexte: "auto"), sonst die Wahl aus den Einstellungen
+local function fontPath(weight, face)
   weight = WEIGHTS[weight] or "regular"
   local F = ns.Fonts
   if not F then return Theme.FONT[weight] end
   local db = ns.db and ns.db.window
   local skin = Theme.Skin and Theme.Skin() or "modern"
-  return F.Path(db and db.fontFace or "auto", weight, skin, F.LSM())
+  return F.Path(face or (db and db.fontFace) or "auto", weight, skin, F.LSM())
 end
 
-function W.SetFont(fs, size, weight)
-  if not fs:SetFont(fontPath(weight), size, "") then
+function W.SetFont(fs, size, weight, face)
+  if not fs:SetFont(fontPath(weight, face), size, "") then
     fs:SetFont(STANDARD_TEXT_FONT, size, "")
   end
 end
@@ -415,21 +416,17 @@ end
 
 function W.ApplyFontScale(factor)
   for fs, info in pairs(registry) do
-    W.SetFont(fs, info.fixed and info.size or round(info.size * factor), info.weight)
-    if info.minus then fs:SetText(W.Minus()) end
+    W.SetFont(fs, info.fixed and info.size or round(info.size * factor), info.weight, info.face)
   end
 end
 
--- „−“ (U+2212) fehlt vielen fremden Schriften (Kästchen); dort das einfache „-“
-function W.Minus()
-  local face = ns.db and ns.db.window and ns.db.window.fontFace
-  return (type(face) == "string" and face:sub(1, 4) == "lsm:") and "-" or "−"
-end
-
--- Text, der nur ein Minus zeigt und beim Schriftwechsel mitgeht
-function W.MinusText(fs)
-  if registry[fs] then registry[fs].minus = true end
-  fs:SetText(W.Minus())
+-- Reine Symboltexte („−“, „–“, „×“, „›“): vielen fremden Schriften fehlen diese Zeichen (Kästchen,
+-- Spieltest) → immer in der Schrift des Aussehens (Inter bzw. Friz Quadrata); die Größe folgt weiter
+function W.SymbolFont(fs)
+  local info = registry[fs]
+  if not info then return end
+  info.face = "auto"
+  W.SetFont(fs, info.fixed and info.size or round(info.size * W.FontScale()), info.weight, "auto")
 end
 
 -- WoW lädt eine Schriftdatei erst beim ersten Gebrauch; Texte, die davor gesetzt wurden,
@@ -529,6 +526,9 @@ function W.HookLSM()
     local face = ns.db and ns.db.window and ns.db.window.fontFace
     if kind == "font" and face == "lsm:" .. tostring(key) then W.ApplyFonts() end
   end)
+  -- schon angemeldet, bevor wir einhaken konnten (LibSharedMedia kam erst nach RestedUI)
+  local face = ns.db and ns.db.window and ns.db.window.fontFace
+  if type(face) == "string" and face:sub(1, 4) == "lsm:" then W.ApplyFonts() end
 end
 W.HookLSM()
 
@@ -595,6 +595,7 @@ function W.Button(parent, text, style, onClick)
   b:SetHeight(style == "icon" and 24 or 28)
   if style == "icon" then b:SetWidth(24) end
   local label = W.Text(b, style == "icon" and 13 or 12, "semibold", blizz and "gold" or s.text)
+  if style == "icon" then W.SymbolFont(label) end -- „−“, „–“, „×“ fehlen vielen fremden Schriften
   label:SetPoint("CENTER")
   label:SetJustifyH("CENTER")
   label:SetWordWrap(false)

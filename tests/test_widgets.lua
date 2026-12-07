@@ -13,6 +13,7 @@ local function fontString()
   function fs:GetText() return self.text end
   function fs:Show() end
   function fs:Hide() end
+  function fs:SetAllPoints() end
   return fs
 end
 
@@ -136,18 +137,18 @@ return {
   end,
 
   -- Im Spiel: viele LSM-Schriften haben kein „−“ (U+2212) und zeigen ein Kästchen
-  ["Minus-Zeichen passt sich der Schrift an"] = function()
+  -- Spieltest: fremden Schriften fehlen „−“, „–“, „×“, „›“ (Kästchen) → reine Symboltexte bleiben in
+  -- der Schrift des Aussehens (Inter bzw. Friz Quadrata), alles andere folgt der Wahl
+  ["Symboltexte bleiben in der Schrift des Aussehens"] = function()
     local ns, parent = load("normal")
-    ns.db.window.fontFace = "auto"
-    local fs = ns.W.Text(parent, 13)
-    ns.W.MinusText(fs)
-    T.eq(fs.text, "−")
-    ns.db.window.fontFace = "lsm:Accidental Presidency"
+    local sym = ns.W.Text(parent, 13, "semibold")
+    ns.W.SymbolFont(sym)
+    local txt = ns.W.Text(parent, 13, "semibold")
+    ns.db.window.fontFace = "arialn"
     ns.W.ApplyFonts()
-    T.eq(fs.text, "-", "fremde Schrift: ASCII")
-    ns.db.window.fontFace = "friz"
-    ns.W.ApplyFonts()
-    T.eq(fs.text, "−")
+    T.eq(txt.path, ns.Fonts.Path("arialn", "semibold", "modern"))
+    T.eq(sym.path, ns.Theme.FONT.semibold)
+    T.eq(sym.size, 13, "Größe folgt weiter")
   end,
 
   -- Punkt 7: breite Schriften (Harry P, MoK) schnitten Beschriftungen ab → Maße wachsen mit der
@@ -185,6 +186,29 @@ return {
       _G.LibStub = oldLS
     end)
     _G.CreateFrame, _G.UIParent = oldCF, oldUI
+    if not ok then error(err, 0) end
+  end,
+
+  -- Review #6: LibSharedMedia selbst kommt erst nach RestedUI (Haken erst beim Betreten der Welt);
+  -- eine Schrift, die dazwischen angemeldet wurde, muss beim Einhaken sofort greifen
+  ["LSM kommt spät: Einhaken setzt die gewählte Schrift sofort"] = function()
+    local oldLS = _G.LibStub
+    _G.LibStub = nil
+    local ok, err = pcall(function()
+      local ns, parent = load("normal")
+      ns.db.window.fontFace = "lsm:Early"
+      local fs = ns.W.Text(parent, 12)
+      T.eq(fs.path, ns.Theme.FONT.regular, "ohne LSM: Rückfall")
+      local lsm = {
+        Fetch = function(_, kind, name) return kind == "font" and name == "Early" and "Fonts/early.ttf" or nil end,
+        List = function() return {} end,
+        RegisterCallback = function() end,
+      }
+      _G.LibStub = function(name) if name == "LibSharedMedia-3.0" then return lsm end end
+      ns.W.HookLSM()
+      T.eq(fs.path, "Fonts/early.ttf")
+    end)
+    _G.LibStub = oldLS
     if not ok then error(err, 0) end
   end,
 
@@ -352,6 +376,22 @@ return {
       T.near(r, 1); T.near(g, 0xd1 / 255)
       b:SetStyle("secondary")
       T.near(b.label.color[2], 0xd1 / 255, 1e-9, "auch sekundär gold")
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+  end,
+
+  ["Symbolknopf (icon) behält die Schrift des Aussehens"] = function()
+    local ns = load("normal")
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return mockFrame() end
+    local ok, err = pcall(function()
+      local icon = ns.W.Button({}, "×", "icon")
+      local text = ns.W.Button({}, "Weiter", "secondary")
+      ns.db.window.fontFace = "arialn"
+      ns.W.ApplyFonts()
+      T.eq(icon.label.path, ns.Theme.FONT.semibold)
+      T.eq(text.label.path, ns.Fonts.Path("arialn", "semibold", "modern"))
     end)
     _G.CreateFrame = oldCF
     if not ok then error(err, 0) end
