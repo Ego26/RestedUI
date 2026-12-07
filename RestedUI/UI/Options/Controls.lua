@@ -122,15 +122,33 @@ function C.Toggle(parent, width, text, desc, get, set)
   local f = base(parent, width)
   label(f, text, desc, S(52)) -- Schalter ist nur 36 px breit
   local sw = CreateFrame("Button", nil, f)
-  sw:SetSize(36, 20)
   sw:SetPoint("RIGHT", 0, 0)
+  f.input = sw
+  bindTip(f, sw)
+  -- Blizzard-Aussehen: Kästchen mit Haken wie in den Spieleinstellungen
+  if W.IsBlizzard() then
+    local G = W.GAME_TEX
+    sw:SetSize(24, 24)
+    sw.box = sw:CreateTexture(nil, "ARTWORK")
+    sw.box:SetTexture(G.checkUp); sw.box:SetAllPoints()
+    sw.check = sw:CreateTexture(nil, "OVERLAY")
+    sw.check:SetTexture(G.check); sw.check:SetAllPoints()
+    sw:SetHighlightTexture(G.checkHighlight, "ADD")
+    function f:Refresh()
+      local on = get() and true or false
+      self.value = on
+      sw.check:SetShown(on)
+    end
+    sw:SetScript("OnClick", function() if f.enabled then set(not f.value) end end)
+    f:Refresh()
+    return f
+  end
+  sw:SetSize(36, 20)
   sw.track = W.Panel(sw, Theme.RADIUS.button, "surface", "border")
   sw.track:SetAllPoints()
   sw.knob = sw.track:CreateTexture(nil, "OVERLAY") -- auf dem Panel, sonst liegt es darunter
   sw.knob:SetTexture(Theme.TEX.circle)
   sw.knob:SetSize(14, 14)
-  f.input = sw
-  bindTip(f, sw)
   function f:Refresh()
     local on = get() and true or false
     self.value = on
@@ -162,13 +180,22 @@ function C.Range(parent, width, text, desc, min, max, step, get, set, format)
   if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
   s.track = s:CreateTexture(nil, "BACKGROUND")
   s.track:SetTexture(WHITE)
-  s.track:SetVertexColor(Theme.RGBA("surface"))
-  s.track:SetHeight(4)
   s.track:SetPoint("LEFT"); s.track:SetPoint("RIGHT")
-  s:SetThumbTexture(Theme.TEX.circle)
-  local thumb = s:GetThumbTexture()
-  thumb:SetSize(14, 14)
-  thumb:SetVertexColor(Theme.RGBA("gold"))
+  if W.IsBlizzard() then
+    -- Spiel-Regler: dünne Linie, Daumen aus den Spieltexturen
+    s.track:SetVertexColor(Theme.RGBA("border"))
+    s.track:SetHeight(1)
+    s:SetThumbTexture(W.GAME_TEX.sliderThumb)
+    local thumb = s:GetThumbTexture()
+    thumb:SetSize(32, 32)
+  else
+    s.track:SetVertexColor(Theme.RGBA("surface"))
+    s.track:SetHeight(4)
+    s:SetThumbTexture(Theme.TEX.circle)
+    local thumb = s:GetThumbTexture()
+    thumb:SetSize(14, 14)
+    thumb:SetVertexColor(Theme.RGBA("gold"))
+  end
   f.input = s
   bindTip(f, s)
   local fmt = format or function(v)
@@ -297,12 +324,14 @@ function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
   local f = base(parent, width)
   label(f, text, desc)
   local list = entries()
-  local track = W.Panel(f, Theme.RADIUS.button, "surface", "border")
+  -- Blizzard-Aussehen: nebeneinanderliegende Spielknöpfe, der aktive gedrückt mit goldenem Text
+  local blizz = W.IsBlizzard()
+  local track = blizz and CreateFrame("Frame", nil, f) or W.Panel(f, Theme.RADIUS.button, "surface", "border")
   f.segs = {}
   for i, e in ipairs(list) do
     local b = CreateFrame("Button", nil, track)
     -- goldene Fläche als Texturen auf dem Knopf selbst, Text darüber (eindeutige Ebenen)
-    W.Decorate(b, Theme.RADIUS.button, "gold")
+    if blizz then W.SkinGameButton(b) else W.Decorate(b, Theme.RADIUS.button, "gold") end
     b.text = W.Text(b, 11, "semibold", "muted")
     b.hl = b:CreateTexture(nil, "HIGHLIGHT")
     b.hl:SetAllPoints()
@@ -335,8 +364,14 @@ function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
     local cur = get()
     for _, b in ipairs(self.segs) do
       local on = b.value == cur
-      b:SetFill("gold", on and 1 or 0)
-      b.text:SetTextColor(Theme.RGBA(on and "onGold" or "muted"))
+      if blizz then
+        b._down = on
+        b:SetPressed(on)
+        b.text:SetTextColor(Theme.RGBA(on and "gold" or "muted"))
+      else
+        b:SetFill("gold", on and 1 or 0)
+        b.text:SetTextColor(Theme.RGBA(on and "onGold" or "muted"))
+      end
     end
   end
   f:Refresh()
@@ -477,7 +512,7 @@ function C.ActionGrid(parent, width, items)
     -- Symbol in einem dezent getönten, abgerundeten Kästchen
     local TILE = 32
     c.tile = top:CreateTexture(nil, "BORDER", nil, 2)
-    c.tile:SetTexture(Theme.TEX.r14)
+    c.tile:SetTexture(W.IsBlizzard() and WHITE or Theme.TEX.r14) -- Blizzard: eckig
     c.tile:SetSize(TILE, TILE)
     c.tile:SetPoint("LEFT", 12, 0)
     c.tile:SetVertexColor(Theme.RGBA(tint, tileA))

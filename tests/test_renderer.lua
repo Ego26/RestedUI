@@ -12,6 +12,32 @@ local function anyObject()
   end })
 end
 
+-- wie anyObject, merkt sich aber Texturpfade (SetTexture), Textfarben und den gedrückten Zustand
+local function recObject(paths)
+  local o = { }
+  local function tex()
+    local t = anyObject()
+    rawset(t, "SetTexture", function(_, p) if p then paths[p] = true end end)
+    return t
+  end
+  return setmetatable(o, { __index = function(_, k)
+    if k == "CreateTexture" then return function() return tex() end end
+    if k == "CreateFontString" then
+      return function()
+        local fs = anyObject()
+        rawset(fs, "SetTextColor", function(self, r, g, b, a) rawset(self, "color", { r, g, b, a }) end)
+        return fs
+      end
+    end
+    if k == "SetHighlightTexture" or k == "SetNormalTexture" or k == "SetPushedTexture" or k == "SetThumbTexture" then
+      return function(_, p) if p then paths[p] = true end end
+    end
+    if k:find("^Get") then return function() return 0 end end
+    if k:find("^Create") then return function() return anyObject() end end
+    return function() end
+  end })
+end
+
 local function load()
   local old = { CreateFrame = _G.CreateFrame, UIParent = _G.UIParent, GetLocale = _G.GetLocale,
                 C_AddOns = _G.C_AddOns }
@@ -229,6 +255,44 @@ return {
     for k, v in pairs(old) do _G[k] = v end
     restore()
     if not ok then error(err, 0) end
+  end,
+
+  -- Aussehen „Blizzard“: Bedienelemente wie im Spiel (Kästchen statt Schiebeschalter, Spielknöpfe als Segmente)
+  ["Blizzard: Schalter ist ein Spiel-Kästchen"] = function()
+    local ns, restore = load()
+    ns.Theme.SetSkin("blizzard")
+    local paths = {}
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return recObject(paths) end
+    local ok, err = pcall(function()
+      ns.OptionControls.Toggle(anyObject(), 300, "X", nil, function() return true end, function() end)
+    end)
+    _G.CreateFrame = oldCF
+    restore()
+    if not ok then error(err, 0) end
+    T.truthy(paths[ns.W.GAME_TEX.checkUp], "Kästchen")
+    T.truthy(paths[ns.W.GAME_TEX.check], "Haken")
+  end,
+
+  ["Blizzard: Segmente sind Spielknöpfe, aktiver Wert gold und gedrückt"] = function()
+    local ns, restore = load()
+    ns.Theme.SetSkin("blizzard")
+    local paths = {}
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return recObject(paths) end
+    local f
+    local ok, err = pcall(function()
+      f = ns.OptionControls.Segmented(anyObject(), 300, "X", nil,
+        function() return { { value = "a", text = "A" }, { value = "b", text = "B" } } end,
+        function() return "b" end, function() end)
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then restore(); error(err, 0) end
+    T.truthy(paths[ns.W.GAME_TEX.buttonUp], "Spielknopf")
+    T.eq(f.segs[2].pressed, true, "aktiver Wert gedrückt"); T.eq(f.segs[1].pressed, false)
+    local gr, gg = ns.Theme.RGBA("gold")
+    T.near(f.segs[2].text.color[2], gg); T.truthy(f.segs[1].text.color[2] ~= gg, "inaktiv nicht gold")
+    restore()
   end,
 
   ["Info-Seite baut sich auf (Version, Created by ego26)"] = function()

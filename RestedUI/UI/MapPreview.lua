@@ -114,7 +114,17 @@ function MP:Create(parent)
   corners:SetAllPoints()
   corners:SetFrameLevel(top:GetFrameLevel() + 1)
   f.corners = {}
-  for _, c in ipairs({ { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 },
+  -- Blizzard-Aussehen: eckig mit 1-px-Rahmen statt runder Ecken
+  if W.IsBlizzard() then
+    for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1 },
+                         { "TOPLEFT", "BOTTOMLEFT", 1, 0 }, { "TOPRIGHT", "BOTTOMRIGHT", 1, 0 } }) do
+      local t = corners:CreateTexture(nil, "OVERLAY")
+      t:SetColorTexture(Theme.RGBA("border"))
+      t:SetPoint(e[1]); t:SetPoint(e[2])
+      if e[3] == 1 then t:SetWidth(1) else t:SetHeight(1) end
+    end
+  end
+  for _, c in ipairs(W.IsBlizzard() and {} or { { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 },
                        { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 } }) do
     local t = corners:CreateTexture(nil, "OVERLAY")
     t:SetTexture(Theme.TEX.corner)

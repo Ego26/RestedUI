@@ -558,7 +558,7 @@ function GW:Create()
   -- Vorschritt-Karte (Teil 3, ruhiger in Teil 6): Kartenfläche, schmaler Warnbalken links
   local ps = W.Panel(content, Theme.RADIUS.card, "card", "sep")
   ps.accent = ps:CreateTexture(nil, "ARTWORK")
-  ps.accent:SetTexture(Theme.TEX.r9)
+  ps.accent:SetTexture(W.IsBlizzard() and "Interface\\Buttons\\WHITE8X8" or Theme.TEX.r9) -- Blizzard: gerade
   ps.accent:SetVertexColor(Theme.RGBA("warn"))
   ps.accent:SetWidth(3)
   ps.accent:SetPoint("TOPLEFT", 6, -CARD_PAD)
@@ -1947,6 +1947,10 @@ function GW:Flash()
     local gr, gg, gb = Theme.RGBA("gold")
     local br, bg, bb = Theme.RGBA("border")
     if k > 0 then
+      -- Blizzard-Aussehen: Spiel-Rahmen statt runder Randstücke
+      if f._look == "frame" and f.SetBackdropBorderColor then
+        f:SetBackdropBorderColor(br + (gr - br) * k, bg + (gg - bg) * k, bb + (gb - bb) * k, 1)
+      end
       for _, s in pairs(f._border or {}) do
         if type(s) == "table" and s.SetVertexColor then
           s:SetVertexColor(br + (gr - br) * k, bg + (gg - bg) * k, bb + (gb - bb) * k, 1)

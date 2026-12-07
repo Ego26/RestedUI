@@ -158,6 +158,11 @@ local GAME_TEX = {
   buttonDown = "Interface\\Buttons\\UI-Panel-Button-Down",
   buttonHighlight = "Interface\\Buttons\\UI-Panel-Button-Highlight",
   statusBar = "Interface\\TargetingFrame\\UI-StatusBar",
+  checkUp = "Interface\\Buttons\\UI-CheckBox-Up",
+  checkDown = "Interface\\Buttons\\UI-CheckBox-Down",
+  check = "Interface\\Buttons\\UI-CheckBox-Check",
+  checkHighlight = "Interface\\Buttons\\UI-CheckBox-Highlight",
+  sliderThumb = "Interface\\Buttons\\UI-SliderBar-Button-Horizontal",
 }
 W.GAME_TEX = GAME_TEX
 
@@ -468,9 +473,10 @@ local function gameButton(b)
   if b.SetHighlightTexture then
     b:SetHighlightTexture(GAME_TEX.buttonHighlight, "ADD")
     local hl = b.GetHighlightTexture and b:GetHighlightTexture()
-    if hl then hl:SetTexCoord(0, 0.625, 0, 0.6875) end
+    if type(hl) == "table" and hl.SetTexCoord then hl:SetTexCoord(0, 0.625, 0, 0.6875) end
   end
   function b:SetPressed(on)
+    self.pressed = on and true or false
     for _, t in ipairs(self._parts) do t:SetTexture(on and GAME_TEX.buttonDown or GAME_TEX.buttonUp) end
   end
   b:SetScript("OnMouseDown", function(self) self:SetPressed(true) end)
@@ -479,6 +485,8 @@ local function gameButton(b)
   function b:SetBorder() end
   function b:FitBorder() end
 end
+
+W.SkinGameButton = gameButton
 
 function W.Button(parent, text, style, onClick)
   style = BUTTON_STYLES[style] and style or "secondary"
