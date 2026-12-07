@@ -3,6 +3,11 @@ local function load(locale)
   local ns = {}
   T.loadAddonFile("RestedUI/Locale.lua", ns)
   T.loadAddonFile("RestedUI/Core.lua", ns)
+  local oldCF = _G.CreateFrame
+  _G.CreateFrame = nil -- kein Font-Preloader in Theme.lua
+  T.loadAddonFile("RestedUI/Theme.lua", ns)
+  _G.CreateFrame = oldCF
+  T.loadAddonFile("RestedUI/Fonts.lua", ns)
   T.loadAddonFile("RestedUI/Options/OwnOptions.lua", ns)
   return ns
 end
@@ -21,6 +26,17 @@ return {
         end
       end
     end
+  end,
+
+  ["fontFace: Auswahl im Popover, Werte aus Fonts.Faces"] = function()
+    local ns = load()
+    local it = ns.OwnOptions.Find("fontFace")
+    T.eq(it.kind, "select")
+    T.eq(it.path[1], "window"); T.eq(it.path[2], "fontFace")
+    T.eq(it.values()[1].value, "auto")
+    T.eq(ns.DEFAULTS.window.fontFace, "auto")
+    local keys = table.concat(ns.OwnOptions.PopoverGroups()[1].keys, ",")
+    T.truthy(keys:find("font,fontFace", 1, true), keys)
   end,
 
   ["Get/Set über Pfad"] = function()
@@ -85,7 +101,7 @@ return {
       end
       -- Spieltest: 23 Einträge waren zu viele (wie Zygor/RestedXP: am Zahnrad nur, was man unterwegs
       -- umstellt); alles andere unter „Alle Einstellungen“
-      T.eq(table.concat(keys, ","), "view,font,scale,opacity,next,side,arrow,mapLine,lock")
+      T.eq(table.concat(keys, ","), "view,font,fontFace,scale,opacity,next,side,arrow,mapLine,lock")
     end
   end,
 

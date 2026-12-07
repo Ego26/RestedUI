@@ -157,7 +157,7 @@ if CreateFrame then
   ev:RegisterEvent("UI_SCALE_CHANGED")
   ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
   ev:RegisterEvent("PLAYER_ENTERING_WORLD") -- UI-Skala steht erst jetzt sicher fest (Symbole 1:1)
-  ev:SetScript("OnEvent", function() W.FitBorders() end)
+  ev:SetScript("OnEvent", function() W.HookLSM(); W.FitBorders() end)
 end
 
 -- Panel-Optik direkt auf einen bestehenden Rahmen zeichnen (Texturen ganz unten). Text auf
@@ -266,9 +266,18 @@ end
 -- Text ----------------------------------------------------------------------
 local WEIGHTS = { regular = "regular", semibold = "semibold", bold = "bold" }
 
+-- Schriftart aus den Einstellungen (ns.Fonts: Inter, Friz Quadrata, Arial Narrow, LibSharedMedia)
+local function fontPath(weight)
+  weight = WEIGHTS[weight] or "regular"
+  local F = ns.Fonts
+  if not F then return Theme.FONT[weight] end
+  local db = ns.db and ns.db.window
+  local skin = Theme.Skin and Theme.Skin() or "modern"
+  return F.Path(db and db.fontFace or "auto", weight, skin, F.LSM())
+end
+
 function W.SetFont(fs, size, weight)
-  local path = Theme.FONT[WEIGHTS[weight] or "regular"]
-  if not fs:SetFont(path, size, "") then
+  if not fs:SetFont(fontPath(weight), size, "") then
     fs:SetFont(STANDARD_TEXT_FONT, size, "")
   end
 end
@@ -285,9 +294,32 @@ end
 
 function W.ApplyFontScale(factor)
   for fs, info in pairs(registry) do
-    W.SetFont(fs, round(info.size * factor), info.weight)
+    W.SetFont(fs, info.fixed and info.size or round(info.size * factor), info.weight)
   end
 end
+
+-- Schriftart oder -größe geändert: alle bekannten Texte neu setzen
+function W.ApplyFonts() W.ApplyFontScale(W.FontScale()) end
+
+-- Text mit fester Größe (fremde Texte, Eingabefelder), der beim Schriftwechsel mitgeht
+function W.TrackFont(fs, size, weight)
+  registry[fs] = { size = size, weight = weight, fixed = true }
+  W.SetFont(fs, size, weight)
+end
+
+-- LibSharedMedia meldet Schriften oft erst nach unserem Start: die gewählte greift, sobald sie da ist
+local lsmHooked = false
+function W.HookLSM()
+  if lsmHooked or not ns.Fonts then return end
+  local lsm = ns.Fonts.LSM()
+  if not (lsm and lsm.RegisterCallback) then return end
+  lsmHooked = true
+  lsm.RegisterCallback(W, "LibSharedMedia_Registered", function(_, kind, key)
+    local face = ns.db and ns.db.window and ns.db.window.fontFace
+    if kind == "font" and face == "lsm:" .. tostring(key) then W.ApplyFonts() end
+  end)
+end
+W.HookLSM()
 
 function W.Text(parent, size, weight, colorToken, layer)
   local fs = parent:CreateFontString(nil, layer or "OVERLAY")

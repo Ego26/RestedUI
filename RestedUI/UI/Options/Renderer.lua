@@ -99,6 +99,18 @@ function R:BuildOwnControl(page, it, style, text, desc, get, set, width)
     local function step(v, dir) return OO.Step(it.values, v, dir) end
     return page:Add(C.Stepper(page, width, text, desc, step, it.display, get, set))
   end
+  -- Auswahlliste mit Werten zur Laufzeit (Schriftart: LibSharedMedia kann jederzeit Schriften nachmelden)
+  if it.kind == "select" then
+    local function entries()
+      local list = type(it.values) == "function" and it.values() or it.values or {}
+      local out = {}
+      for _, v in ipairs(list) do
+        out[#out + 1] = type(v) == "table" and v or { value = v, text = it.display and it.display(v) or tostring(v) }
+      end
+      return out
+    end
+    return page:Add(C.Select(page, width, text, desc, entries, get, set))
+  end
   if it.kind == "toggle" then
     return page:Add(C.Toggle(page, width, text, desc, get, set))
   elseif it.kind == "cycle" then

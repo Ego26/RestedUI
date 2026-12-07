@@ -20,7 +20,8 @@ local function load()
   _G.GetLocale = function() return "deDE" end
   _G.C_AddOns = { GetAddOnMetadata = function(_, k) return k == "Version" and "1.0.0" or nil end }
   local ns = {}
-  for _, f in ipairs({ "RestedUI/Locale.lua", "RestedUI/Core.lua", "RestedUI/Theme.lua", "RestedUI/UI/Widgets.lua",
+  for _, f in ipairs({ "RestedUI/Locale.lua", "RestedUI/Core.lua", "RestedUI/Theme.lua", "RestedUI/Fonts.lua",
+                       "RestedUI/UI/Widgets.lua",
                        "RestedUI/Options/AceModel.lua", "RestedUI/Options/OwnOptions.lua",
                        "RestedUI/UI/Options/Controls.lua", "RestedUI/UI/Options/Renderer.lua" }) do
     T.loadAddonFile(f, ns)
@@ -179,6 +180,23 @@ return {
     page:RefreshValues()
     T.eq(c.size.enabled, true); T.eq(c.route.enabled, true)
     restore()
+  end,
+
+  ["select: Popover baut eine Auswahlliste"] = function()
+    local ns, restore = load()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    local C, R, OO = ns.OptionControls, ns.OptionRenderer, ns.OwnOptions
+    local orig, seen = C.Select, nil
+    C.Select = function(...) seen = { ... }; return orig(...) end
+    local ok, err = pcall(function()
+      local page = R.NewPage(anyObject(), 300)
+      T.truthy(R:AddOwnItem(page, OO.Find("fontFace"), "popover"))
+      T.truthy(seen, "Select gebaut")
+      T.eq(seen[5]()[1].value, "auto", "Einträge aus Fonts.Faces")
+    end)
+    C.Select = orig
+    restore()
+    if not ok then error(err, 0) end
   end,
 
   ["Info-Seite baut sich auf (Version, Created by ego26)"] = function()

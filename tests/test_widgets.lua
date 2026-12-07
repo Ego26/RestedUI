@@ -16,6 +16,7 @@ local function load(fontSize)
   ns.FONT_SCALE = { small = 0.9, normal = 1, large = 1.15 }
   ns.db = { window = { fontSize = fontSize } }
   T.loadAddonFile("RestedUI/Theme.lua", ns)
+  T.loadAddonFile("RestedUI/Fonts.lua", ns)
   T.loadAddonFile("RestedUI/UI/Widgets.lua", ns)
   _G.CreateFrame, _G.UIParent = oldCF, oldUI
   local parent = { CreateFontString = function() return fontString() end }
@@ -27,6 +28,41 @@ return {
     local ns, parent = load("large")
     local fs = ns.W.Text(parent, 12)
     T.eq(fs.size, 14)
+  end,
+
+  ["SetFont nimmt die gewählte Schriftart"] = function()
+    local ns, parent = load("normal")
+    ns.db.window.fontFace = "arialn"
+    local fs = ns.W.Text(parent, 12)
+    T.eq(fs.path, "Fonts\\ARIALN.TTF")
+    ns.db.window.fontFace = "inter"
+    ns.W.ApplyFonts()
+    T.eq(fs.path, ns.Theme.FONT.regular)
+    T.eq(fs.size, 12, "Größe bleibt")
+  end,
+
+  -- Review Focus 2: LibSharedMedia registriert Schriften oft erst nach RestedUIs Start
+  ["Spät registrierte LSM-Schrift greift per Callback"] = function()
+    local paths, cb = {}, nil
+    local lsm = {
+      Fetch = function(_, kind, name) return kind == "font" and paths[name] or nil end,
+      List = function() return {} end,
+      RegisterCallback = function(_, event, fn) if event == "LibSharedMedia_Registered" then cb = fn end end,
+    }
+    local oldLS = _G.LibStub
+    _G.LibStub = function(name) if name == "LibSharedMedia-3.0" then return lsm end end
+    local ok, err = pcall(function()
+      local ns, parent = load("normal")
+      ns.db.window.fontFace = "lsm:Late"
+      local fs = ns.W.Text(parent, 12)
+      T.eq(fs.path, ns.Theme.FONT.regular, "noch nicht registriert")
+      T.truthy(cb, "Callback angemeldet")
+      paths.Late = "Fonts\\late.ttf"
+      cb("LibSharedMedia_Registered", "font", "Late")
+      T.eq(fs.path, "Fonts\\late.ttf")
+    end)
+    _G.LibStub = oldLS
+    if not ok then error(err, 0) end
   end,
 
   ["ApplyFontScale skaliert alle registrierten Texte neu"] = function()

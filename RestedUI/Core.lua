@@ -136,6 +136,8 @@ ns.DEFAULTS = {
     point = { "RIGHT", "UIParent", "RIGHT", -40, 0 }, scale = 1, locked = false, collapsed = false, shown = true,
     -- width/height = nil: Standardbreite und automatische Höhe
     fontSize = "normal", bgAlpha = 1, nextCount = 3, showSide = true, mapPreview = true,
+    -- Aussehen und Schriftart (Spec 2026-12-07): Modern bleibt Standard, Schrift „Passend zum Aussehen“
+    skin = "modern", fontFace = "auto",
     departure = true, -- „Bevor du gehst“
     party = true, -- Gruppe (Party Steps)
     -- Nutzer-Kommentare (CurseForge): Nebenbei oben (zugeklappt), Schrittnummern, Questnamen, Guide-Auswahl am Titel

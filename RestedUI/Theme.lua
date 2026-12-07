@@ -73,7 +73,9 @@ if CreateFrame and UIParent then
   local preloader = CreateFrame("Frame")
   preloader:SetPoint("TOP", UIParent, "BOTTOM", 0, -5000)
   preloader:SetSize(100, 100)
-  for _, path in pairs(Theme.FONT) do
+  local paths = { STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", "Fonts\\ARIALN.TTF" } -- Spielschriften der Schriftwahl
+  for _, path in pairs(Theme.FONT) do paths[#paths + 1] = path end
+  for _, path in ipairs(paths) do
     local fs = preloader:CreateFontString()
     fs:SetAllPoints()
     if pcall(fs.SetFont, fs, path, 14, "") then

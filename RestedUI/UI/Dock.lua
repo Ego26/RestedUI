@@ -64,7 +64,7 @@ function Dock:Style(p)
   bg:SetFill("card", a)
   bg:SetBorder("border", a)
   if p.titleText.SetFont then
-    ns.W.SetFont(p.titleText, 10, "semibold")
+    ns.W.TrackFont(p.titleText, 10, "semibold")
     p.titleText:SetTextColor(ns.Theme.RGBA("muted"))
   end
 end

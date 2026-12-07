@@ -57,7 +57,10 @@ return {
     T.truthy(ok, tostring(err))
     local Th = load()
     for _, path in pairs(Th.FONT) do T.truthy(used[path], "vorgeladen: " .. path) end
-    T.eq(texted, 3)
+    -- Spielschriften der Schriftwahl (Friz Quadrata, Arial Narrow) ebenso
+    T.truthy(used["Fonts\\FRIZQT__.TTF"] or used[_G.STANDARD_TEXT_FONT], "Friz Quadrata vorgeladen")
+    T.truthy(used["Fonts\\ARIALN.TTF"], "Arial Narrow vorgeladen")
+    T.eq(texted, 5)
   end,
 
   ["Pfade zeigen auf Addon-Medien"] = function()
