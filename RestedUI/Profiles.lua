@@ -81,6 +81,9 @@ end
 function Profiles:OnProfileChanged()
   ns.db = self.dbObj.profile
   Profiles.ApplyAll()
+  -- anderes Aussehen im neuen Profil: wirkt erst nach Reload (sonst halb umgefärbte Oberfläche)
+  local want = ns.db and ns.db.window and ns.db.window.skin or "modern"
+  if ns.Theme and ns.Theme.Skin and want ~= ns.Theme.Skin() and ns.AskReload then ns.AskReload(ns.L.SKIN_RELOAD) end
 end
 Profiles.OnProfileCopied = Profiles.OnProfileChanged
 Profiles.OnProfileReset = Profiles.OnProfileChanged

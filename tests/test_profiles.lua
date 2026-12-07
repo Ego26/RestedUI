@@ -178,6 +178,23 @@ return {
     teardown()
   end,
 
+  -- Review Focus 3: Profilwechsel auf ein anderes Aussehen → Reload-Dialog statt halb umgefärbter Oberfläche
+  ["Profilwechsel auf anderes Aussehen fragt nach Reload"] = function()
+    local ns = load()
+    local shown = {}
+    _G.StaticPopupDialogs = {}
+    _G.StaticPopup_Show = function(name, text) shown[#shown + 1] = { name, text } end
+    ns.Theme = { Skin = function() return "modern" end }
+    ns.Profiles.dbObj = { profile = { window = { skin = "modern" } } }
+    ns.Profiles:OnProfileChanged()
+    T.eq(#shown, 0, "gleiches Aussehen: kein Dialog")
+    ns.Profiles.dbObj = { profile = { window = { skin = "blizzard" } } }
+    ns.Profiles:OnProfileChanged()
+    T.eq(#shown, 1); T.eq(shown[1][1], "RESTEDUI_RELOAD"); T.eq(shown[1][2], ns.L.SKIN_RELOAD)
+    _G.StaticPopupDialogs, _G.StaticPopup_Show = nil, nil
+    teardown()
+  end,
+
   ["Init mit AceDB: Standardprofil „Standard“, Profilwechsel setzt ns.db um"] = function()
     local created, callbacks = nil, {}
     local db = { profile = { window = {} }, global = { npcs = {} } }

@@ -32,6 +32,9 @@ function OO.Sections()
         display = percent, onChange = function() if ns.GuideWindow then ns.GuideWindow:ApplyScale() end end },
       { key = "font", label = "FONT_SIZE", kind = "cycle", path = { "window", "fontSize" }, values = ns.FONT_SIZES,
         display = function(v) return ns.L["FONT_" .. tostring(v)] end, onChange = appearance },
+      -- Aussehen: Wechsel lädt die Oberfläche neu (Renderer fragt vorher, confirm)
+      { key = "skin", label = "SKIN", kind = "cycle", path = { "window", "skin" }, values = { "modern", "blizzard" },
+        display = function(v) return ns.L["SKIN_" .. string.upper(v)] end, confirm = "SKIN_RELOAD" },
       { key = "fontFace", label = "FONT_FACE", kind = "select", path = { "window", "fontFace" },
         values = function() return ns.Fonts.Faces(ns.Fonts.LSM()) end,
         onChange = function()
@@ -151,7 +154,7 @@ function OO.PopoverGroups()
   return {
     -- nur, was man unterwegs öfter umstellt (Spieltest: 23 Einträge waren zu viele; wie Zygor/RestedXP),
     -- alles andere unter „Alle Einstellungen“ (RestedXPs Fenster dort im RestedXP-Reiter)
-    { title = "POP_DISPLAY", keys = { "view", "font", "fontFace", "scale", "opacity", "next", "side" } },
+    { title = "POP_DISPLAY", keys = { "skin", "view", "font", "fontFace", "scale", "opacity", "next", "side" } },
     { title = "OPT_SEC_NAV", keys = { "arrow", "mapLine" } },
     { title = "OPT_SEC_WINDOW", keys = { "lock" } },
   }

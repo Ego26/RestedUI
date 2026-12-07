@@ -52,6 +52,13 @@ function R:AddOwnItem(page, it, style)
   local width = page:GetWidth()
   local function get() return OO.Get(db, it.path) end
   local function set(v)
+    -- erst nach Bestätigung speichern, dann neu laden (Aussehen)
+    if it.confirm then
+      if v == get() then return end
+      ns.AskReload(L[it.confirm], function() OO.Set(db, it.path, v) end, function() page:RefreshValues() end)
+      page:RefreshValues()
+      return
+    end
     OO.Set(db, it.path, v)
     if it.onChange then pcall(it.onChange, v) end
     page:RefreshValues()

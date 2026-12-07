@@ -38,15 +38,42 @@ local HEX = {
 local TRAVEL = { walk = "gold", fly = "turnin", ship = "ship", zeppelin = "zeppelin", tram = "tram", portal = "portal", hearth = "turnin" }
 function Theme.TravelColor(kind) return TRAVEL[kind] or "gold" end
 
+-- Aussehen „Blizzard“ (Spec 2026-12-07, Mockup Variante 2): Farben des Standard-UI; Spielfarben (Aufgaben,
+-- Reisearten, Fundgebiete) bleiben. card/surface/onGold nennt die Spec nicht: Karten haben dort keine eigene
+-- Fläche, Knöpfe tragen goldenen Text.
+local BLIZZARD = {
+  text = "ffffff", muted = "a0a0a0", gold = "ffd100", bg = "06060a", border = "8f8f8f", sep = "8a6f24",
+  card = "06060a", surface = "202020", onGold = "ffd100",
+}
+local MODERN = {}
+for k, v in pairs(HEX) do MODERN[k] = v end
+
 Theme.C = {}
-for token, hex in pairs(HEX) do
-  Theme.C[token] = {
-    tonumber(hex:sub(1, 2), 16) / 255,
-    tonumber(hex:sub(3, 4), 16) / 255,
-    tonumber(hex:sub(5, 6), 16) / 255,
-    1,
-  }
+local skin = "modern"
+
+local function build()
+  for token, hex in pairs(HEX) do
+    local c = Theme.C[token] or {}
+    c[1] = tonumber(hex:sub(1, 2), 16) / 255
+    c[2] = tonumber(hex:sub(3, 4), 16) / 255
+    c[3] = tonumber(hex:sub(5, 6), 16) / 255
+    c[4] = 1
+    Theme.C[token] = c
+  end
 end
+build()
+
+-- Aussehen beim Start setzen (vor dem Aufbau der Fenster); Unbekanntes → Modern. Theme.C bleibt dieselbe
+-- Tabelle, Module dürfen Verweise halten.
+function Theme.SetSkin(name)
+  skin = name == "blizzard" and "blizzard" or "modern"
+  for k, v in pairs(MODERN) do HEX[k] = v end
+  if skin == "blizzard" then for k, v in pairs(BLIZZARD) do HEX[k] = v end end
+  build()
+end
+
+function Theme.Skin() return skin end
+function Theme.IsBlizzard() return skin == "blizzard" end
 
 function Theme.Hex(token)
   return "ff" .. (HEX[token] or "ffffff")

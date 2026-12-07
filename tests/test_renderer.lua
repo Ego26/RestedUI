@@ -199,6 +199,38 @@ return {
     if not ok then error(err, 0) end
   end,
 
+  ["confirm: Wert erst nach Bestätigung, dann Reload"] = function()
+    local ns, restore = load()
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    local C, R, OO = ns.OptionControls, ns.OptionRenderer, ns.OwnOptions
+    local orig, setFn = C.Segmented, nil
+    C.Segmented = function(...) setFn = select(7, ...); return orig(...) end
+    local old = { StaticPopupDialogs = _G.StaticPopupDialogs, StaticPopup_Show = _G.StaticPopup_Show, ReloadUI = _G.ReloadUI }
+    local shown, reloaded = 0, 0
+    _G.StaticPopupDialogs = {}
+    _G.StaticPopup_Show = function() shown = shown + 1 end
+    _G.ReloadUI = function() reloaded = reloaded + 1 end
+    local ok, err = pcall(function()
+      local page = R.NewPage(anyObject(), 300)
+      R:AddOwnItem(page, OO.Find("skin"), "popover")
+      T.truthy(setFn, "Segmente gebaut")
+      setFn("modern")
+      T.eq(shown, 0, "gleicher Wert: kein Dialog")
+      setFn("blizzard")
+      T.eq(ns.db.window.skin, "modern", "noch nicht gespeichert"); T.eq(shown, 1)
+      local dlg = _G.StaticPopupDialogs.RESTEDUI_RELOAD
+      dlg.OnCancel()
+      T.eq(ns.db.window.skin, "modern"); T.eq(reloaded, 0)
+      setFn("blizzard")
+      _G.StaticPopupDialogs.RESTEDUI_RELOAD.OnAccept()
+      T.eq(ns.db.window.skin, "blizzard"); T.eq(reloaded, 1)
+    end)
+    C.Segmented = orig
+    for k, v in pairs(old) do _G[k] = v end
+    restore()
+    if not ok then error(err, 0) end
+  end,
+
   ["Info-Seite baut sich auf (Version, Created by ego26)"] = function()
     local ns, restore = load()
     local ok, err = pcall(ns.OptionRenderer.RenderInfo, ns.OptionRenderer, anyObject(), 400)

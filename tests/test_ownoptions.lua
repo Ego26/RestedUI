@@ -39,6 +39,16 @@ return {
     T.truthy(keys:find("font,fontFace", 1, true), keys)
   end,
 
+  ["skin: zwei Werte, Reload-Bestätigung, zuerst unter Darstellung"] = function()
+    local ns = load()
+    local it = ns.OwnOptions.Find("skin")
+    T.eq(it.confirm, "SKIN_RELOAD"); T.eq(#it.values, 2)
+    T.eq(it.values[1], "modern"); T.eq(it.values[2], "blizzard")
+    T.eq(it.display("blizzard"), "Blizzard")
+    T.eq(ns.OwnOptions.PopoverGroups()[1].keys[1], "skin")
+    T.eq(ns.DEFAULTS.window.skin, "modern")
+  end,
+
   ["Get/Set über Pfad"] = function()
     local ns = load()
     local db = ns.ApplyDefaults({}, ns.DEFAULTS)
@@ -101,7 +111,7 @@ return {
       end
       -- Spieltest: 23 Einträge waren zu viele (wie Zygor/RestedXP: am Zahnrad nur, was man unterwegs
       -- umstellt); alles andere unter „Alle Einstellungen“
-      T.eq(table.concat(keys, ","), "view,font,fontFace,scale,opacity,next,side,arrow,mapLine,lock")
+      T.eq(table.concat(keys, ","), "skin,view,font,fontFace,scale,opacity,next,side,arrow,mapLine,lock")
     end
   end,
 

@@ -174,6 +174,22 @@ ns.FONT_SCALE = { small = 0.9, normal = 1, large = 1.15 }
 ns.BG_ALPHAS = { 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 }
 ns.NEXT_COUNTS = { 0, 1, 2, 3, 4, 5 }
 
+-- Rückfrage „Oberfläche neu laden?“ (Aussehen wechselt nur per Reload): onAccept speichert vorher,
+-- onCancel stellt die Anzeige zurück
+function ns.AskReload(text, onAccept, onCancel)
+  if not (StaticPopupDialogs and StaticPopup_Show) then return end
+  StaticPopupDialogs["RESTEDUI_RELOAD"] = {
+    text = "%s", button1 = ns.L.RELOAD_NOW, button2 = CANCEL, timeout = 0, whileDead = true, hideOnEscape = true,
+    preferredIndex = 3,
+    OnAccept = function()
+      if onAccept then onAccept() end
+      if ReloadUI then ReloadUI() end
+    end,
+    OnCancel = function() if onCancel then onCancel() end end,
+  }
+  StaticPopup_Show("RESTEDUI_RELOAD", tostring(text))
+end
+
 -- Version aus der .toc (## Version) für Info-Seite und Optionsfenster
 function ns.Version()
   local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
@@ -271,6 +287,8 @@ end
 function ns.Start()
   -- Einstellungen je Profil (wie RestedXP), Gelerntes für alle (ns.gdb), Charakterdaten (ns.cdb)
   ns.Profiles.Init()
+  -- Aussehen vor dem Aufbau der Fenster (Wechsel nur per Reload, siehe ns.AskReload)
+  if ns.Theme and ns.Theme.SetSkin then ns.Theme.SetSkin(ns.db.window.skin) end
   local freshChar = RestedUICharDB == nil
   RestedUICharDB = RestedUICharDB or {}
   ns.cdb = ns.ApplyDefaults(RestedUICharDB, ns.CDEFAULTS)

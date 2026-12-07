@@ -63,6 +63,29 @@ return {
     T.eq(texted, 5)
   end,
 
+  ["SetSkin blizzard: Spielfarben, Spielfarben der Aufgaben bleiben"] = function()
+    local Th = load()
+    T.eq(Th.Skin(), "modern", "vor SetSkin")
+    Th.SetSkin("blizzard")
+    T.eq(Th.Hex("gold"), "ffffd100"); T.eq(Th.Hex("text"), "ffffffff"); T.eq(Th.Hex("muted"), "ffa0a0a0")
+    T.eq(Th.Hex("bg"), "ff06060a"); T.eq(Th.Hex("border"), "ff8f8f8f"); T.eq(Th.Hex("sep"), "ff8a6f24")
+    T.eq(Th.Hex("turnin"), "ff4ade80"); T.eq(Th.Hex("warn"), "fffb923c"); T.eq(Th.Hex("ship"), "ff60a5fa")
+    local r, g, b = Th.RGBA("gold")
+    T.near(r, 1); T.near(g, 0xd1 / 255); T.near(b, 0)
+    T.eq(Th.Skin(), "blizzard"); T.eq(Th.IsBlizzard(), true)
+  end,
+
+  ["SetSkin: Unbekanntes und modern ergeben die heutigen Farben"] = function()
+    local Th = load()
+    local C = Th.C
+    Th.SetSkin("blizzard")
+    Th.SetSkin("bogus")
+    T.eq(Th.Skin(), "modern"); T.eq(Th.IsBlizzard(), false)
+    T.eq(Th.Hex("gold"), "ffe6b24c"); T.eq(Th.Hex("bg"), "ff0b0b0f")
+    T.eq(Th.C, C, "dieselbe Tabelle (Module halten Verweise)")
+    T.near(Th.C.gold[1], 0xe6 / 255)
+  end,
+
   ["Pfade zeigen auf Addon-Medien"] = function()
     local Th = load()
     T.eq(Th.TEX.r14, "Interface\\AddOns\\RestedUI\\Media\\Textures\\r14")
