@@ -95,12 +95,17 @@ function MapTip:Show(owner, title, lines, footer, clickable)
     elseif l then
       y = y + GAP
       r.text:SetWidth(inner - BADGE - 8)
-      local h = math.max(BADGE, r.text:GetStringHeight())
+      -- Symbol auf Höhe der ersten Zeile wie im Guide-Fenster (Spieltest: bei mehrzeiligen Aufgaben saß
+      -- der Punkt mittig neben dem Absatz)
+      local th = r.text:GetStringHeight() or 0
+      local _, size = r.text:GetFont()
+      local line = math.min(th, size or th)
+      local textTop = math.max(0, (BADGE - line) / 2)
       r.badge:ClearAllPoints()
-      r.badge:SetPoint("TOPLEFT", PAD, -(y + (h - BADGE) / 2))
+      r.badge:SetPoint("TOPLEFT", PAD, -y)
       r.text:ClearAllPoints()
-      r.text:SetPoint("LEFT", r.badge, "RIGHT", 8, 0)
-      y = y + h
+      r.text:SetPoint("TOPLEFT", PAD + BADGE + 8, -(y + textTop))
+      y = y + math.max(BADGE, textTop + th)
     end
   end
   local hasFoot = (footer ~= nil and footer ~= "") or clickable

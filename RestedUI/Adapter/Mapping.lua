@@ -98,7 +98,7 @@ end
 -- ctx: Kontext des Schritts für Namen in Spielsprache (GuideNames.StepContext)
 function Mapping.MapElement(el, deps, ctx)
   if type(el) ~= "table" then return nil end
-  local text
+  local text, loading
   local kind = Mapping.TaskKind(el.tag)
   if hasText(el.text) then
     text = deps.formatText(el.text, ctx)
@@ -113,11 +113,13 @@ function Mapping.MapElement(el, deps, ctx)
       if kind == "note" then kind = iconKind end
     end
   else
-    text = deps.L.LOADING
+    -- RestedXP füllt den Text erst, wenn der Schritt dran ist; Kartentipps lassen das weg (loading)
+    text, loading = deps.L.LOADING, true
   end
   return {
     kind = kind,
     text = text,
+    loading = loading,
     questId = el.questId,
     -- RestedXP setzt completed=true auf jeder textOnly-Zeile, nur um die Checkbox
     -- auszublenden (GuideWindow.lua:1346-1349). Das sind Anweisungen, nie „erledigt“.

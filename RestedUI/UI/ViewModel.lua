@@ -269,7 +269,7 @@ function VM.PinTip(kind, d)
     for _, task in ipairs(d.tasks or {}) do
       local text = type(task) == "table" and task.text or task
       local s = plainText(text or "")
-      if s ~= "" then lines[#lines + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
+      if s ~= "" and not (type(task) == "table" and task.loading) then lines[#lines + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
     end
     -- Reiseplan Etappe für Etappe (aktuelle in Gold), dann der Hinweis des Pfeils
     for _, p in ipairs(d.plan or {}) do
@@ -300,7 +300,7 @@ function VM.PinTip(kind, d)
       local sd, tasks = st.data or {}, {}
       for _, task in ipairs(sd.tasks or {}) do
         local s = plainText(type(task) == "table" and task.text or task or "")
-        if s ~= "" then tasks[#tasks + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
+        if s ~= "" and not (type(task) == "table" and task.loading) then tasks[#tasks + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
       end
       local title = plainText(sd.title or "")
       if title == "" then title = plainText(sd.text or "") end
@@ -317,7 +317,7 @@ function VM.PinTip(kind, d)
     -- Spieltest: nur „Wegpunkt“ war unverständlich → Schritt, seine offenen Aufgaben, Nummer
     for _, task in ipairs(d.tasks or {}) do
       local s = plainText(type(task) == "table" and task.text or task or "")
-      if s ~= "" then lines[#lines + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
+      if s ~= "" and not (type(task) == "table" and task.loading) then lines[#lines + 1] = { text = s, kind = type(task) == "table" and task.kind or "goto" } end
     end
     local t = plainText(d.text or "")
     if t == "" then t = plainText(d.title or "") end
@@ -595,7 +595,7 @@ function VM.TargetInfo(presteps, step)
   if not step then return nil, {} end
   local tasks = {}
   for _, t in ipairs(step.tasks or {}) do
-    if not (t.completed or t.skipped) and #tasks < 4 then tasks[#tasks + 1] = { text = t.text, kind = t.icon or t.kind } end
+    if not (t.completed or t.skipped or t.loading) and #tasks < 4 then tasks[#tasks + 1] = { text = t.text, kind = t.icon or t.kind } end
   end
   return (step.npc and VM.GameName(step.npc.id, step.npc.name)) or step.title, tasks
 end

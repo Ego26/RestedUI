@@ -142,6 +142,20 @@ function MO.OnPinClick(tip, mapKind, button)
 end
 
 -- Schritte eines zusammengelegten Punkts für Tooltip und Auswahl: { { step, data } } in Listenreihenfolge
+-- je Schritt ein Punkt (Spieltest: Ziel und Wegpunkt von Schritt 40 an einer Stelle → „2 Schritte hier“
+-- mit zweimal Schritt 40); Punkte ohne Schrittnummer bleiben einzeln
+function MO.DistinctSteps(frames)
+  local out, seen = {}, {}
+  for _, m in ipairs(frames or {}) do
+    local step = m.tip and m.tip.step
+    if step == nil or not seen[step] then
+      if step ~= nil then seen[step] = true end
+      out[#out + 1] = m
+    end
+  end
+  return out
+end
+
 function MO.GroupSteps(frames, state)
   local out = {}
   for _, m in ipairs(frames or {}) do
@@ -311,13 +325,17 @@ function MO.DeclutterWorld()
       MO.ShiftPin(f, dx, dy)
     end
     -- zusammengelegt: „86+“, Tooltip-Liste und Auswahl beim Klick (nur bei Änderung neu beschriften)
-    local g = groups[i]
-    local key = (g and #g > 1) and table.concat(g, ",") or nil
+    local g, members = groups[i], nil
+    if g and #g > 1 then
+      local all = {}
+      for k, m in ipairs(g) do all[k] = frames[m] end
+      members = MO.DistinctSteps(all)
+      if #members < 2 then members = nil end
+    end
+    local key = members and table.concat(g, ",") or nil
     if key ~= rawget(f, "groupKey") and rawget(f, "badgeNums") then
       f.groupKey = key
       if key then
-        local members = {}
-        for k, m in ipairs(g) do members[k] = frames[m] end
         f.group = members
         setBadgeLabel(f, rawget(members[1], "baseLabel"))
       else

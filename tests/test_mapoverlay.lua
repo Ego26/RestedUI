@@ -262,6 +262,16 @@ return {
     T.near(g.stack * 1.1, 4, 1e-9, "22 Pixel Scheibe → 4 Pixel Versatz")
     T.near(MO.DotGeometry(0, 0, 10, 1, 0, 0).stack, 2, 1e-9, "mindestens 2 Pixel")
   end,
+  -- Spieltest: „2 Schritte hier“ zeigte Schritt 40 zweimal (Ziel und Wegpunkt desselben Schritts an einer
+  -- Stelle) → je Schritt ein Eintrag; bleibt nur einer, ist es kein zusammengelegter Punkt
+  ["DistinctSteps: derselbe Schritt nur einmal"] = function()
+    local MO = load().MapOverlay
+    local a, b, c, d = { tip = { step = 40 } }, { tip = { step = 40 } }, { tip = { step = 42 } }, { tip = {} }
+    local out = MO.DistinctSteps({ a, b, c })
+    T.eq(#out, 2); T.eq(out[1], a); T.eq(out[2], c)
+    T.eq(#MO.DistinctSteps({ a, b }), 1)
+    T.eq(#MO.DistinctSteps({ a, d, { tip = {} } }), 3, "ohne Schrittnummer: nicht zusammenfassen")
+  end,
   -- Klick auf einen zusammengelegten Punkt: Auswahlliste, ein Eintrag öffnet genau seinen Schritt
   ["Klick auf zusammengelegten Punkt: Auswahlliste, Eintrag öffnet seinen Schritt"] = function()
     local ns = load()

@@ -82,6 +82,17 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- Map tips no longer list the same step twice. When a step's target and
+  one of its waypoints sat on the same spot, the dot said "2 steps here"
+  and showed that step two times; it now shows the step once, as a normal
+  dot.
+- Map tips for later steps no longer show "Loading …". RestedXP only
+  fills in some task texts once a step is reached; until then the tip
+  leaves those lines out instead of showing a placeholder that never
+  went away.
+- In map tips, the symbol next to a task that runs over several lines
+  now sits beside its first line, as in the guide window, instead of
+  halfway down.
 - The focus bar no longer shows a box at the end of a long task. It cut
   the text by bytes, which could split an umlaut in half; it now counts
   letters and ends with "..." like the game does.

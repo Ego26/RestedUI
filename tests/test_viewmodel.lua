@@ -375,6 +375,28 @@ return {
     T.eq(#VM.RoutePlan(nil, 1, 7), 0)
   end,
 
+  -- Spieltest: Kartentipp späterer Schritte zeigte „Lädt …“ – RestedXP füllt diese Texte erst, wenn der
+  -- Schritt dran ist → Platzhalter weglassen (Ziel, Wegpunkt, zusammengelegter Punkt)
+  ["Kartentipps lassen noch nicht geladene Aufgaben weg"] = function()
+    local VM = load()
+    local tasks = { { text = "Tötet Schmetterschwänze", kind = "kill" }, { text = "Lädt …", kind = "loot", loading = true } }
+    local _, lines = VM.PinTip("target", { tasks = tasks })
+    T.eq(#lines, 1); T.eq(lines[1].text, "Tötet Schmetterschwänze")
+    _, lines = VM.PinTip("waypoint", { text = "Schmetterschwanz", tasks = tasks })
+    local n = 0
+    for _, l in ipairs(lines) do if l.text == "Lädt …" then n = n + 1 end end
+    T.eq(n, 0, "Wegpunkt")
+    _, lines = VM.PinTip("group", { steps = { { step = 41, data = { title = "X", tasks = tasks } } } })
+    T.eq(#lines, 2, "Kopfzeile + eine Aufgabe")
+  end,
+
+  ["TargetInfo lässt noch nicht geladene Aufgaben weg"] = function()
+    local VM = load()
+    local _, tasks = VM.TargetInfo(nil, { title = "X", tasks = {
+      { text = "Lädt …", kind = "loot", loading = true }, { text = "Tötet A", kind = "kill" } } })
+    T.eq(#tasks, 1); T.eq(tasks[1].text, "Tötet A")
+  end,
+
   ["Ziel-Tooltip: Reiseplan nach den Aufgaben, aktuelle Etappe in Gold"] = function()
     local VM = load()
     local _, lines = VM.PinTip("target", { tasks = { { text = "Sprich mit X", kind = "talk" } }, hint = "Flieg nach Y",

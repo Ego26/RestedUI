@@ -90,6 +90,16 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Kartentipps zeigen denselben Schritt nicht mehr doppelt. Lagen Ziel und
+  ein Wegpunkt eines Schritts an derselben Stelle, hieß es „2 Schritte
+  hier“ mit zweimal demselben Schritt; jetzt steht er einmal da, als
+  normaler Punkt.
+- Kartentipps späterer Schritte zeigen kein „Lädt …“ mehr. RestedXP füllt
+  manche Aufgabentexte erst, wenn der Schritt dran ist; bis dahin lässt
+  der Tipp diese Zeilen weg, statt einen Platzhalter zu zeigen, der nie
+  verschwand.
+- In Kartentipps sitzt das Symbol neben einer mehrzeiligen Aufgabe jetzt
+  auf Höhe der ersten Zeile wie im Guide-Fenster, nicht auf halber Höhe.
 - Die Fokusleiste zeigt am Ende einer langen Aufgabe kein Kästchen mehr.
   Sie kürzte den Text nach Bytes und konnte dabei einen Umlaut zerteilen;
   jetzt zählt sie Buchstaben und endet wie das Spiel mit „...“.

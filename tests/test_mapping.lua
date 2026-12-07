@@ -151,6 +151,8 @@ return {
     T.eq(s.tasks[2].text, "Lädt …")
     local t = load().MapElement({ tag = "accept", questId = 5 }, deps())
     T.eq(t.text, "Lädt …")
+    T.eq(t.loading, true, "markiert: Kartentipps lassen den Platzhalter weg")
+    T.eq(s.tasks[1].loading, nil)
   end,
 
   ["nur manuelle Ziele sind umschaltbar"] = function()
