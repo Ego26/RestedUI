@@ -6,6 +6,16 @@ local function load()
 end
 
 return {
+  -- Spieltest: nach einem Reload im Flug waren Ziel und Restzeit weg (nur „Im Flug“, Linie gerade zum Ziel)
+  ["Resume: gemerkter Flug gilt nach einem Reload weiter, nicht nach Neustart oder zu lange her"] = function()
+    local FT = load()
+    local saved = { takeoff = 100, dest = 7 }
+    T.eq(FT.Resume(saved, 300).dest, 7); T.eq(FT.Resume(saved, 300).takeoff, 100)
+    T.eq(FT.Resume(saved, 50), nil, "Spiel neu gestartet (Uhr kleiner)")
+    T.eq(FT.Resume(saved, 100 + FT.MAX_SEC + 1), nil, "zu lange her")
+    T.eq(FT.Resume(nil, 300), nil)
+    T.eq(FT.Resume({ takeoff = 100 }, 300).dest, nil, "ohne Ziel: wenigstens die Startzeit")
+  end,
   ["Record/Get: gemessene Dauer je Strecke, Gegenrichtung als Rückfall"] = function()
     local FT = load()
     local store = {}

@@ -68,7 +68,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   inside their dots. Dots never lie on top of each other any more, and no
   step goes missing: steps at the same place, or dots that would touch
   when you zoom out, become one dot with all numbers, like "80·81". The
-  dot the line leads to always stays where it is.
+  same zoom always gives the same dots, and the dot the line leads to
+  always stays where it is.
+- After a reload in flight, RestedUI still knows where you are flying:
+  the flight bar, the arrow and the map line carry on. If the landing
+  spot is unknown, the map shows no line instead of a straight one from
+  the plane to the target.
 - RestedXP's welcome window "Welcome, select a guide" no longer pops up on
   new characters. You pick the guide in the RestedUI window; RestedXP's
   menu still opens it by hand.

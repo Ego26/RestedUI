@@ -202,6 +202,13 @@ function MO.BadgeFontPx(label, discPx)
   return math.max(8, math.floor((discPx or 17) * k + 0.5))
 end
 
+-- Breite des Punkts für eine Zahl der Breite textW: rund (h), solange sie mit 2,5 Einheiten Rand je Seite
+-- hineinpasst, sonst Pille mit Halbkreisen als Rand
+function MO.BadgeWidth(textW, h)
+  if (textW or 0) <= h - 5 then return h end
+  return math.ceil(textW + h * 0.6)
+end
+
 -- Verschiebung in Pixeln, damit ein Stück der Breite sizePx um centerPx mit der Kante auf einem ganzen Pixel
 -- liegt (Schrift zwischen zwei Pixeln wird weich gezeichnet)
 function MO.SnapPx(centerPx, sizePx)
@@ -252,6 +259,27 @@ end
 -- Karte verschoben/gezoomt: Punkte und Ringe, die sich auf dem Bildschirm berühren, ausblenden (der wichtigere
 -- bleibt: Punkt am Ziel der Linie, dann Wegpunkt des aktuellen Schritts, dann „Danach“ in Reihenfolge, Ringe
 -- zuletzt); Nummern verdeckter Punkte wandern in den, der bleibt. Jedes Bild neu
+-- Breite einer Pille mit dieser Beschriftung in Einheiten der Nadel (wie setBadgeLabel), gemessen an einer
+-- unsichtbaren Schrift; s = Skala der Nadel
+local measure, widthCache = nil, {}
+local function pillWidth(label, s)
+  local key = label .. "|" .. s
+  if widthCache[key] then return widthCache[key] end
+  if not measure then
+    local host = CreateFrame("Frame", nil, _G.UIParent)
+    host:SetAlpha(0)
+    measure = host:CreateFontString(nil, "OVERLAY")
+  end
+  local ph
+  if GetPhysicalScreenSize then _, ph = GetPhysicalScreenSize() end
+  local perUnit = (s > 0 and ph and ph > 0) and s * ph / 768 or 1
+  measure:SetFont(Theme.FONT.bold, MO.BadgeFontPx(label, (MO.NEXT_BADGE - 3) * perUnit) / perUnit, "")
+  measure:SetText(label)
+  local w = MO.BadgeWidth(measure:GetStringWidth() or 0, MO.NEXT_BADGE)
+  widthCache[key] = w
+  return w
+end
+
 function MO.DeclutterWorld()
   local p, frames, items = pools.world, {}, {}
   for i = 1, p.used do
@@ -262,32 +290,22 @@ function MO.DeclutterWorld()
       local s = f:GetEffectiveScale()
       if cx and s then
         frames[#frames + 1] = f
-        items[#items + 1] = { x = (cx + (rawget(f, "shiftX") or 0)) * s, y = cy * s,
-                              r = math.max(f:GetWidth(), f:GetHeight()) * s / 2, prio = prio }
+        items[#items + 1] = { x = (cx + (rawget(f, "shiftX") or 0)) * s, y = cy * s, s = s, prio = prio,
+                              h = (rawget(f, "crispSize") or f:GetHeight()) * s,
+                              nums = rawget(f, "badgeNumbers") and rawget(f, "badgeNums") or nil }
       end
     end
   end
-  local hidden = MO.Declutter(items)
-  -- Nummern verdeckter Punkte wandern in den, der bleibt („86·89“) – kein Schritt verschwindet
-  local extra = {}
-  for i, k in pairs(hidden) do
-    local nums = rawget(frames[i], "badgeNums")
-    if nums then
-      extra[k] = extra[k] or {}
-      for _, n in ipairs(nums) do table.insert(extra[k], n) end
+  local scale = items[1] and items[1].s or 1
+  local hidden, labels = MO.Cluster(items, function(label) return pillWidth(label, scale) end)
+  -- Nummern verdeckter Punkte stehen im Punkt, der bleibt („86·89“) – kein Schritt verschwindet
+  for i, f in ipairs(frames) do
+    if not hidden[i] and items[i].nums and labels[i] ~= rawget(f, "badgeLabel") then
+      setBadgeLabel(f, labels[i])
     end
   end
   for i, f in ipairs(frames) do
-    local own = not hidden[i] and rawget(f, "badgeNums")
-    if own and rawget(f, "badgeNumbers") then
-      local all = { unpack(own) }
-      for _, n in ipairs(extra[i] or {}) do all[#all + 1] = n end
-      local label = MO.JoinLabels(all)
-      if label ~= rawget(f, "badgeLabel") then setBadgeLabel(f, label) end
-    end
-  end
-  for i, f in ipairs(frames) do
-    local hide = hidden[i] or false
+    local hide = hidden[i] ~= nil
     if (rawget(f, "cluttered") or false) ~= hide then
       f.cluttered = hide
       f:SetAlpha(hide and 0 or 1)
@@ -405,10 +423,12 @@ local RING_OUTER = 30 / 64
 local MINI_PLAYER_GAP = 8 -- px: halbe Größe des Spielerpfeils auf der Minimap
 function MO.RingRadius(size) return size * RING_OUTER end
 
--- Punkte dürfen nie übereinander liegen (Nutzer): items { x, y, r, prio } in Bildschirmeinheiten; der
--- wichtigere (kleinere prio, sonst früher) bleibt, wer ihn berührt (weniger als 1 Einheit Abstand), weicht.
--- → { [i] = Index des Punkts, der bleibt } für die auszublendenden (ihre Nummern wandern in ihn)
-function MO.Declutter(items)
+-- Punkte dürfen nie übereinander liegen, aber kein Schritt darf fehlen (Nutzer): Punkte, die sich auf dem
+-- Bildschirm berühren, werden einer mit allen Nummern. items { x, y, h, s, prio, nums? }: Mitte und Höhe in
+-- Bildschirmeinheiten, s = Skala, prio kleiner = wichtiger (bleibt stehen). widthOf(label) = Breite der Pille
+-- in Einheiten (× s). Ein Durchgang nur aus den Lagen (Spieltest: Bild für Bild wuchsen Pillen und gaben beim
+-- Hineinzoomen nichts mehr her). → hidden { [i] = bleibender Index }, labels { [bleibender] = Beschriftung }
+function MO.Cluster(items, widthOf)
   local order = {}
   for i = 1, #items do order[i] = i end
   table.sort(order, function(a, b)
@@ -416,17 +436,58 @@ function MO.Declutter(items)
     if pa ~= pb then return pa < pb end
     return a < b
   end)
-  local kept, hidden = {}, {}
+  local groups = {}
   for _, i in ipairs(order) do
-    local it, clash = items[i], false
-    for _, k in ipairs(kept) do
-      local o = items[k]
-      local dx, dy, min = it.x - o.x, it.y - o.y, it.r + o.r + 1
-      if dx * dx + dy * dy < min * min then clash = k; break end
-    end
-    if clash then hidden[i] = clash else kept[#kept + 1] = i end
+    local it = items[i]
+    local nums = {}
+    for _, n in ipairs(it.nums or {}) do nums[#nums + 1] = n end
+    groups[#groups + 1] = { keeper = i, members = { i }, nums = nums, hasNums = it.nums ~= nil }
   end
-  return hidden
+  local function shape(g)
+    local it = items[g.keeper]
+    g.label = g.hasNums and MO.JoinLabels(g.nums) or nil
+    local w = g.label and widthOf and (widthOf(g.label) or 0) * (it.s or 1) or 0
+    g.round = w <= it.h
+    g.hw, g.hh = math.max(it.h, w) / 2, it.h / 2
+  end
+  for _, g in ipairs(groups) do shape(g) end
+  local function touch(a, b)
+    local ia, ib = items[a.keeper], items[b.keeper]
+    local dx, dy = math.abs(ia.x - ib.x), math.abs(ia.y - ib.y)
+    if a.round and b.round then
+      local min = a.hw + b.hw + 1
+      return dx * dx + dy * dy < min * min
+    end
+    return dx < a.hw + b.hw + 1 and dy < a.hh + b.hh + 1
+  end
+  -- immer das erste berührende Paar zusammenlegen (in den wichtigeren), bis sich nichts mehr berührt
+  local merged = true
+  while merged do
+    merged = false
+    for a = 1, #groups - 1 do
+      for b = a + 1, #groups do
+        if touch(groups[a], groups[b]) then
+          local ga, gb = groups[a], groups[b]
+          for _, m in ipairs(gb.members) do ga.members[#ga.members + 1] = m end
+          for _, n in ipairs(gb.nums) do ga.nums[#ga.nums + 1] = n end
+          ga.hasNums = ga.hasNums or gb.hasNums
+          table.remove(groups, b)
+          shape(ga)
+          merged = true
+          break
+        end
+      end
+      if merged then break end
+    end
+  end
+  local hidden, labels = {}, {}
+  for _, g in ipairs(groups) do
+    labels[g.keeper] = g.label
+    for _, m in ipairs(g.members) do
+      if m ~= g.keeper then hidden[m] = g.keeper end
+    end
+  end
+  return hidden, labels
 end
 
 -- nummerierter Punkt am Ort p (wenige Yards)? Dann markiert er das Ziel schon (Spieltest: der Zielring lag
@@ -840,7 +901,7 @@ function setBadgeLabel(f, label)
   t:Show()
   crispCircles(f)
   local h = rawget(f, "crispSize") or MO.NEXT_BADGE
-  local need = math.ceil((t:GetStringWidth() or 0) + h * 0.75)
+  local need = MO.BadgeWidth(t:GetStringWidth() or 0, h)
   local disc = rawget(f, "badgeDisc")
   if need > h then
     f:SetWidth(need)
@@ -940,9 +1001,8 @@ local function routeLegs(state, from)
           cur = leg.to
         end
       end
-    else
-      legs[1] = { from = from, to = t, kind = "walk", live = true }
     end
+    -- Landeplatz unbekannt (Reload im Flug): keine Linie – gerade vom Flugzeug zum Ziel fliegt man nicht
     return legs
   end
   local r = state and state.route

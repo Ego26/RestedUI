@@ -72,7 +72,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   ihre Punkte. Punkte liegen nie mehr übereinander, und kein Schritt geht
   verloren: Schritte am selben Ort oder Punkte, die sich beim Herauszoomen
   berühren würden, werden zu einem Punkt mit allen Nummern, etwa „80·81“.
-  Der Punkt, zu dem die Linie führt, bleibt immer an seiner Stelle.
+  Gleiche Zoomstufe ergibt immer dieselben Punkte, und der Punkt, zu dem
+  die Linie führt, bleibt immer an seiner Stelle.
+- Nach einem Reload im Flug weiß RestedUI weiter, wohin du fliegst:
+  Flugleiste, Pfeil und Kartenlinie laufen weiter. Ist der Landeplatz
+  unbekannt, zeigt die Karte keine Linie statt einer geraden vom Flugzeug
+  zum Ziel.
 - RestedXPs Begrüßungsfenster „Welcome, select a guide“ springt bei
   neuen Charakteren nicht mehr auf. Den Guide wählst du im RestedUI-Fenster;
   aus RestedXPs Menü lässt sich das Fenster weiter von Hand öffnen.

@@ -143,21 +143,42 @@ return {
     local plain = MO.UpcomingPins(steps, function(_, x, y) return x * 1000, y * 1000, 1 end, true, false)
     T.eq(plain[1].label, nil, "Nummern aus")
   end,
-  ["Declutter: Punkte, die sich auf dem Bildschirm berühren, weichen dem wichtigeren"] = function()
+  ["Cluster: berührende Punkte werden einer, der wichtigere bleibt, Nummern wandern mit"] = function()
     local MO = load().MapOverlay
+    local w = function(label) return #label <= 2 and 20 or #label * 6 + 15 end
+    local hidden, labels = MO.Cluster({
+      { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
+      { x = 15, y = 0, h = 20, s = 1, prio = 1, nums = { 81 } },
+    }, w)
+    T.eq(hidden[1], 2, "Wegpunkt (prio 1) bleibt"); T.eq(hidden[2], nil); T.eq(labels[2], "80·81")
+    hidden, labels = MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
+                                  { x = 21, y = 0, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
+    T.eq(next(hidden), nil, "1 Pixel Abstand reicht"); T.eq(labels[1], "80"); T.eq(labels[2], "81")
+    hidden = MO.Cluster({ { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } },
+                          { x = 15, y = 15, h = 20, s = 1, prio = 2, nums = { 81 } } }, w)
+    T.eq(next(hidden), nil, "schräg 21,2 auseinander: runde Punkte berühren sich nicht")
+  end,
+  -- Spieltest: „86–89“, dann „86·87·89“ + „88“, dann „86·89“ + „87·88“ – die breite Pille schluckte Bild für
+  -- Bild weitere Punkte und gab sie beim Hineinzoomen nicht wieder her. Jetzt in einem Durchgang, nur aus den Lagen.
+  ["Cluster: breite Pille nimmt Nachbarn im selben Durchgang auf, Ergebnis hängt nur von den Lagen ab"] = function()
+    local MO = load().MapOverlay
+    local w = function(label) return #label <= 2 and 20 or #label * 6 + 15 end
     local items = {
-      { x = 0, y = 0, r = 10, prio = 2 },   -- Danach 80
-      { x = 15, y = 0, r = 10, prio = 2 },  -- Danach 81, berührt 80
-      { x = 50, y = 0, r = 10, prio = 2 },  -- Danach 82, frei
-      { x = 30, y = 0, r = 10, prio = 1 },  -- Wegpunkt des aktuellen Schritts: wichtiger als 82? berührt 82 nicht
-      { x = 58, y = 0, r = 10, prio = 0 },  -- Zielring: geht immer vor
+      { x = 0, y = 0, h = 20, s = 1, prio = 0, nums = { 89 } },   -- Ziel der Linie
+      { x = 15, y = 0, h = 20, s = 1, prio = 2, nums = { 87 } },  -- berührt 89
+      { x = -30, y = 0, h = 20, s = 1, prio = 2, nums = { 86 } }, -- berührt erst die Pille „87·89“
     }
-    local hidden = MO.Declutter(items)
-    T.eq(hidden[1], nil); T.eq(hidden[2], 4, "81 läge über dem Wegpunkt → geht in ihn auf")
-    T.eq(hidden[3], 5, "82 läge unter dem Zielring")
-    T.eq(hidden[4], nil); T.eq(hidden[5], nil)
-    T.eq(next(MO.Declutter({ { x = 0, y = 0, r = 10, prio = 2 }, { x = 21, y = 0, r = 10, prio = 2 } })), nil,
-      "1 Pixel Abstand reicht")
+    local hidden, labels = MO.Cluster(items, w)
+    T.eq(hidden[2], 1); T.eq(hidden[3], 1); T.eq(labels[1], "86·87·89")
+    local again = select(2, MO.Cluster(items, w))
+    T.eq(again[1], "86·87·89", "gleiche Lagen → gleiches Ergebnis")
+  end,
+  ["Cluster: Ring geht in einen nummerierten Punkt auf, nie umgekehrt"] = function()
+    local MO = load().MapOverlay
+    local hidden, labels = MO.Cluster({ { x = 5, y = 0, h = 20, s = 1, prio = 3 },
+                                        { x = 0, y = 0, h = 20, s = 1, prio = 2, nums = { 80 } } },
+      function(l) return #l <= 2 and 20 or #l * 6 + 15 end)
+    T.eq(hidden[1], 2); T.eq(labels[2], "80"); T.eq(labels[1], nil)
   end,
   ["BadgeAt: Ziel sitzt auf einem nummerierten Punkt → kein zweiter Ring darüber"] = function()
     local MO = load().MapOverlay
@@ -244,6 +265,12 @@ return {
     T.eq(by[89].badgeLabel, "86·89", "keine Nummer verschwindet")
     T.truthy(by[89].w > 20, "Pille, breiter als der runde Punkt")
   end,
+  ["BadgeWidth: rund, solange die Zahl mit Rand hineinpasst, sonst Pille"] = function()
+    local MO = load().MapOverlay
+    T.eq(MO.BadgeWidth(12.4, 20), 20, "„88“ bleibt rund (Spieltest: war leicht oval)")
+    T.eq(MO.BadgeWidth(15, 20), 20)
+    T.eq(MO.BadgeWidth(30, 20), 42)
+  end,
   ["JoinLabels: mehrere Schritte in einem Punkt"] = function()
     local MO = load().MapOverlay
     T.eq(MO.JoinLabels({ 80, 81 }), "80·81")
@@ -315,6 +342,15 @@ return {
     local legs = ns.MapOverlay.RouteLegs({ status = "taxi", point = { wx = 3100, wy = 0, instance = 0 }, landing = land },
       { wx = 0, wy = 0, instance = 0 })
     T.eq(legs[1].kind, "fly"); T.eq(legs[1].live, true)
+  end,
+  -- Spieltest: nach einem Reload im Flug war der Landeplatz unbekannt, die Linie lief gerade vom Flugzeug zum
+  -- Ziel – so fliegt man nicht (Route immer real) → dann keine Linie
+  ["im Flug ohne bekannten Landeplatz: keine Linie"] = function()
+    local ns = load()
+    ns.Navigator = { leg = 1 }
+    local legs = ns.MapOverlay.RouteLegs({ status = "taxi", point = { wx = 3100, wy = 0, instance = 0 } },
+      { wx = 0, wy = 0, instance = 0 })
+    T.eq(#legs, 0)
   end,
 
   -- Teil A „Der ganze Weg“: Schiff/Zeppelin/Tram gestrichelt, Weg über Kontinente auf der Azeroth-Karte

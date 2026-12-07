@@ -44,6 +44,14 @@ function FT.Left(fi, now, learned, estimate)
   return nil
 end
 
+-- beim Abheben gemerkter Flug (ns.cdb.flight) nach einem Reload im Flug: gilt, wenn die Spieluhr seitdem
+-- weiterlief (kein Neustart) und es nicht länger her ist als ein Flug dauern kann
+function FT.Resume(saved, now)
+  if not (saved and saved.takeoff and now) then return nil end
+  if now < saved.takeoff or now - saved.takeoff > FT.MAX_SEC then return nil end
+  return { takeoff = saved.takeoff, dest = saved.dest }
+end
+
 -- Spiel ---------------------------------------------------------------------------------------------
 local function faction() return UnitFactionGroup and UnitFactionGroup("player") end
 
@@ -89,10 +97,23 @@ function FT:Start()
     if acc < FT.TICK then return end
     acc = 0
     local onTaxi = UnitOnTaxi and UnitOnTaxi("player") and true or false
+    local first = not FT.observed
+    FT.observed = true
     if onTaxi == (FT.flying or false) then return end
     if onTaxi then
-      FT.flying, FT.takeoff = true, GetTime()
+      -- nach einem Reload im Flug: gemerkten Start und Ziel weiterverwenden (Spieltest: Ziel und Linie fehlten)
+      local r = first and FT.Resume(ns.cdb and ns.cdb.flight, GetTime())
+      if r then
+        FT.flying, FT.takeoff = true, r.takeoff
+        if r.dest and ns.TaxiHint and not ns.TaxiHint.destId then ns.TaxiHint.destId = r.dest end
+      else
+        FT.flying, FT.takeoff = true, GetTime()
+        if ns.cdb then
+          ns.cdb.flight = { takeoff = FT.takeoff, dest = ns.TaxiHint and ns.TaxiHint.DestId and ns.TaxiHint:DestId() }
+        end
+      end
     else
+      if ns.cdb then ns.cdb.flight = nil end
       local fi = flightInfo(FT)
       if fi.src and ns.gdb then
         ns.gdb.flights = ns.gdb.flights or {}
