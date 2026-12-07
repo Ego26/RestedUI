@@ -29,7 +29,7 @@ local function load()
   local ns = {}
   for _, f in ipairs({ "RestedUI/Locale.lua", "RestedUI/Core.lua", "RestedUI/Theme.lua", "RestedUI/Fonts.lua",
                        "RestedUI/UI/Widgets.lua", "RestedUI/UI/ViewModel.lua", "RestedUI/UI/History.lua",
-                       "RestedUI/UI/GuideWindow.lua" }) do
+                       "RestedUI/Nav/Geo.lua", "RestedUI/Nav/Hearth.lua", "RestedUI/UI/GuideWindow.lua" }) do
     T.loadAddonFile(f, ns)
   end
   ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
