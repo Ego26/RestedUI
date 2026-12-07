@@ -290,6 +290,22 @@ function VM.PinTip(kind, d)
     return string.format(L.MAP_TIP_DOCK, shortPlace(d.from)), lines
   elseif kind == "arrival" then
     return string.format(L.MAP_TIP_ARRIVAL, shortPlace(d.from)), lines
+  elseif kind == "group" then
+    -- zusammengelegter Kartenpunkt (wie RestedXP): je Schritt „Nr  erste Aufgabe“ mit ihrem Symbol
+    for _, st in ipairs(d.steps or {}) do
+      local sd, first = st.data or {}, nil
+      for _, task in ipairs(sd.tasks or {}) do
+        local s = plainText(type(task) == "table" and task.text or task or "")
+        if s ~= "" then first = { text = s, kind = type(task) == "table" and task.kind or "goto" } break end
+      end
+      if not first then
+        local s = plainText(sd.text or "")
+        if s == "" then s = plainText(sd.title or "") end
+        first = { text = s ~= "" and s or L.MAP_TIP_WAYPOINT, kind = "goto" }
+      end
+      lines[#lines + 1] = { text = (st.step and (st.step .. "  ") or "") .. first.text, kind = first.kind }
+    end
+    return string.format(L.MAP_TIP_GROUP, #lines), lines
   elseif kind == "waypoint" then
     -- Spieltest: nur „Wegpunkt“ war unverständlich → Schritt, seine offenen Aufgaben, Nummer
     for _, task in ipairs(d.tasks or {}) do

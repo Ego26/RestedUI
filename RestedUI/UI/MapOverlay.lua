@@ -96,8 +96,14 @@ local function showTip(self)
   if not (tip and ns.MapTip) then return end
   local okC, under = pcall(MO.CoveredBy, self, container(self.mapKind))
   if okC and under then return yieldMouse(self) end
+  local click = ns.GuideWindow ~= nil and not self.tip.mapId
+  -- zusammengelegter Punkt (wie RestedXP): Liste aller Schritte, Klick → Auswahl
+  local group = rawget(self, "group")
+  if group then
+    tip = { kind = "group", data = { steps = MO.GroupSteps(group, ns.Navigator and ns.Navigator:GetState()) } }
+    if click then click = ns.L.MAP_TIP_CLICK_CHOOSE end
   -- aktuelles Ziel: erst beim Darüberfahren berechnen (Entfernung/Zeit aktuell)
-  if tip.fn then
+  elseif tip.fn then
     local okT, t = pcall(tip.fn, ns.Navigator and ns.Navigator:GetState())
     if not okT or not t then return end
     tip = t
@@ -105,7 +111,7 @@ local function showTip(self)
   local ok, title, lines, footer = pcall(ns.ViewModel.PinTip, tip.kind, tip.data)
   if not ok then return end
   -- „Klicken: Schritt öffnen“ nur, wenn der Klick das auch tut (Anlegestellen öffnen die Karte drüben)
-  pcall(ns.MapTip.Show, ns.MapTip, self, title, lines, footer, ns.GuideWindow ~= nil and not self.tip.mapId)
+  pcall(ns.MapTip.Show, ns.MapTip, self, title, lines, footer, click)
 end
 
 local function hideTip()
@@ -135,8 +141,45 @@ function MO.OnPinClick(tip, mapKind, button)
   return "step"
 end
 
+-- Schritte eines zusammengelegten Punkts für Tooltip und Auswahl: { { step, data } } in Listenreihenfolge
+function MO.GroupSteps(frames, state)
+  local out = {}
+  for _, m in ipairs(frames or {}) do
+    local tip = m.tip or {}
+    local t = tip
+    if tip.fn then
+      local ok, r = pcall(tip.fn, state)
+      t = ok and r or {}
+    end
+    out[#out + 1] = { step = tip.step, data = t.data or {} }
+  end
+  return out
+end
+
+-- Klick auf einen zusammengelegten Punkt: Auswahlliste, ein Eintrag öffnet genau seinen Schritt (wie ein
+-- einzelner Punkt). Rückgabe "menu" oder nil
+function MO.OnGroupClick(frames, mapKind, button)
+  if button ~= "LeftButton" or not (frames and frames[1] and ns.ContextMenu) then return nil end
+  local steps = MO.GroupSteps(frames, ns.Navigator and ns.Navigator:GetState())
+  local _, lines = ns.ViewModel.PinTip("group", { steps = steps })
+  local choices = {}
+  for k, m in ipairs(frames) do
+    choices[k] = { text = lines[k] and lines[k].text or tostring(m.tip and m.tip.step or "?"),
+                   fn = function() MO.OnPinClick(m.tip, mapKind, "LeftButton") end }
+  end
+  hideTip()
+  ns.ContextMenu:OpenChoices(choices)
+  return "menu"
+end
+
 local function clickTip(self, button)
-  local ok, res = pcall(MO.OnPinClick, self.tip, self.mapKind, button)
+  local group = rawget(self, "group")
+  local ok, res
+  if group then
+    ok, res = pcall(MO.OnGroupClick, group, self.mapKind, button)
+  else
+    ok, res = pcall(MO.OnPinClick, self.tip, self.mapKind, button)
+  end
   -- für /rui debug: kam der Klick an und was ist passiert
   MO.lastClick = { button = tostring(button), map = self.mapKind, step = self.tip and self.tip.step,
                    ok = ok, did = ok and res or nil, err = (not ok) and tostring(res) or nil }
@@ -150,6 +193,7 @@ local BADGE_K = { 0.62, 0.56, 0.47 }
 function MO.BadgeFontPx(label, discPx)
   local digits = 1
   for d in tostring(label or ""):gmatch("%d+") do digits = math.max(digits, #d) end
+  if tostring(label or ""):find("+", 1, true) then digits = digits + 1 end -- „86+“ wie drei Stellen
   local k = BADGE_K[math.min(digits, 3)]
   return math.max(8, math.floor((discPx or 17) * k + 0.5))
 end
@@ -222,6 +266,7 @@ end
 
 -- Karte verschoben/gezoomt: berührende Punkte nebeneinander (MO.Layout), überdeckte Ringe ausblenden; jedes
 -- Bild neu aus den echten Lagen
+local setBadgeLabel -- unten (bei den Schrittpunkten)
 function MO.DeclutterWorld()
   local p, frames, items = pools.world, {}, {}
   for i = 1, p.used do
@@ -245,19 +290,32 @@ function MO.DeclutterWorld()
       items[#items + 1] = { x = spot.x, y = spot.y, h = MO.NEXT_BADGE * 1.3 * items[1].s, prio = -1, player = true }
     end
   end
-  local hidden, offsets = MO.Layout(items)
+  local hidden, offsets, groups = MO.Layout(items)
   for i, f in ipairs(frames) do
-    local o = offsets[i]
-    if o then
-      local dx, dy = o[1] / items[i].s, o[2] / items[i].s
-      if math.abs(dx - (rawget(f, "shiftX") or 0)) > 0.01 or math.abs(dy - (rawget(f, "shiftY") or 0)) > 0.01 then
-        MO.ShiftPin(f, dx, dy)
+    local o = offsets[i] or { 0, 0 }
+    local dx, dy = o[1] / items[i].s, o[2] / items[i].s
+    if math.abs(dx - (rawget(f, "shiftX") or 0)) > 0.01 or math.abs(dy - (rawget(f, "shiftY") or 0)) > 0.01 then
+      MO.ShiftPin(f, dx, dy)
+    end
+    -- zusammengelegt: „86+“, Tooltip-Liste und Auswahl beim Klick (nur bei Änderung neu beschriften)
+    local g = groups[i]
+    local key = (g and #g > 1) and table.concat(g, ",") or nil
+    if key ~= rawget(f, "groupKey") and rawget(f, "badgeNums") then
+      f.groupKey = key
+      if key then
+        local members = {}
+        for k, m in ipairs(g) do members[k] = frames[m] end
+        f.group = members
+        setBadgeLabel(f, MO.GroupLabel(rawget(members[1], "baseLabel")))
+      else
+        f.group = nil
+        setBadgeLabel(f, rawget(f, "baseLabel"))
       end
     end
     local hide = hidden[i] or false
     if (rawget(f, "cluttered") or false) ~= hide then
       f.cluttered = hide
-      f:SetAlpha(hide and 0 or 1)
+      f:SetAlpha(hide and 0 or (rawget(f, "baseAlpha") or 1))
       f:EnableMouse(not hide and f.tip ~= nil)
     end
   end
@@ -317,8 +375,9 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f.badgeLabel = nil -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
   f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
   f.dotPrio = nil -- nimmt an „nie übereinander“ teil (MO.DeclutterWorld), setzt worldPin
-  f.badgeNums = nil
-  f.cluttered = nil; f:SetAlpha(1) -- auch „Danach“-Punkte sind blasser (MO.FadeAlpha)
+  f.badgeNums, f.baseLabel, f.group, f.groupKey = nil, nil, nil, nil
+  f.cluttered, f.baseAlpha = nil, nil
+  f:SetAlpha(1) -- auch „Danach“-Punkte sind blasser (MO.FadeAlpha)
   f:EnableMouse(tip ~= nil)
   f:Show()
   return f
@@ -375,133 +434,80 @@ local RING_OUTER = 30 / 64
 local MINI_PLAYER_GAP = 8 -- px: halbe Größe des Spielerpfeils auf der Minimap
 function MO.RingRadius(size) return size * RING_OUTER end
 
--- Punkte dürfen nie übereinander liegen und werden nie zusammengelegt – jeder Schritt behält seinen Punkt
--- (Nutzer: ein zusammengelegter Punkt öffnet nur einen Schritt). Punkte, die sich auf dem Bildschirm berühren,
--- rücken in eine Reihe nach Schrittnummer; das Linienziel (prio 0) bleibt an seinem Ort, sonst steht die Reihe
--- mittig auf den echten Lagen. Berührt eine Reihe weitere Punkte, kommen sie dazu. Ein Durchgang nur aus den echten Lagen (kein
--- Nachlaufen beim Zoomen). Ringe (ring = true) weichen Punkten und früheren Ringen.
--- items { x, y, h, prio, num?, ring? } in Bildschirmeinheiten → hidden { [i] = true } (nur Ringe),
--- offsets { [i] = { dx, dy } } (Punkte)
+-- Punkte liegen nie übereinander. Berühren sie sich auf dem Bildschirm (auch über Nachbarn), werden sie EIN Punkt
+-- wie bei RestedXP („86+“; Nutzer 2026-12-07 – Reihen rutschten vom Ort weg). Er steht am Linienziel (prio 0),
+-- sonst am aktuellen Schritt (prio 1), sonst am frühesten; die anderen sind darin (Tooltip-Liste, Klick → Auswahl).
+-- Kein Punkt verlässt seinen Ort – außer unter den eigenen Spielerpfeil (der liegt obenauf): dann direkt darunter.
+-- Jedes Bild ein Durchgang aus den echten Lagen (kein Nachlaufen beim Zoomen). Ringe weichen Punkten und Ringen.
+-- items { x, y, h, prio, num?, ring?, player? } in Bildschirmeinheiten → hidden { [i] = true } (Ringe und
+-- zusammengelegte Punkte), offsets { [i] = { dx, dy } } (nur unter dem Spielerpfeil),
+-- groups { [rep] = { Mitglieder nach Schrittnummer } }
 MO.DOT_GAP = 3 -- Mindestabstand (Spieltest: mit 1 Pixel klebten 86 und 89 aneinander)
 function MO.Layout(items)
-  local order = {}
-  for i = 1, #items do order[i] = i end
-  table.sort(order, function(a, b)
-    local pa, pb = items[a].prio or 9, items[b].prio or 9
-    if pa ~= pb then return pa < pb end
-    return a < b
-  end)
   local gap = MO.DOT_GAP
-  local groups = {}
-  for _, i in ipairs(order) do
-    if not (items[i].ring or items[i].player) then groups[#groups + 1] = { anchor = i, members = { i } } end
-  end
-  -- Reihe: nach Nummer, Anker an seinem Ort, Nachbarn im Abstand h + gap
-  local function arrange(g)
-    local an = items[g.anchor]
-    table.sort(g.members, function(a, b)
-      local na, nb = items[a].num or math.huge, items[b].num or math.huge
-      if na ~= nb then return na < nb end
-      return a < b
-    end)
-    local at
-    for k, m in ipairs(g.members) do if m == g.anchor then at = k end end
-    -- Nachbarn je nach Größe (der Spielerpfeil ist größer als ein Punkt)
-    g.pos = { [g.anchor] = an.x }
-    local hh = an.h / 2
-    for k = at - 1, 1, -1 do
-      local m, prev = g.members[k], g.members[k + 1]
-      g.pos[m] = g.pos[prev] - (items[prev].h / 2 + items[m].h / 2 + gap)
-      hh = math.max(hh, items[m].h / 2)
-    end
-    for k = at + 1, #g.members do
-      local m, prev = g.members[k], g.members[k - 1]
-      g.pos[m] = g.pos[prev] + (items[prev].h / 2 + items[m].h / 2 + gap)
-      hh = math.max(hh, items[m].h / 2)
-    end
-    local first, last = g.members[1], g.members[#g.members]
-    g.left, g.right = g.pos[first] - items[first].h / 2, g.pos[last] + items[last].h / 2
-    g.y, g.hh = an.y, hh
-    -- ohne Linienziel: Reihe mittig auf den echten Lagen (Spieltest: vom Rand verankert rutschte sie vom Ort weg)
-    if ((an.prio or 9) > 0 or g.free) and #g.members > 1 then
-      local sx, sy = 0, 0
-      for _, m in ipairs(g.members) do sx, sy = sx + items[m].x, sy + items[m].y end
-      local shift = sx / #g.members - (g.left + g.right) / 2
-      for _, m in ipairs(g.members) do g.pos[m] = g.pos[m] + shift end
-      g.left, g.right, g.y = g.left + shift, g.right + shift, sy / #g.members
-    end
-  end
-  for _, g in ipairs(groups) do arrange(g) end
   local function touch(a, b)
-    local ia, ib = items[a.anchor], items[b.anchor]
-    if #a.members == 1 and #b.members == 1 then
-      local dx, dy, min = ia.x - ib.x, ia.y - ib.y, ia.h / 2 + ib.h / 2 + gap
-      return dx * dx + dy * dy < min * min
-    end
-    return a.left < b.right + gap and b.left < a.right + gap and math.abs(a.y - b.y) < a.hh + b.hh + gap
+    local dx, dy, min = a.x - b.x, a.y - b.y, a.h / 2 + b.h / 2 + gap
+    return dx * dx + dy * dy < min * min
   end
-  local merged = true
-  while merged do
-    merged = false
-    for a = 1, #groups - 1 do
-      for b = a + 1, #groups do
-        if touch(groups[a], groups[b]) then
-          for _, m in ipairs(groups[b].members) do table.insert(groups[a].members, m) end
-          table.remove(groups, b)
-          arrange(groups[a])
-          merged = true
-          break
+  local function byNum(a, b)
+    local na, nb = items[a].num or math.huge, items[b].num or math.huge
+    if na ~= nb then return na < nb end
+    return a < b
+  end
+  local dots = {}
+  for i, it in ipairs(items) do
+    if not (it.ring or it.player) then dots[#dots + 1] = i end
+  end
+  local hidden, offsets, groups, reps, seen = {}, {}, {}, {}, {}
+  for _, i in ipairs(dots) do
+    if not seen[i] then
+      local g = { i }
+      seen[i] = true
+      local k = 1
+      while k <= #g do
+        for _, j in ipairs(dots) do
+          if not seen[j] and touch(items[g[k]], items[j]) then seen[j] = true; g[#g + 1] = j end
         end
+        k = k + 1
       end
-      if merged then break end
+      local rep = g[1]
+      for _, m in ipairs(g) do
+        local pm, pr = items[m].prio or 9, items[rep].prio or 9
+        if pm < pr or (pm == pr and byNum(m, rep)) then rep = m end
+      end
+      table.sort(g, byNum)
+      for _, m in ipairs(g) do if m ~= rep then hidden[m] = true end end
+      groups[rep] = g
+      reps[#reps + 1] = rep
     end
   end
-  -- eigener Spielerpfeil liegt obenauf; verdeckt er eine Reihe, steht sie mittig auf ihren Orten direkt darunter
-  -- (Spieltest: am Linienziel verschwand die 86 unter dem Pfeil; seitlich ausweichen zeigte falsche Seiten)
   for _, p in ipairs(items) do
     if p.player then
-      local function covers(g)
-        return p.x + p.h / 2 + gap > g.left and p.x - p.h / 2 - gap < g.right
-           and math.abs(p.y - g.y) < p.h / 2 + g.hh + gap
-      end
-      for _, g in ipairs(groups) do
-        if covers(g) then
-          g.free = true
-          arrange(g)
-          if covers(g) then g.y = p.y - (p.h / 2 + g.hh + gap) end
-        end
+      for _, r in ipairs(reps) do
+        local it = items[r]
+        if touch(p, it) then offsets[r] = { 0, p.y - (p.h / 2 + it.h / 2 + gap) - it.y } end
       end
     end
   end
-  local hidden, offsets, kept = {}, {}, {}
-  for _, g in ipairs(groups) do
-    for _, m in ipairs(g.members) do offsets[m] = { g.pos[m] - items[m].x, g.y - items[m].y } end
+  local kept = {}
+  for _, r in ipairs(reps) do
+    local it, o = items[r], offsets[r]
+    kept[#kept + 1] = { x = it.x + (o and o[1] or 0), y = it.y + (o and o[2] or 0), h = it.h }
   end
-  for _, i in ipairs(order) do
-    local it = items[i]
+  for i, it in ipairs(items) do
     if it.ring then
       local clash = false
-      for _, g in ipairs(groups) do
-        if it.x + it.h / 2 + gap > g.left and it.x - it.h / 2 - gap < g.right
-           and math.abs(it.y - g.y) < it.h / 2 + g.hh + gap then
-          -- Reihe aus einem Punkt: rund prüfen
-          local an = items[g.anchor]
-          if #g.members > 1 then clash = true break end
-          local dx, dy, min = it.x - an.x, it.y - an.y, it.h / 2 + an.h / 2 + gap
-          if dx * dx + dy * dy < min * min then clash = true break end
-        end
-      end
       for _, k in ipairs(kept) do
-        if clash then break end
-        local o = items[k]
-        local dx, dy, min = it.x - o.x, it.y - o.y, it.h / 2 + o.h / 2 + gap
-        if dx * dx + dy * dy < min * min then clash = true end
+        if touch(it, k) then clash = true break end
       end
-      if clash then hidden[i] = true else kept[#kept + 1] = i end
+      if clash then hidden[i] = true else kept[#kept + 1] = it end
     end
   end
-  return hidden, offsets
+  return hidden, offsets, groups
 end
+
+-- Beschriftung eines zusammengelegten Punkts: erste Nummer mit „+“ (wie RestedXP)
+function MO.GroupLabel(first) return (first or "") .. "+" end
 
 -- nummerierter Punkt am Ort p (wenige Yards)? Dann markiert er das Ziel schon (Spieltest: der Zielring lag
 -- fast deckungsgleich auf dem Punktrand und sah unsauber aus)
@@ -885,7 +891,7 @@ end
 -- dunkle Münze mit Ring wirkte unruhig): goldene Scheibe mit dunkler Nummer wie der „Weiter“-Knopf,
 -- schmaler dunkler Rand (der Pin selbst) hebt sie von der Karte ab
 -- Nummer setzen (nil: Punkt ohne Zahl)
-local function setBadgeLabel(f, label)
+function setBadgeLabel(f, label)
   local t = rawget(f, "badgeText")
   if not label then
     if t then t:Hide() end
@@ -921,7 +927,8 @@ local function stepBadge(f, nums, numbers)
   disc:Show()
   -- Schritt dieses Punkts (Reihenfolge, wenn MO.Layout berührende Punkte nebeneinander stellt)
   f.badgeNums = nums
-  setBadgeLabel(f, MO.PinNumber(nums and nums[1], numbers))
+  f.baseLabel = MO.PinNumber(nums and nums[1], numbers)
+  setBadgeLabel(f, f.baseLabel)
 end
 
 -- Kreis samt Nummer und Mausfläche um dx, dy Einheiten versetzen (nebeneinander, MO.Layout); der Pin selbst bleibt
@@ -1260,7 +1267,8 @@ function MO:RefreshWorld()
       end
       local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy, tip)
       p.frame = f
-      f:SetAlpha(MO.FadeAlpha(i))
+      f.baseAlpha = MO.FadeAlpha(i)
+      f:SetAlpha(f.baseAlpha)
       stepBadge(f, { p.step }, numbers)
     end
   end
@@ -1380,7 +1388,7 @@ function MO:RefreshWorld()
     elseif hit then
       -- dieser Punkt ist das Ziel: geht allen vor (Spieltest: herausgezoomt verschwand er, die Linie endete im
       -- Nichts)
-      if hit.frame then hit.frame.dotPrio = 0; hit.frame:SetAlpha(1) end
+      if hit.frame then hit.frame.dotPrio = 0; hit.frame.baseAlpha = 1; hit.frame:SetAlpha(1) end
       -- Linie endet am Rand des Punkts statt in der Zahl
       local list = rings.world
       list[#list + 1] = { inst = p.instance, wx = p.wx, wy = p.wy, r = MO.NEXT_BADGE / 2 }

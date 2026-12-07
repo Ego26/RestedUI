@@ -69,7 +69,9 @@ function MapTip:Show(owner, title, lines, footer, clickable)
     want = math.max(want, BADGE + 8 + natural(r.text))
   end
   f.foot:SetText(footer or "")
-  f.click:SetText(clickable and ns.L.MAP_TIP_CLICK or "")
+  -- clickable: true → „Klicken: Schritt öffnen“, Text → dieser Hinweis
+  if clickable == true then clickable = ns.L.MAP_TIP_CLICK end
+  f.click:SetText(clickable or "")
   local footW = (footer and natural(f.foot) or 0) + (clickable and natural(f.click) or 0)
   want = math.max(want, footW + ((footer and clickable) and 16 or 0))
   local inner = math.floor(math.min(MAX_W, math.max(MIN_W, want)) + 0.5)

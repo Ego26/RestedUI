@@ -68,18 +68,17 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   wenn der Ruhestein woanders hinführt“ unter Alle Einstellungen →
   Navigation schaltet das ab.
 - Die gelben Punkte und Schrittnummern auf der Weltkarte sind wieder scharf
-  statt verpixelt, auch nach dem Zoomen der Karte, und die Zahlen passen in
-  ihre Punkte. Punkte liegen nie mehr übereinander, und jeder Schritt
-  behält seinen eigenen Punkt, ein Klick öffnet also immer genau diesen
-  Schritt: Schritte am selben Ort oder Punkte, die sich beim Herauszoomen
-  berühren würden, stehen nebeneinander in Schrittfolge, mittig auf ihrem
-  Ort, damit kein Punkt von seiner Stelle wegrutscht. Der Punkt, zu dem
-  die Linie führt, trägt auch seine Nummer und bleibt immer an seiner
-  Stelle; beim Hineinzoomen rücken die anderen zurück an ihren Ort. Dein
-  eigener Pfeil liegt obenauf und die Linie beginnt kurz dahinter; stehst
-  du auf einer Reihe von Punkten, steht sie direkt unter deinem Pfeil,
-  damit keine Nummer verdeckt ist. Spätere Schritte sind etwas blasser, wie bei
-  RestedXP. Die Zahlen sitzen genau in der Mitte ihrer Punkte.
+  statt verpixelt, auch nach dem Zoomen der Karte, und die Zahlen sitzen
+  genau in der Mitte ihrer Punkte. Punkte liegen nie übereinander und
+  verlassen nie ihren Ort. Schritte am selben Ort oder Punkte, die sich
+  beim Herauszoomen berühren würden, werden wie bei RestedXP ein Punkt mit
+  dem ersten Schritt und einem Plus („86+“). Fährst du darüber, zeigt eine
+  Liste alle Schritte dort; ein Klick lässt dich den Schritt wählen, der
+  sich öffnen soll. Der Punkt, zu dem die Linie führt, trägt auch seine
+  Nummer und steht genau am Ende der Linie. Dein eigener Pfeil liegt
+  obenauf und die Linie beginnt kurz dahinter; ein Punkt unter deinem
+  Pfeil steht direkt darunter, damit keine Nummer verdeckt ist. Spätere
+  Schritte sind etwas blasser, wie bei RestedXP.
 - Pfeil und Kartenlinie führen zum Schritt, den du gerade machst, wie bei
   Zygor. RestedXP schickt den Pfeil zuerst zu einem Nebenbei-Ziel; das
   behält jetzt einen eigenen Punkt auf der Karte, und die Linie endet nicht

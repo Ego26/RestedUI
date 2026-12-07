@@ -64,17 +64,16 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   hearthstone goes elsewhere" under All settings → Navigation turns this
   off.
 - The yellow dots and step numbers on the world map are sharp again
-  instead of pixelated, also after zooming the map, and the numbers fit
-  inside their dots. Dots never lie on top of each other any more, and
-  every step keeps its own dot, so a click always opens that step: steps
-  at the same place, or dots that would touch when you zoom out, line up
-  side by side in step order, centred on the spot they belong to, so a
-  dot never wanders off its place. The dot the line leads to is numbered
-  too and always stays where it is; zoom in and the others move back to
-  their places. Your own arrow lies on top and the line starts just past
-  it; if you stand on a row of dots, the row sits right below your arrow,
-  so no number is hidden. Later steps are drawn a little fainter,
-  like in RestedXP. The numbers sit exactly in the middle of their dots.
+  instead of pixelated, also after zooming the map, and the numbers sit
+  exactly in the middle of their dots. Dots never lie on top of each
+  other and never leave their place. Steps at the same place, or dots
+  that would touch when you zoom out, become one dot like in RestedXP,
+  labelled with the first step and a plus ("86+"). Hover it for a list
+  of every step there; click it to pick the step you want to open. The
+  dot the line leads to is numbered too and stays exactly where the line
+  ends. Your own arrow lies on top and the line starts just past it; a
+  dot under your arrow sits right below it, so no number is hidden.
+  Later steps are drawn a little fainter, like in RestedXP.
 - The arrow and the map line lead to the step you are doing, like Zygor.
   RestedXP sends the arrow to an "On the side" goal first; that goal now
   keeps its own dot on the map, and the line no longer seems to end at an

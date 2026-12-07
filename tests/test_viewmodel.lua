@@ -419,6 +419,14 @@ return {
     local _, _, wf1 = VM.PinTip("waypoint", { title = "X", n = 1, total = 1 })
     T.eq(wf1, nil, "einzelner Punkt: keine Nummer")
     T.eq((VM.PinTip("waypoint", {})), "Wegpunkt")
+    -- zusammengelegter Kartenpunkt (wie RestedXP): je Schritt eine Zeile „Nr  erste Aufgabe“ mit ihrem Symbol
+    local gt, gl = VM.PinTip("group", { steps = {
+      { step = 86, data = { title = "Kravel", tasks = { { text = "Sprich mit |cFFFFFFFFKravel|r", kind = "talk" } } } },
+      { step = 89, data = { title = "Kravel" } },
+      { step = 90, data = { text = "Zum Gasthaus" } } } })
+    T.eq(gt, "3 Schritte hier")
+    T.eq(gl[1].text, "86  Sprich mit Kravel"); T.eq(gl[1].kind, "talk")
+    T.eq(gl[2].text, "89  Kravel", "ohne Aufgabe: Titel"); T.eq(gl[3].text, "90  Zum Gasthaus")
     T.eq((VM.PinTip("area", {})), "Questziele in diesem Gebiet")
     -- Spieltest: Fundgebiet nannte nicht, was dort zu tun ist → Aufgaben des Gebiets mit Symbol
     local at, al = VM.PinTip("area", { tasks = {

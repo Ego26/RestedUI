@@ -85,6 +85,7 @@ local function getRow(p, i)
   b.text:SetWordWrap(false)
   b:SetScript("OnClick", function(self)
     p:Hide()
+    if self.item.fn then return self.item.fn() end -- OpenChoices
     local fn = ACTIONS[self.item.key]
     if fn then fn(p.ctx) end
   end)
@@ -101,9 +102,17 @@ function CM:Open(ctx)
   local A = ns.Adapter
   ctx.isCurrent = ctx.stepIndex == A:GetCurrentIndex()
   ctx.can = { reload = A:Can("reload"), options = A:Can("options"), feedback = A:Can("feedback") }
+  CM:ShowItems(ctx, CM.Items(ctx))
+end
+
+-- Auswahlliste am Mauszeiger (z. B. Schritte eines zusammengelegten Kartenpunkts): items { { text, fn } }
+function CM:OpenChoices(items)
+  CM:ShowItems(nil, items)
+end
+
+function CM:ShowItems(ctx, items)
   local p = getPopup()
   p.ctx = ctx
-  local items = CM.Items(ctx)
   for i = 1, math.max(#items, #p.rows) do
     local b = getRow(p, i)
     if items[i] then
