@@ -69,6 +69,15 @@ local function releaseAll(p)
   p.used = 0
 end
 
+-- Karte über die volle Breite (width, sonst Fensterbreite) bei y in den Inhalt setzen → Kartenbreite
+local function placeCard(self, card, y, width)
+  local w = (width or self:GetWidth()) - 2 * CARD_X
+  card:ClearAllPoints()
+  card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
+  card:SetWidth(w)
+  return w
+end
+
 -- 1-px-Linie in der Farbe token (Theme, Standard „sep“), mit eigener Deckkraft, falls angegeben
 local function hairline(parent, token, alpha)
   local t = parent:CreateTexture(nil, "ARTWORK")
@@ -862,10 +871,7 @@ end
 -- partyRows: Gruppe (ns.Party.Rows), einmal je Aufbau gelesen; nil in der Vorschau
 function GW:LayoutCard(main, y, partyRows)
   local card = self.card
-  local cardW = self:GetWidth() - 2 * CARD_X
-  card:SetWidth(cardW)
-  card:ClearAllPoints()
-  card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
+  local cardW = placeCard(self, card, y)
   local inner = CARD_PAD
   local innerW = cardW - 2 * CARD_PAD
 
@@ -1079,17 +1085,13 @@ function GW:LayoutCard(main, y, partyRows)
   return h
 end
 
--- items: Liste von { text, kind, ctx = { stepIndex, task?, preview? } }
 -- Vorschritt-Karte: Titel, Zeilen, Knöpfe „Hinführen“ (nur ungelenkt mit Ort) und „Überspringen“
 function GW:LayoutPrestep(p, more, y, width)
   local ps = self.prestep
-  local w = width - 2 * CARD_X
+  local w = placeCard(self, ps, y, width)
   local left = CARD_PAD + 6 -- rechts vom Warnstrich; Knöpfe nutzen dieselbe Breite
   local inner = w - left - CARD_PAD
   local view = VM.PrestepLines(p, p.starter and p.starter.uiMap and zoneName(p.starter.uiMap))
-  ps:ClearAllPoints()
-  ps:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
-  ps:SetWidth(w)
   ps.questId = p.questId
   ps.title:SetWidth(inner)
   ps.title:SetText(view.title .. (more > 0 and string.format("  (+%d)", more) or ""))
@@ -1237,11 +1239,8 @@ end
 
 function GW:LayoutDeparture(st, y, width)
   local dep = self.depCard
-  local w = width - 2 * CARD_X
+  local w = placeCard(self, dep, y, width)
   local inner = w - 2 * CARD_PAD
-  dep:ClearAllPoints()
-  dep:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
-  dep:SetWidth(w)
   dep.icon:ClearAllPoints()
   dep.icon:SetPoint("TOPLEFT", CARD_PAD, -(CARD_PAD + 1))
   dep.title:ClearAllPoints()
@@ -1312,11 +1311,8 @@ end
 local PARTY_CHIP = { same = "turnin", behind = "warn", ahead = "gold", other = "muted" }
 function GW:LayoutParty(rows, y, width)
   local card = self.partyCard
-  local w = width - 2 * CARD_X
+  local w = placeCard(self, card, y, width)
   local inner = w - 2 * CARD_PAD
-  card:ClearAllPoints()
-  card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -y)
-  card:SetWidth(w)
   card.icon:ClearAllPoints()
   card.icon:SetPoint("TOPLEFT", CARD_PAD, -(CARD_PAD + 1))
   card.title:ClearAllPoints()
@@ -1375,10 +1371,7 @@ end
 -- Abschnitt als Karte: Überschrift darüber (wie „Jetzt“), Zeilen mit dem Einzug der Schrittkarte. Die
 -- Überschrift bleibt Kind der Karte, damit sie mitwandert („Danach“ unter dem Fenster in Kompakt)
 local function openSection(self, card, titleFS, titleText, y)
-  local cardW = self:GetWidth() - 2 * CARD_X
-  card:ClearAllPoints()
-  card:SetPoint("TOPLEFT", self.content, "TOPLEFT", CARD_X, -(y + SECTION_HEAD))
-  card:SetWidth(cardW)
+  local cardW = placeCard(self, card, y + SECTION_HEAD)
   card:Show()
   titleFS:ClearAllPoints()
   titleFS:SetPoint("BOTTOMLEFT", card, "TOPLEFT", CARD_PAD, 5)
@@ -1468,6 +1461,7 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
   return closeSection(card, y, outerY)
 end
 
+-- „Danach“: items = Liste von { text, kind, icon?, color?, tick?, tickTasks?, ctx = { stepIndex, task?, preview? } }
 local function layoutSection(self, card, titleFS, rowsPool, titleText, items, y)
   releaseAll(rowsPool); releaseAll(self.nextStripes)
   if #items == 0 then card:Hide(); return y end
