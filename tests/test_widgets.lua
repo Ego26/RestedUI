@@ -229,7 +229,7 @@ return {
           calls = calls + 1
           if not loaded[self.path] then return 0 end
           if self.text == NOTDEF then return 9 end
-          if self.path == "Fonts/harry.ttf" and self.text == "ä" then return 9 end
+          if self.path == "Fonts/harry.ttf" and (self.text == "ä" or self.text == "ö" or self.text == "ß") then return 9 end
           return #self.text + 3
         end
         return fs
@@ -267,7 +267,7 @@ return {
         local fs = fontString()
         function fs:SetAllPoints() end
         function fs:GetStringWidth()
-          if self.text == NOTDEF or (self.path == "Fonts/bad.ttf" and self.text == "ä") then return 9 end
+          if self.text == NOTDEF or (self.path == "Fonts/bad.ttf" and (self.text == "ä" or self.text == "ü")) then return 9 end
           return #(self.text or "") + 3
         end
         return fs

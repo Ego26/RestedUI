@@ -110,8 +110,10 @@ return {
       end
     end
     T.eq(ns.Fonts.Covers(font({})), true)
-    T.eq(ns.Fonts.Covers(font({ "ä" })), false, "Harry P: kein ä")
-    T.eq(ns.Fonts.Covers(font({ "a" })), false, "Symbolschrift ohne Buchstaben")
+    T.eq(ns.Fonts.Covers(font({ "ä", "ö", "ü", "ß", "Ä", "Ö", "Ü" })), false, "Harry P: keine Umlaute")
+    T.eq(ns.Fonts.Covers(font({ "a", "b", "e", "m" })), false, "Symbolschrift ohne Buchstaben")
+    -- Spieltest: Expressway hat alles, aber „–“ ist zufällig genau so breit wie das Kästchen (579)
+    T.eq(ns.Fonts.Covers(font({ "–" })), true, "ein einzelner Gleichstand ist Zufall")
     T.eq(ns.Fonts.Covers(font({}, true)), nil, "gleich breite Zeichen: unklar → bleibt")
     T.eq(ns.Fonts.Covers(function() return 0 end), nil, "nicht geladen: unklar → bleibt")
     T.eq(ns.Fonts.Covers(function() return nil end), nil, "nicht messbar")
@@ -153,13 +155,14 @@ return {
   ["Covers: auch die Satzzeichen der Texte („ “ … –)"] = function()
     local ns = load()
     local NOTDEF = ns.Fonts.NOTDEF
-    local function without(ch)
-      return function(t) if t == NOTDEF or t == ch then return 9 end return #t + 3 end
+    local function without(list)
+      local miss = {}
+      for _, ch in ipairs(list) do miss[ch] = true end
+      return function(t) if t == NOTDEF or miss[t] then return 9 end return #t + 3 end
     end
-    T.eq(ns.Fonts.Covers(without("„")), false)
-    T.eq(ns.Fonts.Covers(without("…")), false)
-    T.eq(ns.Fonts.Covers(without("·")), false)
-    T.eq(ns.Fonts.Covers(without("7")), false, "Ziffern")
-    T.eq(ns.Fonts.Covers(without("√")), true, "nicht benutzt: egal")
+    T.eq(ns.Fonts.Covers(without({ "„", "“" })), false, "ohne deutsche Anführungszeichen")
+    T.eq(ns.Fonts.Covers(without({ "…", "–" })), false)
+    T.eq(ns.Fonts.Covers(without({ "·", "7" })), false, "Ziffern zählen")
+    T.eq(ns.Fonts.Covers(without({ "√", "≈" })), true, "nicht benutzt: egal")
   end,
 }

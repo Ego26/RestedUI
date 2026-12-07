@@ -77,12 +77,15 @@ function Fonts.Covers(measure)
   if type(nd) ~= "number" or type(wi) ~= "number" or type(ww) ~= "number" then return nil end
   if wi <= 0 and ww <= 0 then return nil end -- Schrift noch nicht geladen
   if wi == ww and wi == nd then return nil end -- alle Zeichen gleich breit: nicht zu unterscheiden
+  -- Fehlende Zeichen fehlen gruppenweise (Harry P: alle Umlaute, Symbolschriften: alle Buchstaben). Ein
+  -- einzelner Gleichstand ist Zufall (Spieltest: Expressways „–“ ist genau so breit wie sein Kästchen).
+  local misses = 0
   for _, ch in ipairs(Fonts.RequiredChars()) do
     local w = measure(ch)
     if type(w) ~= "number" then return nil end
-    if w <= 0 or w == nd then return false end
+    if w <= 0 or w == nd then misses = misses + 1 end
   end
-  return true
+  return misses < 2
 end
 
 -- Auswahlliste { {value, text} } in Anzeige-Reihenfolge. covers(path) → true/false/nil (Fonts.Covers
