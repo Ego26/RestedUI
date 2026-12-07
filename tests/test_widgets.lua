@@ -205,6 +205,37 @@ return {
     if not ok then error(err, 0) end
   end,
 
+  -- Spieltest: „Ansicht“/„Schriftgröße“-Knöpfe verrutschten bei jedem Schriftwechsel → Breite wie die
+  -- Beschriftung in Friz Quadrata (breiteste mitgelieferte), nur breitere gewählte Schrift zählt selbst
+  ["StableWidth: Textbreite mindestens wie in Friz Quadrata"] = function()
+    local ns = load("normal")
+    local friz = ns.Fonts.Path("friz")
+    local oldCF, oldUI = _G.CreateFrame, _G.UIParent
+    _G.UIParent = {}
+    _G.CreateFrame = function()
+      local f = mockFrame()
+      function f:CreateFontString()
+        local fs = fontString()
+        function fs:GetStringWidth() return self.path == friz and 50 or 0 end
+        return fs
+      end
+      return f
+    end
+    local ok, err = pcall(function()
+      local function shown(w)
+        local fs = fontString()
+        fs:SetFont("Fonts/x.ttf", 11); fs:SetText("Kompakt")
+        function fs:GetFont() return self.path, self.size end
+        function fs:GetStringWidth() return w end
+        return fs
+      end
+      T.eq(ns.W.StableWidth(shown(40)), 50, "schmalere Schrift: Platz wie Friz")
+      T.eq(ns.W.StableWidth(shown(60)), 60, "breitere Schrift: ihre Breite")
+    end)
+    _G.CreateFrame, _G.UIParent = oldCF, oldUI
+    if not ok then error(err, 0) end
+  end,
+
   -- Review #6: LibSharedMedia selbst kommt erst nach RestedUI (Haken erst beim Betreten der Welt);
   -- eine Schrift, die dazwischen angemeldet wurde, muss beim Einhaken sofort greifen
   ["LSM kommt spät: Einhaken setzt die gewählte Schrift sofort"] = function()

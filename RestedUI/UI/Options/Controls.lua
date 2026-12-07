@@ -228,7 +228,13 @@ function C.Range(parent, width, text, desc, min, max, step, get, set, format)
   return f
 end
 
--- Auswahl: Knopf mit aktuellem Wert, Klick öffnet eine Liste
+-- Auswahl: Knopf mit aktuellem Wert, Klick öffnet eine Liste. Sie schließt bei Klick daneben und wenn ihr Knopf
+-- verschwindet (Spieltest: Zahnrad-Menü schloss, die Liste blieb stehen); Klick auf den Knopf schaltet selbst um
+function C.ListShouldClose(list, anchor)
+  if not (anchor and anchor:IsVisible()) then return true end
+  return not list:IsMouseOver() and not anchor:IsMouseOver()
+end
+
 local listPopup
 local function openList(anchor, entries, onPick)
   if not listPopup then
@@ -241,6 +247,13 @@ local function openList(anchor, entries, onPick)
     listPopup.rows, listPopup.offset = {}, 0
     _G.RestedUIOptionList = listPopup
     tinsert(UISpecialFrames, "RestedUIOptionList")
+    pcall(listPopup.RegisterEvent, listPopup, "GLOBAL_MOUSE_DOWN")
+    listPopup:SetScript("OnEvent", function(self)
+      if self:IsShown() and C.ListShouldClose(self, self.anchor) then self:Hide() end
+    end)
+    listPopup:SetScript("OnUpdate", function(self)
+      if not (self.anchor and self.anchor:IsVisible()) then self:Hide() end
+    end)
   end
   local p = listPopup
   if p:IsShown() and p.anchor == anchor then p:Hide(); return end
@@ -351,9 +364,10 @@ function C.Segmented(parent, width, text, desc, entries, get, set, controlW)
     f.segs[i] = b
   end
   local widths = {}
-  for i, b in ipairs(f.segs) do widths[i] = b.text:GetStringWidth() or 0 end
+  -- Breiten wie in Friz Quadrata (W.StableWidth): ein Schriftwechsel verschiebt die Knöpfe nicht
+  for i, b in ipairs(f.segs) do widths[i] = W.StableWidth(b.text) end
   -- höchstens so breit, dass die Beschriftung links daneben noch ganz passt
-  local labelW = math.ceil(f.label:GetStringWidth() or 0)
+  local labelW = math.ceil(W.StableWidth(f.label))
   local room = (width or 0) > 0 and (width - labelW - S(16)) or nil
   local segW, cw = C.SegmentWidth(widths, math.min(S(controlW or 200), room or math.huge), S(10), room)
   track:SetSize(cw, 24)

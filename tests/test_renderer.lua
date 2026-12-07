@@ -67,6 +67,22 @@ return {
     restore()
   end,
 
+  -- Spieltest: Liste offen, daneben geklickt (Zahnrad-Menü schloss) → Liste blieb stehen
+  ["Auswahlliste schließt bei Klick daneben und wenn ihr Knopf verschwindet"] = function()
+    local ns, restore = load()
+    local C = ns.OptionControls
+    local function f(over, visible)
+      return { IsShown = function() return true end, IsVisible = function() return visible ~= false end,
+               IsMouseOver = function() return over end }
+    end
+    T.eq(C.ListShouldClose(f(false), f(false)), true, "Klick daneben")
+    T.eq(C.ListShouldClose(f(true), f(false)), false, "Klick in die Liste")
+    T.eq(C.ListShouldClose(f(false), f(true)), false, "Klick auf den eigenen Knopf schaltet selbst um")
+    T.eq(C.ListShouldClose(f(true), f(false, false)), true, "Knopf weg (Menü geschlossen)")
+    T.eq(C.ListShouldClose(f(false), nil), true)
+    restore()
+  end,
+
   ["SegmentWidth: gleich breite Felder nach dem längsten Wort mit Luft"] = function()
     local ns, restore = load()
     local C = ns.OptionControls

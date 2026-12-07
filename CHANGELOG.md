@@ -86,8 +86,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 ### Fixed
 
 - Switching fonts no longer nudges the buttons and windows. The menus
-  always keep room for Friz Quadrata, the widest font the game brings;
-  only a font wider still makes them grow.
+  and the buttons for "View" and "Font size" always keep room for Friz
+  Quadrata, the widest font the game brings; only a font wider still
+  makes them grow.
+- An open list in the settings (for example the font list) now closes
+  when you click next to it, and when the settings menu closes. Before,
+  it stayed on screen on its own.
 - "2002" and "2002 Bold" are gone from the font list. The game doesn't
   have these files and draws Friz Quadrata instead, so picking them
   changed nothing. Any font the game draws exactly like Friz Quadrata is

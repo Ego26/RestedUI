@@ -479,14 +479,17 @@ end
 -- es größer. Nur breiter, höchstens 1,5; gemessen einmal je Schriftwechsel (ApplyFonts verwirft die Messung).
 local SAMPLE = "Schriftgröße Danach-Schritte Navigation"
 local widthFactor, measurer
-local function measureWidth()
-  if not (CreateFrame and UIParent) then return 1 end
+local function measureFs()
   if not measurer then
     measurer = CreateFrame("Frame", nil, UIParent)
     measurer:Hide()
     measurer.fs = measurer:CreateFontString()
   end
-  local fs = measurer.fs
+  return measurer.fs
+end
+local function measureWidth()
+  if not (CreateFrame and UIParent) then return 1 end
+  local fs = measureFs()
   local function width(path)
     if not pcall(fs.SetFont, fs, path, 12, "") then return 0 end
     fs:SetText(SAMPLE)
@@ -500,6 +503,20 @@ local function measureWidth()
 end
 
 function W.ResetLayoutScale() widthFactor = nil end
+
+-- Breite eines Texts für Maße, die beim Schriftwechsel stehen bleiben sollen (Spieltest: Knöpfe von „Ansicht“
+-- und „Schriftgröße“ verrutschten): mindestens so breit wie derselbe Text in Friz Quadrata
+function W.StableWidth(fs)
+  local w = fs:GetStringWidth() or 0
+  local _, size = fs:GetFont()
+  if not (size and CreateFrame and UIParent) then return w end
+  local m = measureFs()
+  if pcall(m.SetFont, m, ns.Fonts.Path("friz"), size, "") then
+    m:SetText(fs:GetText() or "")
+    w = math.max(w, m:GetStringWidth() or 0)
+  end
+  return w
+end
 
 -- Zeigt die Schrift die Buchstaben der Spielsprache (ns.Fonts.Covers)? Gemessen an einem versteckten
 -- Text; true/false gemerkt. Unklar (Schrift lädt erst) frühestens nach 1 s neu messen: die Liste fragt
