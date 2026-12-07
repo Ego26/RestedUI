@@ -26,6 +26,7 @@ PlaceNames.lua
 Core.lua
 Profiles.lua
 Theme.lua
+Fonts.lua
 Data\Reveal.lua
 Adapter\Mapping.lua
 Adapter\RXP.lua
