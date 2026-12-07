@@ -1146,11 +1146,10 @@ local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick, live, 
   return true
 end
 
--- Abschnitte der aktuellen Route als Liste {from, to, kind}
--- Noch offene Abschnitte der Route ab dem aktuellen; der erste beginnt beim Spieler
 -- Portal = Sprung: keine Linie dazwischen, nur Ein- und Ausgang als Ringe
 local NO_LINE = { portal = true, hearth = true }
 
+-- noch offene Abschnitte der Route als Liste {from, to, kind}; der erste beginnt beim Spieler (from)
 local function routeLegs(state, from)
   local legs = {}
   -- im Flug: Flugstrecke bis zum Landeplatz (ohne Ring am Spieler), von dort zu Fuß zum Ziel
@@ -1217,6 +1216,7 @@ function MO.LegSegments(legs)
   return out
 end
 
+-- Punkte von a nach b im Abstand spacing, höchstens maxDots (dann weiter auseinander)
 local function dotsBetween(a, b, spacing, maxDots)
   local len = ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy)
   if maxDots and len / spacing > maxDots then spacing = len / maxDots end
@@ -1322,8 +1322,6 @@ function MO:InTargetArea(pl, target)
   return ns.ViewModel.InQuestArea(self.areas, self.questSet, pl, AREA_ARRIVE)
 end
 
--- Signatur dessen, was die Weltkarte zeigt: nur bei Änderung neu aufbauen
--- (TASKS_UPDATED kommt von RestedXP etwa alle 2 s, Anti-Ziel Ruckler).
 -- Guide-Kette (.goto-Zwischenpunkte nach dem Ziel): Linie vom Ziel durch alle Punkte, Farbe „zu Fuß“
 local function chainLines(kind, state)
   local chain = state and state.chain
@@ -1341,6 +1339,8 @@ local function chainLines(kind, state)
   end
 end
 
+-- Signatur dessen, was die Weltkarte zeigt: nur bei Änderung neu aufbauen
+-- (TASKS_UPDATED kommt von RestedXP etwa alle 2 s, Anti-Ziel Ruckler).
 local function worldSignature(state)
   local parts = { tostring(ns.NavShown()), tostring(ns.AreasShown()), tostring(ns.db.nav.mapLine), tostring(ns.db.nav.areas),
     state and state.status or "", tostring(HBD:GetPlayerZone()),
