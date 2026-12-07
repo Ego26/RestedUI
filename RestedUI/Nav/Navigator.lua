@@ -229,14 +229,17 @@ local function legTime(l, speed)
   return l.sec or 0
 end
 
--- Aktueller Abschnitt → Punkt, Entfernung, Restzeit, Hinweis
-function Nav:Describe(player, target, replanned, now)
-  local r, speed, L = self.route, self.deps.speed() or 0, ns.L
-  local legs = r.legs
-  now = now or 0
-  self.inTransit = false
+-- Restzeit der Abschnitte nach dem aktuellen
+local function restTime(legs, current, speed)
+  local eta = 0
+  for i = current + 1, #legs do eta = eta + legTime(legs[i], speed) end
+  return eta
+end
 
-  -- erledigte Abschnitte überspringen
+-- Erledigte Abschnitte überspringen (self.leg zählt weiter). true: die Route passt nicht mehr → neu planen.
+-- replanned: eben neu geplant, dann nicht gleich wieder
+function Nav:SkipDoneLegs(player, replanned, now)
+  local legs = self.route.legs
   while self.leg <= #legs do
     local leg, last = legs[self.leg], self.leg == #legs
     local nextLeg = legs[self.leg + 1]
@@ -250,54 +253,44 @@ function Nav:Describe(player, target, replanned, now)
         -- Kontinent/Instanz gewechselt auf dem Weg zur Anlegestelle: schon eingestiegen
         self.leg, self.boarded, self.boardedAt = self.leg + 1, true, now
       else
-        break
+        return false
       end
     elseif leg.kind == "hearth" then
       -- gereist (Ruhestein klingt ab) oder nicht mehr bereit: von hier aus neu planen
       local h = self.deps.hearth and self.deps.hearth()
-      if not replanned and not (h and h.ready) then
-        self:Plan(player, target, now)
-        return self:Describe(player, target, true, now)
-      end
-      break
+      return not replanned and not (h and h.ready)
     elseif leg.kind == "fly" then
-      if not replanned and player.instance == leg.from.instance and dist(player, leg.from) > Nav.FM_LEFT then
-        -- nicht geflogen, sondern weggegangen: neu planen
-        self:Plan(player, target, now)
-        return self:Describe(player, target, true, now)
-      end
-      break
+      -- nicht geflogen, sondern weggegangen: neu planen
+      return not replanned and player.instance == leg.from.instance and dist(player, leg.from) > Nav.FM_LEFT
+    elseif player.instance == leg.to.instance and dist(player, leg.to) <= Nav.ARRIVE_RADIUS then
+      self.leg, self.boarded = self.leg + 1, false
     else
-      if player.instance == leg.to.instance and dist(player, leg.to) <= Nav.ARRIVE_RADIUS then
-        self.leg, self.boarded = self.leg + 1, false
-      else
-        if player.instance == leg.from.instance and dist(player, leg.from) <= Nav.BOARD_RADIUS then
-          -- an der Anlegestelle (wartet ggf. auf das Schiff): Zeit ab hier zählen
-          self.boarded, self.boardedAt = true, now
-        elseif self.boarded and not replanned and now - (self.boardedAt or now) > (leg.sec or 0) + Nav.TRANSIT_GRACE then
-          -- Schiff verpasst oder weggegangen: neu planen
-          self:Plan(player, target, now)
-          return self:Describe(player, target, true, now)
-        end
-        break
+      if player.instance == leg.from.instance and dist(player, leg.from) <= Nav.BOARD_RADIUS then
+        -- an der Anlegestelle (wartet ggf. auf das Schiff): Zeit ab hier zählen
+        self.boarded, self.boardedAt = true, now
+        return false
       end
+      -- Schiff verpasst oder weggegangen: neu planen
+      return self.boarded and not replanned and now - (self.boardedAt or now) > (leg.sec or 0) + Nav.TRANSIT_GRACE
+        or false
     end
   end
-  local leg = legs[math.min(self.leg, #legs)]
-  local nextLeg = legs[self.leg + 1]
-  local state = { status = "ok", route = r }
+  return false
+end
 
-  if leg.kind == "hearth" then
-    -- kein Weg zu laufen: Ruhestein-Symbol statt Pfeil, Entfernung zum Ziel (gleicher Kontinent)
-    state.hearth, state.point = true, target
-    state.hint = string.format(L.NAV_HEARTH, leg.name or "?")
-    state.dist = player.instance == target.instance and dist(player, target) or nil
-    local eta, known = leg.sec or 0, leg.to ~= nil
-    for i = self.leg + 1, #legs do eta = eta + legTime(legs[i], speed) end
-    state.eta = known and eta or nil
-    return state
-  end
+-- Ruhestein-Abschnitt: kein Weg zu laufen, Ruhestein-Symbol statt Pfeil, Entfernung zum Ziel (gleicher Kontinent)
+function Nav:HearthState(state, leg, player, target, speed)
+  state.hearth, state.point = true, target
+  state.hint = string.format(ns.L.NAV_HEARTH, leg.name or "?")
+  state.dist = player.instance == target.instance and dist(player, target) or nil
+  state.eta = leg.to ~= nil and (leg.sec or 0) + restTime(self.route.legs, self.leg, speed) or nil
+  return state
+end
 
+-- Punkt und Hinweis des aktuellen Abschnitts. Auf dem Schiff (eingestiegen, Anlegestelle verlassen): der
+-- Unterwegs-Zustand als Rückgabe, sonst nil
+function Nav:LegTarget(state, leg, nextLeg, player)
+  local r, L = self.route, ns.L
   if leg.kind == "walk" then
     state.point = leg.to
     if leg.node then
@@ -320,12 +313,31 @@ function Nav:Describe(player, target, replanned, now)
     state.point = leg.from
     state.hint = string.format(L[TRANSPORT_HINT[leg.kind]], shortName(leg.to))
   end
+  return nil
+end
+
+-- Aktueller Abschnitt → Punkt, Entfernung, Restzeit, Hinweis
+function Nav:Describe(player, target, replanned, now)
+  local r, speed = self.route, self.deps.speed() or 0
+  local legs = r.legs
+  now = now or 0
+  self.inTransit = false
+  if self:SkipDoneLegs(player, replanned, now) then
+    self:Plan(player, target, now)
+    return self:Describe(player, target, true, now)
+  end
+
+  local leg = legs[math.min(self.leg, #legs)]
+  local state = { status = "ok", route = r }
+  if leg.kind == "hearth" then return self:HearthState(state, leg, player, target, speed) end
+  local transit = self:LegTarget(state, leg, legs[self.leg + 1], player)
+  if transit then return transit end
 
   state.dist = dist(player, state.point)
   local eta = speed > 0 and state.dist / speed or 0
   if leg.kind == "fly" then eta = eta + ns.Route.DEFAULTS.flyOverheadSec + (leg.sec or 0)
   elseif TRANSPORT_HINT[leg.kind] then eta = eta + (leg.sec or 0) end
-  for i = self.leg + 1, #legs do eta = eta + legTime(legs[i], speed) end
+  eta = eta + restTime(legs, self.leg, speed)
   state.eta = (#legs == 1 and speed <= 0) and nil or eta
   if self.leg == #legs then
     state.arrived = state.dist <= (target.radius or Nav.DEFAULT_RADIUS)
