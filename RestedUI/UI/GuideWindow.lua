@@ -754,15 +754,6 @@ function GW:Create()
   return f
 end
 
--- Restliche Abklingzeit des Ruhesteins (Item 6948) in Sekunden, nil wenn bereit
-local function hearthCooldown()
-  local getCD = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
-  if not getCD then return nil end
-  local ok, start, duration = pcall(getCD, 6948)
-  if ok and start and duration and duration > 1.5 then return start + duration - GetTime() end
-  return nil
-end
-
 -- Layout ---------------------------------------------------------------------
 -- item: {task} (Zeile wie bisher), Questziel {task, name, count, notes} oder Sammelzeile {summary, text}
 local function layoutTaskRow(row, item, width)
@@ -1690,7 +1681,7 @@ function GW:Refresh()
   end
 
   -- Ruhestein-Hinweis (nur für den aktuellen Schritt, nicht in der Vorschau)
-  local hint = not vm.isPreview and VM.HearthHint(hearthCooldown(), A:FindUpcomingHearth((cur or 1) - 1, 9))
+  local hint = not vm.isPreview and VM.HearthHint(ns.Hearth.CooldownLeft(), A:FindUpcomingHearth((cur or 1) - 1, 9))
   self.hearthShown = hint and true or false
   if hint then
     self.hearthText:ClearAllPoints()

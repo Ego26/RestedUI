@@ -245,20 +245,37 @@ function H.GuideWants(steps, bind)
   return false
 end
 
--- Ruhestein im Gepäck und nicht abklingend
+-- Heimatort des Ruhesteins (Name wie im Spiel), nil ohne
 function H.Bind()
   local name = GetBindLocation and GetBindLocation()
   return (type(name) == "string" and name ~= "") and name or nil
 end
 
-function H.Ready()
-  if GetItemCount and (GetItemCount(H.ITEM) or 0) == 0 then return false end
+-- Abklingzeit lesen: ok (API da und lesbar abgefragt), Restzeit in Sekunden (nil = bereit; die globale
+-- Abklingzeit unter 1,5 s zählt nicht, geheime Werte im Kampf gelten als bereit)
+local function cooldown()
   local getCD = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
   if not getCD then return false end
   local ok, start, duration = pcall(getCD, H.ITEM)
   if not ok then return false end
   start, duration = ns.Geo.Readable(start), ns.Geo.Readable(duration)
-  return not (start and duration and duration > 1.5 and start + duration > GetTime())
+  if start and duration and duration > 1.5 and start + duration > GetTime() then
+    return true, start + duration - GetTime()
+  end
+  return true, nil
+end
+
+-- Restliche Abklingzeit in Sekunden, nil wenn bereit oder unbekannt
+function H.CooldownLeft()
+  local _, left = cooldown()
+  return left
+end
+
+-- Ruhestein im Gepäck und nicht abklingend
+function H.Ready()
+  if GetItemCount and (GetItemCount(H.ITEM) or 0) == 0 then return false end
+  local ok, left = cooldown()
+  return ok and left == nil
 end
 
 local function bindName() return H.Bind() end

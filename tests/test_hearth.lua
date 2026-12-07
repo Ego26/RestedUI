@@ -7,6 +7,26 @@ local function load()
 end
 
 return {
+  -- Fenster („Ruhestein in 6:12 bereit“) und Pfeil nutzen dieselbe Abklingzeit; im Kampf geheime Werte → unbekannt
+  ["CooldownLeft: Restzeit, nil wenn bereit oder unlesbar"] = function()
+    local H = load()
+    local saved = { C_Container = _G.C_Container, GetItemCooldown = _G.GetItemCooldown, GetTime = _G.GetTime }
+    local start, duration = 100, 900
+    _G.C_Container = { GetItemCooldown = function() return start, duration end }
+    _G.GetTime = function() return 400 end
+    local ok, err = pcall(function()
+      T.eq(H.CooldownLeft(), 600)
+      duration = 1 -- globale Abklingzeit
+      T.eq(H.CooldownLeft(), nil)
+      start, duration = 0, 0
+      T.eq(H.CooldownLeft(), nil)
+      _G.C_Container = { GetItemCooldown = function() error("geheim") end }
+      T.eq(H.CooldownLeft(), nil)
+    end)
+    for k, v in pairs(saved) do _G[k] = v end
+    T.truthy(ok, tostring(err))
+  end,
+
   -- Spieltest: „Nehmt das Boot nach Booty Bay“, obwohl der Ruhestein in Booty Bay steht (wie Zygor: Ruhestein)
   ["TravelPlace: Ziel aus Boot-, Schiff- und Zeppelin-Schritten"] = function()
     local H = load()
