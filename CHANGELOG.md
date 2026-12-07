@@ -58,14 +58,16 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   says "Your hearthstone takes you to Booty Bay." The arrow no longer plans
   with the hearthstone as if it took you where the guide expects. Instead,
   the arrow and the map line lead to where the guide continues, with
-  "(instead of hearthing)" below the arrow. "Guide when the hearthstone
-  goes elsewhere" under All settings → Navigation turns this off.
+  "(instead of hearthing)" below the arrow. Once you arrive there, the
+  hearthstone task counts as done and the guide moves on. "Guide when the
+  hearthstone goes elsewhere" under All settings → Navigation turns this
+  off.
 - The yellow dots and step numbers on the world map are sharp again
   instead of pixelated, also after zooming the map, and the numbers fit
-  inside their dots. Dots and rings never lie on top of each other any
-  more: where two would touch, only the more important one shows (the
-  arrow's target, then the current step, then the next steps in order).
-  Zoom in and the others appear.
+  inside their dots. Dots never lie on top of each other any more, and no
+  step goes missing: steps at the same place, or dots that would touch
+  when you zoom out, become one dot with all numbers, like "80·81". The
+  dot the line leads to always stays where it is.
 - RestedXP's welcome window "Welcome, select a guide" no longer pops up on
   new characters. You pick the guide in the RestedUI window; RestedXP's
   menu still opens it by hand.

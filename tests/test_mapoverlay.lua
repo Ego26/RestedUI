@@ -137,7 +137,11 @@ return {
                     { index = 82, location = { mapID = 1, x = 50, y = 50 } } }
     local pins = MO.UpcomingPins(steps, function(_, x, y) return x * 1000, y * 1000, 1 end, true, true)
     T.eq(#pins, 2, "Spieltest: „80“ lag über „81“ und sah verschmiert aus")
-    T.eq(pins[1].step, 80); T.eq(pins[1].label, "80"); T.eq(pins[2].step, 82)
+    T.eq(pins[1].step, 80); T.eq(pins[1].label, "80·81", "alle Schritte bleiben sichtbar (Nutzer)")
+    T.eq(table.concat(pins[1].steps, ","), "80,81"); T.eq(#pins[1].stepsData, 2)
+    T.eq(pins[2].step, 82); T.eq(pins[2].label, "82")
+    local plain = MO.UpcomingPins(steps, function(_, x, y) return x * 1000, y * 1000, 1 end, true, false)
+    T.eq(plain[1].label, nil, "Nummern aus")
   end,
   ["Declutter: Punkte, die sich auf dem Bildschirm berühren, weichen dem wichtigeren"] = function()
     local MO = load().MapOverlay
@@ -149,8 +153,8 @@ return {
       { x = 58, y = 0, r = 10, prio = 0 },  -- Zielring: geht immer vor
     }
     local hidden = MO.Declutter(items)
-    T.eq(hidden[1], nil); T.eq(hidden[2], true, "81 läge über 80")
-    T.eq(hidden[3], true, "82 läge unter dem Zielring")
+    T.eq(hidden[1], nil); T.eq(hidden[2], 4, "81 läge über dem Wegpunkt → geht in ihn auf")
+    T.eq(hidden[3], 5, "82 läge unter dem Zielring")
     T.eq(hidden[4], nil); T.eq(hidden[5], nil)
     T.eq(next(MO.Declutter({ { x = 0, y = 0, r = 10, prio = 2 }, { x = 21, y = 0, r = 10, prio = 2 } })), nil,
       "1 Pixel Abstand reicht")
@@ -162,6 +166,91 @@ return {
     T.eq(MO.BadgeAt(badges, { wx = 110, wy = 200, instance = 1 }), nil, "daneben")
     T.eq(MO.BadgeAt(badges, { wx = 100, wy = 200, instance = 2 }), nil, "anderer Kontinent")
     T.eq(MO.BadgeAt(badges, nil), nil)
+  end,
+  -- Spieltest: herausgezoomt verschwand die 89 (Ziel der Linie) unter der 86, die Linie endete im Nichts
+  ["herausgezoomt: berührende Punkte werden einer mit beiden Nummern, der Punkt am Linienziel bleibt"] = function()
+    local ns = load()
+    T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+    local placed = {}
+    local function region()
+      local r = { shown = true }
+      for _, m in ipairs({ "SetTexture", "SetPoint", "ClearAllPoints", "SetSize", "SetTexCoord", "SetVertexColor",
+                           "SetFont", "SetTextColor", "SetSnapToPixelGrid", "SetAllPoints", "SetDrawLayer",
+                           "SetBlendMode", "SetRotation", "SetDrawEdge" }) do r[m] = function() end end
+      function r:Show() self.shown = true end
+      function r:Hide() self.shown = false end
+      function r:GetVertexColor() return 0, 0, 0, 0.75 end
+      function r:SetText(t) self.text = t end
+      function r:GetStringWidth() return #(self.text or "") * 6 end
+      function r:GetStringHeight() return 10 end
+      return r
+    end
+    local function frame()
+      local f = { w = 0, h = 0, alpha = 1 }
+      for _, m in ipairs({ "SetScript", "HookScript", "EnableMouse", "SetHitRectInsets", "Show" }) do
+        f[m] = function() end
+      end
+      function f:SetSize(w, h) self.w, self.h = w, h end
+      function f:SetWidth(w) self.w = w end
+      function f:GetWidth() return self.w end
+      function f:GetHeight() return self.h end
+      function f:SetAlpha(a) self.alpha = a end
+      function f:IsVisible() return true end
+      function f:IsShown() return true end
+      function f:GetEffectiveScale() return 1 end
+      function f:GetCenter() return self.cx, self.cy end
+      function f:CreateTexture() return region() end
+      function f:CreateFontString() return region() end
+      f.tex = nil
+      return f
+    end
+    local Pins = {
+      AddWorldMapIconWorld = function(_, _, f, inst, wx, wy) f.cx, f.cy = wx / 10, wy / 10; placed[#placed + 1] = f end,
+      AddMinimapIconWorld = function() end, RemoveAllWorldMapIcons = function() end, RemoveAllMinimapIcons = function() end,
+    }
+    local HBD = { GetPlayerWorldPosition = function() return 100, 100, 1 end, GetPlayerZone = function() return 1442 end,
+                  GetWorldCoordinatesFromZone = function(_, x, y) return x * 1000, y * 1000, 1 end }
+    local old = { LibStub = _G.LibStub, CreateFrame = _G.CreateFrame, C_Timer = _G.C_Timer }
+    _G.LibStub = function(name) return name == "HereBeDragons-2.0" and HBD or Pins end
+    _G.CreateFrame = frame
+    _G.C_Timer = { After = function() end, NewTicker = function() end }
+    ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
+    ns.db.nav.areas = false
+    ns.Adapter = { GetActiveSteps = function() return {} end, GetMapWaypoints = function() return {} end,
+                   GetPathLines = function() return {} end, GetCurrentIndex = function() return 85 end,
+                   -- 86 bei 400/400, 89 (Ziel des Pfeils) 5 Einheiten daneben → auf dem Bildschirm 0,5 auseinander
+                   GetUpcomingSteps = function() return {
+                     { index = 86, location = { mapID = 1442, x = 40, y = 40 } },
+                     { index = 89, location = { mapID = 1442, x = 40.5, y = 40 } } } end }
+    ns.ViewModel = { QuestColors = function() return {} end, AreaMaps = function() return {} end,
+                     TargetInfo = function() return nil, {} end }
+    ns.Navigator = { leg = 1, GetState = function()
+      return { status = "ok", point = { wx = 405, wy = 400, instance = 1 } } end }
+    local ok, err = pcall(function()
+      ns.MapOverlay:Start()
+      ns.MapOverlay:RefreshWorld()
+      ns.MapOverlay.DeclutterWorld()
+    end)
+    for k, v in pairs(old) do _G[k] = v end
+    T.truthy(ok, tostring(err))
+    local by = {}
+    for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
+    T.eq(by[89].alpha, 1, "Punkt am Linienziel bleibt")
+    T.eq(by[86].alpha, 0, "86 berührt ihn → geht in ihn auf")
+    T.eq(by[89].badgeLabel, "86·89", "keine Nummer verschwindet")
+    T.truthy(by[89].w > 20, "Pille, breiter als der runde Punkt")
+  end,
+  ["JoinLabels: mehrere Schritte in einem Punkt"] = function()
+    local MO = load().MapOverlay
+    T.eq(MO.JoinLabels({ 80, 81 }), "80·81")
+    T.eq(MO.JoinLabels({ 81, 80, 80 }), "80·81", "sortiert, doppelte einmal")
+    T.eq(MO.JoinLabels({ 80, 81, 82 }), "80–82")
+    T.eq(MO.JoinLabels({ 5, 80, 81, 82, 90 }), "5·80–82·90")
+    T.eq(MO.JoinLabels({ 1, 3, 5, 7, 9 }), "1·3 +3", "lang: die ersten zwei, Rest gezählt")
+    T.eq(MO.JoinLabels({ 7 }), "7")
+    T.eq(MO.JoinLabels({}), nil)
+    T.eq(MO.BadgeFontPx("80·81", 17), 10, "Größe nach der längsten Zahl")
+    T.eq(MO.BadgeFontPx("5·123", 17), 8)
   end,
   ["Schrittnummer auf ganze Pixel: linke und untere Kante der Zahl rasten ein"] = function()
     local MO = load().MapOverlay

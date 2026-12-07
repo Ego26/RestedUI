@@ -93,6 +93,49 @@ function H.Detour(active, bind, upcoming, toWorld)
   return nil
 end
 
+-- Ruhestein führt woanders hin, du bist aber am Ort aus dem Guide angekommen (Zonen-/Unterzonenname passt oder
+-- near = am Ziel des Pfeils): diese offene Ruhestein-Aufgabe gilt als erledigt (wie Zygor; Spieltest: der
+-- Schritt blieb sonst hängen, weil man den Ruhestein nie benutzt). zones = Namen des aktuellen Orts.
+function H.Arrived(active, bind, zones, near)
+  for _, s in ipairs(active or {}) do
+    for _, t in ipairs(s.tasks or {}) do
+      local place = openHs(t) and H.WrongBind(t.text, bind)
+      if place then
+        if near then return t end
+        local want = norm(place)
+        for _, z in ipairs(zones or {}) do
+          local have = type(z) == "string" and norm(z) or ""
+          if have ~= "" and (have:find(want, 1, true) or want:find(have, 1, true)) then return t end
+        end
+      end
+    end
+  end
+  return nil
+end
+
+-- Spiel: angekommen? Dann die Ruhestein-Aufgabe in RestedXP abhaken (alle 2 s, abschaltbar mit dem
+-- Schalter für den Weg statt Ruhestein)
+H.ARRIVE_RADIUS = 40
+function H:CheckArrival()
+  if ns.db and ns.db.nav and ns.db.nav.hearthDetour == false then return end
+  local A = ns.Adapter
+  local bind = H.Bind()
+  if not (A and bind) then return end
+  local ok, active = pcall(A.GetActiveSteps, A)
+  if not ok then return end
+  local near = false
+  local det = ns.Arrow and ns.Arrow.detour
+  local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+  local pl = det and HBD and ns.Geo and ns.Geo.PlayerPoint(HBD)
+  if pl and pl.wx and pl.instance == det.instance then
+    near = ns.Geo.Distance(pl.wx, pl.wy, det.wx, det.wy) <= H.ARRIVE_RADIUS
+  end
+  local zones = { GetRealZoneText and GetRealZoneText(), GetSubZoneText and GetSubZoneText(),
+                  GetMinimapZoneText and GetMinimapZoneText() }
+  local t = H.Arrived(active, bind, zones, near)
+  if t then A:CompleteTask(t) end
+end
+
 -- Spiel: Ziel für den Pfeil (siehe H.Detour)
 function H:DetourTarget()
   local A = ns.Adapter
@@ -184,6 +227,9 @@ function H:Start()
       C_Timer.After(2, function() H.Arrive() end)
     end
   end)
+  if C_Timer and C_Timer.NewTicker then
+    C_Timer.NewTicker(2, function() pcall(H.CheckArrival, H) end)
+  end
 end
 
 function H.Arrive()

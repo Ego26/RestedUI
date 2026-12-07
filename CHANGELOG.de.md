@@ -62,14 +62,16 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   „Dein Ruhestein führt nach Beutebucht.“ Der Pfeil plant dann nicht mehr
   mit dem Ruhestein, als brächte er dich ans Ziel des Guides. Stattdessen
   führen Pfeil und Kartenlinie dorthin, wo der Guide weitergeht, unter dem
-  Pfeil steht „(statt Ruhestein)“. „Weg zeigen, wenn der Ruhestein woanders
-  hinführt“ unter Alle Einstellungen → Navigation schaltet das ab.
+  Pfeil steht „(statt Ruhestein)“. Bist du dort angekommen, gilt die
+  Ruhestein-Aufgabe als erledigt und der Guide geht weiter. „Weg zeigen,
+  wenn der Ruhestein woanders hinführt“ unter Alle Einstellungen →
+  Navigation schaltet das ab.
 - Die gelben Punkte und Schrittnummern auf der Weltkarte sind wieder scharf
   statt verpixelt, auch nach dem Zoomen der Karte, und die Zahlen passen in
-  ihre Punkte. Punkte und Ringe liegen nie mehr übereinander: Wo sich zwei
-  berühren würden, steht nur der wichtigere (Ziel des Pfeils, dann der
-  aktuelle Schritt, dann die nächsten Schritte der Reihe nach). Beim
-  Hineinzoomen erscheinen die anderen.
+  ihre Punkte. Punkte liegen nie mehr übereinander, und kein Schritt geht
+  verloren: Schritte am selben Ort oder Punkte, die sich beim Herauszoomen
+  berühren würden, werden zu einem Punkt mit allen Nummern, etwa „80·81“.
+  Der Punkt, zu dem die Linie führt, bleibt immer an seiner Stelle.
 - RestedXPs Begrüßungsfenster „Welcome, select a guide“ springt bei
   neuen Charakteren nicht mehr auf. Den Guide wählst du im RestedUI-Fenster;
   aus RestedXPs Menü lässt sich das Fenster weiter von Hand öffnen.

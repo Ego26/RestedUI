@@ -11,6 +11,36 @@ function MO.PinNumber(stepIndex, enabled)
   return tostring(stepIndex)
 end
 
+-- mehrere Schritte in einem Punkt (Nutzer: alle Schritte sichtbar, aber nie Punkte übereinander):
+-- „80·81“, Läufe ab drei „80–82“, mehr als drei Gruppen „1·3 +3“
+function MO.JoinLabels(nums)
+  local seen, list = {}, {}
+  for _, n in ipairs(nums or {}) do
+    if not seen[n] then seen[n] = true; list[#list + 1] = n end
+  end
+  if #list == 0 then return nil end
+  table.sort(list)
+  local groups, i = {}, 1
+  while i <= #list do
+    local j = i
+    while list[j + 1] == list[j] + 1 do j = j + 1 end
+    if j - i >= 2 then
+      groups[#groups + 1] = { text = list[i] .. "–" .. list[j], n = j - i + 1 }
+    else
+      for k = i, j do groups[#groups + 1] = { text = tostring(list[k]), n = 1 } end
+    end
+    i = j + 1
+  end
+  if #groups <= 3 then
+    local out = {}
+    for _, g in ipairs(groups) do out[#out + 1] = g.text end
+    return table.concat(out, "·")
+  end
+  local rest = 0
+  for k = 3, #groups do rest = rest + groups[k].n end
+  return groups[1].text .. "·" .. groups[2].text .. " +" .. rest
+end
+
 -- Wegpunkt-Kreis neben einen „Danach“-Kreis am selben Ort rücken (Spieltest: Wegpunkt 66 und Kreis 68 beim
 -- selben NPC lasen sich als „6866“, der Punkt lag unter dem Kreis); Versatz in Pixeln nach links,
 -- radius in Weltmetern (Yards)
@@ -36,10 +66,15 @@ function MO.UpcomingPins(steps, toWorld, enabled, numbers)
     local loc = s.location
     if loc and loc.mapID and loc.x and loc.y then
       local ok, wx, wy, inst = pcall(toWorld, loc.mapID, loc.x / 100, loc.y / 100)
-      -- zweiter Schritt am selben Ort (zweimal derselbe NPC): kein Punkt genau darüber, der erste zählt
-      if ok and wx and wy and not MO.BadgeAt(out, { wx = wx, wy = wy, instance = inst }) then
+      -- zweiter Schritt am selben Ort (zweimal derselbe NPC): kein Punkt genau darüber, sondern „80·81“
+      local same = ok and wx and wy and MO.BadgeAt(out, { wx = wx, wy = wy, instance = inst })
+      if same then
+        same.steps[#same.steps + 1] = s.index
+        same.stepsData[#same.stepsData + 1] = s
+        same.label = numbers and MO.JoinLabels(same.steps) or nil
+      elseif ok and wx and wy then
         out[#out + 1] = { wx = wx, wy = wy, instance = inst, step = s.index, stepData = s,
-                          label = MO.PinNumber(s.index, numbers) }
+                          steps = { s.index }, stepsData = { s }, label = MO.PinNumber(s.index, numbers) }
       end
     end
   end
@@ -161,7 +196,9 @@ end
 -- die Scheibe); discPx = Scheibe in Pixeln, mehr Stellen → kleiner
 local BADGE_K = { 0.62, 0.56, 0.47 }
 function MO.BadgeFontPx(label, discPx)
-  local k = BADGE_K[math.min(#(label or ""), 3)] or BADGE_K[1]
+  local digits = 1
+  for d in tostring(label or ""):gmatch("%d+") do digits = math.max(digits, #d) end
+  local k = BADGE_K[math.min(digits, 3)]
   return math.max(8, math.floor((discPx or 17) * k + 0.5))
 end
 
@@ -189,6 +226,7 @@ local function snapBadgeText(f, ph)
   t:SetPoint("CENTER", f, "CENTER", dx + ox, oy)
 end
 
+local pillLayout, setBadgeLabel -- weiter unten (Pille für mehrere Nummern)
 local function crispCircles(f)
   local size = rawget(f, "crispSize")
   if not (size and ns.W and ns.W.IconVariant) then return end
@@ -208,10 +246,12 @@ local function crispCircles(f)
     t:SetFont(Theme.FONT.bold, px / perUnit, "")
     f.snapX = nil
   end
+  if rawget(f, "pillOn") and pillLayout then pillLayout(f) end
 end
 
 -- Karte verschoben/gezoomt: Punkte und Ringe, die sich auf dem Bildschirm berühren, ausblenden (der wichtigere
--- bleibt: Zielring, dann Wegpunkt des aktuellen Schritts, dann „Danach“ in Reihenfolge); jedes Bild neu
+-- bleibt: Punkt am Ziel der Linie, dann Wegpunkt des aktuellen Schritts, dann „Danach“ in Reihenfolge, Ringe
+-- zuletzt); Nummern verdeckter Punkte wandern in den, der bleibt. Jedes Bild neu
 function MO.DeclutterWorld()
   local p, frames, items = pools.world, {}, {}
   for i = 1, p.used do
@@ -222,12 +262,30 @@ function MO.DeclutterWorld()
       local s = f:GetEffectiveScale()
       if cx and s then
         frames[#frames + 1] = f
-        items[#items + 1] = { x = (cx + (rawget(f, "shiftX") or 0)) * s, y = cy * s, r = f:GetWidth() * s / 2,
-                              prio = prio }
+        items[#items + 1] = { x = (cx + (rawget(f, "shiftX") or 0)) * s, y = cy * s,
+                              r = math.max(f:GetWidth(), f:GetHeight()) * s / 2, prio = prio }
       end
     end
   end
   local hidden = MO.Declutter(items)
+  -- Nummern verdeckter Punkte wandern in den, der bleibt („86·89“) – kein Schritt verschwindet
+  local extra = {}
+  for i, k in pairs(hidden) do
+    local nums = rawget(frames[i], "badgeNums")
+    if nums then
+      extra[k] = extra[k] or {}
+      for _, n in ipairs(nums) do table.insert(extra[k], n) end
+    end
+  end
+  for i, f in ipairs(frames) do
+    local own = not hidden[i] and rawget(f, "badgeNums")
+    if own and rawget(f, "badgeNumbers") then
+      local all = { unpack(own) }
+      for _, n in ipairs(extra[i] or {}) do all[#all + 1] = n end
+      local label = MO.JoinLabels(all)
+      if label ~= rawget(f, "badgeLabel") then setBadgeLabel(f, label) end
+    end
+  end
   for i, f in ipairs(frames) do
     local hide = hidden[i] or false
     if (rawget(f, "cluttered") or false) ~= hide then
@@ -287,6 +345,9 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f.badgeLabel = nil -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
   f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
   f.dotPrio = nil -- nimmt an „nie übereinander“ teil (MO.DeclutterWorld), setzt worldPin
+  f.badgeNums, f.badgeNumbers = nil, nil
+  if rawget(f, "pillOn") then pillOff(f) end
+  f.tex:Show()
   if rawget(f, "cluttered") then f.cluttered = nil; f:SetAlpha(1) end
   f:EnableMouse(tip ~= nil)
   f:Show()
@@ -346,7 +407,7 @@ function MO.RingRadius(size) return size * RING_OUTER end
 
 -- Punkte dürfen nie übereinander liegen (Nutzer): items { x, y, r, prio } in Bildschirmeinheiten; der
 -- wichtigere (kleinere prio, sonst früher) bleibt, wer ihn berührt (weniger als 1 Einheit Abstand), weicht.
--- → { [i] = true } für die auszublendenden
+-- → { [i] = Index des Punkts, der bleibt } für die auszublendenden (ihre Nummern wandern in ihn)
 function MO.Declutter(items)
   local order = {}
   for i = 1, #items do order[i] = i end
@@ -361,9 +422,9 @@ function MO.Declutter(items)
     for _, k in ipairs(kept) do
       local o = items[k]
       local dx, dy, min = it.x - o.x, it.y - o.y, it.r + o.r + 1
-      if dx * dx + dy * dy < min * min then clash = true; break end
+      if dx * dx + dy * dy < min * min then clash = k; break end
     end
-    if clash then hidden[i] = true else kept[#kept + 1] = i end
+    if clash then hidden[i] = clash else kept[#kept + 1] = i end
   end
   return hidden
 end
@@ -705,7 +766,7 @@ local function worldPin(texPath, size, token, alpha, instance, wx, wy, tip, show
     f.dotPrio = 2
     crispCircles(f)
   elseif texPath == Theme.TEX.ring then
-    f.dotPrio = 0
+    f.dotPrio = 3 -- Ringe weichen nummerierten Punkten (deren Nummern dürfen nie verschwinden)
   end
   if texPath == Theme.TEX.ring then
     MO.ringFrame = f
@@ -719,7 +780,84 @@ end
 -- Schritt unter „Danach“ als eigener Kreis (Spieltest: der blasse Punkt war kaum zu sehen und zu treffen;
 -- dunkle Münze mit Ring wirkte unruhig): goldene Scheibe mit dunkler Nummer wie der „Weiter“-Knopf,
 -- schmaler dunkler Rand (der Pin selbst) hebt sie von der Karte ab
-local function stepBadge(f, text)
+-- Punkt mit mehreren Nummern („80·81“) wird zur Pille: Halbkreise links/rechts, Mitte gefüllt; dunkler Rand
+-- und goldene Fläche wie beim runden Punkt
+local PILL_LAYERS = { { key = "pillBg", inset = 0, sub = 1 }, { key = "pillGold", inset = 1.5, sub = 2 } }
+function pillLayout(f)
+  local h, dx = rawget(f, "crispSize") or MO.NEXT_BADGE, rawget(f, "shiftX") or 0
+  local okS, scale = pcall(f.GetEffectiveScale, f)
+  local ph
+  if GetPhysicalScreenSize then _, ph = GetPhysicalScreenSize() end
+  for li, layer in ipairs(PILL_LAYERS) do
+    local parts = rawget(f, layer.key)
+    if not parts then
+      parts = {}
+      for i = 1, 3 do parts[i] = f:CreateTexture(nil, "OVERLAY", nil, layer.sub) end
+      f[layer.key] = parts
+    end
+    local L, M, R = parts[1], parts[2], parts[3]
+    local hh = h - 2 * layer.inset
+    local file = ns.W and ns.W.IconVariant and ns.W.IconVariant(Theme.Icon("disc"), hh, okS and scale or nil, ph)
+      or Theme.TEX.circle
+    local r, g, b, a
+    if li == 1 then r, g, b, a = f.tex:GetVertexColor() else r, g, b, a = Theme.RGBA("gold", 0.9) end
+    L:ClearAllPoints(); R:ClearAllPoints(); M:ClearAllPoints()
+    L:SetTexture(file); L:SetTexCoord(0, 0.5, 0, 1); L:SetSize(hh / 2, hh)
+    L:SetPoint("TOPLEFT", f, "TOPLEFT", layer.inset + dx, -layer.inset)
+    R:SetTexture(file); R:SetTexCoord(0.5, 1, 0, 1); R:SetSize(hh / 2, hh)
+    R:SetPoint("TOPRIGHT", f, "TOPRIGHT", -layer.inset + dx, -layer.inset)
+    M:SetTexture("Interface\\Buttons\\WHITE8X8")
+    M:SetPoint("TOPLEFT", L, "TOPRIGHT"); M:SetPoint("BOTTOMRIGHT", R, "BOTTOMLEFT")
+    for _, t in ipairs(parts) do t:SetVertexColor(r, g, b, a); t:Show() end
+  end
+end
+
+local function pillOff(f)
+  for _, layer in ipairs(PILL_LAYERS) do
+    for _, t in ipairs(rawget(f, layer.key) or {}) do t:Hide() end
+  end
+  f.pillOn = nil
+end
+
+-- Nummer(n) setzen; lange Beschriftung → Pille so breit wie nötig, sonst runder Punkt
+function setBadgeLabel(f, label)
+  local t = rawget(f, "badgeText")
+  if not label then
+    if t then t:Hide() end
+    f.badgeLabel = nil
+    return
+  end
+  if not t then
+    t = f:CreateFontString(nil, "OVERLAY", nil, 3)
+    t:SetPoint("CENTER", f, "CENTER", rawget(f, "shiftX") or 0, 0)
+    f.badgeText = t
+  end
+  -- Größe passend zur Scheibe in ganzen Pixeln (crispCircles); Rückfall ohne Skala
+  f.badgeLabel = label
+  t:SetFont(Theme.FONT.bold, MO.BadgeFontPx(label, MO.NEXT_BADGE - 3), "")
+  t:SetTextColor(Theme.RGBA("onGold"))
+  t:SetText(label)
+  t:Show()
+  crispCircles(f)
+  local h = rawget(f, "crispSize") or MO.NEXT_BADGE
+  local need = math.ceil((t:GetStringWidth() or 0) + h * 0.75)
+  local disc = rawget(f, "badgeDisc")
+  if need > h then
+    f:SetWidth(need)
+    f.pillOn = true
+    f.tex:Hide()
+    if disc then disc:Hide() end
+    pillLayout(f)
+  else
+    f:SetWidth(h)
+    if rawget(f, "pillOn") then pillOff(f) end
+    f.tex:Show()
+    if disc then disc:Show() end
+  end
+  f.snapX = nil
+end
+
+local function stepBadge(f, nums, numbers)
   local disc = rawget(f, "badgeDisc")
   if not disc then
     disc = f:CreateTexture(nil, "OVERLAY", nil, 2)
@@ -731,20 +869,9 @@ local function stepBadge(f, text)
   crispCircles(f)
   disc:SetVertexColor(Theme.RGBA("gold", 0.9))
   disc:Show()
-  if not text then return end
-  local t = rawget(f, "badgeText")
-  if not t then
-    t = f:CreateFontString(nil, "OVERLAY", nil, 3)
-    t:SetPoint("CENTER", f, "CENTER", 0, 0)
-    f.badgeText = t
-  end
-  -- Größe passend zur Scheibe in ganzen Pixeln (crispCircles); Rückfall ohne Skala
-  f.badgeLabel = text
-  t:SetFont(Theme.FONT.bold, MO.BadgeFontPx(text, MO.NEXT_BADGE - 3), "")
-  crispCircles(f)
-  t:SetTextColor(Theme.RGBA("onGold"))
-  t:SetText(text)
-  t:Show()
+  -- Schritte dieses Punkts; beim Herauszoomen wandern berührende Punkte hinein (MO.DeclutterWorld)
+  f.badgeNums, f.badgeNumbers = nums, numbers
+  setBadgeLabel(f, numbers and MO.JoinLabels(nums) or nil)
 end
 
 -- Kreis samt Nummer und Mausfläche um dx Pixel versetzen; der Pin selbst bleibt am Weltpunkt
@@ -764,6 +891,7 @@ function MO.ShiftPin(f, dx)
     t:SetPoint("CENTER", f, "CENTER", dx, 0)
     f.snapX = nil
   end
+  if rawget(f, "pillOn") then pillLayout(f) end
   if f.SetHitRectInsets then f:SetHitRectInsets(dx, -dx, 0, 0) end
 end
 
@@ -1073,14 +1201,23 @@ function MO:RefreshWorld()
     local toWorld = function(mapID, x, y) return HBD:GetWorldCoordinatesFromZone(x, y, mapID) end
     badges = MO.UpcomingPins(okU and upcoming or {}, toWorld, db.nextPins ~= false, numbers)
     for _, p in ipairs(badges) do
-      local s = p.stepData
       local tip = { step = p.step }
       tip.fn = function()
-        local title, tasks = ns.ViewModel.TargetInfo(nil, s)
-        return { kind = "waypoint", step = p.step, data = { title = title, tasks = tasks } }
+        -- mehrere Schritte am selben Ort: Aufgaben aller, ab dem zweiten mit Nummer davor
+        local title, all = nil, {}
+        for i, s in ipairs(p.stepsData) do
+          local t, tasks = ns.ViewModel.TargetInfo(nil, s)
+          title = title or t
+          for j, task in ipairs(tasks) do
+            local text = (i > 1 and j == 1) and (s.index .. " · " .. (task.text or "")) or task.text
+            all[#all + 1] = { text = text, kind = task.kind }
+          end
+        end
+        return { kind = "waypoint", step = p.step, data = { title = title, tasks = all } }
       end
       local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, p.instance, p.wx, p.wy, tip)
-      stepBadge(f, p.label)
+      p.frame = f
+      stepBadge(f, p.steps, numbers)
     end
   end
 
@@ -1104,7 +1241,7 @@ function MO:RefreshWorld()
       -- wie die „Danach“-Kreise (Spieltest: kleiner Punkt mit Nummer daneben, ohne Tooltip auf der Nummer)
       local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, w.instance, w.wx, w.wy, tip)
       f.dotPrio = 1
-      stepBadge(f, MO.PinNumber(si, ns.db.window.stepNumbers ~= false))
+      stepBadge(f, { si }, ns.db.window.stepNumbers ~= false and si ~= nil)
       local dx = MO.PinShift(w, badges)
       if dx ~= 0 then MO.ShiftPin(f, dx) end
     end
@@ -1188,7 +1325,11 @@ function MO:RefreshWorld()
   end
   if nav and state and state.point and state.point.wx then
     local p = state.point
-    if MO.BadgeAt(badges, p) then
+    local hit = MO.BadgeAt(badges, p)
+    if hit then
+      -- dieser Punkt ist das Ziel: geht allen vor (Spieltest: herausgezoomt verschwand er, die Linie endete im
+      -- Nichts)
+      if hit.frame then hit.frame.dotPrio = 0 end
       -- Linie endet am Rand des Punkts statt in der Zahl
       local list = rings.world
       list[#list + 1] = { inst = p.instance, wx = p.wx, wy = p.wy, r = MO.NEXT_BADGE / 2 }

@@ -49,6 +49,18 @@ return {
 
   -- Spieltest: beim Ruhestein-Schritt keine Linie; der Stein führt woanders hin, also zeigen, wo es hingeht:
   -- zum Ort des nächsten Schritts mit Koordinaten (die Nijelspitze, Schritt 80)
+  ["Arrived: Ruhestein-Aufgabe gilt am Ziel als erledigt, wenn der Ruhestein woanders hinführt (wie Zygor)"] = function()
+    local H = load()
+    local hs = { kind = "hearth", ref = { tag = "hs" }, text = "Ruhestein nach Die Nijelspitze" }
+    local active = { { index = 79, tasks = { { kind = "note", info = true, text = "Kauf Essen" }, hs } } }
+    T.eq(H.Arrived(active, "Beutebucht", { "Desolace", "Nijelspitze" }, false), hs, "Unterzone passt")
+    T.eq(H.Arrived(active, "Beutebucht", { "Desolace", "" }, true), hs, "am nächsten Ziel angekommen")
+    T.eq(H.Arrived(active, "Beutebucht", { "Desolace", "Sargeron" }, false), nil, "noch unterwegs")
+    T.eq(H.Arrived(active, "Nijelspitze", { "Desolace", "Nijelspitze" }, true), nil,
+      "Ruhestein passt: RestedXP hakt beim Benutzen selbst ab")
+    hs.completed = true
+    T.eq(H.Arrived(active, "Beutebucht", { "Nijelspitze" }, true), nil, "schon erledigt")
+  end,
   ["Detour: Ziel ist der nächste Schritt mit Ort, wenn der Ruhestein woanders hinführt"] = function()
     local H = load()
     local hs = { kind = "hearth", ref = { tag = "hs" }, text = "Ruhestein nach Die Nijelspitze" }
