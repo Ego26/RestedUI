@@ -156,16 +156,41 @@ end
 
 -- Kreise der Weltkarten-Nadeln in der passenden vorgerasterten Größe (Spieltest: der auf ~18 Punkte
 -- verkleinerte 64er-Kreis war pixelig). Erst sicher, wenn die Nadel auf der Karte hängt: beim Zeigen erneut.
+-- Schriftgröße der Schrittnummer in ganzen Bildschirmpixeln (Spieltest: Zahlen unscharf und zu groß für
+-- die Scheibe); discPx = Scheibe in Pixeln, mehr Stellen → kleiner
+local BADGE_K = { 0.56, 0.5, 0.44 }
+function MO.BadgeFontPx(label, discPx)
+  local k = BADGE_K[math.min(#(label or ""), 3)] or BADGE_K[1]
+  return math.max(6, math.floor((discPx or 16) * k + 0.5))
+end
+
 local function crispCircles(f)
   local size = rawget(f, "crispSize")
   if not (size and ns.W and ns.W.IconVariant) then return end
   local okS, scale = pcall(f.GetEffectiveScale, f)
+  scale = okS and tonumber(scale) or nil
   local ph
   if GetPhysicalScreenSize then _, ph = GetPhysicalScreenSize() end
   local disc = Theme.Icon("disc")
-  f.tex:SetTexture((ns.W.IconVariant(disc, size, okS and scale or nil, ph)))
+  f.tex:SetTexture((ns.W.IconVariant(disc, size, scale, ph)))
   local badge = rawget(f, "badgeDisc")
-  if badge then badge:SetTexture((ns.W.IconVariant(disc, size - 3, okS and scale or nil, ph))) end
+  if badge then badge:SetTexture((ns.W.IconVariant(disc, size - 3, scale, ph))) end
+  local t, label = rawget(f, "badgeText"), rawget(f, "badgeLabel")
+  if t and label then
+    -- Einheiten ↔ Pixel: px = Einheiten · Skala · Bildschirmhöhe / 768
+    local perUnit = (scale and scale > 0 and ph and ph > 0) and scale * ph / 768 or 1
+    local px = MO.BadgeFontPx(label, (size - 3) * perUnit)
+    t:SetFont(Theme.FONT.bold, px / perUnit, "")
+  end
+end
+
+-- Karte gezoomt: Nadeln haben eine neue Skala → Scheiben und Zahlen neu einpassen
+function MO.RecrispWorld()
+  local p = pools.world
+  for i = 1, p.used do
+    local f = p.items[i]
+    if f and f:IsShown() then crispCircles(f) end
+  end
 end
 
 local function acquire(kind, texPath, size, r, g, b, a, tip)
@@ -193,7 +218,8 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   for _, key in ipairs({ "badgeDisc", "badgeText" }) do
     local x = rawget(f, key)
     if x then x:Hide() end
-  end -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
+  end
+  f.badgeLabel = nil -- Schrittnummer nur, wo sie gesetzt wird (Pins werden wiederverwendet)
   f:SetScript("OnUpdate", nil) -- ggf. abgegebene Maus (yieldMouse) zurücksetzen
   f:EnableMouse(tip ~= nil)
   f:Show()
@@ -608,8 +634,10 @@ local function stepBadge(f, text)
     t:SetPoint("CENTER", f, "CENTER", 0, 0)
     f.badgeText = t
   end
-  -- dreistellig etwas kleiner, damit die Zahl im Kreis bleibt
-  t:SetFont(Theme.FONT.bold, #text >= 3 and 8 or 10, "")
+  -- Größe passend zur Scheibe in ganzen Pixeln (crispCircles); Rückfall ohne Skala
+  f.badgeLabel = text
+  t:SetFont(Theme.FONT.bold, MO.BadgeFontPx(text, MO.NEXT_BADGE - 3), "")
+  crispCircles(f)
   t:SetTextColor(Theme.RGBA("onGold"))
   t:SetText(text)
   t:Show()
@@ -1158,6 +1186,10 @@ function MO:Start()
     if wm.OnMapChanged then
       hooksecurefunc(wm, "OnMapChanged", function() MO.Draw(renderWorld) end)
     end
+    -- Zoom: HereBeDragons skaliert die Nadeln danach neu → Scheiben und Zahlen nachziehen
+    if wm.OnCanvasScaleChanged then
+      hooksecurefunc(wm, "OnCanvasScaleChanged", function() pcall(MO.RecrispWorld) end)
+    end
     local h = lineHosts.world
     h:GetParent():HookScript("OnSizeChanged", function() MO.Draw(renderWorld) end)
     local acc = 0
@@ -1172,7 +1204,7 @@ function MO:Start()
         MO:Schedule()
       end
       local s = self:GetParent():GetScale()
-      if s ~= self.lastScale then MO.Draw(renderWorld) end
+      if s ~= self.lastScale then MO.Draw(renderWorld); MO.RecrispWorld() end
     end)
   end
   -- Minimap: Linien jedes Bild kürzen und projizieren (Laufen, Zoomen, Drehen), Anfang beim Spieler

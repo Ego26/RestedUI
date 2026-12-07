@@ -65,7 +65,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Pfeil steht „(statt Ruhestein)“. „Weg zeigen, wenn der Ruhestein woanders
   hinführt“ unter Alle Einstellungen → Navigation schaltet das ab.
 - Die gelben Punkte und Schrittnummern auf der Weltkarte sind wieder scharf
-  statt verpixelt.
+  statt verpixelt, auch nach dem Zoomen der Karte, und die Zahlen passen in
+  ihre Punkte.
 - RestedXPs Begrüßungsfenster „Welcome, select a guide“ springt bei
   neuen Charakteren nicht mehr auf. Den Guide wählst du im RestedUI-Fenster;
   aus RestedXPs Menü lässt sich das Fenster weiter von Hand öffnen.

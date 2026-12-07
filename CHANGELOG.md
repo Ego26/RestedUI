@@ -61,7 +61,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   "(instead of hearthing)" below the arrow. "Guide when the hearthstone
   goes elsewhere" under All settings → Navigation turns this off.
 - The yellow dots and step numbers on the world map are sharp again
-  instead of pixelated.
+  instead of pixelated, also after zooming the map, and the numbers fit
+  inside their dots.
 - RestedXP's welcome window "Welcome, select a guide" no longer pops up on
   new characters. You pick the guide in the RestedUI window; RestedXP's
   menu still opens it by hand.

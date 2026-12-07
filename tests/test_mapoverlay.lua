@@ -121,6 +121,15 @@ return {
 
   -- Spieltest mit OpenMap: im Kampf macht es Blizzards Kartenfläche durchsichtig (eigene Ansicht darüber,
   -- nur HereBeDragons-Punkte werden mitgenommen) → Linien/Flecken dann als Kartenpunkte zeichnen
+  ["Schrittnummer: ganze Pixel, passt in die Scheibe, mehr Stellen kleiner"] = function()
+    local MO = load().MapOverlay
+    T.eq(MO.BadgeFontPx("7", 16), 9)
+    T.eq(MO.BadgeFontPx("80", 16), 8)
+    T.eq(MO.BadgeFontPx("123", 16), 7)
+    T.eq(MO.BadgeFontPx("80", 20), 10)
+    T.eq(MO.BadgeFontPx("123", 12), 6, "nie unter 6")
+    T.eq(MO.BadgeFontPx("80", nil), 8, "ohne Skala: 16")
+  end,
   ["durchsichtige Kartenfläche erkennen"] = function()
     local ns = load()
     local function canvas(a) return { GetEffectiveAlpha = function() return a end } end
