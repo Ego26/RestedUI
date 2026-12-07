@@ -112,6 +112,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Ein Questziel in der Vorschau eines anderen Schritts zeigt nicht mehr
+  für immer „Lädt …“. RestedXP füllt Ziele nur für die Schritte, die
+  gerade dran sind; für die anderen zeigt RestedUI jetzt deinen Stand aus
+  dem Questlog (etwa „Primitiver Schlüssel: 1/1“), solange die Quest
+  darin steht, und hakt das Ziel ab, sobald es erledigt ist. Der
+  Guide-Text steht wieder unter seinem Ziel.
 - Schritte, bei denen man ein Gebiet abläuft statt einen Ort anzusteuern
   (etwa die Ruinen von Zul'Kunda im Schlingendorntal), zeigen im Fenster
   wieder ihre Zone und den Kartenausschnitt. Die Karte zeigt den ersten

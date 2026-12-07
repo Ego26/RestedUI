@@ -101,6 +101,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- A quest objective in the preview of another step no longer says
+  "Loading …" forever. RestedXP only fills in objectives for the steps
+  you are on; for the others RestedUI now shows where you stand from your
+  quest log (for example "Primitive Key: 1/1"), as long as the quest is
+  in it, and ticks the objective once it is done. The guide text sits
+  under its objective again.
 - Steps where you circle an area instead of heading to one spot (Ruins
   of Zul'Kunda in Stranglethorn, for example) now show their zone and the
   map in the window again. The map centers on the first point of the

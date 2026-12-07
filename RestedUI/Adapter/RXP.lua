@@ -137,8 +137,18 @@ local function zoneNames()
   return list
 end
 
+-- Text und Stand eines Questziels aus dem Questlog (RestedXP), für Schritte, die nicht dran sind
+local function questObjective(questId, obj)
+  if not (rxp and type(rxp.GetQuestObjectives) == "function") then return nil end
+  local ok, list = pcall(rxp.GetQuestObjectives, questId)
+  local o = ok and type(list) == "table" and list[obj]
+  if type(o) ~= "table" or type(o.text) ~= "string" then return nil end
+  return o.text, o.finished and true or false
+end
+
 local mapDeps = {
   formatText = formatText,
+  questObjective = questObjective,
   stepContext = stepContext,
   creatureName = creatureName,
   mapName = mapName,

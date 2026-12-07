@@ -98,9 +98,17 @@ end
 -- ctx: Kontext des Schritts für Namen in Spielsprache (GuideNames.StepContext)
 function Mapping.MapElement(el, deps, ctx)
   if type(el) ~= "table" then return nil end
-  local text, loading
+  local text, loading, logDone
   local kind = Mapping.TaskKind(el.tag)
-  if hasText(el.text) then
+  -- RestedXP füllt den Zieltext nur für aktive Schritte; sonst (Vorschau, Danach) Stand aus dem Questlog
+  -- (Spieltest: „Lädt …“ blieb in der Vorschau für immer stehen)
+  if not hasText(el.text) and el.tag == "complete" and el.questId and el.obj and deps.questObjective then
+    local ok, t, finished = pcall(deps.questObjective, el.questId, el.obj)
+    if ok and hasText(t) then text, logDone = t, finished and true or false end
+  end
+  if text then
+    -- schon gesetzt (Questlog)
+  elseif hasText(el.text) then
     text = deps.formatText(el.text, ctx)
     if el.tag == "zone" and el.map and deps.mapName then
       local okN, right = pcall(deps.mapName, el.map)
@@ -123,7 +131,7 @@ function Mapping.MapElement(el, deps, ctx)
     questId = el.questId,
     -- RestedXP setzt completed=true auf jeder textOnly-Zeile, nur um die Checkbox
     -- auszublenden (GuideWindow.lua:1346-1349). Das sind Anweisungen, nie „erledigt“.
-    completed = (el.completed and not el.textOnly) and true or false,
+    completed = ((el.completed or logDone) and not el.textOnly) and true or false,
     info = el.textOnly and true or false,
     skipped = el.skip and true or false,
     canToggle = (el.tag == nil and not el.textOnly) and true or false,

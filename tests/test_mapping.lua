@@ -37,6 +37,28 @@ return {
     T.eq(s.area and s.area.mapID, 1434); T.eq(s.area and s.area.x, 30.1); T.eq(s.area and s.area.y, 20.2)
   end,
 
+  -- Spieltest Vorschau Schritt 54: RestedXP füllt den Zieltext nur für aktive Schritte → „Lädt …“ blieb für
+  -- immer stehen. Stand aus dem Questlog (über RestedXP), erledigt laut Log
+  ["MapElement: Ziel ohne Text → Stand aus dem Questlog"] = function()
+    local t = load().MapElement({ tag = "complete", questId = 97329, obj = 1, text = " " },
+      deps({ questObjective = function(q, o)
+        if q == 97329 and o == 1 then return "Primitiver Schlüssel: 1/1", true end
+      end }))
+    T.eq(t.text, "Primitiver Schlüssel: 1/1"); T.eq(t.loading, nil); T.eq(t.completed, true)
+  end,
+
+  ["MapElement: Ziel ohne Text und ohne Questlog-Eintrag → Lädt …"] = function()
+    local t = load().MapElement({ tag = "complete", questId = 5, obj = 2, text = " " },
+      deps({ questObjective = function() return nil end }))
+    T.eq(t.text, "Lädt …"); T.eq(t.loading, true); T.eq(t.completed, false)
+  end,
+
+  ["MapElement: Ziel mit Text bleibt bei RestedXPs Text"] = function()
+    local t = load().MapElement({ tag = "complete", questId = 5, obj = 1, text = "Wölfe 2/8" },
+      deps({ questObjective = function() return "anders: 9/9", true end }))
+    T.eq(t.text, "F:Wölfe 2/8"); T.eq(t.completed, false)
+  end,
+
   ["MapStep: mit .goto kein Gebiet aus Wegpunkten"] = function()
     local s = load().MapStep({ index = 1, elements = {
       { tag = "waypoint", zone = 1434, x = 30, y = 20 },
