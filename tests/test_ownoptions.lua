@@ -217,7 +217,7 @@ return {
                              guideHint = "guideHint" }) do
       local it = ns.OwnOptions.Find(key)
       T.truthy(it, key); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], path)
-      T.eq(ns.DEFAULTS.window[path], true, key .. " standardmäßig an")
+      T.eq(ns.DEFAULTS.window[path], path ~= "sideTop", key .. " Standard (Nebenbei oben: aus, neuer Aufbau)")
     end
     T.eq(ns.DEFAULTS.window.sideOpen, false, "obere Nebenbei-Leiste zugeklappt")
   end,

@@ -13,6 +13,32 @@ end
 local function teardown() _G.LibStub, _G.RestedUIDB = nil, nil end
 
 return {
+  -- Neuer Aufbau (Jetzt / Nebenbei / Danach): Nebenbei gehört unter den Schritt. Bestehende Profile
+  -- standen auf „oben“ (alter Standard) – einmalig umstellen, ausdrücklich „unten“ bleibt
+  ["Nebenbei einmalig nach unten: true → Standard, false bleibt, nur einmal"] = function()
+    local ns = load()
+    local A, B, C = { window = { sideTop = true } }, { window = { sideTop = false } }, {}
+    local sv = { profiles = { A = A, B = B, C = C }, global = {} }
+    T.eq(ns.Profiles.SideBelowOnce(sv), true)
+    T.eq(A.window.sideTop, nil, "fällt auf den neuen Standard (unten)")
+    T.eq(B.window.sideTop, false)
+    T.eq(sv.global.sideBelow, true)
+    A.window.sideTop = true
+    T.eq(ns.Profiles.SideBelowOnce(sv), false, "nur einmal")
+    T.eq(A.window.sideTop, true, "später wieder eingeschaltet: bleibt")
+    local fresh = {}
+    T.eq(ns.Profiles.SideBelowOnce(fresh), true)
+    T.eq(fresh.global.sideBelow, true)
+    T.eq(ns.Profiles.SideBelowOnce(nil), false)
+    teardown()
+  end,
+
+  ["Nebenbei steht standardmäßig unten"] = function()
+    local ns = load()
+    T.eq(ns.DEFAULTS.window.sideTop, false)
+    teardown()
+  end,
+
   ["Migrate: alte Einstellungen → Profil Standard, Gelerntes → global"] = function()
     local ns = load()
     local sv = { window = { scale = 1.2 }, nav = { arrow = false }, showRXPWindow = true,

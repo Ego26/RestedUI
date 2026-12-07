@@ -12,12 +12,13 @@ local function anyObject()
 end
 
 local function load()
-  local old = { CreateFrame = _G.CreateFrame, UIParent = _G.UIParent, GetLocale = _G.GetLocale,
-                C_AddOns = _G.C_AddOns, hooksecurefunc = _G.hooksecurefunc, C_Timer = _G.C_Timer }
+  -- auch fehlende (nil) Globale zurücksetzen: pairs() übergeht nil, die Attrappe blieb sonst stehen
+  local names = { "CreateFrame", "UIParent", "GetLocale", "hooksecurefunc", "C_Timer", "C_QuestLog" }
+  local old = {}
+  for _, k in ipairs(names) do old[k] = _G[k] end
   _G.CreateFrame = function() return anyObject() end
   _G.UIParent = anyObject()
   _G.GetLocale = function() return "deDE" end
-  _G.C_AddOns = { GetAddOnMetadata = function() return nil end }
   _G.hooksecurefunc = function() end
   _G.C_Timer = { After = function() end, NewTicker = function() return anyObject() end }
   local ns = {}
@@ -28,7 +29,7 @@ local function load()
   end
   ns.db = ns.ApplyDefaults({}, ns.DEFAULTS)
   ns.gdb = { npcs = {}, flights = {} }
-  return ns, function() for k, v in pairs(old) do _G[k] = v end end
+  return ns, function() for _, k in ipairs(names) do _G[k] = old[k] end end
 end
 
 local function step(i, q, text, kind)

@@ -11,7 +11,7 @@ ns.Profiles = Profiles
 Profiles.DEFAULT = "Default"
 local OLD_DEFAULT = "Standard"
 -- Schlüssel, die ins Profil gehören (alles aus ns.DEFAULTS plus das Andock-Layout)
-local GLOBAL_KEYS = { npcs = true, failNoticeForVersion = true, flights = true }
+local GLOBAL_KEYS = { npcs = true, failNoticeForVersion = true, flights = true, sideBelow = true }
 local GLOBAL_DEFAULTS = { npcs = {}, flights = {} }
 
 local function isProfileKey(k)
@@ -46,6 +46,21 @@ function Profiles.Migrate(sv)
   if not moved then return false end
   sv.profiles = { [Profiles.DEFAULT] = profile }
   sv.global = global
+  return true
+end
+
+-- Neuer Aufbau Jetzt / Nebenbei / Danach (Nutzer 2026-12-07): „Nebenbei“ gehört unter den Schritt. Profile, die
+-- noch auf dem alten Standard „oben“ stehen, einmalig auf den neuen Standard (unten); „oben“ holt die Leiste zurück.
+-- true, wenn diesmal umgestellt wurde
+function Profiles.SideBelowOnce(sv)
+  if type(sv) ~= "table" then return false end
+  sv.global = sv.global or {}
+  if sv.global.sideBelow then return false end
+  for _, p in pairs(sv.profiles or {}) do
+    local w = type(p) == "table" and p.window
+    if type(w) == "table" and w.sideTop == true then w.sideTop = nil end
+  end
+  sv.global.sideBelow = true
   return true
 end
 
@@ -98,6 +113,7 @@ Profiles.OnProfileReset = Profiles.OnProfileChanged
 function Profiles.Init()
   RestedUIDB = RestedUIDB or {}
   Profiles.Migrate(RestedUIDB)
+  Profiles.SideBelowOnce(RestedUIDB)
   local AceDB = LibStub and LibStub("AceDB-3.0", true)
   if AceDB then
     local obj = AceDB:New("RestedUIDB", { profile = ns.DEFAULTS, global = GLOBAL_DEFAULTS }, true)
