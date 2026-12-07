@@ -673,9 +673,12 @@ function GW:Create()
     if f.SetMinResize then f:SetMinResize(VM.MIN_W, VM.MIN_H) end
     if f.SetMaxResize then f:SetMaxResize(VM.MAX_W, UIParent:GetHeight()) end
   end
+  -- Griff ganz innerhalb der runden Ecke (Radius 14; Spieltest: die eckige Grafik ragte über die Rundung),
+  -- greifbar bleibt die ganze Ecke
   local grip = CreateFrame("Button", nil, f)
-  grip:SetSize(16, 16)
-  grip:SetPoint("BOTTOMRIGHT", -2, 2)
+  grip:SetSize(11, 11)
+  grip:SetPoint("BOTTOMRIGHT", -5, 5)
+  grip:SetHitRectInsets(-4, -5, -4, -5)
   grip:SetFrameLevel(footer:GetFrameLevel() + 5)
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
@@ -1129,6 +1132,20 @@ end
 -- „Bevor du gehst“: Kopf (Ort, Grund), je Punkt eine Zeile (orange = zu erledigen, grau = Hinweis),
 -- „Hin“ nur mit bekanntem NPC; unten, was schon passt, und „Passt so“
 local DEP_ICON = { repair = "repair", bags = "vendor", food = "food", ammo = "ammo", trainer = "train" }
+-- nur Entfernungen anders (Nav/Departure): Texte tauschen statt neu aufbauen – gleiche Zeilen, gleiche Höhe
+function GW:UpdateDepartureLive(st)
+  local dep = self.depCard
+  if not (dep and dep:IsShown() and st and st.visible) then return end
+  if st.reason then dep.reason:SetText(st.reason) end
+  for i, it in ipairs(st.items or {}) do
+    local row = dep.rows.items[i]
+    if row and i <= dep.rows.used and row.sub:IsShown() then
+      row.item = it
+      row.sub:SetText(it.sub or "")
+    end
+  end
+end
+
 function GW:LayoutDeparture(st, y, width)
   local dep = self.depCard
   local w = width - 2 * CARD_X
@@ -1141,13 +1158,16 @@ function GW:LayoutDeparture(st, y, width)
   dep.title:ClearAllPoints()
   dep.title:SetPoint("TOPLEFT", CARD_PAD + 24, -CARD_PAD)
   dep.title:SetWidth(inner - 24)
-  dep.title:SetText(string.format(L("DEP_TITLE"), (ns.Departure and ns.Departure.Place(st.hub, "acc")) or st.hub or ""))
+  -- Ort schon verlassen (Karte bleibt bis erledigt oder „Passt so“): „Noch offen aus …“, ohne Grund-Zeile
+  local place = ns.Departure and ns.Departure.Place(st.hub, st.away and "dat" or "acc") or st.hub or ""
+  dep.title:SetText(string.format(L(st.away and "DEP_TITLE_AWAY" or "DEP_TITLE"), place))
   dep.reason:ClearAllPoints()
   dep.reason:SetPoint("TOPLEFT", dep.title, "BOTTOMLEFT", 0, -2)
   dep.reason:SetWidth(inner - 24)
   dep.reason:SetText(st.reason or "")
-  local h = CARD_PAD + math.ceil(dep.title:GetStringHeight() or 15) + 2
-    + math.ceil(dep.reason:GetStringHeight() or 13) + 8
+  dep.reason:SetShown(st.reason ~= nil)
+  local h = CARD_PAD + math.ceil(dep.title:GetStringHeight() or 15) + 8
+    + (st.reason and (2 + math.ceil(dep.reason:GetStringHeight() or 13)) or 0)
   releaseAll(dep.rows)
   local errand = ns.Departure and ns.Departure.errand
   for _, it in ipairs(st.items or {}) do

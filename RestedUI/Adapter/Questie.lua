@@ -302,6 +302,28 @@ function Q:StartServiceIndex()
   C_Timer.After(0, step)
 end
 
+-- Läuft der NPC herum? Spieltest Desolace: „Superverkaufomat 680“ zieht durchs Gebiet, „Hin“ führte zu
+-- seinem Startpunkt, dort stand niemand. Wegpunkte (je Zone Pfade aus {x, y}, Kartenprozent) mit mehr als
+-- WANDER_MAX Ausdehnung: kein fester Platz. Kleines Hin und Her (Wachen, Wirte) zählt nicht.
+Q.WANDER_MAX = 2
+function Q.Wanders(waypoints)
+  if type(waypoints) ~= "table" then return false end
+  local minX, maxX, minY, maxY
+  local function walk(t, depth)
+    if depth > 4 then return end
+    if type(t[1]) == "number" and type(t[2]) == "number" then
+      local x, y = t[1], t[2]
+      minX, maxX = math.min(minX or x, x), math.max(maxX or x, x)
+      minY, maxY = math.min(minY or y, y), math.max(maxY or y, y)
+      return
+    end
+    for _, v in pairs(t) do if type(v) == "table" then walk(v, depth + 1) end end
+  end
+  walk(waypoints, 0)
+  if not minX then return false end
+  return (maxX - minX > Q.WANDER_MAX or maxY - minY > Q.WANDER_MAX) and true or false
+end
+
 -- { id, name, flags, faction ("A"/"H"/"AH"), sub (englischer Titel, z. B. „Warrior Trainer“), x, y (0–1) }
 -- je Fundort auf der Karte; nil, solange das Verzeichnis noch gebaut wird
 function Q:ServiceNpcs(uiMapID)
@@ -310,7 +332,7 @@ function Q:ServiceNpcs(uiMapID)
   local out = {}
   for _, e in ipairs(serviceList) do
     local spawns = get("Npc", e.id, "spawns")
-    if type(spawns) == "table" then
+    if type(spawns) == "table" and not Q.Wanders(get("Npc", e.id, "waypoints")) then
       for areaId, pts in pairs(spawns) do
         if type(pts) == "table" and uiMapOf(areaId) == uiMapID then
           for _, p in ipairs(pts) do

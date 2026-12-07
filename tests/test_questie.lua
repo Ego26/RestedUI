@@ -49,6 +49,11 @@ local function serviceDB()
             spawns = { [11] = { { 60, 7 } }, [12] = { { 1, 1 } } } },
     [3] = { name = "Murloc", npcFlags = 0, spawns = { [11] = { { 50, 50 } } } },
     [4] = { name = "Weit weg", npcFlags = 128, spawns = { [12] = { { 20, 20 } } } },
+    -- Spieltest Desolace: „Superverkaufomat 680“ läuft durchs Gebiet, am Fundort stand niemand
+    [5] = { name = "Wanderhändler", npcFlags = 4, spawns = { [11] = { { 40, 40 } } },
+            waypoints = { [11] = { { { 40, 40 }, { 45, 52 }, { 60, 70 } } } } },
+    [6] = { name = "Steher", npcFlags = 4, spawns = { [11] = { { 30, 30 } } },
+            waypoints = { [11] = { { { 30, 30 }, { 30.4, 30.2 } } } } },
   }
   local db = fakeDB()
   db.Npc = {
@@ -59,7 +64,7 @@ local function serviceDB()
       if key == "subName" then return n.raw end
       return n[key]
     end,
-    GetAllIds = function() return { 1, 2, 3, 4 } end,
+    GetAllIds = function() return { 1, 2, 3, 4, 5, 6 } end,
   }
   return db
 end
@@ -75,12 +80,15 @@ return {
       Q:StartServiceIndex()
       while #queued > 0 do table.remove(queued, 1)() end
       local list = Q:ServiceNpcs(1437)
-      T.eq(#list, 2, "Murloc ohne Dienst, Gastwirt auf anderer Karte")
+      T.eq(#list, 3, "Murloc ohne Dienst, Gastwirt auf anderer Karte, Wanderhändler steht nie fest")
       table.sort(list, function(a, b) return a.id < b.id end)
+      T.eq(list[3].name, "Steher", "kleines Hin und Her zählt als fester Platz")
       T.eq(list[1].name, "Christi"); T.eq(list[1].flags, 16388); T.eq(list[1].faction, "A")
       T.near(list[1].x, 0.66); T.near(list[1].y, 0.06)
       T.eq(list[2].sub, "Warrior Trainer", "englisch, damit die Klasse erkennbar ist")
       T.eq(#Q:ServiceNpcs(1424), 2)
+      T.eq(Q.Wanders(nil), false)
+      T.eq(Q.Wanders({ [11] = { { 10, 10 }, { 10, 40 } } }), true, "Punkte direkt unter der Zone")
     end)
     _G.C_Timer = oldTimer
     teardown()

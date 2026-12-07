@@ -23,6 +23,25 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Einstellungen wandern beim ersten Einloggen hinein, die alten Profile
   je Charakter bleiben in der Liste. Verwaltet werden sie unter Alle
   Einstellungen → RestedUI-Profil.
+- **„Bevor du gehst“ verschwindet nicht mehr von selbst.** Einmal
+  angezeigt, bleibt die Karte, bis alles darauf erledigt ist oder du
+  „Passt so“ klickst, auch wenn du den Ort schon verlassen hast („Noch
+  offen aus …“). Der Schalter unter Alle Einstellungen schaltet sie
+  weiterhin ganz ab.
+- **„Hin“ führt bis zum NPC.** Bisher sprang der Pfeil nach drei Minuten,
+  beim Verlassen des Orts oder bei jedem Gespräch zurück zum Guide. Jetzt
+  bleibt er, bis du beim NPC bist oder sein Fenster öffnest; nochmal auf
+  „Hin“ klicken führt wieder zum Guide.
+- **Keine Händler mehr, die weglaufen.** Händler, die herumlaufen (etwa
+  der Superverkaufomat 680 in Desolace), schlägt „Hin“ nicht mehr vor;
+  der Pfeil führte zu einer leeren Stelle.
+
+### Behoben
+
+- Das Guide-Fenster zittert nicht mehr alle zwei Sekunden, solange „Bevor
+  du gehst“ offen ist; nur die Entfernungen ändern sich.
+- Der Griff zum Ziehen sitzt innerhalb der runden Ecke, der Scrollbalken
+  ist ein schmaler, runder Balken in der Lücke neben den Karten.
 
 ## [1.6.0] - 2026-12-06
 

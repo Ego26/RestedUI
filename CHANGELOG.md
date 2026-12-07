@@ -22,6 +22,24 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   profile applies to all your characters. Your current settings move
   into it the first time you log in; the old per-character profiles stay
   in the list. Manage them under All settings → RestedUI profile.
+- **"Before you leave" no longer disappears on its own.** Once it shows,
+  it stays until everything on it is done or you click "Fine as is", even
+  after you've left town ("Still open from …"). The switch under All
+  settings still turns it off completely.
+- **"Go" leads you all the way to the NPC.** The arrow used to switch back
+  to the guide after three minutes, when you left town or when you talked
+  to anyone. Now it stays until you reach the NPC or open their window;
+  click "Go" again to head back to the guide.
+- **No more vendors that walk away.** Vendors that wander around (such as
+  the Super-Seller 680 in Desolace) are no longer offered for "Go"; the
+  arrow used to lead to an empty spot.
+
+### Fixed
+
+- The guide window no longer twitches every two seconds while "Before you
+  leave" is open; only the distances update.
+- The resize grip sits inside the rounded corner, and the scroll bar is a
+  slim rounded bar in the gap next to the cards.
 
 ## [1.6.0] - 2026-12-06
 

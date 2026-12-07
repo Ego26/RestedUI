@@ -205,4 +205,128 @@ return {
     T.eq(D:TrackTown(true, "Die Nijelspitze", at(10)), true, "wieder ausgeruht")
     T.eq(D:TrackTown(false, "", { wx = 1000, wy = 1000, instance = 2 }), false, "andere Welt")
   end,
+
+  -- Nutzerwunsch: die Karte verschwindet nicht von selbst. Weg ist sie erst, wenn alles erledigt ist oder
+  -- man „Passt so“ klickt (ganz aus: Schalter „Bevor du gehst“).
+  ["Einmal gezeigt, bleibt die Karte: auch außerhalb des Orts und mit nahem Ziel"] = function()
+    local D = load()
+    local held = { enabled = true, resting = false, warnCount = 1, dismissed = false, held = true }
+    local function with(o) local t = {}; for k, v in pairs(held) do t[k] = v end; for k, v in pairs(o) do t[k] = v end; return t end
+    T.eq(D.Visible(held), true, "Ort verlassen")
+    T.eq(D.Visible(with({ targetDist = 50 })), true, "Ziel ganz nah")
+    T.eq(D.Visible(with({ warnCount = 0 })), false, "alles erledigt")
+    T.eq(D.Visible(with({ dismissed = true })), false, "Passt so")
+    T.eq(D.Visible(with({ enabled = false })), false, "Schalter aus")
+  end,
+
+  ["Ort verlassen: Karte bleibt mit dem Ort von vorher, bis erledigt oder weggeklickt"] = function()
+    local D, ns = load()
+    local saved = { IsResting = _G.IsResting, GetSubZoneText = _G.GetSubZoneText }
+    local resting, pos, slots = true, { wx = 0, wy = 0, instance = 1 }, 1
+    _G.IsResting = function() return resting end
+    _G.GetSubZoneText = function() return resting and "Dorf" or "" end
+    ns.Geo.PlayerPoint = function() return pos end
+    ns.Adapter = { GetArrowTarget = function() return { wx = 0, wy = 800, instance = 1 } end }
+    local heldSeen
+    D.Snapshot = function(_, _, held)
+      heldSeen = held
+      return fine({ freeSlots = slots, hub = held and held.hub or (resting and "Dorf" or "Desolace") })
+    end
+    local ok, err = pcall(function()
+      D:Update()
+      T.eq(D.state.visible, true); T.truthy(not D.state.away)
+      resting, pos = false, { wx = 0, wy = 2000, instance = 1 }
+      D:Update()
+      T.eq(D.state.visible, true, "Ort verlassen: bleibt")
+      T.eq(D.state.away, true)
+      T.eq(D.state.hub, "Dorf", "Ort von vorher, nicht die Zone")
+      T.eq(heldSeen and heldSeen.hub, "Dorf", "Händler des Orts weiter suchen")
+      T.eq(D.state.reason, nil, "keine Entfernung zum Ziel mehr")
+      slots = 12
+      D:Update()
+      T.eq(D.state.visible, false, "erledigt")
+      slots = 1
+      D:Update()
+      T.eq(D.state.visible, false, "unterwegs nicht neu aufmachen")
+      resting, pos = true, { wx = 0, wy = 0, instance = 1 }
+      D:Update()
+      T.eq(D.state.visible, true)
+      D:Dismiss()
+      T.eq(D.state.visible, false, "Passt so")
+      resting, pos = false, { wx = 0, wy = 2000, instance = 1 }
+      D:Update()
+      T.eq(D.state.visible, false, "weggeklickt bleibt weg")
+    end)
+    _G.IsResting, _G.GetSubZoneText = saved.IsResting, saved.GetSubZoneText
+    T.truthy(ok, tostring(err))
+  end,
+
+  -- Spieltest: nach „Hin“ zeigte der Pfeil irgendwann wieder zum Guide, ohne dass man beim Händler war
+  ["„Hin“ endet nur beim NPC: angekommen oder mit ihm gesprochen"] = function()
+    local D = load()
+    local e = { point = { wx = 0, wy = 0, instance = 1 } }
+    local function at(d, inst) return { wx = d, wy = 0, instance = inst or 1 } end
+    T.eq(D.ErrandEnds(e, at(150)), false, "unterwegs")
+    T.eq(D.ErrandEnds(e, at(4)), true, "angekommen")
+    T.eq(D.ErrandEnds(e, at(15), true), true, "Händlerfenster in Reichweite")
+    T.eq(D.ErrandEnds(e, at(100), true), false, "Gespräch mit jemand anderem")
+    T.eq(D.ErrandEnds(e, at(2, 2)), false, "andere Welt")
+    T.eq(D.ErrandEnds(e, nil), false)
+  end,
+
+  ["„Hin“ nochmal klicken: Pfeil wieder zum Guide"] = function()
+    local D, ns = load()
+    ns.Navigator = { Invalidate = function() end }
+    D.Update = function() end
+    local item = { kind = "bags", npc = { name = "Händler", wx = 10, wy = 20, instance = 1 } }
+    D:Go(item)
+    T.truthy(D:GetNavTarget())
+    D:Go(item)
+    T.eq(D:GetNavTarget(), nil)
+  end,
+
+  ["„Hin“ endet, wenn die Sache sich anders erledigt hat"] = function()
+    local D, ns = load()
+    local saved = { IsResting = _G.IsResting, GetSubZoneText = _G.GetSubZoneText }
+    local slots = 1
+    _G.IsResting = function() return true end
+    _G.GetSubZoneText = function() return "Dorf" end
+    ns.Geo.PlayerPoint = function() return { wx = 0, wy = 0, instance = 1 } end
+    ns.Adapter = { GetArrowTarget = function() return { wx = 0, wy = 800, instance = 1 } end }
+    ns.Navigator = { Invalidate = function() end }
+    D.Snapshot = function() return fine({ freeSlots = slots, hub = "Dorf" }) end
+    local ok, err = pcall(function()
+      D:Update()
+      D:Go({ kind = "bags", npc = { name = "Händler", wx = 100, wy = 0, instance = 1 } })
+      T.truthy(D:GetNavTarget())
+      slots = 10
+      D:Update()
+      T.eq(D:GetNavTarget(), nil)
+    end)
+    _G.IsResting, _G.GetSubZoneText = saved.IsResting, saved.GetSubZoneText
+    T.truthy(ok, tostring(err))
+  end,
+
+  -- Spieltest: das Fenster „zitterte“ – jede neue Entfernung („159 m“) baute es komplett neu auf
+  ["Nur Entfernungen anders: kein Neuaufbau nötig"] = function()
+    local D = load()
+    local function state(dist, text)
+      local near = { vendor = { name = "Händler", dist = dist, wx = 1, wy = 1 } }
+      local r = D.Evaluate(fine({ freeSlots = 1, near = near }))
+      if text then r.items[1].text = text end
+      return { visible = true, items = r.items, ok = r.ok, hub = "Dorf", reason = "Ziel " .. dist .. " m" }
+    end
+    T.eq(D.Signature(state(159)), D.Signature(state(120)))
+    T.truthy(D.Signature(state(159)) ~= D.Signature(state(159, "anders")))
+    T.eq(D.Signature({ visible = false }), "-")
+  end,
+
+  ["NPCs des Orts auch von unterwegs: Umkreis um den Ort, Entfernung vom Spieler"] = function()
+    local D = load()
+    local F = D.FLAGS
+    local npcs = { { name = "Händler", flags = F.VENDOR, faction = "A", wx = 0, wy = 40 } }
+    local near = D.NearNpcs(npcs, { wx = 0, wy = 0 }, "Alliance", "WARRIOR", { wx = 0, wy = 1040 })
+    T.eq(near.vendor.name, "Händler")
+    T.eq(math.floor(near.vendor.dist), 1000)
+  end,
 }

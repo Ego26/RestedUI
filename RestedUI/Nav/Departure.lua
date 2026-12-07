@@ -15,7 +15,7 @@ D.AMMO_MIN = 600       -- Jäger: drei Stapel
 D.FAR = 300            -- yd: so weit weg ist das nächste Ziel „außerhalb des Ortes“
 D.HUB_RADIUS = 250     -- yd: NPCs in diesem Umkreis gehören zum Ort
 D.ERRAND_REACHED = 6   -- yd: beim NPC angekommen
-D.ERRAND_MAX = 180     -- s: danach führt der Pfeil wieder zum Guide
+D.ERRAND_TALK = 20     -- yd: Händler-/Lehrerfenster so nah am Ziel-NPC geöffnet: Besorgung erledigt
 D.TOWN_RADIUS = 200    -- yd: so weit von der letzten Ausruh-Stelle gilt man noch als im Ort
 D.EVERY = 2            -- s: im Ort so oft neu prüfen
 
@@ -89,7 +89,8 @@ function D.Evaluate(s, unitFn)
       local sub = f.extra
       if f.away then sub = L("DEP_TRAINER_AWAY")
       elseif npc then sub = sub and (sub .. " · " .. npcSub(npc, unitFn)) or npcSub(npc, unitFn) end
-      items[#items + 1] = { kind = kind, warn = not f.away, text = f.text, sub = sub, npc = (not f.away) and npc or nil }
+      items[#items + 1] = { kind = kind, warn = not f.away, text = f.text, sub = sub, extra = f.extra,
+        npc = (not f.away) and npc or nil }
     end
   end
 
@@ -107,10 +108,44 @@ function D.WarnCount(items)
   return n
 end
 
--- o = { enabled, resting, targetDist (yd, math.huge: anderer Kontinent, nil: kein Ziel), warnCount, dismissed }
+-- o = { enabled, resting, targetDist (yd, math.huge: anderer Kontinent, nil: kein Ziel), warnCount, dismissed,
+--       held (Karte steht schon) }
+-- Nutzerwunsch: einmal gezeigt, verschwindet die Karte nicht von selbst (Ort verlassen, Ziel nah) – nur wenn
+-- alles erledigt ist, mit „Passt so“ oder über den Schalter
 function D.Visible(o)
-  return (o.enabled and o.resting and o.targetDist and o.targetDist > D.FAR
-    and (o.warnCount or 0) > 0 and not o.dismissed) and true or false
+  if not (o.enabled and (o.warnCount or 0) > 0 and not o.dismissed) then return false end
+  if o.held then return true end
+  return (o.resting and o.targetDist and o.targetDist > D.FAR) and true or false
+end
+
+-- Aufbau der Karte ohne Entfernungen: ändert sich nur eine Entfernung, werden die Texte ersetzt statt das
+-- Fenster neu aufzubauen (Spieltest: es „zitterte“ alle zwei Sekunden)
+function D.Signature(st)
+  if not (st and st.visible) then return "-" end
+  local parts = { st.hub or "", st.away and "away" or "", st.ok or "", st.reason and "r" or "" }
+  for _, it in ipairs(st.items or {}) do
+    parts[#parts + 1] = it.kind .. (it.warn and "!" or "") .. (it.text or "") .. (it.extra or "")
+      .. (it.npc and ("@" .. (it.npc.name or "")) or (it.sub or ""))
+  end
+  return table.concat(parts, "|")
+end
+
+-- die Texte mit Entfernungen (Grund, NPC-Zeilen)
+function D.Live(st)
+  if not (st and st.visible) then return "-" end
+  local parts = { st.reason or "" }
+  for _, it in ipairs(st.items or {}) do parts[#parts + 1] = it.sub or "" end
+  return table.concat(parts, "|")
+end
+
+-- Besorgung („Hin“) zu Ende? Nur beim NPC selbst: angekommen, oder dessen Fenster geöffnet (interacted).
+-- Spieltest: vorher endete sie nach 3 Minuten, beim Verlassen des Orts und bei jedem Gespräch.
+function D.ErrandEnds(e, player, interacted)
+  local p = e and e.point
+  if not (p and player and player.wx and p.instance == player.instance) then return false end
+  local d = ns.Geo.Distance(player.wx, player.wy, p.wx, p.wy)
+  if d <= D.ERRAND_REACHED then return true end
+  return (interacted and d <= D.ERRAND_TALK) and true or false
 end
 
 -- Ortsname mitten im Satz: das Spiel liefert ihn mit Artikel („Die Nijelspitze“, „The Crossroads“).
@@ -155,9 +190,13 @@ local function sellsAmmo(npc)
   return false
 end
 
-function D.NearNpcs(npcs, player, faction, classToken)
+-- center: Mitte des Orts (Umkreis HUB_RADIUS); from: von dort wird die Entfernung gemessen (Spieler
+-- unterwegs), sonst von center
+function D.NearNpcs(npcs, center, faction, classToken, from)
   local out = {}
+  local player = center
   if not (player and player.wx) then return out end
+  if from and not from.wx then from = nil end
   local trainerSub = classToken and (classToken:sub(1, 1) .. classToken:sub(2):lower() .. " Trainer")
   local F = D.FLAGS
   local function offer(kind, npc, d)
@@ -169,6 +208,7 @@ function D.NearNpcs(npcs, player, faction, classToken)
     if npc.wx and friendly(npc, faction) then
       local d = ns.Geo.Distance(player.wx, player.wy, npc.wx, npc.wy)
       if d <= D.HUB_RADIUS then
+        if from then d = ns.Geo.Distance(from.wx, from.wy, npc.wx, npc.wy) end
         local fl = npc.flags or 0
         local function has(b) return math.floor(fl / b) % 2 == 1 end
         if has(F.REPAIR) then offer("repair", npc, d) end
@@ -275,7 +315,8 @@ local function mapNpcs(uiMapID)
   return out
 end
 
-function D:Snapshot(player)
+-- held: Karte steht schon für diesen Ort ({ hub, point, map }) – NPCs und Name von dort, auch unterwegs
+function D:Snapshot(player, held)
   local bags = D.ScanBags() or {}
   local _, class = UnitClass and UnitClass("player")
   local cdb = ns.cdb or {}
@@ -283,13 +324,20 @@ function D:Snapshot(player)
   local level = UnitLevel and UnitLevel("player") or nil
   -- Besuch beim Klassenlehrer unbekannt (frisch installiert): ab jetzt zählen
   if level and not cdb.departure.trainedAt then cdb.departure.trainedAt = level end
-  local uiMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-  local near = D.NearNpcs(mapNpcs(uiMap), player, UnitFactionGroup and UnitFactionGroup("player"), class)
+  local uiMap = held and held.map or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  local near
+  if held and held.point then
+    near = (player and player.instance == held.point.instance)
+      and D.NearNpcs(mapNpcs(uiMap), held.point, faction, class, player) or {}
+  else
+    near = D.NearNpcs(mapNpcs(uiMap), player, faction, class)
+  end
   return {
     durability = durability(), freeSlots = bags.free, junkCount = bags.junk, junkValue = bags.value,
     food = bags.food, level = level, class = class, ammo = class == "HUNTER" and ammo() or nil,
-    trainedAt = cdb.departure.trainedAt, hub = hubName(), hearth = GetBindLocation and GetBindLocation() or nil,
-    near = near,
+    trainedAt = cdb.departure.trainedAt, hub = held and held.hub or hubName(),
+    hearth = GetBindLocation and GetBindLocation() or nil, near = near, map = uiMap,
   }
 end
 
@@ -306,13 +354,6 @@ end
 
 -- Zustand für Fenster und Pfeil: { visible, items, ok, hub, reason, summary }
 D.state = { visible = false }
-
-local function signature(st)
-  if not st.visible then return "-" end
-  local parts = { st.hub or "", st.reason or "", st.ok or "" }
-  for _, it in ipairs(st.items) do parts[#parts + 1] = it.kind .. (it.text or "") .. (it.sub or "") end
-  return table.concat(parts, "|")
-end
 
 -- Im Ort? Der Ausruhbereich ist in Classic oft nur das Gasthaus (Spieltest Nijelspitze: ein paar Schritte
 -- vor die Tür, Karte weg). Wer ausgeruht war, bleibt im Ort, solange er in derselben Unterzone oder nah an
@@ -340,40 +381,57 @@ function D:Update()
   local resting = self:TrackTown(readable(IsResting and IsResting()) and true or false, sub, player)
   if not resting then self.dismissed = nil end
   local st = { visible = false }
-  if enabled() and resting and player then
+  local held = self.held
+  if enabled() and player then
+    -- in einem anderen Ort ausgeruht: dessen Karte gilt
+    if held and readable(IsResting and IsResting()) and hubName() ~= held.hub then held = nil end
     local dist = targetDist(player)
-    if dist and dist > D.FAR then
-      local s = self:Snapshot(player)
+    if held or (resting and dist and dist > D.FAR) then
+      local away = not resting
+      local s = self:Snapshot(player, held)
       local r = D.Evaluate(s, ns.Geo.Unit)
       local warn = D.WarnCount(r.items)
-      st.visible = D.Visible({ enabled = true, resting = true, targetDist = dist, warnCount = warn,
-        dismissed = self.dismissed ~= nil and self.dismissed == s.hub })
+      st.visible = D.Visible({ enabled = true, resting = resting, targetDist = dist, warnCount = warn,
+        held = held ~= nil, dismissed = self.dismissed ~= nil and self.dismissed == s.hub })
       if st.visible then
-        st.items, st.ok, st.hub = r.items, r.ok, s.hub
-        st.reason = dist == math.huge and L("DEP_REASON_FAR")
-          or string.format(L("DEP_REASON"), ns.Geo.FormatDistance(dist, ns.Geo.Unit()))
+        self.held = held or { hub = s.hub, point = (self.town and self.town.point) or player, map = s.map }
+        st.items, st.ok, st.hub, st.away = r.items, r.ok, s.hub, away
+        if not away and dist then
+          st.reason = dist == math.huge and L("DEP_REASON_FAR")
+            or string.format(L("DEP_REASON"), ns.Geo.FormatDistance(dist, ns.Geo.Unit()))
+        end
         st.summary = D.Summary(r.items, s.hub)
       end
     end
   end
-  -- Besorgung erledigt, abgelaufen oder Ort verlassen: Pfeil wieder zum Guide
+  if not st.visible then self.held = nil end
+  -- Besorgung: endet beim NPC oder wenn sich die Sache anders erledigt hat
   local e = self.errand
   if e then
-    local now = GetTime and GetTime() or 0
-    local reached = player and e.point.instance == player.instance
-      and ns.Geo.Distance(player.wx, player.wy, e.point.wx, e.point.wy) <= D.ERRAND_REACHED
-    if reached or not resting or now - e.at > D.ERRAND_MAX then self:EndErrand() end
+    local open = false
+    for _, it in ipairs(st.items or {}) do if it.warn and it.kind == e.kind then open = true end end
+    if not open or D.ErrandEnds(e, player) then self:EndErrand() end
   end
   self.state = st
-  local sig = signature(st) .. (self.errand and ("@" .. self.errand.kind) or "")
+  local sig = D.Signature(st) .. (self.errand and ("@" .. self.errand.kind) or "")
+  local live = D.Live(st)
+  local GW = ns.GuideWindow
   if sig ~= self.sig then
-    self.sig = sig
-    if ns.GuideWindow and ns.GuideWindow.frame then ns.GuideWindow:Refresh() end
+    self.sig, self.live = sig, live
+    if GW and GW.frame then GW:Refresh() end
+  elseif live ~= self.live then
+    self.live = live
+    if GW and GW.frame and GW.UpdateDepartureLive then GW:UpdateDepartureLive(st) end
   end
 end
 
 -- „Hin“: der Pfeil führt zum NPC der Zeile, bis man dort ist (oder mit ihm spricht)
 function D:Go(item)
+  if item and self.errand and self.errand.kind == item.kind then -- nochmal geklickt: zurück zum Guide
+    self:EndErrand()
+    self:Update()
+    return
+  end
   local npc = item and item.npc
   if not (npc and npc.wx) then return end
   self.errand = { kind = item.kind, name = npc.name, at = GetTime and GetTime() or 0,
@@ -383,7 +441,7 @@ function D:Go(item)
   self:Update()
 end
 
--- Besorgung beendet (angekommen, Händler offen, Ort verlassen, „Passt so“): Pfeil sofort wieder zum Guide
+-- Besorgung beendet (angekommen, Händler offen, erledigt, „Passt so“, nochmal geklickt): Pfeil wieder zum Guide
 function D:EndErrand()
   if not self.errand then return end
   self.errand = nil
@@ -427,7 +485,10 @@ function D:Start()
         ns.cdb.departure.trainedAt = UnitLevel("player")
       end
     end
-    if event == "MERCHANT_SHOW" or event == "TRAINER_SHOW" or event == "GOSSIP_SHOW" then self:EndErrand() end
+    if (event == "MERCHANT_SHOW" or event == "TRAINER_SHOW" or event == "GOSSIP_SHOW") and self.errand
+      and D.ErrandEnds(self.errand, ns.Geo.PlayerPoint(hbd()), true) then
+      self:EndErrand()
+    end
     local ok, err = pcall(self.Update, self)
     if not ok and ns.ReportError then ns.ReportError(err) end
   end)
