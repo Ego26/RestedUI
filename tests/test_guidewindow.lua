@@ -77,6 +77,18 @@ local function twoQuests(ns)
 end
 
 return {
+  -- Gruppe einmal je Aufbau lesen (Karte: Stand je Ziel, Gruppen-Karte: wer wo ist)
+  ["Gruppe wird je Aufbau einmal gelesen"] = function()
+    local calls = 0
+    build(function(ns, created)
+      if created then
+        calls = 0
+        ns.Party = { Rows = function() calls = calls + 1; return {} end, TaskProgress = function() return {} end }
+      end
+    end)
+    T.eq(calls, 1)
+  end,
+
   ["Fenster baut sich mit Schritt, Nebenbei und Danach auf"] = function()
     local GW = build()
     T.eq(GW.vm.main.index, 50)

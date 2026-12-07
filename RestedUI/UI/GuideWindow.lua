@@ -857,7 +857,8 @@ local function layoutTaskRow(row, item, width)
   return h
 end
 
-function GW:LayoutCard(main, y)
+-- partyRows: Gruppe (ns.Party.Rows), einmal je Aufbau gelesen; nil in der Vorschau
+function GW:LayoutCard(main, y, partyRows)
   local card = self.card
   local cardW = self:GetWidth() - 2 * CARD_X
   card:SetWidth(cardW)
@@ -952,19 +953,16 @@ function GW:LayoutCard(main, y)
   local items, done = VM.ObjectiveRows(main.tasks, ticks)
   -- Gruppe: Stand der Mitglieder auf demselben Schritt je Ziel (nur aktueller Schritt, keine Vorschau)
   local partyOf = {}
-  if ns.Party and not (self.vm and self.vm.isPreview) and main.index == ns.Adapter:GetCurrentIndex() then
-    local okR, rows = pcall(ns.Party.Rows, ns.Party)
-    if okR and #rows > 0 then
-      local names, objTasks = {}, {}
-      for _, t in ipairs(main.tasks or {}) do
-        if (t.kind == "complete" or t.kind == "collect") and not t.info then
-          names[#names + 1] = (VM.ObjectiveName(t.text))
-          objTasks[#names] = t
-        end
+  if partyRows and #partyRows > 0 and main.index == ns.Adapter:GetCurrentIndex() then
+    local names, objTasks = {}, {}
+    for _, t in ipairs(main.tasks or {}) do
+      if (t.kind == "complete" or t.kind == "collect") and not t.info then
+        names[#names + 1] = (VM.ObjectiveName(t.text))
+        objTasks[#names] = t
       end
-      local prog = ns.Party.TaskProgress(rows, names)
-      for i, t in ipairs(objTasks) do if #prog[i] > 0 then partyOf[t] = prog[i] end end
     end
+    local prog = ns.Party.TaskProgress(partyRows, names)
+    for i, t in ipairs(objTasks) do if #prog[i] > 0 then partyOf[t] = prog[i] end end
   end
   local showQuest = ns.db.window.questNames ~= false
   for _, it in ipairs(items) do
@@ -1671,8 +1669,15 @@ function GW:Refresh()
     self.prestep:Hide()
   end
 
+  -- Gruppe: einmal lesen, für die Ziele der Karte und die Gruppen-Karte (nicht in der Vorschau)
+  local partyRows
+  if not vm.isPreview and ns.Party then
+    local okP, rows = pcall(ns.Party.Rows, ns.Party)
+    if okP then partyRows = rows end
+  end
+
   if vm.main then
-    y = y + self:LayoutCard(vm.main, y) + 10
+    y = y + self:LayoutCard(vm.main, y, partyRows) + 10
   else
     self.card:Hide()
     releaseAll(self.taskRows)
@@ -1700,10 +1705,8 @@ function GW:Refresh()
     self.depCard:Hide()
   end
 
-  -- Gruppe: wer auf welchem Schritt ist (nicht in der Vorschau)
-  local okP, partyRows = false, nil
-  if not vm.isPreview and ns.Party then okP, partyRows = pcall(ns.Party.Rows, ns.Party) end
-  if okP and partyRows and #partyRows > 0 then
+  -- Gruppe: wer auf welchem Schritt ist
+  if partyRows and #partyRows > 0 then
     y = y + self:LayoutParty(partyRows, y, width) + 10
   elseif self.partyCard then
     self.partyCard:Hide()
