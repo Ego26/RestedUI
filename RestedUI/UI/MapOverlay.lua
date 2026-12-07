@@ -1144,6 +1144,22 @@ local function dotsBetween(a, b, spacing, maxDots)
   return ns.Geo.Dots(a.wx, a.wy, b.wx, b.wy, spacing)
 end
 
+-- Welche Wegpunkte tragen die Schrittnummer? Je Schritt nur einer (Spieltest: eine Runde mit vielen Wegpunkten
+-- zeigte zweimal „40“); trägt das Linienziel sie schon (targetStep), keiner. Die übrigen: kleine Punkte ohne Zahl.
+-- wps wie Adapter:GetMapWaypoints → { [i] = true }
+function MO.NumberedWaypoints(wps, targetStep)
+  local out, done = {}, {}
+  if targetStep then done[targetStep] = true end
+  for i, w in ipairs(wps or {}) do
+    local si = w.stepIndex
+    if si and w.active and not w.isTarget and not done[si] then
+      done[si] = true
+      out[i] = true
+    end
+  end
+  return out
+end
+
 -- Linie als Kartenpunkte (OpenMap im Kampf, keine Linien-API): der Weg ab dem Spieler beginnt an seiner
 -- Position. Im Kampf ist sie geheim (Geo.PlayerPoint: letzte lesbare) – dann fehlt dieser Abschnitt, bis
 -- der Kampf endet (Spieltest: die Punkte begannen an der Stelle vor dem Kampf und lagen über dem Spieler)
@@ -1401,10 +1417,11 @@ function MO:RefreshWorld()
 
   local wps = nav and ns.Adapter:GetMapWaypoints() or {}
   local total, seen = {}, {}
+  local numbered = MO.NumberedWaypoints(wps, state and state.point and state.point.wx and state.point.stepIndex)
   for _, w in ipairs(wps) do
     if w.stepIndex then total[w.stepIndex] = (total[w.stepIndex] or 0) + 1 end
   end
-  for _, w in ipairs(wps) do
+  for k, w in ipairs(wps) do
     local si = w.stepIndex
     if si then seen[si] = (seen[si] or 0) + 1 end
     if w.active and not w.isTarget then
@@ -1417,9 +1434,12 @@ function MO:RefreshWorld()
                  data = { text = text, title = title, tasks = tasks, n = n, total = si and total[si] } }
       end
       -- wie die „Danach“-Kreise (Spieltest: kleiner Punkt mit Nummer daneben, ohne Tooltip auf der Nummer)
-      local f = worldPin(Theme.TEX.circle, MO.NEXT_BADGE, "bg", 0.75, w.instance, w.wx, w.wy, tip, SHOW_WORLD())
-      f.dotPrio = 1
-      stepBadge(f, { si }, ns.db.window.stepNumbers ~= false and si ~= nil)
+      -- weitere Wegpunkte desselben Schritts: kleine Münze ohne Zahl (Tooltip: „2 von 11“)
+      local own = numbered[k] or si == nil
+      local f = worldPin(Theme.TEX.circle, own and MO.NEXT_BADGE or MO.NEXT_BADGE / 2, "bg", 0.75, w.instance, w.wx, w.wy,
+        tip, SHOW_WORLD())
+      f.dotPrio = own and 1 or 2
+      stepBadge(f, { si }, own and ns.db.window.stepNumbers ~= false and si ~= nil)
     end
   end
 

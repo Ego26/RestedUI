@@ -572,8 +572,22 @@ function W.FontReport()
     if type(path) == "string" and path ~= "" then
       preload(path)
       out[#out + 1] = name .. " [" .. tostring(covered[path]) .. "] " .. path
-      out[#out + 1] = "  versteckt: " .. reportLine(hfs, path)
-      out[#out + 1] = "  sichtbar: " .. reportLine(sfs, path)
+      out[#out + 1] = "  16: " .. reportLine(hfs, path)
+      -- Wächst das Ersatzkästchen mit der Größe? Zählen Breiten in Bruchteilen (10 Zeichen am Stück)?
+      local function at(size, text)
+        if not pcall(sfs.SetFont, sfs, path, size, "") then return "?" end
+        sfs:SetText(text)
+        local w = sfs:GetStringWidth()
+        return type(w) == "number" and string.format("%.2f", w) or tostring(w)
+      end
+      local nd = ns.Fonts.NOTDEF
+      out[#out + 1] = "  Kästchen 8/16/32/64: " .. at(8, nd) .. " " .. at(16, nd) .. " " .. at(32, nd) .. " "
+        .. at(64, nd) .. "  x10@16: " .. at(16, nd:rep(10)) .. "  x10@64: " .. at(64, nd:rep(10))
+      local chars = {}
+      for _, ch in ipairs({ "a", "e", "Z", "1", "?", "\226\128\147", "\195\164", "\195\159" }) do
+        chars[#chars + 1] = ch .. "=" .. at(64, ch) .. "/" .. at(64, ch:rep(10))
+      end
+      out[#out + 1] = "  @64 (1x/10x): " .. table.concat(chars, " ")
     end
   end
   hidden:Hide()

@@ -405,6 +405,21 @@ return {
     T.truthy(dots[1].x > 40, "erster Punkt hinter dem Spieler")
   end,
 
+  ["Wegpunkte: jeder Schritt trägt seine Nummer nur einmal"] = function()
+    local MO = load().MapOverlay
+    local wps = {
+      { stepIndex = 40, active = true }, { stepIndex = 40, active = true }, { stepIndex = 40, active = true },
+      { stepIndex = 41, active = true }, { stepIndex = 41, active = true }, { active = true },
+    }
+    -- Spieltest: Runde mit vielen Wegpunkten (Schritt 40) → zweimal „40“; das Linienziel trägt die Nummer schon
+    local n = MO.NumberedWaypoints(wps, 40)
+    T.eq(n[1], nil); T.eq(n[2], nil); T.eq(n[3], nil)
+    T.eq(n[4], true, "erster Wegpunkt eines anderen Schritts"); T.eq(n[5], nil)
+    T.eq(n[6], nil, "ohne Schritt keine Nummer")
+    local m = MO.NumberedWaypoints(wps, nil)
+    T.eq(m[1], true); T.eq(m[2], nil)
+  end,
+
   ["durchsichtige Kartenfläche erkennen"] = function()
     local ns = load()
     local function canvas(a) return { GetEffectiveAlpha = function() return a end } end

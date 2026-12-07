@@ -85,6 +85,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- A step with several waypoints, such as a round you walk to find mobs,
+  no longer shows its number on the map more than once. The number sits
+  on the point the arrow leads to; the other waypoints of that step are
+  small gold dots, and their tip still says "2 of 11".
 - In combat, the dotted route on the world map no longer runs across your
   character. The game hides your position from addons while you fight, so
   the dots started where you stood when the fight began. Until the fight
