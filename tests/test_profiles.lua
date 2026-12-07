@@ -47,27 +47,49 @@ return {
     teardown()
   end,
 
-  -- Spieltest: RestedUI- und RestedXP-Profil sollen immer synchron sein → RestedUI folgt RestedXPs
-  -- Profilnamen; neues Profil startet mit den bisherigen RestedUI-Einstellungen (nichts geht verloren)
-  ["SyncTo: gleiches Profil wie RestedXP, neues mit bisherigen Einstellungen"] = function()
+  -- Nutzer-Kommentar (cralor): Einstellungen sollten für alle Charaktere gelten. RestedUI hat eigene
+  -- Profile, unabhängig von RestedXP; einmalig wandern die Einstellungen des eingeloggten Charakters ins
+  -- Profil „Standard“, alle Charaktere nutzen es. Alte Profile bleiben in der Liste.
+  ["MakeOwn: aktuelles Profil → Standard, alle Charaktere auf Standard, nur einmal"] = function()
     local ns = load()
     local calls = {}
-    local obj = { current = "Default", profiles = { Default = {}, PvE = {} } }
+    local obj = { current = "Ego - Twosix", profiles = { Default = {}, ["Ego - Twosix"] = {}, ["Alt - Twosix"] = {} },
+                  sv = { profileKeys = { ["Ego - Twosix"] = "Ego - Twosix", ["Alt - Twosix"] = "Alt - Twosix" } } }
     function obj:GetCurrentProfile() return self.current end
-    function obj:SetProfile(n) calls[#calls + 1] = "set:" .. n; self.current = n; self.profiles[n] = self.profiles[n] or {} end
+    function obj:SetProfile(n) calls[#calls + 1] = "set:" .. n; self.current = n end
     function obj:CopyProfile(n, silent) calls[#calls + 1] = "copy:" .. n .. ":" .. tostring(silent) end
-    function obj:ResetProfile() calls[#calls + 1] = "reset" end
-    ns.Profiles.dbObj = obj
-    ns.Profiles.SyncTo("PvE")
-    T.eq(table.concat(calls, ","), "set:PvE", "vorhandenes Profil: nur wechseln")
+    local g = {}
+    T.eq(ns.Profiles.MakeOwn(obj, g), true)
+    T.eq(table.concat(calls, ","), "set:Default,copy:Ego - Twosix:true")
+    T.eq(obj.sv.profileKeys["Ego - Twosix"], "Default"); T.eq(obj.sv.profileKeys["Alt - Twosix"], "Default")
+    T.truthy(obj.profiles["Alt - Twosix"], "alte Profile bleiben")
+    T.eq(g.ownProfiles, true)
     calls = {}
-    ns.Profiles.SyncTo("Ego - Twosix")
-    T.eq(table.concat(calls, ","), "set:Ego - Twosix,copy:PvE:true", "neues: bisherige Einstellungen mitnehmen")
-    calls = {}
-    ns.Profiles.SyncTo("Ego - Twosix")
-    T.eq(#calls, 0, "schon aktiv: nichts")
-    ns.Profiles.SyncTo(nil)
+    obj.current = "Alt - Twosix"
+    T.eq(ns.Profiles.MakeOwn(obj, g), false, "zweites Mal nichts")
     T.eq(#calls, 0)
+    teardown()
+  end,
+
+  ["MakeOwn: schon auf Standard → nichts kopieren, nur merken"] = function()
+    local ns = load()
+    local calls = {}
+    local obj = { current = "Default", profiles = { Default = {} }, sv = { profileKeys = { ["Ego - Twosix"] = "Default" } } }
+    function obj:GetCurrentProfile() return self.current end
+    function obj:SetProfile(n) calls[#calls + 1] = "set:" .. n end
+    function obj:CopyProfile(n) calls[#calls + 1] = "copy:" .. n end
+    local g = {}
+    T.eq(ns.Profiles.MakeOwn(obj, g), true)
+    T.eq(#calls, 0); T.eq(g.ownProfiles, true)
+    teardown()
+  end,
+
+  ["OptionsTable: eigene Profilseite aus AceDBOptions (RestedXPs Bibliothek)"] = function()
+    local got
+    local ns = load({ ["AceDBOptions-3.0"] = { GetOptionsTable = function(_, db) got = db; return { type = "group", args = {} } end } })
+    T.eq(ns.Profiles.OptionsTable(), nil, "ohne Profil-Datenbank nichts")
+    ns.Profiles.dbObj = {}
+    T.truthy(ns.Profiles.OptionsTable()); T.eq(got, ns.Profiles.dbObj)
     teardown()
   end,
 
@@ -85,6 +107,7 @@ return {
   ["Init mit AceDB: Standardprofil „Standard“, Profilwechsel setzt ns.db um"] = function()
     local created, callbacks = nil, {}
     local db = { profile = { window = {} }, global = { npcs = {} } }
+    function db:GetCurrentProfile() return "Default" end
     -- wie CallbackHandler-1.0: Punkt-Aufruf db.RegisterCallback(ziel, "Ereignis", "Methode")
     -- (Spieltest: Doppelpunkt-Aufruf verschob die Argumente → „'eventname' - string expected“)
     db.RegisterCallback = function(target, event, method)

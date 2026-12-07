@@ -92,6 +92,8 @@ function Profiles.Init()
   if AceDB then
     local obj = AceDB:New("RestedUIDB", { profile = ns.DEFAULTS, global = GLOBAL_DEFAULTS }, true)
     Profiles.dbObj = obj
+    -- vor den Rückrufen: der Umstieg läuft still, die Fenster gibt es noch nicht
+    Profiles.MakeOwn(obj, obj.global)
     ns.db, ns.gdb = obj.profile, obj.global
     for _, ev in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
       obj.RegisterCallback(Profiles, ev, ev) -- CallbackHandler: Punkt-Aufruf mit eigenem Ziel
@@ -107,29 +109,25 @@ function Profiles.Init()
   ns.gdb = ns.ApplyDefaults(RestedUIDB.global, GLOBAL_DEFAULTS)
 end
 
--- Immer synchron mit RestedXP (Spieltest): RestedUI nimmt das gleichnamige Profil. Gibt es das noch
--- nicht, startet es mit den bisherigen RestedUI-Einstellungen (Fensteranordnung geht nicht verloren).
-function Profiles.SyncTo(name)
-  local obj = Profiles.dbObj
-  if not (obj and name) then return end
-  local prev = obj:GetCurrentProfile()
-  if prev == name then return end
-  local isNew = not (obj.profiles and obj.profiles[name])
-  obj:SetProfile(name)
-  if isNew then
-    obj:CopyProfile(prev, true)
-    Profiles.ApplyAll()
+-- Eigene Profile, unabhängig von RestedXP (Nutzer-Kommentar: Einstellungen sollen für alle Charaktere
+-- gelten; RestedXP legt je Charakter ein eigenes Profil an). Einmalig: Einstellungen des eingeloggten
+-- Charakters → „Standard“, alle Charaktere nutzen „Standard“. Alte Profile bleiben in der Liste.
+function Profiles.MakeOwn(obj, global)
+  if not (obj and global) or global.ownProfiles then return false end
+  local cur = obj:GetCurrentProfile()
+  if cur ~= Profiles.DEFAULT then
+    obj:SetProfile(Profiles.DEFAULT)
+    obj:CopyProfile(cur, true)
   end
+  local keys = obj.sv and obj.sv.profileKeys
+  for char in pairs(keys or {}) do keys[char] = Profiles.DEFAULT end
+  global.ownProfiles = true
+  return true
 end
 
-function Profiles.StartSync()
-  local A, obj = ns.Adapter, Profiles.dbObj
-  if not (A and obj and A.GetRXPProfileName) then return end
-  Profiles.SyncTo(A:GetRXPProfileName())
-  A:HookRXPProfiles({
-    changed = Profiles.SyncTo,
-    copied = function(source) if source and obj.profiles and obj.profiles[source] then obj:CopyProfile(source) end end,
-    reset = function() obj:ResetProfile() end,
-  })
+-- Profilseite im Optionsfenster (AceDBOptions aus RestedXPs Bibliotheken, keine neue Abhängigkeit)
+function Profiles.OptionsTable()
+  local Opt = LibStub and LibStub("AceDBOptions-3.0", true)
+  if not (Opt and Profiles.dbObj) then return nil end
+  return Opt:GetOptionsTable(Profiles.dbObj)
 end
-

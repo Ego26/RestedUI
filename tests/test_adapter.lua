@@ -840,33 +840,6 @@ return {
     S.uninstall()
   end,
 
-  -- Profile synchron mit RestedXP: aktueller Profilname und Wechsel/Kopie/Reset von RestedXP mitbekommen
-  ["RestedXP-Profil: Name lesen, Wechsel/Kopie/Reset melden"] = function()
-    local rxp = S.newRXPWithNav()
-    local ns = setup({ rxp = rxp })
-    ns.Adapter:Init()
-    local got = {}
-    rxp.settings = {
-      GetSettingsDB = function() return "PvE" end,
-      RefreshProfile = function() end, CopyProfile = function() end, ResetProfile = function() end,
-    }
-    T.eq(ns.Adapter:GetRXPProfileName(), "PvE")
-    ns.Adapter:HookRXPProfiles({
-      changed = function(name) got[#got + 1] = "changed:" .. tostring(name) end,
-      copied = function(source) got[#got + 1] = "copied:" .. tostring(source) end,
-      reset = function() got[#got + 1] = "reset" end,
-    })
-    -- RestedXP ruft seine Methoden über CallbackHandler: self[method](self, event, db, …)
-    rxp.settings.GetSettingsDB = function() return "Ego - Twosix" end
-    rxp.settings:RefreshProfile("OnProfileChanged", {}, "Ego - Twosix")
-    rxp.settings:CopyProfile("OnProfileCopied", {}, "PvE")
-    rxp.settings:ResetProfile("OnProfileReset", {})
-    T.eq(table.concat(got, ","), "changed:Ego - Twosix,copied:PvE,reset")
-    rxp.settings = nil
-    T.eq(ns.Adapter:GetRXPProfileName(), nil)
-    S.uninstall()
-  end,
-
   -- Heimat setzen: RestedXPs Schalter „Ruhestein automatisch binden“ (Standard an) gilt auch für uns
   ["Ruhestein-Automatik folgt RestedXPs Einstellung"] = function()
     local rxp = S.newRXPWithNav()

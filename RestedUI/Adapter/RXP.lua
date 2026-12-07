@@ -735,36 +735,6 @@ function Adapter:GetPathLines()
   return out
 end
 
--- Profile synchron mit RestedXP (Spieltest): Name des aktuellen RestedXP-Profils
-function Adapter:GetRXPProfileName()
-  local s = rxp and rxp.settings
-  if not (s and type(s.GetSettingsDB) == "function") then return nil end
-  local ok, name = pcall(s.GetSettingsDB)
-  return ok and type(name) == "string" and name or nil
-end
-
--- RestedXPs Profil-Methoden (über CallbackHandler aufgerufen: self[method](self, event, db, …))
--- mithören: cb = { changed(name), copied(sourceName), reset() }
-function Adapter:HookRXPProfiles(cb)
-  local s = rxp and rxp.settings
-  if self.profilesHooked or not (s and hooksecurefunc) then return false end
-  self.profilesHooked = true
-  local function safe(fn, ...)
-    local ok, err = pcall(fn, ...)
-    if not ok and ns.ReportError then ns.ReportError(err) end
-  end
-  if type(s.RefreshProfile) == "function" then
-    hooksecurefunc(s, "RefreshProfile", function() safe(cb.changed, self:GetRXPProfileName()) end)
-  end
-  if type(s.CopyProfile) == "function" then
-    hooksecurefunc(s, "CopyProfile", function(_, _, _, source) safe(cb.copied, source) end)
-  end
-  if type(s.ResetProfile) == "function" then
-    hooksecurefunc(s, "ResetProfile", function() safe(cb.reset) end)
-  end
-  return true
-end
-
 -- RestedXPs Schalter „Ruhestein automatisch binden“ (Standard an, SettingsPanel.lua)
 function Adapter:IsBindAutomationEnabled()
   local profile = rxp and rxp.settings and rxp.settings.profile

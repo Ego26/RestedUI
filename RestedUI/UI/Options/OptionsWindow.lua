@@ -117,6 +117,10 @@ function OW:BuildNav()
     entries[#entries + 1] = { key = "own:" .. s.key, text = L[s.title], section = s }
   end
   entries[#entries + 1] = { key = "skipped", text = L.OPT_SKIPPED }
+  -- eigene Profile, unabhängig von RestedXP: „Standard“ für alle Charaktere oder eigene
+  if ns.Profiles and ns.Profiles.OptionsTable() then
+    entries[#entries + 1] = { key = "profiles", text = L.OPT_PROFILES }
+  end
   entries[#entries + 1] = { key = "info", text = L.OPT_INFO }
   entries[#entries + 1] = { header = L.OPT_RESTEDXP }
   local app, opts = ns.Adapter:GetRXPOptions()
@@ -164,17 +168,6 @@ function OW:BuildNav()
   end
 end
 
--- Kopie der RestedXP-Optionen mit Hinweis auf der Profil-Seite (Original bleibt unverändert)
-function OW.WithProfileNote(opts)
-  local function copy(t) local c = {} for k, v in pairs(t) do c[k] = v end return c end
-  local root, prof = copy(opts), copy(opts.args.profiles)
-  root.args = copy(opts.args)
-  prof.args = copy(opts.args.profiles.args or {})
-  prof.args.restedui_note = { type = "description", order = -10, name = ns.L.PROFILE_INTRO, fontSize = "medium" }
-  root.args.profiles = prof
-  return root
-end
-
 function OW:Select(key)
   local entry = self.entries and self.entries[key]
   if not entry then key, entry = "quick", self.entries and self.entries.quick end
@@ -194,12 +187,20 @@ function OW:Select(key)
       page = R:RenderSkipped(self.scroll, CONTENT_W)
     elseif key == "info" then
       page = R:RenderInfo(self.scroll, CONTENT_W)
+    elseif key == "profiles" then
+      -- AceDBOptions-Seite plus Satz, wofür dieses Profil gilt (eigene Kopie, Original unverändert)
+      local src = ns.Profiles.OptionsTable()
+      local args = { intro = { type = "description", order = -10, name = ns.L.PROFILE_INTRO, fontSize = "medium" } }
+      for k, v in pairs(src.args or {}) do args[k] = v end
+      local tbl = {}
+      for k, v in pairs(src) do tbl[k] = v end
+      tbl.args = args
+      page = R:RenderRXPGroup(self.scroll, CONTENT_W, "RestedUI", { type = "group", args = { profiles = tbl } },
+        { "profiles" })
     elseif key:find("^own:") then
       page = R:RenderOwnSection(self.scroll, CONTENT_W, entry.section)
     elseif key:find("^rxp:") then
       local app, opts = ns.Adapter:GetRXPOptions()
-      -- RestedXPs Profil gilt auch für RestedUI (synchron): Hinweis oben auf der Seite
-      if opts and key == "rxp:profiles" then opts = OW.WithProfileNote(opts) end
       if opts then page = R:RenderRXPGroup(self.scroll, CONTENT_W, app, opts, entry.path) end
     end
   end)
