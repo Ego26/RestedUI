@@ -84,6 +84,42 @@ return {
     teardown()
   end,
 
+  -- Nutzerwunsch: neuer Charakter → kleine Zeile „nutzt Profil Standard · [Eigenes Profil]“, einmal
+  ["Neuer Charakter: Hinweis einmal fällig, bekannte Charaktere nie"] = function()
+    local ns = load()
+    local P = ns.Profiles
+    local cdb = {}
+    P.MarkFresh(cdb, true)
+    T.eq(P.CharHintDue(cdb, true), true)
+    T.eq(P.CharHintDue(cdb, false), false, "Schalter aus")
+    P.MarkFresh(cdb, false)
+    T.eq(P.CharHintDue(cdb, true), true, "nach /reload noch fällig, bis gesehen")
+    P.CharHintDone(cdb)
+    T.eq(P.CharHintDue(cdb, true), false)
+    local known = {}
+    P.MarkFresh(known, false)
+    T.eq(P.CharHintDue(known, true), false, "Charakter kannte RestedUI schon")
+    teardown()
+  end,
+
+  ["Eigenes Profil für diesen Charakter: übernimmt die aktuellen Einstellungen"] = function()
+    local ns = load()
+    local calls = {}
+    local obj = { current = "Default", keys = { char = "Neu - Twosix" } }
+    function obj:GetCurrentProfile() return self.current end
+    function obj:SetProfile(n) calls[#calls + 1] = "set:" .. n; self.current = n end
+    function obj:CopyProfile(n, silent) calls[#calls + 1] = "copy:" .. n .. ":" .. tostring(silent) end
+    T.eq(ns.Profiles.MakeCharProfile(obj), "Neu - Twosix")
+    T.eq(table.concat(calls, ","), "set:Neu - Twosix,copy:Default:true")
+    calls = {}
+    T.eq(ns.Profiles.MakeCharProfile(obj), nil, "hat schon eins")
+    T.eq(#calls, 0)
+    T.eq(ns.Profiles.MakeCharProfile(nil), nil)
+    T.eq(ns.Profiles.DisplayName("Default"), "Standard")
+    T.eq(ns.Profiles.DisplayName("Neu - Twosix"), "Neu - Twosix")
+    teardown()
+  end,
+
   ["OptionsTable: eigene Profilseite aus AceDBOptions (RestedXPs Bibliothek)"] = function()
     local got
     local ns = load({ ["AceDBOptions-3.0"] = { GetOptionsTable = function(_, db) got = db; return { type = "group", args = {} } end } })

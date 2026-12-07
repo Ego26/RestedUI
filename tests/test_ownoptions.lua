@@ -182,6 +182,19 @@ return {
     T.truthy(ns.L.FLIGHT_BAR); T.truthy(ns.L.FLIGHT_BAR_DESC)
   end,
 
+  -- Nutzerwunsch: Laufwege herumlaufender NPCs; Hinweis für neue Charaktere – beide abschaltbar
+  ["Schalter: Laufwege und Hinweis für neue Charaktere, standardmäßig an"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("patrols")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "nav"); T.eq(it.path[2], "patrols")
+    T.eq(ns.DEFAULTS.nav.patrols, true)
+    T.truthy(ns.L.NAV_PATROLS); T.truthy(ns.L.NAV_PATROLS_DESC)
+    local ch = ns.OwnOptions.Find("charHint")
+    T.truthy(ch); T.eq(ch.kind, "toggle"); T.eq(ch.path[1], "window"); T.eq(ch.path[2], "charHint")
+    T.eq(ns.DEFAULTS.window.charHint, true)
+    T.truthy(ns.L.CHAR_HINT); T.truthy(ns.L.CHAR_HINT_DESC)
+  end,
+
   -- Nutzer-Kommentar (cralor): Schalter für das NPC-Porträt
   ["Schalter: NPC-Porträt, standardmäßig an"] = function()
     local ns = load("deDE")

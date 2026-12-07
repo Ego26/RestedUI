@@ -324,7 +324,55 @@ function Q.Wanders(waypoints)
   return (maxX - minX > Q.WANDER_MAX or maxY - minY > Q.WANDER_MAX) and true or false
 end
 
--- { id, name, flags, faction ("A"/"H"/"AH"), sub (englischer Titel, z. B. „Warrior Trainer“), x, y (0–1) }
+-- Laufweg eines herumlaufenden NPCs in Weltkoordinaten: { id, instance, closed, points = { {wx, wy}, … } },
+-- der längste Pfad; nil, wenn er fest steht. toWorld(uiMapID, x, y) → {wx, wy, instance} (Standard: HereBeDragons)
+local routeCache = {}
+local function hbdWorld(uiMapID, x, y)
+  local h = LibStub and LibStub("HereBeDragons-2.0", true)
+  return h and ns.Geo and ns.Geo.ZonePoint(h, uiMapID, x, y) or nil
+end
+function Q:NpcRoute(id, toWorld)
+  if not id then return nil end
+  if not toWorld and routeCache[id] ~= nil then return routeCache[id] or nil end
+  local wp = get("Npc", id, "waypoints")
+  if not Q.Wanders(wp) then
+    if not toWorld and wp ~= nil then routeCache[id] = false end
+    return nil
+  end
+  toWorld = toWorld or hbdWorld
+  local best, bestMap
+  for areaId, paths in pairs(wp) do
+    local map = uiMapOf(areaId)
+    if map and type(paths) == "table" then
+      -- Pfade je Zone; manche Daten führen die Punkte direkt unter der Zone
+      if type(paths[1]) == "table" and type(paths[1][1]) == "number" then paths = { paths } end
+      for _, path in ipairs(paths) do
+        if type(path) == "table" and (not best or #path > #best) then best, bestMap = path, map end
+      end
+    end
+  end
+  if not best then return nil end
+  local route = { id = id, points = {}, closed = false }
+  for _, p in ipairs(best) do
+    if type(p) == "table" and type(p[1]) == "number" and type(p[2]) == "number" then
+      local w = toWorld(bestMap, p[1] / 100, p[2] / 100)
+      if w and w.wx then
+        route.instance = route.instance or w.instance
+        if w.instance == route.instance then route.points[#route.points + 1] = { wx = w.wx, wy = w.wy } end
+      end
+    end
+  end
+  local pts = route.points
+  if #pts < 2 then return nil end
+  local a, b = pts[1], pts[#pts]
+  local dx, dy = a.wx - b.wx, a.wy - b.wy
+  route.closed = (dx * dx + dy * dy) <= 15 * 15
+  if not toWorld or toWorld == hbdWorld then routeCache[id] = route end
+  return route
+end
+
+-- { id, name, flags, faction ("A"/"H"/"AH"), sub (englischer Titel, z. B. „Warrior Trainer“), x, y (0–1),
+--   wanders (läuft herum: Laufweg über NpcRoute) }
 -- je Fundort auf der Karte; nil, solange das Verzeichnis noch gebaut wird
 function Q:ServiceNpcs(uiMapID)
   if serviceState ~= "ready" then return nil end
@@ -332,7 +380,8 @@ function Q:ServiceNpcs(uiMapID)
   local out = {}
   for _, e in ipairs(serviceList) do
     local spawns = get("Npc", e.id, "spawns")
-    if type(spawns) == "table" and not Q.Wanders(get("Npc", e.id, "waypoints")) then
+    local wanders = Q.Wanders(get("Npc", e.id, "waypoints")) or nil
+    if type(spawns) == "table" then
       for areaId, pts in pairs(spawns) do
         if type(pts) == "table" and uiMapOf(areaId) == uiMapID then
           for _, p in ipairs(pts) do
@@ -341,7 +390,7 @@ function Q:ServiceNpcs(uiMapID)
               local sub = raw(npc, e.id, "subName")
               out[#out + 1] = { id = e.id, name = self:GetNpcName(e.id), flags = e.flags,
                 faction = get("Npc", e.id, "friendlyToFaction"), sub = type(sub) == "string" and sub or nil,
-                x = x / 100, y = y / 100 }
+                x = x / 100, y = y / 100, wanders = wanders }
             end
           end
         end

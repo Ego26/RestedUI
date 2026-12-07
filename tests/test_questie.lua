@@ -54,6 +54,8 @@ local function serviceDB()
             waypoints = { [11] = { { { 40, 40 }, { 45, 52 }, { 60, 70 } } } } },
     [6] = { name = "Steher", npcFlags = 4, spawns = { [11] = { { 30, 30 } } },
             waypoints = { [11] = { { { 30, 30 }, { 30.4, 30.2 } } } } },
+    [7] = { name = "Runde", npcFlags = 0, spawns = { [11] = { { 10, 10 } } },
+            waypoints = { [11] = { { { 10, 10 }, { 12, 10 } }, { { 10, 10 }, { 20, 10 }, { 20, 20 }, { 10.1, 10.1 } } } } },
   }
   local db = fakeDB()
   db.Npc = {
@@ -80,9 +82,10 @@ return {
       Q:StartServiceIndex()
       while #queued > 0 do table.remove(queued, 1)() end
       local list = Q:ServiceNpcs(1437)
-      T.eq(#list, 3, "Murloc ohne Dienst, Gastwirt auf anderer Karte, Wanderhändler steht nie fest")
+      T.eq(#list, 4, "Murloc ohne Dienst, Gastwirt auf anderer Karte")
       table.sort(list, function(a, b) return a.id < b.id end)
-      T.eq(list[3].name, "Steher", "kleines Hin und Her zählt als fester Platz")
+      T.eq(list[3].name, "Wanderhändler"); T.eq(list[3].wanders, true, "läuft herum: mit Laufweg anbieten")
+      T.eq(list[4].name, "Steher"); T.eq(list[4].wanders, nil, "kleines Hin und Her zählt als fester Platz")
       T.eq(list[1].name, "Christi"); T.eq(list[1].flags, 16388); T.eq(list[1].faction, "A")
       T.near(list[1].x, 0.66); T.near(list[1].y, 0.06)
       T.eq(list[2].sub, "Warrior Trainer", "englisch, damit die Klasse erkennbar ist")
@@ -91,6 +94,27 @@ return {
       T.eq(Q.Wanders({ [11] = { { 10, 10 }, { 10, 40 } } }), true, "Punkte direkt unter der Zone")
     end)
     _G.C_Timer = oldTimer
+    teardown()
+    T.truthy(ok, tostring(err))
+  end,
+
+  -- Nutzerwunsch: Laufwege herumlaufender NPCs zeigen (Händler, Quest-NPCs)
+  ["Laufweg: nur bei Herumläufern, längster Pfad in Weltkoordinaten, Runde erkannt"] = function()
+    local Q = load(serviceDB())
+    local toWorld = function(map, x, y)
+      return map == 1437 and { wx = x * 1000, wy = y * 1000, instance = 1 } or nil
+    end
+    local ok, err = pcall(function()
+      T.eq(Q:NpcRoute(1, toWorld), nil, "steht fest")
+      T.eq(Q:NpcRoute(6, toWorld), nil, "kleines Hin und Her")
+      local r = Q:NpcRoute(5, toWorld)
+      T.eq(r.id, 5); T.eq(r.instance, 1); T.eq(#r.points, 3)
+      T.near(r.points[2].wx, 450); T.near(r.points[2].wy, 520)
+      T.eq(r.closed, false)
+      local loop = Q:NpcRoute(7, toWorld)
+      T.eq(#loop.points, 4, "längster Pfad")
+      T.eq(loop.closed, true, "Ende trifft den Anfang")
+    end)
     teardown()
     T.truthy(ok, tostring(err))
   end,

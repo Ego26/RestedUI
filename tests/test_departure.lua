@@ -5,6 +5,7 @@ local function load()
   T.loadAddonFile("RestedUI/Locale.lua", ns)
   T.loadAddonFile("RestedUI/Core.lua", ns)
   T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+  T.loadAddonFile("RestedUI/Nav/Patrol.lua", ns)
   T.loadAddonFile("RestedUI/Nav/Departure.lua", ns)
   return ns.Departure, ns
 end
@@ -328,5 +329,44 @@ return {
     local near = D.NearNpcs(npcs, { wx = 0, wy = 0 }, "Alliance", "WARRIOR", { wx = 0, wy = 1040 })
     T.eq(near.vendor.name, "Händler")
     T.eq(math.floor(near.vendor.dist), 1000)
+  end,
+
+  -- Nutzerwunsch: herumlaufende Händler mit Laufweg statt gar nicht
+  ["Herumläufer: zählt zum Ort, wenn sein Weg durch den Ort führt; Entfernung zum Weg"] = function()
+    local D = load()
+    local route = { id = 9, instance = 1, closed = false, points = { { wx = 0, wy = 300 }, { wx = 0, wy = 100 } } }
+    local npcs = { { id = 9, name = "Wanderer", flags = D.FLAGS.VENDOR, faction = "A", wx = 0, wy = 300, instance = 1,
+                     route = route } }
+    local near = D.NearNpcs(npcs, { wx = 0, wy = 0, instance = 1 }, "Alliance", "WARRIOR")
+    T.eq(near.vendor.name, "Wanderer")
+    T.near(near.vendor.dist, 100)
+    T.eq(near.vendor.route, route)
+    local r = D.Evaluate(fine({ freeSlots = 1, near = near }))
+    T.truthy(r.items[1].sub:find("walks around", 1, true), r.items[1].sub)
+  end,
+
+  ["„Hin“ zum Herumläufer: Pfeil folgt seinem Weg, endet erst beim NPC selbst"] = function()
+    local D, ns = load()
+    ns.Navigator = { Invalidate = function() end }
+    D.Update = function() end
+    local route = { id = 9, instance = 1, closed = false,
+                    points = { { wx = 0, wy = 0 }, { wx = 100, wy = 0 }, { wx = 200, wy = 0 } } }
+    local me = { wx = 90, wy = 20, instance = 1 }
+    ns.Geo.PlayerPoint = function() return me end
+    D:Go({ kind = "bags", npc = { id = 9, name = "Wanderer", wx = 0, wy = 0, instance = 1, route = route } })
+    local p = D:GetNavTarget()
+    T.eq(p.wx, 100, "nächster Punkt des Wegs"); T.eq(p.instance, 1)
+    me = { wx = 98, wy = 2, instance = 1 }
+    D:FollowRoute(me)
+    T.truthy(D:GetNavTarget().wx ~= 100, "angekommen: weiter am Weg")
+    T.eq(D.ErrandEnds(D.errand, me), false, "am Weg angekommen ist nicht beim NPC")
+    T.eq(D.ErrandEnds(D.errand, me, true, 9), true, "sein Fenster")
+    T.eq(D.ErrandEnds(D.errand, me, true, 77), false, "jemand anderes")
+    local saved = _G.UnitGUID
+    _G.UnitGUID = function() return nil end
+    T.eq(D:ErrandGoal(), "Bags: Wanderer · walks around")
+    _G.UnitGUID = function(u) return u == "nameplate2" and "Creature-0-1-1-1-9-1" or nil end
+    T.eq(D:ErrandGoal(), "Bags: Wanderer · in sight")
+    _G.UnitGUID = saved
   end,
 }

@@ -825,6 +825,7 @@ local function worldSignature(state)
   for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do
     parts[#parts + 1] = string.format("%.0f:%.0f", w.wx, w.wy)
   end
+  if ns.Patrol then parts[#parts + 1] = "p" .. ns.Patrol:Signature() end
   return table.concat(parts, "|")
 end
 
@@ -1007,6 +1008,19 @@ function MO:RefreshWorld()
           worldPin(Theme.TEX.ring, 12, token, 1, fromInst, leg.from.wx, leg.from.wy, tip, SHOW_WORLD())
         end
         worldPin(Theme.TEX.ring, 12, token, 1, toInst, leg.to.wx, leg.to.wy, arrival, SHOW_WORLD())
+      end
+    end
+  end
+
+  -- Laufwege herumlaufender NPCs (Händler bei „Hin“, NPCs der aktiven Schritte): gepunktet in Gold
+  if nav and ns.Patrol then
+    for _, r in ipairs(ns.Patrol:All()) do
+      for _, sg in ipairs(ns.Patrol.Segments(r)) do
+        if not routeLine("world", sg.inst, sg.ax, sg.ay, sg.bx, sg.by, "gold", 0.75, 2, false, true) then
+          for _, d in ipairs(dotsBetween({ wx = sg.ax, wy = sg.ay }, { wx = sg.bx, wy = sg.by }, 20, 60)) do
+            worldPin(Theme.TEX.dot, 6, "gold", 0.6, sg.inst, d.x, d.y)
+          end
+        end
       end
     end
   end

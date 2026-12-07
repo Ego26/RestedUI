@@ -146,13 +146,14 @@ ns.DEFAULTS = {
     ticks = true,
     -- Flugleiste oben im Fenster während des Flugs (Nutzer-Kommentar: Fluguhr fehlte)
     flightBar = true,
+    charHint = true,
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
   failNoticeForVersion = nil,
   -- Navigation (Teil 2); Schwellwerte gehen direkt an ns.Route.Plan
   nav = {
-    arrow = true, mapLine = true, areas = true, nextPins = true, arrowScale = 1,
+    arrow = true, mapLine = true, areas = true, nextPins = true, patrols = true, arrowScale = 1,
     arrowPoint = { "TOP", "UIParent", "TOP", 0, -120 },
     minSaveSec = 60, minSaveFactor = 0.25, learnRadius = 150, learnMaxDetourSec = 60,
   },
@@ -267,8 +268,10 @@ end
 function ns.Start()
   -- Einstellungen je Profil (wie RestedXP), Gelerntes für alle (ns.gdb), Charakterdaten (ns.cdb)
   ns.Profiles.Init()
+  local freshChar = RestedUICharDB == nil
   RestedUICharDB = RestedUICharDB or {}
   ns.cdb = ns.ApplyDefaults(RestedUICharDB, ns.CDEFAULTS)
+  ns.Profiles.MarkFresh(ns.cdb, freshChar)
 
   local ok, reason = ns.Adapter:Init()
   if not ok then

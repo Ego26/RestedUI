@@ -32,9 +32,18 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   beim Verlassen des Orts oder bei jedem Gespräch zurück zum Guide. Jetzt
   bleibt er, bis du beim NPC bist oder sein Fenster öffnest; nochmal auf
   „Hin“ klicken führt wieder zum Guide.
-- **Keine Händler mehr, die weglaufen.** Händler, die herumlaufen (etwa
-  der Superverkaufomat 680 in Desolace), schlägt „Hin“ nicht mehr vor;
-  der Pfeil führte zu einer leeren Stelle.
+- **Laufwege für NPCs, die herumlaufen.** Manche Händler und Questgeber
+  laufen herum, etwa der Superverkaufomat 680 in Desolace. „Hin“ führte
+  bisher zu einer leeren Stelle. Jetzt steht ihr Weg als gepunktete
+  goldene Linie auf der Weltkarte und in der Karte im Fenster, „Hin“
+  folgt ihm, und der Pfeil sagt „läuft herum“, dann „in Sichtweite“,
+  sobald das Spiel den NPC zeigt. „Laufwege von NPCs“ unter Alle
+  Einstellungen → Navigation schaltet das ab.
+- **Ein kurzer Hinweis für neue Charaktere.** Nutzt ein Charakter
+  RestedUI zum ersten Mal, sagt eine Zeile im Fenster, welches Profil er
+  nutzt, mit Knopf für ein eigenes Profil. Sie verschwindet nach 20
+  Sekunden oder per Klick und kommt nicht wieder; „Hinweis für neue
+  Charaktere“ schaltet sie ab.
 
 ### Behoben
 

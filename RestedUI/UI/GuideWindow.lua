@@ -519,6 +519,29 @@ function GW:Create()
   fb:Hide()
   self.flightBar = fb
 
+  -- neuer Charakter (Nutzerwunsch): „Neuer Charakter · nutzt Profil „Standard““ + [Eigenes Profil];
+  -- einmal, verschwindet nach CHAR_HINT_SECS oder bei Klick
+  local ch = CreateFrame("Button", nil, content)
+  ch:SetHeight(H.charHint)
+  ch.text = W.Text(ch, 11, "regular", "muted")
+  ch.text:SetPoint("LEFT", 16, 1)
+  ch.text:SetWordWrap(false)
+  ch.own = W.Button(ch, L("CHAR_HINT_OWN"), "secondary", function()
+    if ns.Profiles and ns.Profiles.dbObj then pcall(ns.Profiles.MakeCharProfile, ns.Profiles.dbObj) end
+    GW:CharHintDone()
+  end)
+  ch.own.label:SetTextColor(Theme.RGBA("gold"))
+  ch.own:SetHeight(22)
+  ch.own:SetWidth(math.ceil(ch.own.label:GetStringWidth() or 80) + 20)
+  ch.own:SetPoint("RIGHT", -14, 1)
+  ch.text:SetPoint("RIGHT", ch.own, "LEFT", -8, 0)
+  ch:SetScript("OnClick", function() GW:CharHintDone() end)
+  ch:SetScript("OnUpdate", function()
+    if GW.charHintAt and GetTime() - GW.charHintAt > GW.CHAR_HINT_SECS then GW:CharHintDone() end
+  end)
+  ch:Hide()
+  self.charHintBar = ch
+
   local portrait = W.Panel(card, Theme.RADIUS.card, "card", "gold")
   portrait:SetSize(PORTRAIT, PORTRAIT)
   portrait:SetPoint("TOPLEFT", CARD_PAD, -CARD_PAD)
@@ -1047,7 +1070,7 @@ function GW:LayoutCard(main, y)
         or (gameName and ns.NpcBook.IndoorByName(ns.gdb.npcs, gameName) == true)) or false
     local ok, shown = pcall(ns.MapPreview.Show, mp, { mapID = loc.mapID, x = loc.x / 100, y = loc.y / 100,
       areas = areas, width = innerW, live = not (self.vm and self.vm.isPreview),
-      inn = VM.IsInn(main, self.npcSub), indoor = indoor })
+      inn = VM.IsInn(main, self.npcSub), indoor = indoor, patrols = ns.Patrol and ns.Patrol:All() or nil })
     if ok and shown then
       inner = inner + 6 + ns.MapPreview.HEIGHT
     else
@@ -1132,6 +1155,13 @@ end
 -- „Bevor du gehst“: Kopf (Ort, Grund), je Punkt eine Zeile (orange = zu erledigen, grau = Hinweis),
 -- „Hin“ nur mit bekanntem NPC; unten, was schon passt, und „Passt so“
 local DEP_ICON = { repair = "repair", bags = "vendor", food = "food", ammo = "ammo", trainer = "train" }
+GW.CHAR_HINT_SECS = 20
+function GW:CharHintDone()
+  if ns.Profiles then ns.Profiles.CharHintDone(ns.cdb) end
+  self.charHintAt = nil
+  self:Refresh()
+end
+
 -- nur Entfernungen anders (Nav/Departure): Texte tauschen statt neu aufbauen – gleiche Zeilen, gleiche Höhe
 function GW:UpdateDepartureLive(st)
   local dep = self.depCard
@@ -1520,6 +1550,21 @@ function GW:Refresh()
     y = H.flightBar
   else
     fb:Hide()
+  end
+  -- neuer Charakter: Hinweis-Zeile (unter der Flugleiste)
+  local ch = self.charHintBar
+  if ns.Profiles and ns.Profiles.CharHintDue(ns.cdb, ns.db.window.charHint) and not vm.isPreview then
+    local obj = ns.Profiles.dbObj
+    local prof = obj and obj.GetCurrentProfile and obj:GetCurrentProfile() or ns.Profiles.DEFAULT
+    ch.text:SetText(string.format(L("CHAR_HINT_TEXT"), ns.Profiles.DisplayName(prof)))
+    ch:ClearAllPoints()
+    ch:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -y)
+    ch:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+    ch:Show()
+    self.charHintAt = self.charHintAt or GetTime()
+    y = y + H.charHint
+  else
+    ch:Hide()
   end
   local pv = self.previewBar
   if vm.isPreview then

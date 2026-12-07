@@ -340,6 +340,9 @@ function Arrow:UpdateGoal()
     side = true
   end
   if side then goal = (goal:gsub("^(.-:)", "|c" .. Theme.Hex("gold") .. "%1|r", 1)) end
+  -- NPC des Schritts läuft herum (Questie-Laufweg): „· läuft herum“ / „· in Sichtweite“
+  local hint = ns.Patrol and goal ~= "" and not side and ns.Patrol:GoalHint(step)
+  if hint then goal = goal .. " · |c" .. Theme.Hex("muted") .. hint .. "|r" end
   -- Fokus-Modus: die Pille zeigt die Aufgabe schon
   if ns.FocusShown() then goal = ns.ViewModel.FocusGoal(goal, ns.FocusBar and ns.FocusBar.taskText) or "" end
   self.frame.goal:SetText(goal)

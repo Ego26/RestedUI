@@ -125,6 +125,34 @@ function Profiles.MakeOwn(obj, global)
   return true
 end
 
+-- Hinweis für neue Charaktere (Nutzerwunsch): ein Charakter, der RestedUI noch nicht kannte, bekommt einmal
+-- die Zeile „nutzt Profil Standard · [Eigenes Profil]“. fresh = RestedUICharDB fehlte beim Laden.
+function Profiles.MarkFresh(cdb, fresh)
+  if fresh and cdb and cdb.charHint == nil then cdb.charHint = "pending" end
+end
+function Profiles.CharHintDue(cdb, enabled)
+  return (enabled ~= false and cdb ~= nil and cdb.charHint == "pending") and true or false
+end
+function Profiles.CharHintDone(cdb)
+  if cdb then cdb.charHint = "done" end
+end
+
+-- eigenes Profil „Name - Realm“ mit den aktuellen Einstellungen; nil, wenn er schon eins nutzt
+function Profiles.MakeCharProfile(obj)
+  local name = obj and obj.keys and obj.keys.char
+  if not name then return nil end
+  local cur = obj:GetCurrentProfile()
+  if cur == name then return nil end
+  obj:SetProfile(name)
+  obj:CopyProfile(cur, true)
+  return name
+end
+
+function Profiles.DisplayName(name)
+  if name == Profiles.DEFAULT then return ns.L.PROFILE_DEFAULT_NAME end
+  return name
+end
+
 -- Profilseite im Optionsfenster (AceDBOptions aus RestedXPs Bibliotheken, keine neue Abhängigkeit)
 function Profiles.OptionsTable()
   local Opt = LibStub and LibStub("AceDBOptions-3.0", true)

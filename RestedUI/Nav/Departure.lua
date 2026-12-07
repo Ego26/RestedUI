@@ -55,7 +55,8 @@ end
 local function npcSub(npc, unitFn)
   if not npc then return nil end
   local dist = npc.dist and ns.Geo and ns.Geo.FormatDistance and ns.Geo.FormatDistance(npc.dist, unitFn and unitFn())
-  return dist and (npc.name .. " · " .. dist) or npc.name
+  local name = npc.route and (npc.name .. " · " .. L("PATROL_WANDERS")) or npc.name
+  return dist and (name .. " · " .. dist) or name
 end
 
 -- s: Momentaufnahme (siehe D:Snapshot) → { items = {kind, warn, text, sub, npc}, ok = Text|nil }
@@ -140,7 +141,11 @@ end
 
 -- Besorgung („Hin“) zu Ende? Nur beim NPC selbst: angekommen, oder dessen Fenster geöffnet (interacted).
 -- Spieltest: vorher endete sie nach 3 Minuten, beim Verlassen des Orts und bei jedem Gespräch.
-function D.ErrandEnds(e, player, interacted)
+-- npcId: Nummer des NPCs, dessen Fenster offen ist (wenn bekannt) – dann zählt nur er.
+-- Herumläufer: ein Wegpunkt ist nicht der NPC, nur sein Fenster beendet die Besorgung.
+function D.ErrandEnds(e, player, interacted, npcId)
+  if interacted and npcId and e and e.id then return npcId == e.id end
+  if e and e.route then return false end
   local p = e and e.point
   if not (p and player and player.wx and p.instance == player.instance) then return false end
   local d = ns.Geo.Distance(player.wx, player.wy, p.wx, p.wy)
@@ -201,14 +206,20 @@ function D.NearNpcs(npcs, center, faction, classToken, from)
   local F = D.FLAGS
   local function offer(kind, npc, d)
     if not out[kind] or d < out[kind].dist then
-      out[kind] = { name = npc.name, dist = d, wx = npc.wx, wy = npc.wy, instance = npc.instance, id = npc.id }
+      out[kind] = { name = npc.name, dist = d, wx = npc.wx, wy = npc.wy, instance = npc.instance, id = npc.id,
+                    route = npc.route }
     end
   end
+  local P = ns.Patrol
   for _, npc in ipairs(npcs or {}) do
     if npc.wx and friendly(npc, faction) then
-      local d = ns.Geo.Distance(player.wx, player.wy, npc.wx, npc.wy)
+      -- Herumläufer: gehört zum Ort, wenn sein Weg hindurchführt; Entfernung bis zum Weg
+      local route = npc.route and P and npc.route or nil
+      local d = route and P.Dist(route, player) or ns.Geo.Distance(player.wx, player.wy, npc.wx, npc.wy)
       if d <= D.HUB_RADIUS then
-        if from then d = ns.Geo.Distance(from.wx, from.wy, npc.wx, npc.wy) end
+        if from then
+          d = route and P.Dist(route, from) or ns.Geo.Distance(from.wx, from.wy, npc.wx, npc.wy)
+        end
         local fl = npc.flags or 0
         local function has(b) return math.floor(fl / b) % 2 == 1 end
         if has(F.REPAIR) then offer("repair", npc, d) end
@@ -307,8 +318,9 @@ local function mapNpcs(uiMapID)
   for _, n in ipairs(list) do
     local p = h and ns.Geo.ZonePoint(h, uiMapID, n.x, n.y)
     if p then
+      local route = n.wanders and ns.QuestieData.NpcRoute and ns.QuestieData:NpcRoute(n.id) or nil
       out[#out + 1] = { id = n.id, name = n.name, flags = n.flags, faction = n.faction, sub = n.sub,
-                        wx = p.wx, wy = p.wy, instance = p.instance }
+                        wx = p.wx, wy = p.wy, instance = p.instance, route = route }
     end
   end
   npcCache[uiMapID] = out
@@ -410,7 +422,7 @@ function D:Update()
   if e then
     local open = false
     for _, it in ipairs(st.items or {}) do if it.warn and it.kind == e.kind then open = true end end
-    if not open or D.ErrandEnds(e, player) then self:EndErrand() end
+    if not open or D.ErrandEnds(e, player) then self:EndErrand() else self:FollowRoute(player) end
   end
   self.state = st
   local sig = D.Signature(st) .. (self.errand and ("@" .. self.errand.kind) or "")
@@ -434,8 +446,16 @@ function D:Go(item)
   end
   local npc = item and item.npc
   if not (npc and npc.wx) then return end
-  self.errand = { kind = item.kind, name = npc.name, at = GetTime and GetTime() or 0,
+  self.errand = { kind = item.kind, name = npc.name, id = npc.id,
     point = { wx = npc.wx, wy = npc.wy, instance = npc.instance, radius = D.ERRAND_REACHED } }
+  -- Herumläufer: zum nächsten Punkt seines Wegs, dann den Weg entlang (FollowRoute)
+  local route = npc.route
+  if route and ns.Patrol then
+    local idx = ns.Patrol.Nearest(route, ns.Geo.PlayerPoint(hbd())) or 1
+    local p = route.points[idx]
+    self.errand.route, self.errand.idx, self.errand.dir = route, idx, 1
+    self.errand.point = { wx = p.wx, wy = p.wy, instance = route.instance, radius = ns.Patrol.STEP }
+  end
   if ns.Navigator then ns.Navigator:Invalidate() end
   self.sig = nil
   self:Update()
@@ -453,11 +473,26 @@ function D:GetNavTarget()
   return self.errand and self.errand.point or nil
 end
 
--- Ziel-Zeile am Pfeil während einer Besorgung: „Reparieren: Christi Galvanis“
+-- Herumläufer: am Wegpunkt angekommen → der nächste (er ist irgendwo auf dem Weg)
+function D:FollowRoute(player)
+  local e = self.errand
+  if not (e and e.route and player and player.wx and e.point.instance == player.instance) then return end
+  if ns.Geo.Distance(player.wx, player.wy, e.point.wx, e.point.wy) > ns.Patrol.STEP then return end
+  e.idx, e.dir = ns.Patrol.Next(e.route, e.idx, e.dir)
+  local p = e.route.points[e.idx]
+  e.point = { wx = p.wx, wy = p.wy, instance = e.route.instance, radius = ns.Patrol.STEP }
+  if ns.Navigator then ns.Navigator:Invalidate() end
+end
+
+-- Ziel-Zeile am Pfeil während einer Besorgung: „Reparieren: Christi Galvanis“ (+ „läuft herum“/„in Sichtweite“)
 function D:ErrandGoal()
   local e = self.errand
   if not e then return nil end
-  return string.format(L("DEP_ERRAND"), L("DEP_SHORT_" .. e.kind), e.name or "")
+  local text = string.format(L("DEP_ERRAND"), L("DEP_SHORT_" .. e.kind), e.name or "")
+  if e.route and ns.Patrol then
+    text = text .. " · " .. ns.Patrol.Hint(true, ns.Patrol.Sighted(e.id, UnitGUID))
+  end
+  return text
 end
 
 function D:Dismiss()
@@ -486,7 +521,8 @@ function D:Start()
       end
     end
     if (event == "MERCHANT_SHOW" or event == "TRAINER_SHOW" or event == "GOSSIP_SHOW") and self.errand
-      and D.ErrandEnds(self.errand, ns.Geo.PlayerPoint(hbd()), true) then
+      and D.ErrandEnds(self.errand, ns.Geo.PlayerPoint(hbd()), true,
+        ns.Patrol and UnitGUID and ns.Patrol.IdFromGUID(UnitGUID("npc"))) then
       self:EndErrand()
     end
     local ok, err = pcall(self.Update, self)

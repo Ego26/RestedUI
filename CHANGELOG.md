@@ -30,9 +30,16 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   to the guide after three minutes, when you left town or when you talked
   to anyone. Now it stays until you reach the NPC or open their window;
   click "Go" again to head back to the guide.
-- **No more vendors that walk away.** Vendors that wander around (such as
-  the Super-Seller 680 in Desolace) are no longer offered for "Go"; the
-  arrow used to lead to an empty spot.
+- **Walking routes for NPCs that wander.** Some vendors and quest givers
+  walk around, like the Super-Seller 680 in Desolace. "Go" used to lead to
+  an empty spot. Now their route shows as a dotted gold line on the world
+  map and in the window's map, "Go" follows it, and the arrow says "walks
+  around", then "in sight" as soon as the game shows the NPC. "Walking
+  routes of NPCs" under All settings → Navigation turns it off.
+- **A short hint for new characters.** The first time a character uses
+  RestedUI, one line in the window says which profile it uses, with a
+  button for its own profile. It goes away after 20 seconds or a click and
+  never comes back; "Hint for new characters" turns it off.
 
 ### Fixed
 

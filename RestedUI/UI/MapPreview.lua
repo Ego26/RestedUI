@@ -464,6 +464,24 @@ function MP.Show(f, o)
       place(dot(Theme.TEX.ring, 10, r, g, b, 1), l.b)
     end
   end
+  -- Laufwege herumlaufender NPCs: gepunktet in Gold (Nutzerwunsch)
+  if ns.Patrol then
+    local gr, gg, gb = Theme.RGBA("gold")
+    for _, r in ipairs(o.patrols or {}) do
+      for _, sg in ipairs(ns.Patrol.Segments(r)) do
+        local a = toMap({ wx = sg.ax, wy = sg.ay, instance = sg.inst }, mapID, mapInst)
+        local b = toMap({ wx = sg.bx, wy = sg.by, instance = sg.inst }, mapID, mapInst)
+        if a and b then
+          local dx, dy = (b.x - a.x) * mapW, (b.y - a.y) * mapH
+          local n = math.min(60, math.max(1, math.floor(math.sqrt(dx * dx + dy * dy) / 6)))
+          for i = 0, n - 1 do
+            local t = i / n
+            place(dot(Theme.TEX.dot, 3, gr, gg, gb, 0.85), { x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t })
+          end
+        end
+      end
+    end
+  end
   place(dot(Theme.TEX.ring, 16, Theme.RGBA("gold")), target)
 
   -- Kopfzeile

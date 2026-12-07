@@ -35,6 +35,7 @@ Nav\Route.lua
 Nav\Navigator.lua
 Nav\FlightTimes.lua
 Nav\Hearth.lua
+Nav\Patrol.lua
 Nav\Departure.lua
 Quest\QuestState.lua
 Quest\QuestCheck.lua
