@@ -13,6 +13,8 @@ local PORTRAIT = 56 -- NPC-3D-Porträt (Teil 5)
 local TEXT_X = 34 -- Badge (24, W.BADGE_SIZE) + Abstand
 -- Aufbau Jetzt / Nebenbei / Danach (Nutzer 2026-12-07): Überschrift jedes Blocks über seiner Karte
 local SECTION_HEAD = 20
+-- Questkopf und Einzug der Aufgaben darunter; Streifen links hält Kopf und Aufgaben einer Quest zusammen
+local GROUP_HEAD, GROUP_INDENT, STRIPE_W = 22, 12, 3
 
 local function L(key) return ns.L[key] end
 
@@ -207,34 +209,6 @@ local function createTaskRow(parent)
   row.note = W.Text(row, 11, "regular", "muted")
   row.note:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -3)
   row.note:SetJustifyH("LEFT")
-  -- Questname unter der Aufgabe (Nutzer-Kommentar), Punkt in der Questfarbe; Klick öffnet das Questlog
-  row.quest = CreateFrame("Button", nil, row)
-  row.quest.dot = row.quest:CreateTexture(nil, "ARTWORK")
-  row.quest.dot:SetTexture(Theme.TEX.circle)
-  row.quest.dot:SetSize(6, 6)
-  row.quest.dot:SetPoint("LEFT", 1, 0)
-  row.quest.text = W.Text(row.quest, 11, "regular", "muted")
-  row.quest.text:SetPoint("LEFT", 11, 0)
-  row.quest.text:SetJustifyH("LEFT")
-  row.quest.text:SetWordWrap(false)
-  row.quest:SetScript("OnEnter", function(b)
-    b.text:SetTextColor(Theme.RGBA("text"))
-    if GameTooltip then
-      GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
-      GameTooltip:SetText(b.title or "", 1, 1, 1)
-      local inLog = ns.QuestState and b.questId and ns.QuestState:IsInLog(b.questId)
-      GameTooltip:AddLine(L(inLog and "QUEST_OPEN_TIP" or "QUEST_NOT_IN_LOG"), 0.7, 0.7, 0.75)
-      GameTooltip:Show()
-    end
-  end)
-  row.quest:SetScript("OnLeave", function(b)
-    b.text:SetTextColor(Theme.RGBA("muted"))
-    if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
-  end)
-  row.quest:SetScript("OnClick", function(b)
-    if ns.QuestState and b.questId then ns.QuestState:OpenInLog(b.questId) end
-  end)
-  row.quest:Hide()
   -- Ruf für Abgabe/Annahme (ns.RepCheck): fehlt → orange mit Leiste und eigenem Stand,
   -- erreicht → grüner Haken
   row.rep = W.Text(row, 11, "semibold", "warn")
@@ -276,26 +250,57 @@ local function createTaskRow(parent)
 end
 
 -- „Nebenbei“ nach Quest (Spieltest): Überschrift mit Punkt in der Questfarbe (wie auf der Karte)
+-- Questkopf über den Aufgaben einer Quest (Name in der Questfarbe); Klick öffnet sie im Questlog
 local function createGroupHead(parent)
-  local f = CreateFrame("Frame", nil, parent)
-  f.dot = f:CreateTexture(nil, "ARTWORK")
-  f.dot:SetTexture(Theme.TEX.circle)
-  f.dot:SetSize(7, 7)
-  f.dot:SetPoint("LEFT", 1, 0)
+  local f = CreateFrame("Button", nil, parent)
   f.text = W.Text(f, 12, "semibold", "text")
-  f.text:SetPoint("LEFT", f.dot, "RIGHT", 7, 0)
+  f.text:SetPoint("LEFT", f, "LEFT", 0, 0)
   f.text:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+  f.text:SetJustifyH("LEFT")
   f.text:SetWordWrap(false)
+  f:SetScript("OnEnter", function(b)
+    if not (GameTooltip and b.questId) then return end
+    GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
+    GameTooltip:SetText(b.title or "", 1, 1, 1)
+    local inLog = ns.QuestState and ns.QuestState:IsInLog(b.questId)
+    GameTooltip:AddLine(L(inLog and "QUEST_OPEN_TIP" or "QUEST_NOT_IN_LOG"), 0.7, 0.7, 0.75)
+    GameTooltip:Show()
+  end)
+  f:SetScript("OnLeave", function(b)
+    if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+  end)
+  f:SetScript("OnClick", function(b)
+    if ns.QuestState and b.questId then ns.QuestState:OpenInLog(b.questId) end
+  end)
   return f
 end
 
--- senkrechte Linie, die die Aufgaben einer Quest zusammenhält
-local function createGroupLine(parent)
+local function placeQuestHead(headPool, parent, x, y, width, block)
+  local head = acquire(headPool, parent)
+  head:ClearAllPoints()
+  head:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+  head:SetSize(width, GROUP_HEAD)
+  head.text:SetTextColor(Theme.RGBA(block.color or "text"))
+  head.text:SetText(block.title)
+  head.questId, head.title = block.questId, block.title
+  return GROUP_HEAD
+end
+
+-- senkrechter Streifen, der Kopf und Aufgaben einer Quest zusammenhält
+local function createStripe(parent)
   local f = CreateFrame("Frame", nil, parent)
   f.tex = f:CreateTexture(nil, "ARTWORK")
   f.tex:SetTexture("Interface\\Buttons\\WHITE8X8")
   f.tex:SetAllPoints()
   return f
+end
+
+local function placeStripe(stripePool, parent, x, top, bottom, color)
+  local line = acquire(stripePool, parent)
+  line:ClearAllPoints()
+  line:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -top)
+  line:SetSize(STRIPE_W, math.max(1, bottom - top))
+  line.tex:SetVertexColor(Theme.RGBA(color or "muted", 0.9))
 end
 
 -- Questname: Spiel (Questlog), sonst Questdaten (Questie/Guides)
@@ -554,7 +559,9 @@ function GW:Create()
   self.taskRows = pool(createTaskRow)
   self.sideRows = pool(createSmallRow)
   self.groupHeads = pool(createGroupHead)
-  self.groupLines = pool(createGroupLine)
+  self.groupLines = pool(createStripe)
+  self.cardHeads = pool(createGroupHead)
+  self.cardStripes = pool(createStripe)
   self.nextRows = pool(createSmallRow)
 
   -- Vorschritt-Karte (Teil 3, ruhiger in Teil 6): Kartenfläche, schmaler Warnbalken links
@@ -793,23 +800,6 @@ local function layoutTaskRow(row, item, width)
     row.note:Hide()
   end
   local below = #notes > 0 and row.note or row.text
-  -- Questname (Nutzer-Kommentar), einmal je Quest; Klick öffnet das Questlog
-  local q = item.quest
-  if q then
-    local qw = width - TEXT_X - 2
-    row.quest:ClearAllPoints()
-    row.quest:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -3)
-    row.quest:SetSize(qw, 15)
-    row.quest.text:SetWidth(qw - 11)
-    row.quest.text:SetText(q.title)
-    row.quest.dot:SetVertexColor(Theme.RGBA(item.questColor or "muted"))
-    row.quest.questId, row.quest.title = q.questId, q.title
-    row.quest:Show()
-    h = h + 18
-    below = row.quest
-  else
-    row.quest:Hide()
-  end
   local rep = item.rep
   row.repIcon:Hide(); row.repTrack:Hide(); row.repFill:Hide(); row.repDetail:Hide()
   if rep then
@@ -996,19 +986,10 @@ function GW:LayoutCard(main, y)
       for i, t in ipairs(objTasks) do if #prog[i] > 0 then partyOf[t] = prog[i] end end
     end
   end
-  local seenQuest, showQuest = {}, ns.db.window.questNames ~= false
+  local showQuest = ns.db.window.questNames ~= false
   for _, it in ipairs(items) do
     if it.task and it.name then it.party = partyOf[it.task] end
     if ticks then it.tick = VM.TickState(it.task) end
-    -- Questname unter der Aufgabe (Nutzer-Kommentar), einmal je Quest
-    if showQuest and it.task and not it.summary then
-      local q = VM.QuestLine(it.task, questTitle)
-      if q and not seenQuest[q.questId] then
-        seenQuest[q.questId] = true
-        local colors = self.questColors or {}
-        it.quest, it.questColor = q, colors[q.questId] or colors[-q.questId]
-      end
-    end
     -- Abgabe/Annahme, für die der Ruf noch nicht reicht (Spieltest Uthek die Weise)
     if it.task and ns.RepCheck then
       local okRep, rep = pcall(ns.RepCheck.ForTask, ns.RepCheck, it.task)
@@ -1042,13 +1023,24 @@ function GW:LayoutCard(main, y)
       end
     end
   end
-  for _, item in ipairs(items) do
-    local row = acquire(self.taskRows, card)
-    row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -inner)
-    row:SetWidth(innerW)
-    row.stepIndex = main.index
-    inner = inner + layoutTaskRow(row, item, innerW)
+  -- je Quest ein Block (Nutzer 2026-12-07): Name als Kopf (Schalter „Questnamen“), Aufgaben eingerückt, links ein
+  -- Streifen in der Kartenfarbe über Kopf und Aufgaben; Aufgaben ohne Quest ohne Kopf und Streifen.
+  -- Reihenfolge wie bei RestedXP
+  releaseAll(self.cardHeads); releaseAll(self.cardStripes)
+  for _, block in ipairs(VM.QuestBlocks(items, questTitle, self.questColors or {}, showQuest)) do
+    local indent, top = block.questId and GROUP_INDENT or 0, inner
+    if block.title then
+      inner = inner + placeQuestHead(self.cardHeads, card, CARD_PAD + indent, inner, innerW - indent, block)
+    end
+    for _, item in ipairs(block.rows) do
+      local row = acquire(self.taskRows, card)
+      row:ClearAllPoints()
+      row:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD + indent, -inner)
+      row:SetWidth(innerW - indent)
+      row.stepIndex = main.index
+      inner = inner + layoutTaskRow(row, item, innerW - indent)
+    end
+    if block.questId then placeStripe(self.cardStripes, card, CARD_PAD, top + 3, inner - 3, block.color) end
   end
 
   -- Kartenausschnitt des Ziels (Teil 5)
@@ -1416,7 +1408,6 @@ local function closeSection(card, inner, y)
 end
 
 -- „Nebenbei“ in Gruppen je Quest: Überschrift (Punkt + Name in Questfarbe), Aufgaben eingerückt mit Linie
-local GROUP_HEAD, GROUP_INDENT = 22, 12
 -- atTop: oben als Leiste mit Anzahl, per Klick auf- und zuklappbar (eingeklappt nur Questnamen)
 local function layoutSideGroups(self, groups, y, arrowStep, atTop)
   releaseAll(self.sideRows); releaseAll(self.groupHeads); releaseAll(self.groupLines)
@@ -1449,7 +1440,6 @@ local function layoutSideGroups(self, groups, y, arrowStep, atTop)
       head:ClearAllPoints()
       head:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -y)
       head:SetSize(rowW, GROUP_HEAD)
-      head.dot:SetVertexColor(Theme.RGBA(g.color or "muted"))
       head.text:SetTextColor(Theme.RGBA(g.color or "text"))
       head.text:SetText(g.title)
       y = y + GROUP_HEAD

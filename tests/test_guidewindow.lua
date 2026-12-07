@@ -66,6 +66,16 @@ local function build(tweak)
   return ns.GuideWindow
 end
 
+-- aktueller Schritt mit Quest 9 (zwei Ziele), einer Aufgabe ohne Quest und Quest 11
+local function twoQuests(ns)
+  ns.Adapter.main.tasks = {
+    { kind = "complete", questId = 9, text = "Defias-Pläne 0/1" },
+    { kind = "collect", questId = 9, text = "Rote Tücher 2/10" },
+    { kind = "goto", text = "Geht zum Turm" },
+    { kind = "complete", questId = 11, text = "Seidenballen 1/5" },
+  }
+end
+
 return {
   ["Fenster baut sich mit Schritt, Nebenbei und Danach auf"] = function()
     local GW = build()
@@ -106,5 +116,38 @@ return {
     end)
     T.eq(GW.nextRows.used, 2)
     T.eq(GW.nextTitle.label, "Danach")
+  end,
+
+  -- Was zusammengehört: Aufgaben einer Quest unter ihrem Namen, links ein Streifen in der Kartenfarbe
+  ["Schritt mit zwei Quests: zwei Köpfe, zwei Streifen, Aufgabe ohne Quest frei"] = function()
+    local GW = build(function(ns, created)
+      if created then return end
+      _G.C_QuestLog = { GetTitleForQuestID = function(id) return ({ [9] = "Pläne", [11] = "Seide" })[id] end }
+      twoQuests(ns)
+    end)
+    T.eq(GW.taskRows.used, 4)
+    T.eq(GW.cardHeads.used, 2)
+    T.eq(GW.cardStripes.used, 2)
+  end,
+
+  ["Questnamen aus: keine Köpfe, Streifen bleiben"] = function()
+    local GW = build(function(ns, created)
+      if created then return end
+      _G.C_QuestLog = { GetTitleForQuestID = function() return "Pläne" end }
+      ns.db.window.questNames = false
+      twoQuests(ns)
+    end)
+    T.eq(GW.cardHeads.used, 0)
+    T.eq(GW.cardStripes.used, 2)
+  end,
+
+  ["ohne Questtitel (kein Questlog, kein Questie): Streifen ohne Kopf"] = function()
+    local GW = build(function(ns, created)
+      if created then return end
+      _G.C_QuestLog = nil
+      twoQuests(ns)
+    end)
+    T.eq(GW.cardHeads.used, 0)
+    T.eq(GW.cardStripes.used, 2)
   end,
 }
