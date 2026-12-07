@@ -222,6 +222,11 @@ function Mapping.MapStep(step, deps)
       if not out.location and el.tag == "goto" and el.zone then
         out.location = { mapID = el.zone, x = el.x, y = el.y }
       end
+      -- Rundweg (`#loop` mit `.waypoint`, ohne `.goto`): erster Wegpunkt als Gebiet, nur für Zone und
+      -- Kartenausschnitt im Fenster (Spieltest Schlingendorntal II); Pfeil und Karten-Punkte nutzen ihn nicht
+      if not out.area and el.tag == "waypoint" and el.zone and el.x and el.y then
+        out.area = { mapID = el.zone, x = el.x, y = el.y }
+      end
       local task = Mapping.MapElement(el, deps, ctx)
       if task and not task.hidden then
         out.tasks[#out.tasks + 1] = task
@@ -237,6 +242,7 @@ function Mapping.MapStep(step, deps)
     out.npc.id = Mapping.IdByName(deps, out.npc.alt, out.npc.name, Mapping.OnlyFriendlyName(elements))
   end
   Mapping.UnitIds(out, deps)
+  if out.location then out.area = nil end
   return out
 end
 

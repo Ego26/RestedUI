@@ -101,6 +101,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- Steps where you circle an area instead of heading to one spot (Ruins
+  of Zul'Kunda in Stranglethorn, for example) now show their zone and the
+  map in the window again. The map centers on the first point of the
+  circuit; the arrow keeps following RestedXP as before.
 - Switching fonts no longer nudges the buttons and windows. The menus
   and the buttons for "View" and "Font size" always keep room for Friz
   Quadrata, the widest font the game brings; only a font wider still

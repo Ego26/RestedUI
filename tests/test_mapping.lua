@@ -25,6 +25,26 @@ local function mikhailStep()
 end
 
 return {
+  -- Spieltest 36-38 Schlingendorntal II Schritt 54: `#loop` mit `.waypoint`, ohne `.goto` → im Fenster fehlten
+  -- Zone und Kartenausschnitt. Erster Wegpunkt als Gebiet; location bleibt leer (Pfeil, Danach-Punkte unverändert)
+  ["MapStep: Rundweg ohne .goto → erster Wegpunkt als Gebiet"] = function()
+    local s = load().MapStep({ index = 54, elements = {
+      { tag = "waypoint", zone = 1434, x = 30.1, y = 20.2 },
+      { tag = "waypoint", zone = 1434, x = 31, y = 25 },
+      { tag = "complete", questId = 97329, text = "Tötet die Trolls" },
+    } }, deps())
+    T.eq(s.location, nil, "kein .goto → kein Ort für Pfeil und Karte")
+    T.eq(s.area and s.area.mapID, 1434); T.eq(s.area and s.area.x, 30.1); T.eq(s.area and s.area.y, 20.2)
+  end,
+
+  ["MapStep: mit .goto kein Gebiet aus Wegpunkten"] = function()
+    local s = load().MapStep({ index = 1, elements = {
+      { tag = "waypoint", zone = 1434, x = 30, y = 20 },
+      { tag = "goto", zone = 1434, x = 50, y = 60 },
+    } }, deps())
+    T.eq(s.location.x, 50); T.eq(s.area, nil)
+  end,
+
   -- Spieltest: RestedXPs deutsche Übersetzung schreibt „.zone Duskwood >> Lauf zum Teufelswald“ (Teufelswald =
   -- Felwood) → bei .zone-Schritten den Namen einer falschen Zone durch den der Zielkarte ersetzen
   ["FixZoneName: falsche Zone im Text → Zone des Schritts"] = function()

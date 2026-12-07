@@ -995,7 +995,7 @@ function VM.Height(vm, opts)
   else
     if vm.main then
       h = h + H.cardChrome + #vm.main.tasks * H.task
-      if vm.main.npc or vm.main.location then h = h + H.npcRow end
+      if vm.main.npc or vm.main.location or vm.main.area then h = h + H.npcRow end
     end
     if #vm.side > 0 then
       h = h + H.sectionTitle

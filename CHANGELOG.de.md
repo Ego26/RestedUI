@@ -112,6 +112,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Schritte, bei denen man ein Gebiet abläuft statt einen Ort anzusteuern
+  (etwa die Ruinen von Zul'Kunda im Schlingendorntal), zeigen im Fenster
+  wieder ihre Zone und den Kartenausschnitt. Die Karte zeigt den ersten
+  Punkt der Runde; der Pfeil folgt wie bisher RestedXP.
 - Ein Schriftwechsel verschiebt Knöpfe und Fenster nicht mehr ein Stück.
   Die Menüs und die Knöpfe von „Ansicht“ und „Schriftgröße“ halten immer
   Platz für Friz Quadrata frei, die breiteste Schrift des Spiels; nur eine

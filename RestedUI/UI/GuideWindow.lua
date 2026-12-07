@@ -887,7 +887,7 @@ function GW:LayoutCard(main, y)
   local inner = CARD_PAD
   local innerW = cardW - 2 * CARD_PAD
 
-  local npc, loc = main.npc, main.location
+  local npc, loc = main.npc, main.location or main.area
   if npc or loc then
     local hasModel = npc and npc.id and ns.db.window.portrait ~= false and true or false
     self.portrait:SetShown(hasModel)
@@ -1047,7 +1047,7 @@ function GW:LayoutCard(main, y)
   end
 
   -- Kartenausschnitt des Ziels (Teil 5)
-  local loc = main.location
+  local loc = main.location or main.area -- Rundweg: Gebiet statt Ort
   local showMap = loc and loc.mapID and loc.x and loc.y and ns.db.window.mapPreview ~= false and ns.MapPreview
   if showMap then
     if not self.mapPreview then

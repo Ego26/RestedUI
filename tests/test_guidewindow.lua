@@ -203,4 +203,19 @@ return {
     end)
     T.eq(GW.nextStripes.used, 2, "Quest 7 (Kartenfarbe) und Quest 99 (gedämpft), nicht der Flug")
   end,
+
+  -- Spieltest Schlingendorntal II Schritt 54 (Rundweg): Kartenausschnitt am Gebiet, wenn es keinen Ort gibt
+  ["Rundweg-Schritt: Kartenausschnitt am Gebiet"] = function()
+    local shown
+    build(function(ns, after)
+      if after then return end
+      ns.Adapter.main.area = { mapID = 1434, x = 30, y = 20 }
+      ns.MapPreview = {
+        Create = function() return anyObject() end, SetCardAlpha = function() end, HEIGHT = 100,
+        Show = function(_, o) shown = o; return true end,
+      }
+    end)
+    T.truthy(shown, "Kartenausschnitt gezeigt")
+    T.eq(shown and shown.mapID, 1434); T.eq(shown and shown.x, 0.3); T.eq(shown and shown.y, 0.2)
+  end,
 }
