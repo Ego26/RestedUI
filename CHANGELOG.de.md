@@ -39,6 +39,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   folgt ihm, und der Pfeil sagt „läuft herum“, dann „in Sichtweite“,
   sobald das Spiel den NPC zeigt. „Laufwege von NPCs“ unter Alle
   Einstellungen → Navigation schaltet das ab.
+- **Namen im Guide in Spielsprache.** Übersetzte RestedXP-Guides lassen
+  Namen oft englisch („Sprecht mit Smeed Scrabblescrew“, „Plündert sie
+  für Crudely Dried Meats“). RestedUI zeigt NPCs und Gegner jetzt über
+  RestedXPs eigene Namensliste, Gegenstände über das Spiel selbst und mit
+  Questie auch die meisten Objekte in deiner Spielsprache. Was sich nicht
+  sicher zuordnen lässt, bleibt wie bei RestedXP. Im englischen Spiel
+  ändert sich nichts; „Namen im Guide in Spielsprache“ unter Alle
+  Einstellungen → Fenster schaltet es ab.
 - **Ein kurzer Hinweis für neue Charaktere.** Nutzt ein Charakter
   RestedUI zum ersten Mal, sagt eine Zeile im Fenster, welches Profil er
   nutzt, mit Knopf für ein eigenes Profil. Sie verschwindet nach 20

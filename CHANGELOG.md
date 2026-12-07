@@ -36,6 +36,14 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   map and in the window's map, "Go" follows it, and the arrow says "walks
   around", then "in sight" as soon as the game shows the NPC. "Walking
   routes of NPCs" under All settings → Navigation turns it off.
+- **Names in the guide in your game language.** Translated RestedXP
+  guides often keep names in English ("Talk to Smeed Scrabblescrew",
+  "Loot them for Crudely Dried Meats"). RestedUI now shows NPCs and enemies
+  from RestedXP's own name list, items from the game itself and, with
+  Questie, most objects in your game language. Names it can't match for
+  sure stay as RestedXP wrote them. Nothing changes in an English client;
+  "Names in the guide in game language" under All settings → Window
+  turns it off.
 - **A short hint for new characters.** The first time a character uses
   RestedUI, one line in the window says which profile it uses, with a
   button for its own profile. It goes away after 20 seconds or a click and

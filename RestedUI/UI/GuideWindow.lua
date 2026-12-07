@@ -525,7 +525,8 @@ function GW:Create()
   ch:SetHeight(H.charHint)
   ch.text = W.Text(ch, 11, "regular", "muted")
   ch.text:SetPoint("LEFT", 16, 1)
-  ch.text:SetWordWrap(false)
+  ch.text:SetJustifyH("LEFT")
+  ch.text:SetWordWrap(true) -- Spieltest: „nutzt Profil „Stand…“ war abgeschnitten
   ch.own = W.Button(ch, L("CHAR_HINT_OWN"), "secondary", function()
     if ns.Profiles and ns.Profiles.dbObj then pcall(ns.Profiles.MakeCharProfile, ns.Profiles.dbObj) end
     GW:CharHintDone()
@@ -1172,8 +1173,10 @@ function GW:PlaceCharHint(parent, y, vm)
   ch:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
   ch:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
   ch:Show()
+  local h = math.max(H.charHint, math.ceil(ch.text:GetStringHeight() or 0) + 14)
+  ch:SetHeight(h)
   self.charHintAt = self.charHintAt or GetTime()
-  return H.charHint
+  return h
 end
 
 function GW:CharHintDone()

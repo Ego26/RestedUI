@@ -147,6 +147,7 @@ ns.DEFAULTS = {
     -- Flugleiste oben im Fenster während des Flugs (Nutzer-Kommentar: Fluguhr fehlte)
     flightBar = true,
     charHint = true,
+    gameNames = true,
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,

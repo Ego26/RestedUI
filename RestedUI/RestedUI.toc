@@ -21,6 +21,7 @@ Libs\HereBeDragons\HereBeDragons-Pins-2.0.lua
 Locale.lua
 Umlaut.lua
 Data\PlaceNames.lua
+GuideNames.lua
 PlaceNames.lua
 Core.lua
 Profiles.lua

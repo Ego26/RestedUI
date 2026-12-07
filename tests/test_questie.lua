@@ -400,4 +400,48 @@ return {
     T.eq(Q:NpcIdByName("Caylais Moonfeather"), nil)
     teardown()
   end,
+
+  -- Namen im Guide-Text in Spielsprache: Gegenstände und Objekte über ihren englischen Namen finden
+  ["IdByName: NPCs, dann Gegenstände und Objekte in Häppchen; vorher „noch nicht fertig“"] = function()
+    local db = fakeDB()
+    local built = {}
+    local function entity(name, index)
+      local e = db[name]
+      e.BuildNameIndexAsync = function() coroutine.yield(); built[name] = true end
+      e.IdsByName = function(n) assert(built[name], "nie synchron bauen"); return index[n] end
+    end
+    entity("Npc", { ["Aged Kodo"] = { 4700 } })
+    entity("Item", { ["Crudely Dried Meat"] = { 5843 } })
+    entity("Object", { ["Sack of Meat"] = { 177 } })
+    db.Object.Get = function(id, key) return id == 177 and key == "name" and "Fleischsack" or nil end
+    local queue = {}
+    local oldTimer = _G.C_Timer
+    _G.C_Timer = { After = function(_, f) queue[#queue + 1] = f end }
+    local Q = load(db)
+    local done = 0
+    local ok, err = pcall(function()
+      local id, ready = Q:IdByName("Item", "Crudely Dried Meat")
+      T.eq(id, nil); T.eq(ready, false, "noch nicht fertig: nicht merken")
+      Q:StartNameIndex(function() done = done + 1 end)
+      while #queue > 0 do table.remove(queue, 1)() end
+      T.eq(done, 3, "Bescheid je Verzeichnis")
+      T.eq(Q:IdByName("Npc", "Aged Kodo"), 4700)
+      T.eq(Q:IdByName("Item", "Crudely Dried Meat"), 5843)
+      id, ready = Q:IdByName("Object", "Niemand")
+      T.eq(id, nil); T.eq(ready, true)
+      T.eq(Q:IdByName("Object", "Sack of Meat"), 177)
+      T.eq(Q:LocalName("Object", 177), "Fleischsack")
+      T.eq(Q:NpcIdByName("Aged Kodo"), 4700, "alter Weg geht weiter")
+    end)
+    _G.C_Timer = oldTimer
+    teardown()
+    T.truthy(ok, tostring(err))
+  end,
+
+  ["IdByName: Verzeichnis ohne Namenssuche → fertig, nichts gefunden"] = function()
+    local Q = load(fakeDB())
+    local id, ready = Q:IdByName("Item", "X")
+    T.eq(id, nil); T.eq(ready, true)
+    teardown()
+  end,
 }

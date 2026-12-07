@@ -1183,4 +1183,27 @@ return {
     T.eq(ns.Adapter:GetPartyPlayer("Niemand"), nil)
     S.uninstall()
   end,
+
+  -- Nutzerwunsch: Namen im Guide-Text in Spielsprache (RestedXP lässt sie in deutschen Guides englisch)
+  ["Guide-Text: NPC-Namen über RestedXPs eigene Namensliste in Spielsprache"] = function()
+    local savedLocale = _G.GetLocale
+    _G.GetLocale = function() return "deDE" end
+    local rxp = S.newRXP()
+    rxp.GetCreatureName = function(n) return n == "Smeed Scrabblescrew" and "Smeed Schraubenbuddel" or n end
+    rxp.RXPFrame.activeSteps[1].elements[1].text = "Sprecht mit |cRXP_FRIENDLY_Smeed Scrabblescrew|r"
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/GuideNames.lua", ns)
+    local ok, err = pcall(function()
+      ns.Adapter:Init()
+      local text
+      for _, st in ipairs(ns.Adapter:GetActiveSteps()) do
+        if st.index == 3 then text = st.tasks[1].text end
+      end
+      T.eq(text, "Sprecht mit |cRXP_FRIENDLY_Smeed Schraubenbuddel|r")
+      T.eq(ns.Adapter:CreatureName("Smeed Scrabblescrew"), "Smeed Schraubenbuddel")
+    end)
+    _G.GetLocale = savedLocale
+    S.uninstall()
+    T.truthy(ok, tostring(err))
+  end,
 }

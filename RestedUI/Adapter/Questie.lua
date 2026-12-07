@@ -222,32 +222,57 @@ end
 -- Namenssuche (QuestieDB: Npc.IdsByName, englische Namen wie in den Guides): für NPCs ohne Quest im
 -- Schritt (Flugmeister, Händler) und wenn RestedXPs Übersetzung nicht zu Forever passt. Der Index wird
 -- in Häppchen über mehrere Frames gebaut (synchron gäbe es einen Ruckler); bis dahin nil.
-local nameState
+-- Erst NPCs, dann Gegenstände und Objekte (Namen im Guide-Text in Spielsprache); onReady je Verzeichnis.
+local nameStates, nameStarted = {}, false
+local NAME_ENTITIES = { "Npc", "Item", "Object" }
 function Q:StartNameIndex(onReady)
   local d = db()
-  local npc = d and d.Npc
-  if nameState or not (npc and npc.BuildNameIndexAsync and npc.IdsByName) then return end
-  if not (C_Timer and C_Timer.After) then return end
-  nameState = "building"
-  local co = coroutine.create(function() npc.BuildNameIndexAsync(500) end)
-  local function step()
-    local ok = coroutine.resume(co)
-    if not ok then nameState = "failed"; return end
-    if coroutine.status(co) == "dead" then
-      nameState = "ready"
-      if onReady then pcall(onReady) end
-      return
+  if nameStarted or not d or not (C_Timer and C_Timer.After) then return end
+  local list = {}
+  for _, k in ipairs(NAME_ENTITIES) do
+    local e = d[k]
+    if e and e.BuildNameIndexAsync and e.IdsByName then list[#list + 1] = k end
+  end
+  if #list == 0 then return end
+  nameStarted = true
+  local i = 1
+  local function run()
+    local k = list[i]
+    if not k then return end
+    nameStates[k] = "building"
+    local co = coroutine.create(function() d[k].BuildNameIndexAsync(500) end)
+    local function step()
+      local ok = coroutine.resume(co)
+      if ok and coroutine.status(co) ~= "dead" then C_Timer.After(0, step); return end
+      nameStates[k] = ok and "ready" or "failed"
+      if ok and onReady then pcall(onReady, k) end
+      i = i + 1
+      C_Timer.After(0, run)
     end
     C_Timer.After(0, step)
   end
-  C_Timer.After(0, step)
+  run()
+end
+
+-- Nummer zum englischen Namen; zweiter Wert: Antwort endgültig (Verzeichnis fertig oder nicht vorhanden)
+function Q:IdByName(entity, name)
+  local d = db()
+  local e = d and d[entity]
+  if not (e and e.IdsByName and e.BuildNameIndexAsync) or type(name) ~= "string" then return nil, true end
+  local st = nameStates[entity]
+  if st ~= "ready" then return nil, st == "failed" end
+  local ok, ids = pcall(e.IdsByName, name)
+  return (ok and type(ids) == "table" and tonumber(ids[1])) or nil, true
+end
+
+-- Name in Spielsprache (QuestieDB übersetzt beim Lesen)
+function Q:LocalName(entity, id)
+  local n = get(entity, id, "name")
+  return type(n) == "string" and n or nil
 end
 
 function Q:NpcIdByName(name)
-  if nameState ~= "ready" or type(name) ~= "string" then return nil end
-  local d = db()
-  local ok, ids = pcall(d.Npc.IdsByName, name)
-  return ok and type(ids) == "table" and tonumber(ids[1]) or nil
+  return (self:IdByName("Npc", name))
 end
 
 function Q:GetNpcName(id)

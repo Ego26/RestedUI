@@ -95,12 +95,13 @@ function Mapping.FixZoneName(text, right, zoneNames)
   return text
 end
 
-function Mapping.MapElement(el, deps)
+-- ctx: Kontext des Schritts für Namen in Spielsprache (GuideNames.StepContext)
+function Mapping.MapElement(el, deps, ctx)
   if type(el) ~= "table" then return nil end
   local text
   local kind = Mapping.TaskKind(el.tag)
   if hasText(el.text) then
-    text = deps.formatText(el.text)
+    text = deps.formatText(el.text, ctx)
     if el.tag == "zone" and el.map and deps.mapName then
       local okN, right = pcall(deps.mapName, el.map)
       local okZ, names = pcall(function() return deps.zoneNames and deps.zoneNames() or nil end)
@@ -206,6 +207,8 @@ function Mapping.MapStep(step, deps)
   }
   local seenUnits = {}
   local elements = step.elements or {}
+  local okC, ctx = pcall(function() return deps.stepContext and deps.stepContext(step) or nil end)
+  ctx = okC and ctx or nil
   for i = 1, #elements do
     local el = elements[i]
     if type(el) == "table" then
@@ -217,7 +220,7 @@ function Mapping.MapStep(step, deps)
       if not out.location and el.tag == "goto" and el.zone then
         out.location = { mapID = el.zone, x = el.x, y = el.y }
       end
-      local task = Mapping.MapElement(el, deps)
+      local task = Mapping.MapElement(el, deps, ctx)
       if task and not task.hidden then
         out.tasks[#out.tasks + 1] = task
       end

@@ -195,6 +195,15 @@ return {
     T.truthy(ns.L.CHAR_HINT); T.truthy(ns.L.CHAR_HINT_DESC)
   end,
 
+  -- Nutzerwunsch: Namen im Guide-Text in Spielsprache, abschaltbar
+  ["Schalter: Namen im Guide-Text in Spielsprache, standardmäßig an"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("gameNames")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "gameNames")
+    T.eq(ns.DEFAULTS.window.gameNames, true)
+    T.truthy(ns.L.GAME_NAMES); T.truthy(ns.L.GAME_NAMES_DESC)
+  end,
+
   -- Nutzer-Kommentar (cralor): Schalter für das NPC-Porträt
   ["Schalter: NPC-Porträt, standardmäßig an"] = function()
     local ns = load("deDE")

@@ -50,7 +50,8 @@ local function queue(event)
 end
 
 -- Text wie RestedXP selbst aufbereiten (GuideWindow.lua:1323)
-local function formatText(raw)
+-- ctx: Kontext des Schritts (GuideNames.StepContext) für Namen in Spielsprache
+local function formatText(raw, ctx)
   local ok, text = pcall(function()
     return rxp.ReplaceNpcIds(rxp.locale.Get(raw))
   end)
@@ -58,9 +59,26 @@ local function formatText(raw)
     -- deutsche Texte: Umlaute (RestedXPs Übersetzung) und Ortsnamen wie der Client („Southshore“)
     if ns.Umlaut then text = ns.Umlaut.Fix(text) end
     if ns.PlaceNames then text = ns.PlaceNames.Fix(text) end
+    -- Namen in den Farbmarken (NPCs, Beute, Objekte) in Spielsprache
+    if ns.GuideNames then
+      local okN, named = pcall(ns.GuideNames.Fix, text, ctx)
+      if okN and type(named) == "string" then text = named end
+    end
     return text
   end
   return raw
+end
+
+-- Gegenstände des Schritts in Spielsprache (nur wenn Namen übersetzt werden)
+local function stepContext(step)
+  local GN = ns.GuideNames
+  local setting = ns.db and ns.db.window and ns.db.window.gameNames
+  if not (GN and GN.Active(GetLocale and GetLocale() or nil, setting)) then return nil end
+  return GN.StepContext(step.elements, GN.ItemName, function(questId)
+    if not (rxp and type(rxp.GetQuestObjectives) == "function") then return nil end
+    local okO, list = pcall(rxp.GetQuestObjectives, questId)
+    return okO and type(list) == "table" and list or nil
+  end)
 end
 
 -- Zielart eines Questziels (monster/item/object/…) aus RestedXPs Questdaten, für das Symbol
@@ -90,6 +108,8 @@ local function creatureName(name)
   return rxp.GetCreatureName(name)
 end
 
+function Adapter:CreatureName(name) return creatureName(name) end
+
 -- Zonennamen aus dem Spiel (für „.zone“-Schritte mit falschem Zonennamen im Text), einmal gesammelt
 local function mapName(id)
   local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
@@ -114,6 +134,7 @@ end
 
 local mapDeps = {
   formatText = formatText,
+  stepContext = stepContext,
   creatureName = creatureName,
   mapName = mapName,
   zoneNames = zoneNames,

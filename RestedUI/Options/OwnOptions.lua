@@ -52,6 +52,8 @@ function OO.Sections()
       { key = "ticks", label = "TICKS", kind = "toggle", path = { "window", "ticks" }, onChange = refreshWindow },
       { key = "flightBar", label = "FLIGHT_BAR", kind = "toggle", path = { "window", "flightBar" }, onChange = refreshWindow },
       { key = "charHint", label = "CHAR_HINT", kind = "toggle", path = { "window", "charHint" }, onChange = refreshWindow },
+      { key = "gameNames", label = "GAME_NAMES", kind = "toggle", path = { "window", "gameNames" },
+        onChange = function() if ns.GuideNames then ns.GuideNames.Reset() end; refreshWindow() end },
       { key = "portrait", label = "SHOW_PORTRAIT", kind = "toggle", path = { "window", "portrait" }, onChange = refreshWindow },
       { key = "mapPreview", label = "MAP_PREVIEW", kind = "toggle", path = { "window", "mapPreview" },
         onChange = refreshWindow },

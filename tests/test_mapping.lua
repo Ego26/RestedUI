@@ -36,6 +36,16 @@ return {
     T.eq(M.FixZoneName("Lauf zum Teufelswald", nil, zones), "Lauf zum Teufelswald", "ohne Zielname bleibt")
   end,
 
+  -- Namen im Guide-Text in Spielsprache: Text wird mit dem Schritt-Kontext (Gegenstände) aufbereitet
+  ["MapStep: Text bekommt den Kontext des Schritts"] = function()
+    local got = {}
+    local s = load().MapStep({ index = 1, elements = { { text = "a" }, { text = "b" } } },
+      deps({ stepContext = function(step) return { loot = #step.elements } end,
+             formatText = function(t, ctx) got[#got + 1] = ctx and ctx.loot; return t end }))
+    T.eq(#s.tasks, 2)
+    T.eq(got[1], 2); T.eq(got[2], 2)
+  end,
+
   ["MapStep: .zone-Schritt mit falscher Zone im Text"] = function()
     local s = load().MapStep({ index = 1, elements = { { tag = "zone", map = 1431, text = "Lauf zum Teufelswald" } } },
       deps({ formatText = function(t) return t end, mapName = function(id) return id == 1431 and "Dämmerwald" or nil end,
