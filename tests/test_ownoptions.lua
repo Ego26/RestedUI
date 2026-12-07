@@ -60,6 +60,25 @@ return {
     if not ok then error(err, 0) end
   end,
 
+  ["fontFace: Liste ohne Schriften, denen Buchstaben fehlen; gewählte bleibt"] = function()
+    local ns = load()
+    ns.db = { window = { fontFace = "lsm:MoK" } }
+    local oldLS = _G.LibStub
+    local m = {
+      List = function() return { "Harry P", "MoK", "Expressway" } end,
+      Fetch = function(_, _, name) return "Fonts/" .. name .. ".ttf" end,
+    }
+    _G.LibStub = function() return m end
+    ns.W = { FontCovers = function(path) return path ~= "Fonts/Harry P.ttf" and path ~= "Fonts/MoK.ttf" end }
+    local ok, err = pcall(function()
+      local t = {}
+      for _, e in ipairs(ns.OwnOptions.Find("fontFace").values()) do t[#t + 1] = e.value end
+      T.eq(table.concat(t, ","), "auto,inter,friz,arialn,lsm:Expressway,lsm:MoK")
+    end)
+    _G.LibStub = oldLS
+    if not ok then error(err, 0) end
+  end,
+
   ["skin: zwei Werte, Reload-Bestätigung, zuerst unter Darstellung"] = function()
     local ns = load()
     local it = ns.OwnOptions.Find("skin")

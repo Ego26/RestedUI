@@ -21,8 +21,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   für alles, was RestedUI zeichnet: Inter, Friz Quadrata (die Schrift des
   Spiels), Arial Narrow oder jede Schrift, die ein anderes Addon über
   LibSharedMedia teilt. „Passend zum Aussehen“ nimmt Inter bei Modern und
-  Friz Quadrata bei Blizzard. Die Änderung wirkt sofort, ohne Reload;
-  „Schriftgröße“ bleibt, wo sie war.
+  Friz Quadrata bei Blizzard. Schriften, die die Buchstaben deiner
+  Spielsprache nicht zeigen können (auf einem deutschen Client etwa die
+  Umlaute), stehen nicht in der Liste. Die Änderung wirkt sofort, ohne
+  Reload; „Schriftgröße“ bleibt, wo sie war.
 - **Flugzeit im Guide-Fenster.** Im Flug zeigt eine schmale Leiste oben
   im Fenster, wohin es geht und wie lange noch bis zur Landung. RestedUI
   lernt jetzt die Dauer jeder Strecke, die du fliegst: Strecken, die

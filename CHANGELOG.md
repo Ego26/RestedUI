@@ -20,8 +20,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   everything RestedUI draws: Inter, Friz Quadrata (the game's font),
   Arial Narrow, or any font another addon shares through LibSharedMedia.
   "Match the look" uses Inter for Modern and Friz Quadrata for Blizzard.
-  The change shows at once, no reload needed; "Font size" stays where it
-  was.
+  Fonts that can't show the letters of your game language (umlauts on a
+  German client, for example) are left out of the list. The change shows
+  at once, no reload needed; "Font size" stays where it was.
 - **Flight time in the guide window.** While you fly, a slim bar at the
   top of the window shows where you're headed and how long until you
   land. RestedUI now learns the time of every route you fly, so routes

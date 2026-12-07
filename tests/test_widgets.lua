@@ -212,6 +212,45 @@ return {
     if not ok then error(err, 0) end
   end,
 
+  -- Nutzerwunsch: Schriften ohne Umlaute aus der Liste; Messung über einen versteckten Text, Ergebnis
+  -- gemerkt, unklar (noch nicht geladen) wird später neu gemessen
+  ["FontCovers misst die Schrift und merkt sich das Ergebnis"] = function()
+    local ns = load("normal")
+    local NOTDEF, calls = ns.Fonts.NOTDEF, 0
+    local loaded = { ["Fonts/good.ttf"] = true }
+    local oldCF, oldUI, oldGL = _G.CreateFrame, _G.UIParent, _G.GetLocale
+    _G.UIParent, _G.GetLocale = {}, function() return "deDE" end
+    _G.CreateFrame = function()
+      local f = mockFrame()
+      function f:CreateFontString()
+        local fs = fontString()
+        function fs:SetAllPoints() end
+        function fs:GetStringWidth()
+          calls = calls + 1
+          if not loaded[self.path] then return 0 end
+          if self.text == NOTDEF then return 9 end
+          if self.path == "Fonts/harry.ttf" and self.text == "ä" then return 9 end
+          return #self.text + 3
+        end
+        return fs
+      end
+      return f
+    end
+    local ok, err = pcall(function()
+      T.eq(ns.W.FontCovers("Fonts/good.ttf"), true)
+      local n = calls
+      T.eq(ns.W.FontCovers("Fonts/good.ttf"), true)
+      T.eq(calls, n, "gemerkt")
+      T.eq(ns.W.FontCovers("Fonts/harry.ttf"), nil, "noch nicht geladen: unklar")
+      loaded["Fonts/harry.ttf"] = true
+      ns.W.ForgetFontCovers() -- statt eine Sekunde zu warten
+      T.eq(ns.W.FontCovers("Fonts/harry.ttf"), false)
+      T.eq(ns.W.FontCovers(nil), nil)
+    end)
+    _G.CreateFrame, _G.UIParent, _G.GetLocale = oldCF, oldUI, oldGL
+    if not ok then error(err, 0) end
+  end,
+
   ["Spät registrierte LSM-Schrift greift per Callback"] = function()
     local paths, cb = {}, nil
     local lsm = {

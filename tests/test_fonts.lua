@@ -95,4 +95,55 @@ return {
       T.eq(values(ns.Fonts.Faces(m)), "auto,inter,friz,arialn,lsm:Expressway")
     end)
   end,
+  -- Nutzerwunsch: Schriften, die die Buchstaben der Spielsprache nicht zeigen (Harry P: keine Umlaute,
+  -- Kästchen), fliegen aus der Liste. Fehlendes Zeichen = gleich breit wie ein Zeichen, das keine Schrift
+  -- hat (Ersatzkästchen), oder 0 breit.
+  ["Covers: deutsche Schrift braucht Umlaute"] = function()
+    local ns = load()
+    local NOTDEF = ns.Fonts.NOTDEF
+    local function font(missing, mono)
+      return function(text)
+        if text == NOTDEF then return 9 end
+        if mono then return 9 end
+        for _, m in ipairs(missing) do if text == m then return 9 end end
+        return #text + 3 -- Zeichen unterschiedlich breit
+      end
+    end
+    T.eq(ns.Fonts.Covers(font({})), true)
+    T.eq(ns.Fonts.Covers(font({ "ä" })), false, "Harry P: kein ä")
+    T.eq(ns.Fonts.Covers(font({ "a" })), false, "Symbolschrift ohne Buchstaben")
+    T.eq(ns.Fonts.Covers(font({}, true)), nil, "gleich breite Zeichen: unklar → bleibt")
+    T.eq(ns.Fonts.Covers(function() return 0 end), nil, "nicht geladen: unklar → bleibt")
+    T.eq(ns.Fonts.Covers(function() return nil end), nil, "nicht messbar")
+  end,
+
+  ["Covers: Englisch prüft nur lateinische Buchstaben"] = function()
+    local ns = load()
+    _G.GetLocale = function() return "enUS" end
+    local NOTDEF = ns.Fonts.NOTDEF
+    local ok, err = pcall(function()
+      T.eq(ns.Fonts.Covers(function(t) if t == NOTDEF or t == "ä" then return 9 end return #t + 3 end), true)
+    end)
+    _G.GetLocale = function() return "deDE" end
+    if not ok then error(err, 0) end
+  end,
+
+  ["Faces: Schriften ohne die Buchstaben fallen raus, die gewählte bleibt"] = function()
+    local ns = load()
+    local m = lsm({ "Harry P", "Expressway", "MoK" }, {
+      ["Harry P"] = "Fonts/harry.ttf", Expressway = "Fonts/exp.ttf", MoK = "Fonts/mok.ttf" })
+    local covers = function(path) return path ~= "Fonts/harry.ttf" and path ~= "Fonts/mok.ttf" end
+    T.eq(values(ns.Fonts.Faces(m, covers)), "auto,inter,friz,arialn,lsm:Expressway")
+    T.eq(values(ns.Fonts.Faces(m, covers, "lsm:MoK")), "auto,inter,friz,arialn,lsm:Expressway,lsm:MoK",
+      "gewählte Schrift bleibt sichtbar")
+    T.eq(values(ns.Fonts.Faces(m, function() return nil end)), "auto,inter,friz,arialn,lsm:Expressway,lsm:Harry P,lsm:MoK",
+      "unklar: alles bleibt")
+  end,
+  -- ruRU/koKR/zhCN: Inter und Arial Narrow haben keine kyrillischen/CJK-Zeichen → auch die festen Einträge
+  ["Faces: feste Schriften ohne die Zeichen der Sprache fallen raus"] = function()
+    local ns = load()
+    local covers = function(path) return path ~= ns.Fonts.Path("arialn", "regular", "modern") end
+    T.eq(values(ns.Fonts.Faces(nil, covers)), "auto,inter,friz")
+    T.eq(values(ns.Fonts.Faces(nil, covers, "arialn")), "auto,inter,friz,arialn", "gewählte bleibt")
+  end,
 }

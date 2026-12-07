@@ -37,7 +37,11 @@ function OO.Sections()
         display = function(v) return ns.L["SKIN_" .. string.upper(v)] end, confirm = "SKIN_RELOAD",
         active = function() return ns.Theme and ns.Theme.Skin and ns.Theme.Skin() or nil end },
       { key = "fontFace", label = "FONT_FACE", kind = "select", path = { "window", "fontFace" },
-        values = function() return ns.Fonts.Faces(ns.Fonts.LSM()) end,
+        -- ohne Schriften, die die Buchstaben der Spielsprache nicht zeigen (Harry P: keine Umlaute)
+        values = function()
+          local db = ns.db and ns.db.window
+          return ns.Fonts.Faces(ns.Fonts.LSM(), ns.W and ns.W.FontCovers, db and db.fontFace)
+        end,
         onChange = function()
           if ns.W then ns.W.ApplyFonts() end
           refreshWindow()

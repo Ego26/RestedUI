@@ -483,6 +483,36 @@ end
 
 function W.ResetLayoutScale() widthFactor = nil end
 
+-- Zeigt die Schrift die Buchstaben der Spielsprache (ns.Fonts.Covers)? Gemessen an einem versteckten
+-- Text; true/false gemerkt. Unklar (Schrift lädt erst) frühestens nach 1 s neu messen: die Liste fragt
+-- bei jedem Auffrischen. Laden passiert hier, also erst beim Öffnen des Zahnrad-Menüs, nicht beim Login
+-- (CJK-Schriften sind über 10 MB groß).
+local covered, unclearAt, probe = {}, {}, nil
+function W.FontCovers(path)
+  if type(path) ~= "string" or path == "" then return nil end
+  if covered[path] ~= nil then return covered[path] end
+  if not (CreateFrame and UIParent and ns.Fonts and ns.Fonts.Covers) then return nil end
+  local now = GetTime and GetTime() or 0
+  if unclearAt[path] and now - unclearAt[path] < 1 then return nil end
+  preload(path)
+  if not probe then
+    local f = CreateFrame("Frame", nil, UIParent)
+    f:Hide()
+    probe = f:CreateFontString()
+  end
+  local ok, set = pcall(probe.SetFont, probe, path, 16, "")
+  if not ok or set == false then return nil end
+  local r = ns.Fonts.Covers(function(text)
+    probe:SetText(text)
+    return probe:GetStringWidth()
+  end)
+  if r == nil then unclearAt[path] = now else covered[path] = r end
+  return r
+end
+
+-- unklare Messungen sofort wiederholen dürfen (neue Schrift angemeldet)
+function W.ForgetFontCovers() unclearAt = {} end
+
 function W.LayoutScale()
   if not widthFactor then widthFactor = measureWidth() end
   return W.FontScale() * widthFactor
