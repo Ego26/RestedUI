@@ -149,6 +149,57 @@ local function setTick(row, state, tasks)
   if state == "done" or state == "ticked" then row.badgeKind, row.badgeColor = "done", nil end
 end
 
+-- „Click here …“-Zeile (RestedXPs .link): Linksklick öffnet RestedXPs Fenster zum Kopieren der Adresse
+-- (Reddit: mit RestedUI tat der Klick nichts). Tooltip nur bei solchen Zeilen
+function GW.LinkTip(task)
+  return task and task.url and L("LINK_TIP") or nil
+end
+
+local function openLink(task)
+  if task and task.url and ns.Adapter and ns.Adapter.OpenLink then return ns.Adapter:OpenLink(task) end
+  return false
+end
+
+-- Linksklick ist für „Pfeil auf dieses Ziel“ reserviert; Rechtsklick = Menü
+-- Sammelzeile „N Ziele erledigt“: Linksklick klappt die erledigten Ziele auf und zu
+function GW.TaskRowClick(row, button)
+  if button == "LeftButton" and row.summary then
+    GW.showDone = not GW.showDone
+    GW:Refresh()
+  elseif button == "LeftButton" then
+    openLink(row.task)
+  elseif button == "RightButton" and row.task and ns.ContextMenu then
+    ns.ContextMenu:Open({ stepIndex = row.stepIndex, task = row.task })
+  end
+end
+
+-- Zeile in „Nebenbei“/„Danach“: Rechtsklick = Menü, Linksklick in „Danach“ = Vorschau, sonst Adresse
+function GW.SmallRowClick(row, button)
+  local ctx = row.ctx
+  if not ctx then return end
+  if button == "RightButton" then
+    if ns.ContextMenu then ns.ContextMenu:Open({ stepIndex = ctx.stepIndex, task = ctx.task }) end
+  elseif ctx.preview then
+    GW:ShowPreview(ctx.stepIndex)
+  else
+    openLink(ctx.task)
+  end
+end
+
+local function showLinkTip(row, task)
+  local tip = GW.LinkTip(task)
+  if not (tip and GameTooltip) then return false end
+  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+  GameTooltip:SetText(tip, 1, 1, 1, 1, true)
+  GameTooltip:AddLine(task.url, 0.7, 0.7, 0.75, true)
+  GameTooltip:Show()
+  return true
+end
+
+local function hideTip(row)
+  if GameTooltip and GameTooltip:IsOwned(row) then GameTooltip:Hide() end
+end
+
 local function createTaskRow(parent)
   local row = CreateFrame("Button", nil, parent)
   row.sep = topSeparator(row)
@@ -190,17 +241,10 @@ local function createTaskRow(parent)
   row.party = W.Text(row, 11, "regular", "muted")
   row.party:SetJustifyH("LEFT")
   row.party:Hide()
-  -- Linksklick ist für „Pfeil auf dieses Ziel“ reserviert; Rechtsklick = Menü
-  -- Sammelzeile „N Ziele erledigt“: Linksklick klappt die erledigten Ziele auf und zu
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  row:SetScript("OnClick", function(self, button)
-    if button == "LeftButton" and self.summary then
-      GW.showDone = not GW.showDone
-      GW:Refresh()
-    elseif button == "RightButton" and self.task and ns.ContextMenu then
-      ns.ContextMenu:Open({ stepIndex = self.stepIndex, task = self.task })
-    end
-  end)
+  row:SetScript("OnClick", GW.TaskRowClick)
+  row:SetScript("OnEnter", function(self) showLinkTip(self, self.task) end)
+  row:SetScript("OnLeave", hideTip)
   return row
 end
 
@@ -274,14 +318,7 @@ end
 local function createSmallRow(parent)
   local row = CreateFrame("Button", nil, parent)
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  row:SetScript("OnClick", function(self, button)
-    if not self.ctx then return end
-    if button == "RightButton" then
-      if ns.ContextMenu then ns.ContextMenu:Open({ stepIndex = self.ctx.stepIndex, task = self.ctx.task }) end
-    elseif self.ctx.preview then
-      GW:ShowPreview(self.ctx.stepIndex)
-    end
-  end)
+  row:SetScript("OnClick", GW.SmallRowClick)
   -- wie die Aufgaben der Schrittkarte (Spieltest: Symbole und Text saßen anders als oben)
   row.sep = topSeparator(row)
   row.badge = W.Badge(row)
@@ -303,6 +340,7 @@ local function createSmallRow(parent)
   row.text:SetWordWrap(true)
   if row.text.SetMaxLines then pcall(row.text.SetMaxLines, row.text, 3) end
   row:SetScript("OnEnter", function(self)
+    if self.ctx and not self.ctx.preview and showLinkTip(self, self.ctx.task) then return end
     if not (GameTooltip and self.text.IsTruncated and self.text:IsTruncated()) then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(self.text:GetText() or "", 1, 1, 1, 1, true)

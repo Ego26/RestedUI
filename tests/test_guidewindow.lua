@@ -478,6 +478,38 @@ return {
   end,
 
   -- letzter Schritt mit Nachfolger: Weiter-Knopf wird „Nächster Guide“
+  -- Reddit: „Click here for a video guide“ tat mit RestedUI nichts. Linksklick auf die Zeile öffnet
+  -- RestedXPs Fenster zum Kopieren der Adresse, die Maus darüber sagt es
+  ["Link-Zeile: Linksklick öffnet die Adresse, Tooltip sagt es; andere Zeilen nicht"] = function()
+    local ns, restore = load()
+    local opened = {}
+    ns.Adapter = { OpenLink = function(_, task) opened[#opened + 1] = task.url; return true end }
+    local GW = ns.GuideWindow
+    local link = { kind = "note", info = true, text = "Click here", url = "https://x" }
+    GW.TaskRowClick({ task = link }, "LeftButton")
+    GW.TaskRowClick({ task = { kind = "note", text = "Hinweis" } }, "LeftButton")
+    GW.SmallRowClick({ ctx = { stepIndex = 3, task = link } }, "LeftButton")
+    restore()
+    T.eq(#opened, 2)
+    T.eq(opened[1], "https://x")
+    T.eq(GW.LinkTip(link), ns.L.LINK_TIP)
+    T.eq(GW.LinkTip({ text = "Hinweis" }), nil)
+    T.eq(GW.LinkTip(nil), nil)
+    T.truthy(ns.L.LINK_TIP ~= "LINK_TIP")
+  end,
+
+  ["Kleine Zeile: Linksklick in Danach bleibt Vorschau, auch mit Adresse"] = function()
+    local ns, restore = load()
+    local opened, preview = 0, nil
+    ns.Adapter = { OpenLink = function() opened = opened + 1; return true end }
+    local GW = ns.GuideWindow
+    GW.ShowPreview = function(_, i) preview = i end
+    GW.SmallRowClick({ ctx = { stepIndex = 51, preview = true, task = { url = "https://x" } } }, "LeftButton")
+    restore()
+    T.eq(preview, 51)
+    T.eq(opened, 0)
+  end,
+
   ["Weiter-Knopf am Guide-Ende: Nächster Guide"] = function()
     local GW = build(function(ns, created)
       if created then return end

@@ -796,6 +796,22 @@ return {
     S.uninstall()
   end,
 
+  ["OpenLink: RestedXPs Fenster zum Kopieren der Adresse, ohne Adresse nichts"] = function()
+    local rxp = S.newRXP()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:OpenLink({ url = "https://x" }), false, "RestedXP ohne comms.OpenLink")
+    local opened
+    rxp.comms = { OpenLink = function(url) opened = url end }
+    T.eq(ns.Adapter:OpenLink({ url = "https://www.youtube.com/watch?v=abc" }), true)
+    T.eq(opened, "https://www.youtube.com/watch?v=abc")
+    opened = nil
+    T.eq(ns.Adapter:OpenLink({ text = "keine Adresse" }), false)
+    T.eq(ns.Adapter:OpenLink(nil), false)
+    T.eq(opened, nil)
+    S.uninstall()
+  end,
+
   ["Überspringen ruft OnComplete einmal"] = function()
     local rxp = S.newRXP()
     local ns = setup({ rxp = rxp })

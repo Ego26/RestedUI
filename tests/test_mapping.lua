@@ -53,6 +53,17 @@ return {
     T.eq(t.text, "Lädt …"); T.eq(t.loading, true); T.eq(t.completed, false)
   end,
 
+  -- Reddit: „Click here“-Zeilen (RestedXPs .link) liefen mit RestedUI ins Leere – die Adresse kommt mit
+  ["MapElement: Link-Zeile behält die Adresse, andere Zeilen nicht"] = function()
+    local M = load()
+    local t = M.MapElement({ tag = "link", textOnly = true, text = "Click here for a video guide",
+      url = "https://www.youtube.com/watch?v=abc" }, deps())
+    T.eq(t.url, "https://www.youtube.com/watch?v=abc")
+    T.eq(t.info, true)
+    T.eq(M.MapElement({ tag = "link", textOnly = true, text = "x", url = "" }, deps()).url, nil)
+    T.eq(M.MapElement({ textOnly = true, text = "x", url = "https://x" }, deps()).url, nil, "nur .link")
+  end,
+
   ["MapElement: Ziel mit Text bleibt bei RestedXPs Text"] = function()
     local t = load().MapElement({ tag = "complete", questId = 5, obj = 1, text = "Wölfe 2/8" },
       deps({ questObjective = function() return "anders: 9/9", true end }))

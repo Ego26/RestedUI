@@ -428,6 +428,18 @@ function Adapter:SetTaskSkipped(task, value)
   queue(ns.E.TASKS_UPDATED)
 end
 
+-- „Click here“-Zeile: RestedXPs eigenes Fenster zum Kopieren der Adresse (functions.lua LinkOnClick).
+-- true, wenn es geöffnet wurde
+function Adapter:OpenLink(task)
+  local url = task and task.url
+  local comms = rxp and rxp.comms
+  if not (type(url) == "string" and url ~= "" and type(comms) == "table" and type(comms.OpenLink) == "function") then
+    return false
+  end
+  comms.OpenLink(url)
+  return true
+end
+
 -- „Als erledigt markieren“ (wie Zygor): RestedXPs eigenes Abhaken
 function Adapter:CompleteTask(task)
   if not (rxp and task and task.ref and type(rxp.SetElementComplete) == "function") then return end

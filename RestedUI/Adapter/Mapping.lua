@@ -149,6 +149,9 @@ function Mapping.MapElement(el, deps, ctx)
     -- springen, „unter Stufe“) sind keine Ziele
     xpGoal = (el.tag == "xp" and el.level and not (el.skipstep or el.ref or el.reverseLogic))
       and { level = el.level, xp = el.xp or 0 } or nil,
+    -- „Click here …“-Zeile (RestedXPs .link): Klick öffnet RestedXPs Fenster zum Kopieren der Adresse
+    -- (Reddit: ohne die Adresse lief der Klick mit RestedUI ins Leere)
+    url = (el.tag == "link" and type(el.url) == "string" and el.url ~= "") and el.url or nil,
     ref = el,
   }
 end
