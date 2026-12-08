@@ -12,7 +12,8 @@ Route.DEFAULTS = {
   learnMaxDetourSec = 60,
   flyOverheadSec = 20,   -- Ansprechen, Aufsteigen, Landen
   walkFactor = 1.3,      -- Fußwege sind länger als die Luftlinie (Berge, Tore, Brücken)
-  atFlightMasterRadius = 40, -- yd: steht schon am Flugmeister → jede Ersparnis zählt
+  atFlightMasterRadius = 40, -- yd: steht schon am Flugmeister → jede Ersparnis zählt …
+  atFlightMasterRest = 1 / 3, -- … wenn der Rest zu Fuß nach der Landung höchstens dieser Anteil der Luftlinie ist
   hearthSec = 20,        -- Ruhestein: 10 s Zauber + Ankommen
   hearthMinRoute = 120,  -- s: kürzere Wege nie per Ruhestein (der Guide-Schritt gilt dann später)
   hearthSaveFactor = 0.4, -- ohne Guide-Schritt: Ruhestein muss so viel der Reisezeit sparen …
@@ -210,6 +211,12 @@ function Route.Plan(player, target, nodes, flightTime, speed, opts, edges, islan
       if l.kind ~= "walk" then firstFly = l.kind == "fly" and l or nil; break end
     end
     local atFM = firstFly and dist(player, firstFly.from) <= opt(opts, "atFlightMasterRadius")
+    -- Spieltest Booty Bay → Nesingwary: nicht wegfliegen, um die halbe Strecke zurückzulaufen (die Ersparnis ist
+    -- dann nur geschätzt, und die Wahl kippte bei jedem Schritt zwischen Flug und Fußweg)
+    local last = best.legs[#best.legs]
+    if atFM and last and last.kind == "walk" and last.from and last.to then
+      atFM = dist(last.from, last.to) <= dist(player, target) * opt(opts, "atFlightMasterRest")
+    end
     if not directLegs or (saved > 0 and (atFM
         or (saved >= opt(opts, "minSaveSec") and saved >= walkCost * opt(opts, "minSaveFactor")))) then
       local legs, mode = best.legs, "fly"

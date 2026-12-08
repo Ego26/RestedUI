@@ -82,6 +82,23 @@ return {
     T.eq(r.mode, "walk")
   end,
 
+  -- Spieltest 08.12. (Allianz, Booty Bay → Hemet Nesingwary, Schlingendorntal II Schritt 77): am Flugmeister
+  -- stehend zeigte die Karte „nach Späherkuppe fliegen, dann 1500 yd zurück nach Süden laufen“ (geschätzt 55 s
+  -- schneller), ein paar Schritte weiter den Fußweg. Wegfliegen, um die halbe Strecke zurückzulaufen, ist kein
+  -- echter Vorteil: „jede Ersparnis zählt“ gilt nur, wenn der Flug dich nah ans Ziel bringt. Echte RestedXP-Daten.
+  ["am Flugmeister: kein Flug, der dich weit vom Ziel absetzt (Booty Bay → Nesingwary)"] = function()
+    local BB = { id = 19, wx = 464.15, wy = -14473.05, instance = 0, known = true, name = "Booty Bay" }
+    local SH = { id = 4, wx = 1036.68, wy = -10628.89, instance = 0, known = true, name = "Sentinel Hill" }
+    local DS = { id = 12, wx = -1261.65, wy = -10515.46, instance = 0, known = true, name = "Darkshire" }
+    local times = { [19] = { [4] = 181, [12] = 175 } }
+    local fly = function(a, b) return times[a] and times[a][b] end
+    local nes = { wx = -54.9, wy = -11634.4, instance = 0 }
+    for _, off in ipairs({ 0, 20, 39, 60, 150 }) do
+      local p = { wx = BB.wx, wy = BB.wy + off, instance = 0 }
+      T.eq(load().Plan(p, nes, { BB, SH, DS }, fly, 7).mode, "walk", off .. " yd vom Flugmeister")
+    end
+  end,
+
   ["am Flugmeister, aber Flug langsamer: laufen"] = function()
     local IF = { id = 6, wx = 10, wy = 0, instance = 0, known = true }
     local MH = { id = 7, wx = 1050, wy = 140, instance = 0, known = true }
