@@ -6,6 +6,18 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Die Deckkraft-Einstellung macht jetzt das ganze Fenster durchsichtig.
+  Bisher blendete sie vor allem den Rahmen um die Karten aus: Die Karten
+  liegen auf dem Fensterhintergrund und blieben dunkel, und Tabs, Knöpfe,
+  Fortschrittsbalken und Karte änderten sich gar nicht. Jetzt folgen sie
+  alle dem Regler. Schrift und Symbole bleiben voll lesbar.
+- Die Leisten „Aktive Ziele“ und „Aktive Gegenstände“ bleiben dort, wo
+  du sie hinziehst. Einmal verschoben, wanderten sie trotzdem mit, sobald
+  das Guide-Fenster höher oder niedriger wurde, etwa beim Ein- und
+  Ausklappen. Jetzt bleibt eine gezogene Leiste stehen, wie in RestedXP.
+  Rechtsklick auf ihren Titel dockt sie wieder unter dem Fenster an.
+  Leisten, die du nie verschoben hast, sitzen wie bisher unter dem
+  Fenster.
 - „Click here“-Zeilen funktionieren wieder. Manche Schritte enthalten
   einen Link, etwa das Video, das zeigt, wie man in den Dungeon Ruinen von
   Lordaeron kommt. Mit RestedUI tat der Klick nichts, und man musste

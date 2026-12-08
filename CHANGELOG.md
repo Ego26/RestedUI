@@ -6,6 +6,17 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- The opacity setting now makes the whole window see-through. Before, it
+  mostly faded the frame around the cards: the cards sit on top of the
+  window background and stayed dark, and the tabs, buttons, progress bar
+  and map didn't change at all. Now all of them follow the slider. Text
+  and icons stay fully readable.
+- The Active Targets and Active Items bars stay where you put them. Once
+  you had dragged them, they still moved whenever the guide window got
+  taller or shorter, for example when you collapsed and expanded it. Now
+  a dragged bar stays in place, as it does in RestedXP. Right-click its
+  title to dock it under the window again. Bars you never dragged still
+  sit under the window as before.
 - "Click here" lines work again. Some steps carry a link, such as the
   video that shows how to reach the Ruins of Lordaeron dungeon. With
   RestedUI the click did nothing, and you had to turn RestedUI off to get
