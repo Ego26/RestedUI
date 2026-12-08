@@ -4,7 +4,26 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Karte „Noch nicht verfügbar“.** Ab und zu will ein Guide, dass du
+  eine Quest annimmst, die es noch gar nicht gibt, weil ihre Vorquests
+  noch in deinem Questlog stehen statt abgegeben zu sein. Der Quest-Check
+  sagt dir jetzt der Reihe nach, was zu tun ist: diese Vorquest erledigen,
+  bei diesem NPC in dieser Zone abgeben („fertig“, sobald sie es ist),
+  danach die Quest beim Questgeber annehmen. Ist eine Vorquest fertig,
+  bringt dich „Hinführen“ zur Abgabe. „Später annehmen“ hakt die Annahme
+  ab wie RestedXPs eigenes Überspringen-Kästchen, damit der Guide
+  weitergeht; braucht ein späterer Schritt die Quest, zeigt dir die Karte,
+  wo du sie bekommst. Braucht Questie oder QuestieDB, die die Vorquests
+  kennen. Gegen alle RestedXP-Guides geprüft: Sie deckt alle 15 Stellen
+  ab, an denen das vorkommt, darunter „Step One: Rock“ in Riverglades II.
+
 ### Behoben
+
+- Der Quest-Check hat eine Vorquest, die nur in deinem Log stand, schon
+  als erledigt gezählt. Schickte dich ein Guide zu einer Quest, die es
+  noch nicht gab, zeigte er deshalb gar nichts an.
 
 - Der Regler für die Deckkraft zeigt wieder Prozent („40 %“) wie die
   anderen Regler, statt „0.40“.

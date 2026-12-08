@@ -4,7 +4,26 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Added
+
+- **"Not available yet" card.** Now and then a guide asks you to accept a
+  quest you can't get yet, because its pre-quests are still in your quest
+  log instead of turned in. The quest check now spells out what to do, in
+  order: finish this pre-quest, turn it in to this NPC in this zone
+  ("ready" once it's done), then accept the quest from its quest giver.
+  As soon as a pre-quest is ready, "Guide me" takes you to the turn-in.
+  "Accept later" ticks off the accept step like RestedXP's own skip box,
+  so the guide carries on; when a later step needs the quest, the card
+  tells you where to pick it up. Needs Questie or QuestieDB, which know
+  the pre-quests. Checked against every RestedXP guide: it covers all 15
+  places where this happens, "Step One: Rock" in Riverglades II among
+  them.
+
 ### Fixed
+
+- The quest check counted a pre-quest that was only in your log as done.
+  So when a guide sent you to accept a quest that wasn't available yet,
+  it showed nothing at all.
 
 - The opacity slider shows a percentage again ("40 %") like the other
   sliders, instead of "0.40".
