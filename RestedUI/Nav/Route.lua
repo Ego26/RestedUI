@@ -283,7 +283,7 @@ end
 -- (Ruhestein zum Hafen, dann Schiff/Zeppelin).
 function Route.Hearth(route, player, target, h, speed, opts, planFrom)
   if not (route and h and h.ready and player and target) then return route end
-  -- Boot/Zeppelin zum Heimatort (H.BoatHome): der Ruhestein ist die ganze Reise
+  -- Boot/Zeppelin/Flug zum Heimatort (H.TripTask): der Ruhestein ist die ganze Reise
   if h.trip then
     -- alt: der normale Weg zum Boot bleibt als Kartenlinie (Spieltest: wer den Ruhestein nicht nutzen will)
     return { mode = "hearth", total = opt(opts, "hearthSec"), direct = route.direct, alt = route,

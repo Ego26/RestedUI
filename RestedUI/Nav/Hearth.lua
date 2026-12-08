@@ -121,6 +121,29 @@ function H.BoatHome(active, bind)
   return nil
 end
 
+-- Spieltest (Die Versunkene Stadt): „Fliegt nach Booty Bay“, obwohl der Ruhestein in Booty Bay steht und
+-- bereit ist. Offene Flug-Aufgabe zum Heimatort in einem aktiven Schritt oder nil
+local FLY_PLACE = { "[Ff]liegt nach (.+)", "[Ff]liege nach (.+)", "[Ff]ly to (.+)" }
+function H.FlyHome(active, bind)
+  if type(bind) ~= "string" or bind == "" then return nil end
+  for _, s in ipairs(active or {}) do
+    for _, t in ipairs(s.tasks or {}) do
+      if type(t) == "table" and not (t.info or t.completed or t.skipped) then
+        local place = textPlace(t.text, FLY_PLACE)
+        if place and samePlace(place, bind) then return t end
+      end
+    end
+  end
+  return nil
+end
+
+-- Art der Reise, die der Ruhestein ersetzt: "zeppelin", "ship" oder "fly"
+function H.TripKind(task)
+  local text = type(task) == "table" and tostring(task.text or "") or ""
+  if H.TravelPlace(text) then return text:find("[Zz]eppelin") and "zeppelin" or "ship" end
+  return "fly"
+end
+
 -- Spieltest: der Guide sagt „Ruhestein nach Die Nijelspitze“, der Heimatort ist aber Beutebucht (den
 -- „Heimatort setzen“-Schritt übersprungen). Liefert den Ort aus dem Text, wenn er nicht zum Heimatort
 -- passt; nil, wenn er passt oder sich nichts sicher sagen lässt.
@@ -173,7 +196,7 @@ end
 -- Schritt blieb sonst hängen, weil man den Ruhestein nie benutzt). zones = Namen des aktuellen Orts.
 function H.Arrived(active, bind, zones, near)
   -- Boot zum Heimatort (per Ruhestein oder doch mit dem Boot): angekommen, wenn der Ort passt
-  local boat = H.BoatHome(active, bind)
+  local boat = H.BoatHome(active, bind) or H.FlyHome(active, bind)
   if boat then
     for _, z in ipairs(zones or {}) do
       if type(z) == "string" and samePlace(z, bind) then return boat end
@@ -286,7 +309,9 @@ local function learnHere()
   if ns.cdb and H.Learn(ns.cdb.hearth, bindName(), p) and ns.Navigator then ns.Navigator:Invalidate() end
 end
 
--- Boot-Schritt zum Heimatort und Ruhestein bereit (Schalter „Ruhestein klug nutzen“): diese Aufgabe, sonst nil
+-- Boot-, Zeppelin- oder Flug-Schritt zum Heimatort und Ruhestein bereit (Schalter „Ruhestein klug nutzen“):
+-- diese Aufgabe, sonst nil. Einen Flug ersetzt er nur, wenn der Guide den Ruhestein nicht in den nächsten
+-- Schritten selbst braucht (sonst fehlt er dort) und du nicht schon in der Luft bist
 function H.TripTask(steps)
   if ns.db and ns.db.nav and ns.db.nav.hearthDetour == false then return nil end
   local name = bindName()
@@ -297,7 +322,15 @@ function H.TripTask(steps)
     if not ok then return nil end
     steps = s
   end
-  return H.BoatHome(steps, name)
+  local boat = H.BoatHome(steps, name)
+  if boat then return boat end
+  local fly = H.FlyHome(steps, name)
+  if not fly or (UnitOnTaxi and UnitOnTaxi("player")) then return nil end
+  local A = ns.Adapter
+  local okC, cur = pcall(A.GetCurrentIndex, A)
+  local okU, up = pcall(A.FindUpcomingHearth, A, ((okC and cur) or 1) - 1, 9)
+  if not okU or up ~= nil then return nil end
+  return fly
 end
 
 -- Was der Navigator braucht: nil, wenn der Ruhestein nicht bereit ist

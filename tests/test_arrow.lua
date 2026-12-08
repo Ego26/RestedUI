@@ -228,6 +228,34 @@ return {
     T.eq(got[1], r, "unbekannte Wahl: Gold"); T.eq(got[3], b)
   end,
 
+  -- Spieltest 08.12.: „Fliegt nach Booty Bay“, Ruhestein in Booty Bay bereit → Ziel-Zeile nennt den Ruhestein
+  ["Ziel-Zeile: Ruhestein statt Boot, Zeppelin oder Flug"] = function()
+    local function goalFor(text, status)
+      local ns = load()
+      T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+      T.loadAddonFile("RestedUI/Nav/Hearth.lua", ns)
+      local got
+      ns.Arrow.frame = { goal = { SetText = function(_, t) got = t end } }
+      ns.Adapter = { GetActiveSteps = function() return {} end, GetCurrentIndex = function() return 22 end }
+      ns.ViewModel = { TargetStep = function() return nil end, TargetInfo = function() return nil end,
+        SideTarget = function() return nil end, ArrowGoal = function() return text end }
+      ns.Navigator = { GetState = function() return { status = status or "ok" } end }
+      ns.Hearth.TripTask = function() return { text = text } end
+      ns.Hearth.Bind = function() return "Booty Bay" end
+      local oldTime = _G.GetTime
+      _G.GetTime = function() return 0 end
+      local ok, err = pcall(ns.Arrow.UpdateGoal, ns.Arrow)
+      _G.GetTime = oldTime
+      T.truthy(ok, tostring(err))
+      return got
+    end
+    T.eq(goalFor("Fliegt nach Booty Bay im Schlingendorntal"), "Hearth to Booty Bay (instead of flying)")
+    T.eq(goalFor("Nehmt das Boot nach Booty Bay"), "Hearth to Booty Bay (instead of the boat)")
+    T.eq(goalFor("Nehmt den Zeppelin nach Booty Bay"), "Hearth to Booty Bay (instead of the zeppelin)")
+    T.eq(goalFor("Fliegt nach Booty Bay im Schlingendorntal", "taxi"), "Fliegt nach Booty Bay im Schlingendorntal",
+      "im Flug bleibt der Guide-Text")
+  end,
+
   ["Pfeil an: Pfeil sichtbar"] = function()
     local rec, computed = run(function() end)
     T.eq(computed, 1)

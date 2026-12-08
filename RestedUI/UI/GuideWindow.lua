@@ -892,7 +892,7 @@ local function taskHint(task)
     local warn = ns.Hearth.TaskWarning(task, ns.Hearth.Bind(), L("HEARTH_WRONG_BIND"))
     if warn then hint = { met = false, title = warn } end
   end
-  -- Boot/Zeppelin zum Heimatort, Ruhestein bereit (Spieltest: im Fenster stand nur „Nehmt das Boot“):
+  -- Boot/Zeppelin/Flug zum Heimatort, Ruhestein bereit (Spieltest: im Fenster stand nur „Nehmt das Boot“):
   -- grüne Zeile „Schneller: Ruhestein nach Booty Bay“
   if not hint and ns.Hearth and ns.Hearth.TripTask then
     local okT, trip = pcall(ns.Hearth.TripTask, { { tasks = { task } } })

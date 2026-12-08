@@ -395,10 +395,11 @@ function Arrow:UpdateGoal()
     local dt, dtasks = ns.ViewModel.TargetInfo(nil, dstep)
     goal = string.format(ns.L.HEARTH_DETOUR_GOAL, ns.ViewModel.ArrowGoal(dt, dtasks, false) or det.detour)
   end
-  -- Boot/Zeppelin zum Heimatort, Ruhestein bereit (wie Zygor): „Ruhestein nach Booty Bay (statt Boot)“
+  -- Boot/Zeppelin/Flug zum Heimatort, Ruhestein bereit (wie Zygor): „Ruhestein nach Booty Bay (statt Boot)“
   local okT, trip = pcall(ns.Hearth and ns.Hearth.TripTask or function() end, ok and steps or nil)
   if okT and trip and not (nav and nav.status == "taxi") then
-    local key = tostring(trip.text):find("[Zz]eppelin") and "HEARTH_ZEPPELIN_GOAL" or "HEARTH_BOAT_GOAL"
+    local kind = ns.Hearth.TripKind(trip)
+    local key = kind == "zeppelin" and "HEARTH_ZEPPELIN_GOAL" or kind == "fly" and "HEARTH_FLY_GOAL" or "HEARTH_BOAT_GOAL"
     goal = string.format(ns.L[key], ns.Hearth.Bind() or "?")
   end
   -- im Flug mit weiterer Reise nach der Landung (Schiff, Portal …): das kommt als Nächstes, nicht der Guide-Text

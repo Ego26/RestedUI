@@ -80,6 +80,76 @@ return {
     T.eq(H.BoatHome({ { tasks = { { text = boat.text, completed = true } } } }, "Booty Bay"), nil, "erledigt")
     T.eq(H.BoatHome({ { tasks = { boat } } }, nil), nil, "Heimatort unbekannt")
   end,
+  -- Spieltest 08.12. (Die Versunkene Stadt, Schritt 22): „Fliegt nach Booty Bay“, Ruhestein in Booty Bay und bereit
+  ["FlyHome: offener Flug-Schritt zum Heimatort"] = function()
+    local H = load()
+    local fly = { kind = "fly", text = "Fliegt nach Booty Bay im Schlingendorntal" }
+    T.eq(H.FlyHome({ { tasks = { fly } } }, "Booty Bay"), fly)
+    T.eq(H.FlyHome({ { tasks = { { kind = "fly", text = "Fly to Booty Bay" } } } }, "Booty Bay").text, "Fly to Booty Bay")
+    T.eq(H.FlyHome({ { tasks = { { kind = "fly", text = "Fliege nach Süderstade" } } } }, "Booty Bay"), nil, "anderes Ziel")
+    T.eq(H.FlyHome({ { tasks = { { kind = "fly", text = fly.text, completed = true } } } }, "Booty Bay"), nil, "erledigt")
+    T.eq(H.FlyHome({ { tasks = { fly } } }, nil), nil, "Heimatort unbekannt")
+    T.eq(H.BoatHome({ { tasks = { fly } } }, "Booty Bay"), nil, "kein Boot")
+  end,
+
+  ["TripKind: Boot, Zeppelin oder Flug"] = function()
+    local H = load()
+    T.eq(H.TripKind({ text = "Nehmt das Boot nach Booty Bay" }), "ship")
+    T.eq(H.TripKind({ text = "Nehmt den Zeppelin nach Orgrimmar" }), "zeppelin")
+    T.eq(H.TripKind({ kind = "fly", text = "Fliegt nach Booty Bay" }), "fly")
+  end,
+
+  ["TripTask: Flug zum Heimatort nur, wenn der Guide den Ruhestein nicht bald selbst braucht; nie im Flug"] = function()
+    local names = { "GetBindLocation", "GetItemCount", "GetItemCooldown", "GetTime", "UnitOnTaxi", "C_Container" }
+    local old = {}
+    for _, k in ipairs(names) do old[k] = _G[k] end
+    _G.GetBindLocation = function() return "Booty Bay" end
+    _G.GetItemCount = function() return 1 end
+    _G.GetItemCooldown = function() return 0, 0 end
+    _G.GetTime = function() return 1000 end
+    _G.C_Container = nil
+    local onTaxi = false
+    _G.UnitOnTaxi = function() return onTaxi end
+    local ns = {}
+    T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+    T.loadAddonFile("RestedUI/Nav/Hearth.lua", ns)
+    local H = ns.Hearth
+    local upcoming
+    ns.Adapter = { GetCurrentIndex = function() return 22 end, FindUpcomingHearth = function() return upcoming end }
+    ns.db = { nav = {} }
+    local fly = { kind = "fly", text = "Fliegt nach Booty Bay im Schlingendorntal" }
+    local boat = { kind = "goto", text = "Nehmt das Boot nach Booty Bay" }
+    T.eq(H.TripTask({ { tasks = { fly } } }), fly)
+    upcoming = { index = 25 }
+    T.eq(H.TripTask({ { tasks = { fly } } }), nil, "Guide braucht den Ruhestein bald selbst")
+    T.eq(H.TripTask({ { tasks = { boat } } }), boat, "Boot wie bisher")
+    upcoming = nil
+    onTaxi = true
+    T.eq(H.TripTask({ { tasks = { fly } } }), nil, "schon im Flug")
+    onTaxi = false
+    ns.db.nav.hearthDetour = false
+    T.eq(H.TripTask({ { tasks = { fly } } }), nil, "Schalter „Ruhestein klug nutzen“ aus")
+    for _, k in ipairs(names) do _G[k] = old[k] end
+  end,
+
+  ["Arrived: Flug-Aufgabe zum Heimatort gilt bei Ankunft dort als erledigt"] = function()
+    local H = load()
+    local fly = { kind = "fly", text = "Fliegt nach Booty Bay im Schlingendorntal" }
+    T.eq(H.Arrived({ { tasks = { fly } } }, "Booty Bay", { "Schlingendorntal", "Booty Bay" }, false), fly)
+    T.eq(H.Arrived({ { tasks = { fly } } }, "Booty Bay", { "Silberwald", "Grabesruh" }, false), nil)
+  end,
+
+  ["Pfeiltext Ruhestein statt Flug in beiden Sprachen"] = function()
+    for loc, want in pairs({ deDE = "Ruhestein nach %s (statt Flug)", enUS = "Hearth to %s (instead of flying)" }) do
+      local oldL = _G.GetLocale
+      _G.GetLocale = function() return loc end
+      local ns = {}
+      T.loadAddonFile("RestedUI/Locale.lua", ns)
+      _G.GetLocale = oldL
+      T.eq(ns.L.HEARTH_FLY_GOAL, want)
+    end
+  end,
+
   ["Arrived: Boot-Aufgabe zum Heimatort gilt bei Ankunft dort als erledigt"] = function()
     local H = load()
     local boat = { kind = "goto", text = "Nehmt das Boot nach Booty Bay" }
