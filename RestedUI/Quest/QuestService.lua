@@ -219,10 +219,11 @@ function QSvc:Refresh()
     local skipped = skippedSet(d)
     local guideIds = d.adapter:GetGuideQuestIds()
     local steps = d.adapter:GetActiveSteps()
-    local acceptedActive = {}
+    local acceptedActive, turninActive = {}, {}
     for _, step in ipairs(steps) do
       for _, t in ipairs(step.tasks or {}) do
         if t.kind == "accept" and t.questId then acceptedActive[t.questId] = true end
+        if t.kind == "turnin" and t.questId and not (t.completed or t.skipped) then turninActive[t.questId] = true end
       end
     end
     local impossible = {}
@@ -232,7 +233,7 @@ function QSvc:Refresh()
       masks = okM and m or nil
     end
     for _, step in ipairs(steps) do
-      for _, m in ipairs(ns.QuestCheck.FindMissing(step, d.state, self.getPre, acceptedActive)) do
+      for _, m in ipairs(ns.QuestCheck.FindMissing(step, d.state, self.getPre, acceptedActive, turninActive)) do
         local isSkipped = skipped[m.forQuest] or skipped[m.questId]
         for _, id in ipairs(m.chain) do if skipped[id] then isSkipped = true end end
         -- Hinweis-Quest, deren Folgequest man schon hat oder erledigt hat: nicht mehr zu bekommen →

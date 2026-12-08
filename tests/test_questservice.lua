@@ -569,6 +569,17 @@ return {
     T.eq(p.kind, "complete"); T.eq(p.questId, 95183); T.eq(p.starter.name, "Hamur")
   end,
 
+  ["Vorquests werden in einem aktiven Schritt abgegeben: keine Wartekarte"] = function()
+    local ns = load()
+    local w = world({ inLog = { [95424] = true, [95425] = true }, steps = {
+      { index = 1, tasks = { { kind = "turnin", questId = 95424 }, { kind = "turnin", questId = 95425 } } },
+      { index = 2, tasks = { { kind = "accept", questId = 95183 } } },
+    } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 0)
+  end,
+
   ["Wartekarte beim Erledigen-Schritt: Später überspringt in RestedXP nichts"] = function()
     local ns = load()
     local w = world({ steps = stepWith("complete", 95183), inLog = { [95424] = true, [95425] = true } })

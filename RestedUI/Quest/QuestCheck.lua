@@ -80,14 +80,16 @@ end
 -- Vorquests, die im Questlog stehen, aber noch nicht abgegeben sind: die Quest gibt es erst nach deren Abgabe
 -- (CurseForge, Riverglades II: der Guide nimmt „Step One: Rock“ direkt nach den Vorquests an).
 -- preQuestSingle: nur, wenn keine Alternative abgegeben ist; dann die erste im Log.
-local function waitingOn(q, state)
+-- pending: Quests, die ein aktiver Schritt gerade abgibt – „abgeben, dann annehmen“ ist die normale
+-- Reihenfolge (Spieltest Schlingendorntal, Troll-Hexerei), also nicht warten.
+local function waitingOn(q, state, pending)
   local out = {}
   for _, p in ipairs(q.preGroup or {}) do
-    if not state.completed(p) and state.inLog(p) then out[#out + 1] = p end
+    if not state.completed(p) and not pending[p] and state.inLog(p) then out[#out + 1] = p end
   end
   local single = q.preSingle or {}
   local any = false
-  for _, p in ipairs(single) do if state.completed(p) then any = true break end end
+  for _, p in ipairs(single) do if state.completed(p) or pending[p] then any = true break end end
   if not any then
     for _, p in ipairs(single) do
       if state.inLog(p) then out[#out + 1] = p break end
@@ -99,8 +101,14 @@ end
 local CHECKED = { turnin = true, complete = true }
 
 -- acceptedElsewhere: Quests, die ein anderer aktiver Schritt annimmt (Menge, optional)
-function QC.FindMissing(step, state, getQuest, acceptedElsewhere)
+-- turninElsewhere: Quests, die ein anderer aktiver Schritt abgibt (Menge, optional)
+function QC.FindMissing(step, state, getQuest, acceptedElsewhere, turninElsewhere)
   local out, seen = {}, {}
+  local pending = {}
+  for id in pairs(turninElsewhere or {}) do pending[id] = true end
+  for _, t in ipairs(step and step.tasks or {}) do
+    if t.kind == "turnin" and t.questId and not (t.completed or t.skipped) then pending[t.questId] = true end
+  end
   -- „.accept X“ und „.turnin X“ im selben Schritt (61× in den Forever-Guides): nicht fehlend
   local acceptedHere = {}
   for _, t in ipairs(step and step.tasks or {}) do
@@ -118,7 +126,7 @@ function QC.FindMissing(step, state, getQuest, acceptedElsewhere)
           for _, c in ipairs(chain) do seen[c] = true end
           -- nichts zu holen, aber Vorquests noch im Log: gibt es erst nach deren Abgabe
           local q = #chain == 1 and getQuest(id)
-          local wait = q and waitingOn(q, state) or {}
+          local wait = q and waitingOn(q, state, pending) or {}
           if #wait > 0 then
             out[#out + 1] = { questId = id, kind = "wait", forQuest = id, waitFor = wait, chain = {} }
           else
@@ -128,7 +136,7 @@ function QC.FindMissing(step, state, getQuest, acceptedElsewhere)
       elseif t.kind == "accept" and not satisfied(state, id) then
         local q = getQuest(id)
         local pre = q and missingPrereqs(q, state) or {}
-        local wait = (q and #pre == 0) and waitingOn(q, state) or {}
+        local wait = (q and #pre == 0) and waitingOn(q, state, pending) or {}
         if #wait > 0 then
           seen[id] = true
           out[#out + 1] = { questId = id, kind = "wait", forQuest = id, waitFor = wait, chain = {}, task = t }

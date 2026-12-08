@@ -84,6 +84,36 @@ return {
     T.eq(m[1].kind, "wait"); T.eq(ids(m[1].waitFor), "95425")
   end,
 
+  -- Spieltest Schlingendorntal (Troll-Hexerei): „Gebt … ab“ und „Akzeptiert …“ im selben Schritt ist die
+  -- normale Reihenfolge – keine Karte
+  ["Annahme, Vorquest wird im selben Schritt abgegeben: keine Karte"] = function()
+    local QC = load()
+    local st = state({ [95424] = true, [95425] = true })
+    T.eq(#QC.FindMissing({ tasks = { task("turnin", 95424), task("turnin", 95425), task("accept", 95183) } }, st,
+      getQuest), 0)
+    -- nur eine im Schritt abgegeben: auf die andere warten
+    local m = QC.FindMissing({ tasks = { task("turnin", 95424), task("accept", 95183) } }, st, getQuest)
+    T.eq(m[1].kind, "wait"); T.eq(ids(m[1].waitFor), "95425")
+    -- übersprungene Abgabe zählt nicht
+    local skipped = task("turnin", 95424)
+    skipped.skipped = true
+    m = QC.FindMissing({ tasks = { skipped, task("turnin", 95425), task("accept", 95183) } }, st, getQuest)
+    T.eq(m[1].kind, "wait"); T.eq(ids(m[1].waitFor), "95424")
+    -- preQuestSingle: die Alternative wird hier abgegeben
+    T.eq(#QC.FindMissing({ tasks = { task("turnin", 12), task("accept", 10) } }, state({ [12] = true }), getQuest), 0)
+    -- Ziel der Folgequest im selben Schritt wie die Abgabe, aber nirgends angenommen: sie fehlt wirklich ?
+    -- gewohnte Karte �Quest fehlt�, keine Wartekarte
+    m = QC.FindMissing({ tasks = { task("turnin", 95424), task("turnin", 95425), task("complete", 95183) } }, st,
+      getQuest)
+    T.eq(#m, 1); T.eq(m[1].kind, "complete"); T.eq(ids(m[1].chain), "95183")
+  end,
+
+  ["Vorquest-Abgabe in einem anderen aktiven Schritt zählt auch"] = function()
+    local m = load().FindMissing({ tasks = { task("accept", 95183) } }, state({ [95424] = true, [95425] = true }),
+      getQuest, {}, { [95424] = true, [95425] = true })
+    T.eq(#m, 0)
+  end,
+
   ["Annahme, preQuestSingle: Alternative im Log wartet, abgegebene reicht"] = function()
     local QC = load()
     local m = QC.FindMissing({ tasks = { task("accept", 10) } }, state({ [12] = true }), getQuest)
