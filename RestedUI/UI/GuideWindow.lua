@@ -1861,7 +1861,7 @@ end
 function GW:ApplyAppearance()
   if not self.frame then return end
   W.ApplyFontScale(W.FontScale())
-  -- mindestens 20 % (kleinste Stufe); ältere Werte darunter anheben
+  -- mindestens 20 % (kleinste Stufe, wie der Regler in OwnOptions); ältere Werte darunter anheben
   local a = math.max(0.2, ns.db.window.bgAlpha or 1)
   ns.db.window.bgAlpha = a
   local ca = GW.CardAlpha(a)

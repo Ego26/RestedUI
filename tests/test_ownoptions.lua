@@ -188,7 +188,9 @@ return {
       for _, k in ipairs({ "scale", "arrowScale" }) do
         T.eq(by[k].kind, "range", k); T.eq(by[k].min, 0.1, k); T.eq(by[k].max, 2, k); T.eq(by[k].step, 0.05, k)
       end
-      T.eq(by.opacity.kind, "range"); T.eq(by.opacity.min, 0); T.eq(by.opacity.max, 1)
+      T.eq(by.opacity.kind, "range"); T.eq(by.opacity.max, 1)
+      -- Spieltest: Regler auf 0 % sprang beim Loslassen auf 20 % (Fenster hebt alles darunter an)
+      T.eq(by.opacity.min, 0.2, "Regler beginnt bei der Untergrenze des Fensters")
       -- Spieltest (englischer Client): Deckkraft stand als „0.40“ neben „90 %“ – alle Regler in Prozent
       for _, k in ipairs({ "scale", "arrowScale", "opacity" }) do
         T.eq(by[k].format and by[k].format(0.4), "40 %", k)
