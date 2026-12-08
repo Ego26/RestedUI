@@ -24,6 +24,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Ein Flug zu dem Ort, an dem dein Ruhestein gesetzt ist, schlägt jetzt
+  den Ruhestein vor, wie es Boot und Zeppelin schon taten: „Ruhestein nach
+  Booty Bay (statt Flug)“ am Pfeil und eine grüne Zeile im Fenster, der
+  Weg zum Flugmeister bleibt auf der Karte. RestedUI macht das nur, wenn
+  der Guide den Ruhestein in den nächsten Schritten nicht selbst braucht
+  und du nicht schon in der Luft bist. „Ruhestein klug nutzen“ schaltet
+  es ab.
 - RestedXPs eigener Flugbalken schwebt im Flug nicht mehr am Bildrand. Er
   gehört zu RestedXPs ausgeblendetem Fenster, also blendet RestedUI ihn
   aus, solange das eigene Fenster die Flugzeit zeigt; schaltest du

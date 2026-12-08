@@ -19,6 +19,10 @@ RestedUI now tells you why, and what to do first.
 
 ### Fixed
 
+- When a guide sends you on a flight to the place your hearthstone is set
+  to, RestedUI now suggests the hearthstone instead, as it already did for
+  boats and zeppelins. Only when the guide doesn't need the hearthstone
+  itself soon.
 - RestedXP's own flight timer no longer floats at the edge of the screen
   while you fly. RestedUI already shows the flight time in its window.
 - The opacity slider shows a percentage again ("40 %") like the other

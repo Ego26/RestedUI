@@ -23,6 +23,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- A flight to the place your hearthstone is set to now suggests the
+  hearthstone, like boats and zeppelins already did: "Hearth to Booty Bay
+  (instead of flying)" on the arrow and a green hint in the window, with
+  the way to the flight master still on the map. RestedUI only does this
+  when the guide doesn't need your hearthstone itself in the next few
+  steps and you aren't on a flight already. "Use the hearthstone smartly"
+  turns it off.
 - RestedXP's own flight timer bar no longer floats at the edge of the
   screen during a flight. It belongs to RestedXP's hidden window, so
   RestedUI hides it while its own window shows the flight time; turn
