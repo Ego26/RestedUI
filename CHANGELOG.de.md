@@ -10,9 +10,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   auch NPCs, deren Namen das Spiel anders schreibt als der Guide. In Booty
   Bay sagt der Guide „Captain Aransas“, das deutsche Spiel „Kapitänin
   Aransas“, und der Klick meldete nur, sie sei nicht in der Nähe, obwohl
-  sie direkt daneben stand. Findet der volle Name niemanden, versucht der
-  Stern jetzt den Nachnamen allein. Das macht er nur bei NPCs zum
-  Ansprechen, nie bei Gegnern, damit er keinen falschen Mob markiert.
+  sie direkt daneben stand. RestedUI lernt jetzt den Namen, den das Spiel
+  wirklich verwendet: Einmal mit der Maus auf sie zeigen, sie anklicken
+  oder ansprechen, und der Stern findet sie ab dann unter diesem Namen,
+  auf jedem Charakter. Gelernt wird nur von einem NPC mit demselben
+  Nachnamen wie im Guide und nur bei NPCs zum Ansprechen, nie bei
+  Gegnern.
 
 ## [1.8.1] - 2026-12-08
 
