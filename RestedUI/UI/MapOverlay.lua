@@ -1320,10 +1320,16 @@ function MO:InTargetArea(pl, target)
   return ns.ViewModel.InQuestArea(self.areas, self.questSet, pl, AREA_ARRIVE)
 end
 
+-- Anfang der Guide-Kette: das Ziel des Schritts (Spieltest Booty Bay → Nesingwary: mit Flug zeigt der Pfeil auf
+-- den Flugmeister, die Kette begann dort und zog eine Linie quer übers Schlingendorntal)
+function MO.ChainStart(state)
+  return state and (state.chainFrom or state.point) or nil
+end
+
 -- Guide-Kette (.goto-Zwischenpunkte nach dem Ziel): Linie vom Ziel durch alle Punkte, Farbe „zu Fuß“
 local function chainLines(kind, state)
   local chain = state and state.chain
-  local prev = state and state.point
+  local prev = MO.ChainStart(state)
   if not (chain and prev and prev.wx) then return end
   local token = Theme.TravelColor("walk")
   for _, p in ipairs(chain) do

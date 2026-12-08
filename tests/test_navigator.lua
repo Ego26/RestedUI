@@ -196,6 +196,21 @@ return {
     T.near(s.eta, 10); T.eq(s.chain, nil)
   end,
 
+  -- Spieltest 08.12. (Booty Bay → Nesingwary, /rui debug): mit Flug zeigt der Pfeil auf den Flugmeister; die Kette
+  -- (Ajeck, Erlgadin nach Nesingwary) begann dort und zog eine Linie quer übers Schlingendorntal. Sie gehört ans Ziel
+  ["Wegkette bei Flugroute: beginnt am Ziel, nicht am Flugmeister"] = function()
+    local ns = load()
+    local target = { wx = 9000, wy = 0, instance = 0 }
+    local w = world({ target = target, nodes = { A, B }, flightTime = fly })
+    w.deps.chain = function() return { { wx = 9010, wy = 5, instance = 0 } } end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(ns.Navigator.route.mode, "fly")
+    T.eq(s.point.wx, A.wx, "Pfeil zum Flugmeister")
+    T.eq(#s.chain, 1)
+    T.eq(s.chainFrom, target, "Kette ab dem Ziel")
+  end,
+
   ["Flugroute: erst Flugmeister, dann Flieg nach, nach Landung zum Ziel"] = function()
     local ns = load()
     local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { A, B }, flightTime = fly })

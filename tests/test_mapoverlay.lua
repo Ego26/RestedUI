@@ -581,6 +581,14 @@ return {
     T.eq(ns.MapOverlay.CanvasHidden({}), false)
   end,
 
+  ["Wegkette: Linie ab dem Ziel des Schritts, nicht ab dem Zwischenpunkt des Pfeils"] = function()
+    local MO = load().MapOverlay
+    local fm, goal = { wx = 1, wy = 1, instance = 0 }, { wx = 9, wy = 9, instance = 0 }
+    T.eq(MO.ChainStart({ point = fm, chainFrom = goal, chain = {} }), goal)
+    T.eq(MO.ChainStart({ point = goal, chain = {} }), goal, "ohne Angabe: Punkt des Pfeils (ein Abschnitt)")
+    T.eq(MO.ChainStart(nil), nil)
+  end,
+
   -- /rui debug: jede Linie der Weltkarte mit Farbe, Anfang, Ende (Spieltest 08.12.: Linie 76 → Booty Bay zusätzlich
   -- zur Flugroute, Herkunft unklar)
   ["Debug: Linienliste der Weltkarte"] = function()

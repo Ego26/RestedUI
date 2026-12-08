@@ -102,7 +102,8 @@ function Nav:Compute(now)
           prev = p
         end
         if #chain > 0 then
-          state.chain = chain
+          -- Kette hängt am Ziel, nicht am Zwischenpunkt des Pfeils (Flugmeister bei einer Flugroute)
+          state.chain, state.chainFrom = chain, target
           local speed = d.speed() or 0
           if state.eta and speed > 0 then state.eta = state.eta + len / speed end
         end
