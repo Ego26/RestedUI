@@ -138,6 +138,7 @@ Theme.TEX = {
   r14 = MEDIA .. "Textures\\r14",
   r12 = MEDIA .. "Textures\\r12", -- runde Plakette 24 (W.Badge)
   r10 = MEDIA .. "Textures\\r10",
+  r10o = MEDIA .. "Textures\\r10o", -- nur die Umrisslinie (Kartenrand, PanelMixin:UseOutline)
   r9 = MEDIA .. "Textures\\r9",
   circle = MEDIA .. "Textures\\circle",
   arrow = MEDIA .. "Textures\\arrow",

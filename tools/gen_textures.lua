@@ -66,6 +66,21 @@ os.execute('mkdir "RestedUI\\Media\\Textures" 2>nul')
 for _, r in ipairs({ 14, 12, 10, 9 }) do
   writeTGA(dir .. "r" .. r .. ".tga", function(px, py) return roundedRectInside(px, py, r) end)
 end
+-- Umrisslinie zu r10 (Karten): nur der runde Rand, 2 Texel breit. Liegt unter der Füllung, die 1 Pixel einrückt –
+-- bei voller Deckkraft wie bisher, bei durchsichtiger Karte bleibt eine klare Linie (Spieltest Deckkraft 40 %)
+local OUTLINE = 2
+local function insetInside(px, py, r, d)
+  local x, y = px - d, py - d
+  if x < 0 or y < 0 or x > SIZE - 2 * d or y > SIZE - 2 * d then return false end
+  local rr, s = r - d, SIZE - 2 * d
+  local cx = (x < rr) and rr or ((x > s - rr) and (s - rr) or x)
+  local cy = (y < rr) and rr or ((y > s - rr) and (s - rr) or y)
+  local dx, dy = x - cx, y - cy
+  return dx * dx + dy * dy <= rr * rr
+end
+writeTGA(dir .. "r10o.tga", function(px, py)
+  return roundedRectInside(px, py, 10) and not insetInside(px, py, 10, OUTLINE)
+end)
 writeTGA(dir .. "circle.tga", circleInside)
 
 -- Navigationspfeil: Spitze oben, Kerbe unten (Bildkoordinaten, y nach unten)

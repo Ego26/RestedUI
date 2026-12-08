@@ -1870,10 +1870,14 @@ function GW:ApplyAppearance()
   self.frame:SetBorder("border", a)
   if self.frame._shadow then self.frame._shadow:SetAlpha(0.45 * a) end
   if self.scrollDecor then self.scrollDecor:SetEdgeAlpha(a) end
-  -- Rand mit ausblenden: er ist eine volle Fläche unter der Füllung (1 px größer) – deckend hielt er die
-  -- Karte dunkel, auch wenn die Füllung durchsichtig war (Spieltest Deckkraft 20 %). Rand wie das Fenster, nicht
-  -- Wert²: sonst verschwand die Karte im Hintergrund (Spieltest 40 %); so bleibt sie etwas dunkler, mit Randlinie
-  local function card(p) if p then p:SetFill("card", ca); p:SetBorder("sep", a) end end
+  -- Rand als Umrisslinie (früher volle Fläche unter der Füllung: hielt die Karte dunkel, Spieltest 20 %), kräftiger
+  -- als die Flächen (√Wert): so hebt sich die Karte auf jedem Hintergrund ab (Spieltest 40 %: erst ab 70 %)
+  local line = math.sqrt(a)
+  local function card(p)
+    if not p then return end
+    if p.UseOutline then p:UseOutline() end
+    p:SetFill("card", ca); p:SetBorder("sep", line)
+  end
   card(self.card); card(self.prestep); card(self.sideCard); card(self.nextCard)
   if self.shellTop then self.shellTop:SetFill("bg", a); self.shellBottom:SetFill("bg", a) end
   -- Hinweiskarte bleibt lesbar, auch bei durchsichtigem Fenster (Spieltest Deckkraft 40 %: Gras schien durch)

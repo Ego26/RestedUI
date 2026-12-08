@@ -129,6 +129,16 @@ function PanelMixin:SetBorder(token, alpha)
   if self._border then colorSlices(self._border, Theme.RGBA(token, alpha)) end
 end
 
+-- Rand als echte Umrisslinie statt voller Fläche unter der Füllung: bei durchsichtiger Füllung bleibt eine klare
+-- Linie (Spieltest Deckkraft 40 %: Karten hoben sich erst ab 70 % ab). Gleiche Teilung wie r10, nur für Radius 10.
+local OUTLINE = { [Theme.TEX.r10] = Theme.TEX.r10o }
+function PanelMixin:UseOutline()
+  local path = self._border and OUTLINE[self._path]
+  if not path or self._outline then return end
+  self._outline = true
+  for _, t in pairs(self._border) do t:SetTexture(path) end
+end
+
 -- Aussehen „Blizzard“ (Spec 2026-12-07): eckig wie das Standard-UI statt runder Flächen.
 -- slices = Modern (runde 9-Slice-Flächen); frame = Tooltip-Fläche + Tooltip-Rahmen; line = keine Fläche, goldene
 -- Trennlinie oben (Karten im Fenster); outline = eckige Fläche mit dünnem farbigem Rand (Warnkarte, Porträt);
@@ -193,6 +203,7 @@ function BlizzMixin:SetBorder(token, alpha)
   end
 end
 function BlizzMixin:FitBorder() end
+function BlizzMixin:UseOutline() end
 
 local function decorateBlizzard(frame, fillToken, borderToken, fillAlpha)
   local look = W.PanelLook(fillToken, borderToken, "blizzard")
@@ -248,6 +259,7 @@ local function decoratePanel(frame, radius, fillToken, borderToken, fillAlpha)
   end
   frame._fill = createSlices(frame, path, radius, "BACKGROUND", 1, borderToken and 1 or 0)
   for k, v in pairs(PanelMixin) do frame[k] = v end
+  frame._path = path
   frame:SetFill(fillToken, fillAlpha)
   if borderToken then
     W.bordered[frame] = true

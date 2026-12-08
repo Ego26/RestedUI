@@ -606,6 +606,24 @@ return {
     T.eq(fs.shadow and fs.shadow[1], 1); T.eq(fs.shadow and fs.shadow[2], -1)
   end,
 
+  -- Spieltest Deckkraft 40 %: Karten hoben sich erst ab 70 % ab. Der Rand war eine volle Fläche unter der Füllung;
+  -- als echte Umrisslinie trennt er die Karte auf jedem Hintergrund, die Füllung bleibt unverändert
+  ["UseOutline: Rand wird Umrisslinie, Füllung bleibt"] = function()
+    local ns = load("normal")
+    local frame = mockFrame()
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return frame end
+    local ok, err = pcall(function()
+      local p = ns.W.Panel({}, 10, "card", "sep")
+      p:UseOutline()
+      T.truthy(ns.Theme.TEX.r10o, "Umriss-Textur fehlt")
+      for i = 1, 9 do T.eq(frame.textures[i].path, ns.Theme.TEX.r10o, "Rand " .. i) end
+      for i = 10, 18 do T.eq(frame.textures[i].path, ns.Theme.TEX.r10, "Füllung " .. i) end
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+  end,
+
   ["Modern unverändert: 18 Teile, kein Textschatten"] = function()
     local ns, parent = load("normal")
     local frame = mockFrame()

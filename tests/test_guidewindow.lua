@@ -523,6 +523,8 @@ return {
       -- Spieltest: der Rand ist eine volle Fläche unter der Füllung – blieb er deckend, blieb die Karte dunkel
       GW.card.SetBorder = function(_, _, a) fills.cardBorder = a end
       GW.nextCard.SetBorder = function(_, _, a) fills.nextBorder = a end
+      local outline = GW.card.UseOutline
+      GW.card.UseOutline = function(self) fills.outline = true; if outline then outline(self) end end
       GW:ApplyAppearance()
       fills.surface = ns.W.surface
       fills.followsNext = GW.nextButton._followOpacity
@@ -531,8 +533,10 @@ return {
     T.near(fills.frame, 0.5)
     T.near(fills.card, 0.25)
     T.near(fills.side, 0.25)
-    T.near(fills.cardBorder or 1, 0.5, nil, "Rand der Schrittkarte wie das Fenster")
-    T.near(fills.nextBorder or 1, 0.5, nil, "Rand der Danach-Karte wie das Fenster")
+    -- Spieltest 40 %: Karten hoben sich erst ab 70 % ab → echte Umrisslinie, kräftiger als die Flächen (√Wert)
+    T.eq(fills.outline, true, "Karte mit Umrisslinie")
+    T.near(fills.cardBorder or 1, math.sqrt(0.5), nil, "Umriss der Schrittkarte")
+    T.near(fills.nextBorder or 1, math.sqrt(0.5), nil, "Umriss der Danach-Karte")
     T.near(fills.surface, 0.5)
     T.eq(fills.followsNext, true)
     T.eq(fills.followsBar, true)
