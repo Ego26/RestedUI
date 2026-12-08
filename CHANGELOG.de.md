@@ -21,6 +21,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- RestedXPs eigener Flugbalken schwebt im Flug nicht mehr am Bildrand. Er
+  gehört zu RestedXPs ausgeblendetem Fenster, also blendet RestedUI ihn
+  aus, solange das eigene Fenster die Flugzeit zeigt; schaltest du
+  „Flugzeit im Fenster“ aus, ist RestedXPs Balken wieder da. RestedXPs
+  andere Timer bleiben, wie sie sind.
 - Der Quest-Check hat eine Vorquest, die nur in deinem Log stand, schon
   als erledigt gezählt. Schickte dich ein Guide zu einer Quest, die es
   noch nicht gab, zeigte er deshalb gar nichts an.

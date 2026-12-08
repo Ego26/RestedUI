@@ -21,6 +21,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- RestedXP's own flight timer bar no longer floats at the edge of the
+  screen during a flight. It belongs to RestedXP's hidden window, so
+  RestedUI hides it while its own window shows the flight time; turn
+  "Flight time in the window" off and RestedXP's comes back. RestedXP's
+  other timers stay as they are.
 - The quest check counted a pre-quest that was only in your log as done.
   So when a guide sent you to accept a quest that wasn't available yet,
   it showed nothing at all.
