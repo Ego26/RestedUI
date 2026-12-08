@@ -521,22 +521,27 @@ return {
       GW.sideCard.SetFill = function(_, _, a) fills.side = a end
       GW.frame.SetFill = function(_, _, a) fills.frame = a end
       -- Spieltest: der Rand ist eine volle Fläche unter der Füllung – blieb er deckend, blieb die Karte dunkel
-      GW.card.SetBorder = function(_, _, a) fills.cardBorder = a end
+      GW.card.SetBorder = function(_, tok, a) fills.cardBorder, fills.cardTok = a, tok end
       GW.nextCard.SetBorder = function(_, _, a) fills.nextBorder = a end
       local outline = GW.card.UseOutline
       GW.card.UseOutline = function(self) fills.outline = true; if outline then outline(self) end end
       GW:ApplyAppearance()
       fills.surface = ns.W.surface
+      fills.hl1 = GW.HairlineAlpha and GW.HairlineAlpha(1)
       fills.followsNext = GW.nextButton._followOpacity
       fills.followsBar = GW.progress._followOpacity
     end)
     T.near(fills.frame, 0.5)
     T.near(fills.card, 0.25)
     T.near(fills.side, 0.25)
-    -- Spieltest 40 %: Karten hoben sich erst ab 70 % ab → echte Umrisslinie, kräftiger als die Flächen (√Wert)
+    -- Spieltest 40 %: Karten hoben sich erst ab 70 % ab → echte Umrisslinie. Dunkle Linie ging vor dunklem Gras
+    -- unter (gemessen 22 gegen 19) → helle Haarlinie: 8 % bei voller Deckkraft (≈ bisheriges Grau), kräftiger je
+    -- durchsichtiger das Fenster
     T.eq(fills.outline, true, "Karte mit Umrisslinie")
-    T.near(fills.cardBorder or 1, math.sqrt(0.5), nil, "Umriss der Schrittkarte")
-    T.near(fills.nextBorder or 1, math.sqrt(0.5), nil, "Umriss der Danach-Karte")
+    T.eq(fills.cardTok, "hairline")
+    T.near(fills.cardBorder or 1, 0.13, nil, "Haarlinie der Schrittkarte")
+    T.near(fills.nextBorder or 1, 0.13, nil, "Haarlinie der Danach-Karte")
+    T.near(fills.hl1 or 0, 0.08, nil, "volle Deckkraft wie bisher")
     T.near(fills.surface, 0.5)
     T.eq(fills.followsNext, true)
     T.eq(fills.followsBar, true)

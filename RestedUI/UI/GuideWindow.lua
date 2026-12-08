@@ -1857,6 +1857,13 @@ function GW.CardAlpha(a)
   return a * a
 end
 
+-- Kartenumriss als helle Haarlinie (wie durchsichtige Fenster in macOS/Windows): 8 % Weiß über dem Fenstergrund
+-- ergibt das bisherige Grau; je durchsichtiger, desto kräftiger – so bleibt die Karte auch vor dunklem Gras
+-- sichtbar (Spieltest: dunkle Linie gemessen 22 gegen 19)
+function GW.HairlineAlpha(a)
+  return 0.08 + 0.1 * (1 - a)
+end
+
 -- Schriftgröße und Hintergrund-Deckkraft aus den Einstellungen anwenden
 function GW:ApplyAppearance()
   if not self.frame then return end
@@ -1870,13 +1877,13 @@ function GW:ApplyAppearance()
   self.frame:SetBorder("border", a)
   if self.frame._shadow then self.frame._shadow:SetAlpha(0.45 * a) end
   if self.scrollDecor then self.scrollDecor:SetEdgeAlpha(a) end
-  -- Rand als Umrisslinie (früher volle Fläche unter der Füllung: hielt die Karte dunkel, Spieltest 20 %), kräftiger
-  -- als die Flächen (√Wert): so hebt sich die Karte auf jedem Hintergrund ab (Spieltest 40 %: erst ab 70 %)
-  local line = math.sqrt(a)
+  -- Rand als Umrisslinie (früher volle Fläche unter der Füllung: hielt die Karte dunkel, Spieltest 20 %), als helle
+  -- Haarlinie: so hebt sich die Karte auf jedem Hintergrund ab (Spieltest 40 %: erst ab 70 %)
+  local line = GW.HairlineAlpha(a)
   local function card(p)
     if not p then return end
     if p.UseOutline then p:UseOutline() end
-    p:SetFill("card", ca); p:SetBorder("sep", line)
+    p:SetFill("card", ca); p:SetBorder("hairline", line)
   end
   card(self.card); card(self.prestep); card(self.sideCard); card(self.nextCard)
   if self.shellTop then self.shellTop:SetFill("bg", a); self.shellBottom:SetFill("bg", a) end

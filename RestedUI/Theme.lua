@@ -9,6 +9,7 @@ local HEX = {
   border = "26262e",
   card = "121218",
   sep = "1c1c24",
+  hairline = "ffffff", -- Kartenumriss, immer mit geringer Deckkraft (GW.HairlineAlpha): hellt auf, was darunter liegt
   text = "fafafa",
   muted = "8b8b98",
   heading = "fafafa", -- Titel (Modern = text; Blizzard gold)
