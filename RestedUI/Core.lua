@@ -658,6 +658,10 @@ function ns.DebugDump()
       local okD, detail = pcall(ns.MapOverlay.DebugDetail, ns.MapOverlay)
       out(okD and detail or ("overlay2 error: " .. tostring(detail)))
     end
+    if ns.MapOverlay.DebugSegs then
+      local okG, segsText = pcall(ns.MapOverlay.DebugSegs, ns.MapOverlay)
+      out(okG and segsText or ("segs error: " .. tostring(segsText)))
+    end
     if ns.MapOverlay.DebugPins then
       local okP, pins = pcall(ns.MapOverlay.DebugPins, ns.MapOverlay)
       out(okP and pins or ("pins error: " .. tostring(pins)))

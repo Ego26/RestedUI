@@ -581,6 +581,16 @@ return {
     T.eq(ns.MapOverlay.CanvasHidden({}), false)
   end,
 
+  -- /rui debug: jede Linie der Weltkarte mit Farbe, Anfang, Ende (Spieltest 08.12.: Linie 76 → Booty Bay zusätzlich
+  -- zur Flugroute, Herkunft unklar)
+  ["Debug: Linienliste der Weltkarte"] = function()
+    local MO = load().MapOverlay
+    T.eq(MO.SegsText({}), "segs world -")
+    T.eq(MO.SegsText({ { token = "walk", ax = 464.2, ay = -14443, bx = 464, by = -14473.4, live = true },
+                       { token = "fly", ax = 464, ay = -14473, bx = 1037, by = -10629, dash = true } }),
+      "segs world walk*(464,-14443>464,-14473) fly~(464,-14473>1037,-10629)")
+  end,
+
   -- /rui debug: zweite Overlay-Zeile läuft auch ohne gezeichnete Teile (Fehlersuche „im Kampf unsichtbar“)
   ["Debug-Detailzeile ohne Linien, Flecken und Ring"] = function()
     local ns = load()

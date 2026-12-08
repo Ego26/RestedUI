@@ -1140,7 +1140,7 @@ local function routeLine(kind, inst, ax, ay, bx, by, token, alpha, thick, live, 
   local r, g, b = Theme.RGBA(token)
   local list = segs[kind]
   list[#list + 1] = { inst = inst, ax = ax, ay = ay, bx = bx, by = by, r = r, g = g, b = b, a = alpha, thick = thick,
-                      live = live, dash = dash, instB = instB }
+                      live = live, dash = dash, instB = instB, token = token }
   return true
 end
 
@@ -1399,6 +1399,17 @@ function MO:DebugInfo()
     pools.world.used, pools.mini.used, #rings.world, #rings.mini, ago(self.worldAt), ago(self.miniAt),
     tostring(self.drawError or "none"), ago(self.drawErrorAt))
 end
+
+-- /rui debug: jede Linie der Weltkarte als Farbe(* ab Spieler, ~ gestrichelt)(Anfang>Ende)
+function MO.SegsText(list)
+  local parts = {}
+  for _, s in ipairs(list or {}) do
+    parts[#parts + 1] = string.format("%s%s(%.0f,%.0f>%.0f,%.0f)", tostring(s.token), s.live and "*" or (s.dash and "~" or ""),
+      s.ax or 0, s.ay or 0, s.bx or 0, s.by or 0)
+  end
+  return "segs world " .. (#parts > 0 and table.concat(parts, " ") or "-")
+end
+function MO:DebugSegs() return MO.SegsText(segs.world) end
 
 -- /rui debug, zweite Zeile: sind die gezeichneten Teile sichtbar und wo liegen sie?
 local function vis(f)
