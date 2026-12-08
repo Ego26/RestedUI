@@ -68,14 +68,31 @@ function M.Macro(pick)
   local function clean(s) return (s:gsub("[\r\n]+", " ")) end
   local name = clean(pick.name)
   local lines, seen = "/cleartarget\n", { [name] = true }
+  local names = {}
   for _, other in ipairs({ pick.alt or false, pick.alt2 or false }) do
     local n = other and clean(other)
     if n and not seen[n] then
       seen[n] = true
+      names[#names + 1] = n
       lines = lines .. "/targetexact " .. n .. "\n"
     end
   end
-  return lines .. "/targetexact " .. name .. "\n/tm [exists] " .. pick.marker
+  names[#names + 1] = name
+  lines = lines .. "/targetexact " .. name .. "\n"
+  -- Spieltest Booty Bay: Guide „Captain Aransas“, Spiel „Kapitänin Aransas“, keine NPC-Nummer → zuletzt der Nachname
+  -- als Teilname (/target sucht auch Teilnamen, wie Zygors Knöpfe). Nur zum Ansprechen: bei Gegnern träfe ein
+  -- Teilname womöglich den falschen Mob
+  if pick.marker == M.STAR then
+    local tried = {}
+    for _, n in ipairs(names) do
+      local last = n:match("([^%s]+)$")
+      if last and last ~= n and #last >= 4 and not tried[last] then
+        tried[last] = true
+        lines = lines .. "/target [noexists] " .. last .. "\n"
+      end
+    end
+  end
+  return lines .. "/tm [exists] " .. pick.marker
 end
 
 -- Nach dem Klick: niemand gefunden (zu weit weg, schon tot, anderer Name) → Hinweis
