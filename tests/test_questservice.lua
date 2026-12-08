@@ -76,6 +76,13 @@ local function world(opts)
   return w
 end
 
+-- mit der Dev-Datei (/rui testkarte), die nicht ins Release kommt
+local function loadDev()
+  local ns = load()
+  T.loadAddonFile("RestedUI/Dev/TestCard.lua", ns)
+  return ns
+end
+
 local function stepWith(kind, id)
   return { { index = 1, tasks = { { kind = kind, questId = id } } } }
 end
@@ -596,5 +603,76 @@ return {
     w.guideKey = "G2"
     ns.QuestService:Refresh()
     T.eq(#ns.QuestService.presteps, 1)
+  end,
+  -- /rui testkarte: Wartekarte ohne passende Quest ansehen (Aussehen, Umbruch, Knöpfe)
+  ["Testkarte: Stufe 1 nichts fertig, Stufe 2 eine Vorquest fertig, Stufe 3 aus – übersteht Refresh"] = function()
+    local ns = loadDev()
+    local w = world({ steps = {} })
+    ns.QuestService:SetDeps(w.deps)
+    T.eq(ns.QuestService:CycleSample(1453), 1)
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.kind, "wait"); T.eq(p.sample, true)
+    T.eq(p.missingName, "Step Eins: Stein")
+    T.eq(#p.waitFor, 2); T.eq(p.waitFor[1].name, "Macht gibt recht"); T.eq(p.waitFor[2].name, "Unwürdig Feldherr")
+    T.eq(p.waitFor[1].finisher.name, "Clugfist"); T.eq(p.waitFor[1].finisher.uiMap, 1453)
+    T.eq(p.starter.name, "Hamur"); T.eq(p.starter.uiMap, 1453)
+    T.eq(p.waitFor[2].ready, false); T.eq(p.goal, nil)
+    ns.QuestService:Refresh()
+    T.eq(ns.QuestService.presteps[1].sample, true, "bleibt bei Refresh")
+    T.eq(ns.QuestService:CycleSample(1453), 2)
+    p = ns.QuestService.presteps[1]
+    T.eq(p.waitFor[2].ready, true); T.truthy(p.goal)
+    T.eq(ns.QuestService:CycleSample(1453), 0)
+    T.eq(#ns.QuestService.presteps, 0)
+  end,
+
+  ["Testkarte: Hinführen zeigt den Pfeil in die Nähe, Später annehmen blendet sie aus"] = function()
+    local ns = loadDev()
+    local w = world({ steps = {} })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:CycleSample(1453)
+    ns.QuestService:CycleSample(1453)
+    local id = ns.QuestService.presteps[1].questId
+    ns.QuestService:Guide(id)
+    local t = ns.QuestService:GetNavTarget()
+    T.eq(t.text, "Clugfist"); T.eq(t.instance, 0); T.truthy(t.wx > 0, "neben dem Spieler (0, 0)")
+    ns.QuestService:Defer(id)
+    T.eq(#ns.QuestService.presteps, 0)
+    T.eq(#w.skippedTasks, 0, "nichts in RestedXP abgehakt")
+    -- erneut aufrufen zeigt sie wieder
+    ns.QuestService:CycleSample(1453)
+    T.eq(#ns.QuestService.presteps, 0, "Stufe 0 = aus")
+    ns.QuestService:CycleSample(1453)
+    T.eq(ns.QuestService.presteps[1].sample, true)
+    T.eq(ns.QuestService.presteps[1].guided, false)
+  end,
+
+  ["Testkarte neben echter Karte: Testkarte zuerst"] = function()
+    local ns = loadDev()
+    local w = world()
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:CycleSample(1453)
+    T.eq(#ns.QuestService.presteps, 2)
+    T.eq(ns.QuestService.presteps[1].sample, true)
+    T.eq(ns.QuestService.presteps[2].questId, 1301)
+  end,
+  ["Testkarte: Befehl deutsch und englisch, Meldung im Chat; ohne Quest-Check nur ein Hinweis"] = function()
+    local ns = loadDev()
+    local said = {}
+    local oldPrint = _G.print
+    _G.print = function(msg) said[#said + 1] = msg end
+    ns.DevCommands.testkarte()
+    ns.QuestService:SetDeps(world({ steps = {} }).deps)
+    ns.DevCommands.testcard()
+    _G.print = oldPrint
+    T.truthy(said[1]:find("Quest-Check", 1, true), said[1])
+    T.truthy(said[2]:find("Testkarte an", 1, true), said[2])
+    T.eq(ns.QuestService.presteps[1].sample, true)
+  end,
+
+  ["ohne Dev-Datei: keine Testkarte, kein Befehl"] = function()
+    local ns = load()
+    T.eq(ns.QuestService.CycleSample, nil)
+    T.eq(ns.DevCommands, nil)
   end,
 }

@@ -87,6 +87,12 @@ jobs:
         run: |
           mkdir -p build dist
           git archive --format=tar HEAD RestedUI | tar -x -C build
+          # Developer tools (e.g. /rui testkarte) stay out of the release
+          rm -rf build/RestedUI/Dev
+          sed -i '/^Dev[^A-Za-z]/d' build/RestedUI/RestedUI.toc
+          if [ -e build/RestedUI/Dev ] || grep -q '^Dev[^A-Za-z]' build/RestedUI/RestedUI.toc; then
+            echo "::error::Developer files are still in the package"; exit 1
+          fi
           cp LICENSE build/RestedUI/LICENSE
           (cd build && zip -qr "../dist/RestedUI-$VERSION.zip" RestedUI)
           unzip -l "dist/RestedUI-$VERSION.zip" | tail -1

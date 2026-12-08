@@ -247,6 +247,8 @@ function ns.ParseSlash(msg)
   cmd = cmd:lower()
   if cmd == "" then return "toggle" end
   if SLASH_ACTIONS[cmd] then return cmd end
+  -- nur in der Entwickler-Fassung (RestedUI/Dev, nicht im Release)
+  if ns.DevCommands and ns.DevCommands[cmd] then return "dev", cmd end
   return "help"
 end
 
@@ -269,7 +271,11 @@ function ns.SetRXPWindowShown(show)
 end
 
 function ns.HandleSlash(msg)
-  local action = ns.ParseSlash(msg)
+  local action, cmd = ns.ParseSlash(msg)
+  if action == "dev" then
+    ns.DevCommands[cmd]()
+    return
+  end
   if action == "debug" then
     if ns.DebugDump then ns.DebugDump() end
     return

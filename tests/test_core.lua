@@ -326,5 +326,17 @@ return {
     T.eq(ns.ParseSlash("options"), "options")
     T.eq(ns.ParseSlash("OPTIONS"), "options")
     T.eq(ns.ParseSlash("unskip"), "unskip")
+    -- Release ohne Dev-Datei: kein Testbefehl
+    T.eq(ns.ParseSlash("testkarte"), "help")
+  end,
+
+  ["Dev-Befehle: nur was die Dev-Datei einträgt, vor der RestedXP-Prüfung"] = function()
+    local ns = newCore()
+    local ran = 0
+    ns.DevCommands = { testkarte = function() ran = ran + 1 end }
+    T.eq(ns.ParseSlash("TestKarte"), "dev")
+    T.eq(ns.ParseSlash("testcard"), "help")
+    ns.HandleSlash("testkarte")
+    T.eq(ran, 1)
   end,
 }

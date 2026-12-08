@@ -259,6 +259,9 @@ function QSvc:Refresh()
     end
     if next(impossible) then d.adapter:ApplyQuestSkips(impossible) end
   end
+  -- Zusatzkarte vor allen echten (nur in der Entwickler-Fassung, RestedUI/Dev)
+  local extra = self.ExtraPrestep and self:ExtraPrestep()
+  if extra then table.insert(presteps, 1, extra) end
   self.presteps = presteps
   local parts = {}
   for _, p in ipairs(presteps) do
