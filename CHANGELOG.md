@@ -2,7 +2,7 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
-## [Unreleased]
+## [1.8.1] - 2026-12-08
 
 ### Fixed
 
@@ -20,7 +20,7 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   Nesingwary), which now start at the goal as they should. The same goes
   for everything else that needs the step you are heading to while the
   arrow points at a flight master or a dock on the way: the goal line
-  under the arrow, the "On the way" highlight in the window and the
+  under the arrow, the "On the side" highlight in the window and the
   numbered map dots.
 
 ## [1.8.0] - 2026-12-08

@@ -1,3 +1,24 @@
+## v1.8.1 — flights that pay off, and a tidier map
+
+A small update for the route. It now flies whenever that gets you there
+faster, and the map shows only the way you actually take.
+
+### Fixed
+
+- **The route flies whenever it is faster.** Until now a flight also had
+  to save at least a minute and a quarter of the walking time, except
+  right at the flight master. So in Booty Bay, on the way to Hemet
+  Nesingwary, the map switched between the flight to Sentinel Hill and
+  the long walk north every few steps. Now it flies from anywhere in
+  Booty Bay. If you'd rather only fly for a bigger saving, set "Fly if it
+  saves at least" under All settings → Navigation; it now starts at 0 s.
+- **No extra line on routes with a flight.** The map drew a second line
+  from the flight master straight to your goal. It belonged to the
+  step's further waypoints, which now start at the goal. While the arrow
+  points at a flight master or a dock, the goal line under the arrow,
+  the "On the side" highlight and the numbered map dots stay with the
+  step you are heading to.
+
 ## v1.8.0 — quests you can't take yet, and a quieter flight
 
 Sometimes a guide sends you to a quest giver who has nothing for you yet.
