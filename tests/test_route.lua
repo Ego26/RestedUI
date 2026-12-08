@@ -43,12 +43,16 @@ return {
     T.truthy(r.total < r.direct, "schneller als laufen")
   end,
 
-  ["Ersparnis unter 60 s: laufen"] = function()
-    -- Ziel 1000 yd: laufen 143 s × 1,3 Umweg ≈ 186 s; fliegen 100/7 × 1,3 + 20 + 100 ≈ 139 s → 47 s gespart < 60
+  -- Nutzer (08.12.): „Ersparnis ist Ersparnis“ – Fliegen, sobald es schneller ist. Wer erst ab einer Mindest-
+  -- ersparnis fliegen will, stellt sie ein („Fliegen ab einer Ersparnis von“)
+  ["kleine Ersparnis: fliegen; mit eingestellter Mindestersparnis: laufen"] = function()
+    -- Ziel 1000 yd: laufen 143 s × 1,3 Umweg ≈ 186 s; fliegen 100/7 × 1,3 + 20 + 100 ≈ 139 s → 47 s gespart
     local nearB = { id = 2, wx = 1000, wy = 0, instance = 0, known = true }
     local slow = function(a, b) if a == 1 and b == 2 then return 100 end end
     local r = load().Plan(player, { wx = 1000, wy = 0, instance = 0 }, { A, nearB }, slow, 7)
-    T.eq(r.mode, "walk")
+    T.eq(r.mode, "fly")
+    r = load().Plan(player, { wx = 1000, wy = 0, instance = 0 }, { A, nearB }, slow, 7, { minSaveSec = 60 })
+    T.eq(r.mode, "walk", "Regler auf 60 s")
   end,
 
   ["am Flugmeister: fliegen, sobald es schneller ist (Eisenschmiede → Menethil)"] = function()
@@ -83,19 +87,21 @@ return {
   end,
 
   -- Spieltest 08.12. (Allianz, Booty Bay → Hemet Nesingwary, Schlingendorntal II Schritt 77): am Flugmeister
-  -- stehend zeigte die Karte „nach Späherkuppe fliegen, dann 1500 yd zurück nach Süden laufen“ (geschätzt 55 s
-  -- schneller), ein paar Schritte weiter den Fußweg. Wegfliegen, um die halbe Strecke zurückzulaufen, ist kein
-  -- echter Vorteil: „jede Ersparnis zählt“ gilt nur, wenn der Flug dich nah ans Ziel bringt. Echte RestedXP-Daten.
-  ["am Flugmeister: kein Flug, der dich weit vom Ziel absetzt (Booty Bay → Nesingwary)"] = function()
+  -- zeigte die Karte den Flug nach Späherkuppe, ein paar Schritte weiter den Fußweg (die 25-%-Schwelle griff nur
+  -- abseits des Flugmeisters). Nutzer: „Hier rauflaufen dauert ewig, weil man nicht einfach geradeaus laufen kann
+  -- wegen Mobs“ – überall in Booty Bay fliegen. Echte Daten (RestedXP-Flugzeiten, Questie 35,7/10,8)
+  ["Booty Bay → Nesingwary: überall in Booty Bay fliegen, nicht hin und her"] = function()
     local BB = { id = 19, wx = 464.15, wy = -14473.05, instance = 0, known = true, name = "Booty Bay" }
     local SH = { id = 4, wx = 1036.68, wy = -10628.89, instance = 0, known = true, name = "Sentinel Hill" }
     local DS = { id = 12, wx = -1261.65, wy = -10515.46, instance = 0, known = true, name = "Darkshire" }
     local times = { [19] = { [4] = 181, [12] = 175 } }
     local fly = function(a, b) return times[a] and times[a][b] end
-    local nes = { wx = -54.9, wy = -11634.4, instance = 0 }
+    local nes = { wx = 2220.83 - 6381.25 * 0.357, wy = -11168.75 - 4254.17 * 0.108, instance = 0 }
     for _, off in ipairs({ 0, 20, 39, 60, 150 }) do
       local p = { wx = BB.wx, wy = BB.wy + off, instance = 0 }
-      T.eq(load().Plan(p, nes, { BB, SH, DS }, fly, 7).mode, "walk", off .. " yd vom Flugmeister")
+      local r = load().Plan(p, nes, { BB, SH, DS }, fly, 7)
+      T.eq(r.mode, "fly", off .. " yd vom Flugmeister")
+      T.eq(r.legs[2].to.id, 4, "nach Späherkuppe")
     end
   end,
 
@@ -217,7 +223,7 @@ return {
                    to = { wx = 2900, wy = 0, instance = 0, name = "IF" } }
     local r = R.Plan(player, { wx = 3000, wy = 0, instance = 0 }, {}, flight, 7, nil, { tram })
     T.eq(r.mode, "transport")
-    tram.sec = 400
+    tram.sec = 600 -- langsamer als zu Fu� (3000 yd � 1,3 / 7 � 557 s)
     r = R.Plan(player, { wx = 3000, wy = 0, instance = 0 }, {}, flight, 7, nil, { tram })
     T.eq(r.mode, "walk")
   end,

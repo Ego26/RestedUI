@@ -126,7 +126,7 @@ function OO.Sections()
       { key = "hearthDetour", label = "NAV_HEARTH_DETOUR", kind = "toggle", path = { "nav", "hearthDetour" },
         onChange = function() if ns.Arrow then ns.Arrow.detourAt = nil end; mapRefresh() end },
       { key = "minSave", label = "OPT_MIN_SAVE", kind = "range", path = { "nav", "minSaveSec" },
-        min = 30, max = 300, step = 10, format = function(v) return v .. " s" end, needs = "route" },
+        min = 0, max = 300, step = 10, format = function(v) return v .. " s" end, needs = "route" },
       { key = "learnRadius", label = "OPT_LEARN_RADIUS", kind = "range", path = { "nav", "learnRadius" },
         min = 50, max = 400, step = 10, format = function(v) return v .. " yd" end, needs = "route" },
       { key = "learnDetour", label = "OPT_LEARN_DETOUR", kind = "range", path = { "nav", "learnMaxDetourSec" },

@@ -6,14 +6,12 @@ local Route = {}
 ns.Route = Route
 
 Route.DEFAULTS = {
-  minSaveSec = 60,       -- Fliegen muss mindestens so viel sparen …
-  minSaveFactor = 0.25,  -- … und mindestens diesen Anteil der Laufzeit
+  minSaveSec = 0,        -- Fliegen ab dieser Ersparnis (Nutzer: „Ersparnis ist Ersparnis“; einstellbar)
   learnRadius = 150,     -- yd Abstand des unbekannten Flugpunkts zur Laufstrecke
   learnMaxDetourSec = 60,
   flyOverheadSec = 20,   -- Ansprechen, Aufsteigen, Landen
   walkFactor = 1.3,      -- Fußwege sind länger als die Luftlinie (Berge, Tore, Brücken)
-  atFlightMasterRadius = 40, -- yd: steht schon am Flugmeister → jede Ersparnis zählt …
-  atFlightMasterRest = 1 / 3, -- … wenn der Rest zu Fuß nach der Landung höchstens dieser Anteil der Luftlinie ist
+  atFlightMasterRadius = 40, -- yd: steht schon am Flugmeister → jede Ersparnis zählt
   hearthSec = 20,        -- Ruhestein: 10 s Zauber + Ankommen
   hearthMinRoute = 120,  -- s: kürzere Wege nie per Ruhestein (der Guide-Schritt gilt dann später)
   hearthSaveFactor = 0.4, -- ohne Guide-Schritt: Ruhestein muss so viel der Reisezeit sparen …
@@ -191,9 +189,9 @@ local TRANSPORT = { ship = true, zeppelin = true, tram = true }  -- Portal + Flu
 
 -- Gesamtplanung. edges (optional, aus ns.Transports.Edges): Schiffe/Zeppeline/Tram;
 -- islands (optional, aus ns.Transports.Islands): Gebiete, die man zu Fuß nur per Portal verlässt.
--- Sucht den schnellsten Weg über alle Verbindungen; gegen den reinen Fußweg gelten Schwellen
--- (Umweg zum Flugmeister/Hafen lohnt erst ab minSaveSec und minSaveFactor), außer man steht schon
--- am Flugmeister. Ohne jeden Weg (anderer Kontinent, keine Verbindung) → Luftlinie.
+-- Sucht den schnellsten Weg über alle Verbindungen und nimmt ihn, sobald er schneller ist als der reine
+-- Fußweg; wer erst ab einer Mindestersparnis fliegen will, stellt minSaveSec ein (gilt nicht, wenn man schon
+-- am Flugmeister steht). Ohne jeden Weg (anderer Kontinent, keine Verbindung) → Luftlinie.
 function Route.Plan(player, target, nodes, flightTime, speed, opts, edges, islands)
   if not (player and target and speed and speed > 0) then return walkOnly(player, target, speed) end
   nodes = nodes or {}
@@ -211,14 +209,7 @@ function Route.Plan(player, target, nodes, flightTime, speed, opts, edges, islan
       if l.kind ~= "walk" then firstFly = l.kind == "fly" and l or nil; break end
     end
     local atFM = firstFly and dist(player, firstFly.from) <= opt(opts, "atFlightMasterRadius")
-    -- Spieltest Booty Bay → Nesingwary: nicht wegfliegen, um die halbe Strecke zurückzulaufen (die Ersparnis ist
-    -- dann nur geschätzt, und die Wahl kippte bei jedem Schritt zwischen Flug und Fußweg)
-    local last = best.legs[#best.legs]
-    if atFM and last and last.kind == "walk" and last.from and last.to then
-      atFM = dist(last.from, last.to) <= dist(player, target) * opt(opts, "atFlightMasterRest")
-    end
-    if not directLegs or (saved > 0 and (atFM
-        or (saved >= opt(opts, "minSaveSec") and saved >= walkCost * opt(opts, "minSaveFactor")))) then
+    if not directLegs or (saved > 0 and (atFM or saved >= opt(opts, "minSaveSec"))) then
       local legs, mode = best.legs, "fly"
       for _, l in ipairs(legs) do
         if TRANSPORT[l.kind] then mode = "transport"; break end

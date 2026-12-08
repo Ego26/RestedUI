@@ -199,7 +199,7 @@ ns.DEFAULTS = {
   nav = {
     arrow = true, mapLine = true, areas = true, nextPins = true, patrols = true, hearthDetour = true, arrowCurrent = true, arrowScale = 1, arrowColor = "gold",
     arrowPoint = { "TOP", "UIParent", "TOP", 0, -120 },
-    minSaveSec = 60, minSaveFactor = 0.25, learnRadius = 150, learnMaxDetourSec = 60,
+    minSaveSec = 0, learnRadius = 150, learnMaxDetourSec = 60,
   },
   -- Quest-Check
   quest = { enabled = true, maxTimeOnlySec = 180, fallbackMinPerLevel = 45 },
