@@ -101,7 +101,9 @@ function GW:BuildPrestep(content)
     if ps.guided then ns.QuestService:Unguide(ps.questId) else ns.QuestService:Guide(ps.questId) end
   end)
   ps.skip = W.Button(ps, L("PRESTEP_SKIP"), "secondary", function()
-    if ps.questId and ns.QuestService then ns.QuestService:Skip(ps.questId) end
+    if not (ps.questId and ns.QuestService) then return end
+    -- Wartekarte: „Später annehmen“ statt dauerhaft überspringen
+    if ps.kind == "wait" then ns.QuestService:Defer(ps.questId) else ns.QuestService:Skip(ps.questId) end
   end)
   ps:Hide()
   self.prestep = ps
@@ -159,19 +161,19 @@ function GW:BuildDepCard(content)
   self.depCard = dep
 end
 
--- Vorschritt-Karte: Titel, Zeilen, Knöpfe „Hinführen“ (nur ungelenkt mit Ort) und „Überspringen“
+-- Vorschritt-Karte: Titel, Zeilen, Knöpfe „Hinführen“ und „Überspringen“ (Wartekarte: „Später annehmen“)
 function GW:LayoutPrestep(p, more, y, width)
   local ps = self.prestep
   local w = placeCard(self, ps, y, width)
   local left = CARD_PAD + 6 -- rechts vom Warnstrich; Knöpfe nutzen dieselbe Breite
   local inner = w - left - CARD_PAD
-  local view = VM.PrestepLines(p, p.starter and p.starter.uiMap and zoneName(p.starter.uiMap))
-  ps.questId = p.questId
+  local view = VM.PrestepLines(p, p.starter and p.starter.uiMap and zoneName(p.starter.uiMap), zoneName)
+  ps.questId, ps.kind = p.questId, p.kind
   ps.title:SetWidth(inner)
   ps.title:SetText(view.title .. (more > 0 and string.format("  (+%d)", more) or ""))
   local h = CARD_PAD + 2 + math.ceil(ps.title:GetStringHeight() or 14) + 4
   -- Ort, Kette (gedämpft), Bewertung (farbig), Freischaltung (gedämpft) – je eine eigene Zeile
-  local rows = {
+  local rows = view.rows or {
     { view.where, "muted", "regular" }, { view.chain, "muted", "regular" },
     { view.verdict, view.verdictTone or "muted", "semibold" }, { view.basis, "muted", "regular" },
     { view.follow, "muted", "regular" },
@@ -199,12 +201,13 @@ function GW:LayoutPrestep(p, more, y, width)
   for i = n + 1, #ps.lines do ps.lines[i]:Hide() end
   h = h + 9
   -- Hinführen bzw. (schon gelenkt) „Nicht mehr hinführen“ – immer abbrechbar
-  local showGuide = p.location ~= nil
+  local b = VM.PrestepButtons(p)
+  local showGuide = b.guide
   ps.guided = p.guided
-  ps.guide:SetLabel(L(p.guided and "PRESTEP_UNGUIDE" or "PRESTEP_GUIDE"))
-  -- optionale Hinweis-Quest: Überspringen ist die Empfehlung
-  ps.guide:SetStyle((p.guided or p.breadcrumb) and "secondary" or "primary")
-  ps.skip:SetStyle(p.breadcrumb and not p.guided and "primary" or "secondary")
+  ps.guide:SetLabel(L(b.guideLabel))
+  ps.guide:SetStyle(b.guidePrimary and "primary" or "secondary")
+  ps.skip:SetLabel(L(b.second))
+  ps.skip:SetStyle(b.secondPrimary and "primary" or "secondary")
   ps.guide:SetShown(showGuide)
   ps.guide:ClearAllPoints(); ps.skip:ClearAllPoints()
   if showGuide then

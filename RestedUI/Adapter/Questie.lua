@@ -139,24 +139,30 @@ function Q:GetPrereqs(id)
   }
 end
 
--- Questdaten für den Quest-Check: Name, Stufe, XP, Vorquests, Questgeber mit Ort
+-- Questgeber bzw. Abnehmer aus startedBy/finishedBy ({ NPCs, Objekte, Gegenstände }) mit erstem Fundort
+local function places(by)
+  local out = {}
+  by = type(by) == "table" and by or {}
+  for _, npc in ipairs(by[1] or {}) do
+    local map, x, y = firstSpawn(get("Npc", npc, "spawns"))
+    out[#out + 1] = { kind = "npc", id = npc, name = get("Npc", npc, "name"), uiMap = map, x = x, y = y }
+  end
+  for _, obj in ipairs(by[2] or {}) do
+    local map, x, y = firstSpawn(get("Object", obj, "spawns"))
+    out[#out + 1] = { kind = "object", id = obj, name = get("Object", obj, "name"), uiMap = map, x = x, y = y }
+  end
+  for _, item in ipairs(by[3] or {}) do
+    out[#out + 1] = { kind = "item", id = item, name = get("Item", item, "name") }
+  end
+  return out
+end
+
+-- Questdaten für den Quest-Check: Name, Stufe, XP, Vorquests, Questgeber und Abnehmer mit Ort
 function Q:GetQuest(id)
   if not self:IsAvailable() then return nil end
   local name = get("Quest", id, "name")
   if not name then return nil end
-  local starters = {}
-  local startedBy = get("Quest", id, "startedBy") or {}
-  for _, npc in ipairs(startedBy[1] or {}) do
-    local map, x, y = firstSpawn(get("Npc", npc, "spawns"))
-    starters[#starters + 1] = { kind = "npc", id = npc, name = get("Npc", npc, "name"), uiMap = map, x = x, y = y }
-  end
-  for _, obj in ipairs(startedBy[2] or {}) do
-    local map, x, y = firstSpawn(get("Object", obj, "spawns"))
-    starters[#starters + 1] = { kind = "object", id = obj, name = get("Object", obj, "name"), uiMap = map, x = x, y = y }
-  end
-  for _, item in ipairs(startedBy[3] or {}) do
-    starters[#starters + 1] = { kind = "item", id = item, name = get("Item", item, "name") }
-  end
+  local starters = places(get("Quest", id, "startedBy"))
   -- Anzahl der Questziele (Gegner, Objekte, Gegenstände, Kill-Credit, Zauber); 0 = nur überbringen
   local objectives, nObj = get("Quest", id, "objectives"), 0
   for _, k in ipairs({ 1, 2, 3, 5, 6 }) do
@@ -167,6 +173,8 @@ function Q:GetQuest(id)
     id = id, name = name, level = get("Quest", id, "questLevel"), xp = self:GetQuestXP(id),
     preSingle = get("Quest", id, "preQuestSingle") or {}, preGroup = get("Quest", id, "preQuestGroup") or {},
     starters = starters, objectives = nObj,
+    -- wo man sie abgibt (Wartekarte: „erst abgeben bei …“)
+    finishers = places(get("Quest", id, "finishedBy")),
     -- optionale Hinweis-Quest („Brotkrumen“): führt nur zu einer anderen Quest hin
     breadcrumbFor = get("Quest", id, "breadcrumbForQuestId"),
     -- Masken der Völker/Klassen, die sie bekommen (0/nil = alle)

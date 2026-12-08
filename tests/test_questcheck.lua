@@ -22,6 +22,10 @@ local QUESTS = {
   [12] = { id = 12, preSingle = {}, preGroup = {} },
   [20] = { id = 20, preSingle = { 21 }, preGroup = {} },
   [21] = { id = 21, preSingle = { 20 }, preGroup = {} }, -- Zyklus
+  -- Riverglades II: Step One: Rock braucht Might Makes Right und Unworthy Champion abgegeben
+  [95183] = { id = 95183, preSingle = {}, preGroup = { 95424, 95425 } },
+  [95424] = { id = 95424, preSingle = {}, preGroup = {} },
+  [95425] = { id = 95425, preSingle = {}, preGroup = {} },
 }
 local function getQuest(id) return QUESTS[id] end
 
@@ -62,8 +66,45 @@ return {
     T.eq(ids(m[1].chain), "1301")
   end,
 
-  ["Annahme mit erfüllter Vorquest: nichts fehlt"] = function()
-    T.eq(#load().FindMissing({ tasks = { task("accept", 1302) } }, state({ [1301] = true }), getQuest), 0)
+  ["Annahme mit abgegebener Vorquest: nichts fehlt"] = function()
+    T.eq(#load().FindMissing({ tasks = { task("accept", 1302) } }, state({}, { [1301] = true }), getQuest), 0)
+  end,
+
+  -- CurseForge (Riverglades II): der Guide nimmt „Step One: Rock“ direkt nach den beiden Vorquests an –
+  -- im Spiel gibt es sie erst nach deren Abgabe. Vorquest im Questlog heißt: erst abgeben, nicht „erfüllt“.
+  ["Annahme, Vorquests nur im Questlog: noch nicht verfügbar, erst abgeben"] = function()
+    local accept = task("accept", 95183)
+    local m = load().FindMissing({ tasks = { accept } }, state({ [95424] = true, [95425] = true }), getQuest)
+    T.eq(#m, 1)
+    T.eq(m[1].kind, "wait"); T.eq(m[1].questId, 95183); T.eq(m[1].forQuest, 95183)
+    T.eq(ids(m[1].waitFor), "95424,95425"); T.eq(#m[1].chain, 0)
+    T.truthy(m[1].task == accept, "Annahme zum Abhaken")
+    -- eine abgegeben, eine noch im Log: nur die offene
+    m = load().FindMissing({ tasks = { accept } }, state({ [95425] = true }, { [95424] = true }), getQuest)
+    T.eq(m[1].kind, "wait"); T.eq(ids(m[1].waitFor), "95425")
+  end,
+
+  ["Annahme, preQuestSingle: Alternative im Log wartet, abgegebene reicht"] = function()
+    local QC = load()
+    local m = QC.FindMissing({ tasks = { task("accept", 10) } }, state({ [12] = true }), getQuest)
+    T.eq(m[1].kind, "wait"); T.eq(ids(m[1].waitFor), "12")
+    T.eq(#QC.FindMissing({ tasks = { task("accept", 10) } }, state({ [11] = true }, { [12] = true }), getQuest), 0)
+  end,
+
+  ["Annahme, eine Vorquest im Log und eine fehlt ganz: erst die fehlende holen"] = function()
+    local m = load().FindMissing({ tasks = { task("accept", 95183) } }, state({ [95424] = true }), getQuest)
+    T.eq(#m, 1)
+    T.eq(m[1].kind, "prereq"); T.eq(m[1].questId, 95425); T.eq(ids(m[1].chain), "95425")
+  end,
+
+  ["Ziel einer Quest, die es noch nicht gibt (Vorquests im Log): noch nicht verfügbar, ohne Abhaken"] = function()
+    local m = load().FindMissing({ tasks = { task("complete", 95183) } }, state({ [95424] = true, [95425] = true }), getQuest)
+    T.eq(#m, 1)
+    T.eq(m[1].kind, "wait"); T.eq(m[1].questId, 95183); T.eq(ids(m[1].waitFor), "95424,95425")
+    T.eq(m[1].task, nil, "Ziel nicht abhaken")
+    -- Vorquests abgegeben: wieder die gewohnte Karte „Quest fehlt“
+    m = load().FindMissing({ tasks = { task("complete", 95183) } }, state({}, { [95424] = true, [95425] = true }), getQuest)
+    T.eq(m[1].kind, "complete"); T.eq(ids(m[1].chain), "95183")
   end,
 
   ["preQuestSingle: eine erledigte reicht"] = function()

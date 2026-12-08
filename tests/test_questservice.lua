@@ -25,6 +25,13 @@ local QUESTS = {
             starters = { { kind = "npc", name = "Lehrer", uiMap = 1453, x = 0.3, y = 0 } } },
   [702] = { id = 702, name = "Menschen und Orcs", xp = 100, preSingle = {}, preGroup = {}, races = 3,
             starters = { { kind = "npc", name = "Beide", uiMap = 1453, x = 0.3, y = 0 } } },
+  -- TouchyCat (Riverglades II, Schritt 9): Annahme verlangt zwei abgegebene Vorquests, die erst im Log sind
+  [95183] = { id = 95183, name = "Step One: Rock", xp = 5000, preSingle = {}, preGroup = { 95424, 95425 },
+              starters = { { kind = "npc", id = 263440, name = "Hamur", uiMap = 1453, x = 0.5, y = 0 } } },
+  [95424] = { id = 95424, name = "Might Makes Right", xp = 4000, preSingle = {}, preGroup = {}, starters = {},
+              finishers = { { kind = "npc", id = 255829, name = "Clugfist", uiMap = 1453, x = 0.2, y = 0 } } },
+  [95425] = { id = 95425, name = "Unworthy Champion", xp = 4000, preSingle = {}, preGroup = {}, starters = {},
+              finishers = { { kind = "npc", id = 255829, name = "Clugfist", uiMap = 1453, x = 0.2, y = 0 } } },
 }
 
 local function world(opts)
@@ -33,7 +40,7 @@ local function world(opts)
     steps = opts.steps or { { index = 1, tasks = { { kind = "turnin", questId = 1301 }, { kind = "accept", questId = 1302 } } } },
     inLog = opts.inLog or {}, done = opts.done or {},
     guideKey = "G1", guideIds = opts.guideIds or { [1301] = true, [1302] = true },
-    applied = {}, reloads = 0,
+    applied = {}, reloads = 0, ready = opts.ready or {}, skippedTasks = {},
     cdb = { skippedQuests = opts.skipped or {} },
     xpPerMin = opts.xpPerMin or 1000,
     questie = opts.questie ~= false,
@@ -46,12 +53,17 @@ local function world(opts)
       ApplyQuestSkips = function(_, set) for id in pairs(set) do w.applied[id] = true end return 0 end,
       GetArrowTarget = function() return { wx = 100, wy = 0, instance = 0 } end,
       ReloadGuide = function() w.reloads = w.reloads + 1 end,
+      SetTaskSkipped = function(_, task, value)
+        task.skipped = value
+        w.skippedTasks[#w.skippedTasks + 1] = { task = task, value = value }
+      end,
     },
     questie = {
       IsAvailable = function() return w.questie end,
       GetQuest = function(_, id) return QUESTS[id] end,
     },
-    state = { inLog = function(id) return w.inLog[id] == true end, completed = function(id) return w.done[id] == true end },
+    state = { inLog = function(id) return w.inLog[id] == true end, completed = function(id) return w.done[id] == true end,
+              ready = function(id) return w.inLog[id] == true and w.ready[id] == true end },
     playerPos = function() return { wx = 0, wy = 0, instance = 0 } end,
     worldOf = function(uiMap, x, y) return { wx = x * 1000, wy = y * 1000, instance = 0 } end,
     travelSec = function(a, b) return math.abs(b.wx - a.wx) / 10 end,
@@ -480,5 +492,109 @@ return {
     local t = ns.QuestService:GetNavTarget()
     _G.C_TooltipInfo = old
     T.eq(t.text, "Ausgrabungsleiter Stormpike")
+  end,
+  -- TouchyCat: „Step One: Rock“ gibt es erst nach Abgabe von „Might Makes Right“ und „Unworthy Champion“
+  ["Vorquests im Log: Karte „noch nicht verfügbar“ mit Abgabe-NPC und Annahme danach"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("accept", 95183), inLog = { [95424] = true, [95425] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 1)
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.kind, "wait"); T.eq(p.questId, 95183); T.eq(p.missingName, "Step One: Rock")
+    T.eq(#p.waitFor, 2)
+    T.eq(p.waitFor[1].id, 95424); T.eq(p.waitFor[1].name, "Might Makes Right"); T.eq(p.waitFor[1].ready, false)
+    T.eq(p.waitFor[1].finisher.name, "Clugfist"); T.eq(p.waitFor[1].location.wx, 200)
+    T.eq(p.waitFor[2].name, "Unworthy Champion")
+    T.eq(p.starter.name, "Hamur", "danach annehmen bei"); T.eq(p.location.wx, 500)
+    T.eq(p.worth, nil, "kein Umweg-Urteil"); T.eq(p.minutes, nil)
+    T.eq(p.goal, nil, "nichts fertig → kein Ziel zum Hinführen")
+    T.eq(p.guided, false)
+    T.eq(ns.QuestService:GetNavTarget(), nil)
+  end,
+
+  ["Wartekarte: fertige Vorquest wird Ziel (ihr Abgabe-NPC), Hinführen nur auf Wunsch"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("accept", 95183), inLog = { [95424] = true, [95425] = true },
+                      ready = { [95425] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.waitFor[1].ready, false); T.eq(p.waitFor[2].ready, true)
+    T.eq(p.goal.finisher.name, "Clugfist"); T.eq(p.goal.location.wx, 200)
+    T.eq(p.guided, false, "nicht automatisch")
+    T.eq(ns.QuestService:GetNavTarget(), nil)
+    ns.QuestService:Guide(95183)
+    local t = ns.QuestService:GetNavTarget()
+    T.eq(t.wx, 200); T.eq(t.text, "Clugfist")
+  end,
+
+  ["Wartekarte: fertige Vorquest, Abnehmer auf anderem Kontinent → kein Hinführen"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("accept", 95183), inLog = { [95424] = true }, done = { [95425] = true },
+                      ready = { [95424] = true } })
+    w.deps.playerPos = function() return { wx = 0, wy = 0, instance = 1 } end
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.waitFor[1].ready, true)
+    T.eq(p.goal, nil)
+  end,
+
+  ["Später annehmen: Annahme in RestedXP übersprungen, Karte weg; nach Abgabe zeigt die Karte den Questgeber"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("accept", 95183), inLog = { [95424] = true, [95425] = true } })
+    local task = w.steps[1].tasks[1]
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    ns.QuestService:Defer(95183)
+    T.eq(#w.skippedTasks, 1); T.eq(w.skippedTasks[1].task, task); T.eq(w.skippedTasks[1].value, true)
+    T.eq(#ns.QuestService.presteps, 0)
+    -- RestedXP geht weiter; ein späterer Schritt braucht die Quest (Riverglades: #completewith)
+    w.steps = stepWith("complete", 95183)
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 0, "aufgeschoben: keine zweite Wartekarte")
+    T.eq(next(w.applied), nil, "nicht dauerhaft übersprungen")
+    -- Vorquests abgegeben → jetzt verfügbar: die gewohnte Karte mit Questgeber
+    w.inLog, w.done = {}, { [95424] = true, [95425] = true }
+    ns.QuestService:Refresh()
+    local p = ns.QuestService.presteps[1]
+    T.eq(p.kind, "complete"); T.eq(p.questId, 95183); T.eq(p.starter.name, "Hamur")
+  end,
+
+  ["Wartekarte beim Erledigen-Schritt: Später überspringt in RestedXP nichts"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("complete", 95183), inLog = { [95424] = true, [95425] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    T.eq(ns.QuestService.presteps[1].kind, "wait")
+    ns.QuestService:Defer(95183)
+    T.eq(#w.skippedTasks, 0)
+    T.eq(#ns.QuestService.presteps, 0)
+  end,
+
+  ["Wartekarte: fertig werdende Vorquest zeichnet die Karte neu"] = function()
+    local ns = load()
+    local n = 0
+    ns.On(ns.E.PRESTEP_CHANGED, function() n = n + 1 end)
+    local w = world({ steps = stepWith("accept", 95183), inLog = { [95424] = true, [95425] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    ns.QuestService:Refresh()
+    T.eq(n, 1)
+    w.ready[95424] = true
+    ns.QuestService:Refresh()
+    T.eq(n, 2)
+  end,
+
+  ["Guide-Wechsel: Aufgeschobenes gilt nicht mehr"] = function()
+    local ns = load()
+    local w = world({ steps = stepWith("complete", 95183), inLog = { [95424] = true, [95425] = true } })
+    ns.QuestService:SetDeps(w.deps)
+    ns.QuestService:Refresh()
+    ns.QuestService:Defer(95183)
+    w.guideKey = "G2"
+    ns.QuestService:Refresh()
+    T.eq(#ns.QuestService.presteps, 1)
   end,
 }

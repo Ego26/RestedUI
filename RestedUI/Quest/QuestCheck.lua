@@ -77,6 +77,25 @@ local function missingPrereqs(q, state)
   return out
 end
 
+-- Vorquests, die im Questlog stehen, aber noch nicht abgegeben sind: die Quest gibt es erst nach deren Abgabe
+-- (CurseForge, Riverglades II: der Guide nimmt „Step One: Rock“ direkt nach den Vorquests an).
+-- preQuestSingle: nur, wenn keine Alternative abgegeben ist; dann die erste im Log.
+local function waitingOn(q, state)
+  local out = {}
+  for _, p in ipairs(q.preGroup or {}) do
+    if not state.completed(p) and state.inLog(p) then out[#out + 1] = p end
+  end
+  local single = q.preSingle or {}
+  local any = false
+  for _, p in ipairs(single) do if state.completed(p) then any = true break end end
+  if not any then
+    for _, p in ipairs(single) do
+      if state.inLog(p) then out[#out + 1] = p break end
+    end
+  end
+  return out
+end
+
 local CHECKED = { turnin = true, complete = true }
 
 -- acceptedElsewhere: Quests, die ein anderer aktiver Schritt annimmt (Menge, optional)
@@ -97,12 +116,23 @@ function QC.FindMissing(step, state, getQuest, acceptedElsewhere)
         if not satisfied(state, id) then
           local chain = QC.BuildChain(id, state, getQuest)
           for _, c in ipairs(chain) do seen[c] = true end
-          out[#out + 1] = { questId = id, kind = t.kind, forQuest = id, chain = chain }
+          -- nichts zu holen, aber Vorquests noch im Log: gibt es erst nach deren Abgabe
+          local q = #chain == 1 and getQuest(id)
+          local wait = q and waitingOn(q, state) or {}
+          if #wait > 0 then
+            out[#out + 1] = { questId = id, kind = "wait", forQuest = id, waitFor = wait, chain = {} }
+          else
+            out[#out + 1] = { questId = id, kind = t.kind, forQuest = id, chain = chain }
+          end
         end
       elseif t.kind == "accept" and not satisfied(state, id) then
         local q = getQuest(id)
         local pre = q and missingPrereqs(q, state) or {}
-        if #pre > 0 then
+        local wait = (q and #pre == 0) and waitingOn(q, state) or {}
+        if #wait > 0 then
+          seen[id] = true
+          out[#out + 1] = { questId = id, kind = "wait", forQuest = id, waitFor = wait, chain = {}, task = t }
+        elseif #pre > 0 then
           local visited, chain = {}, {}
           for _, p in ipairs(pre) do QC.BuildChain(p, state, getQuest, visited, chain) end
           if not seen[pre[1]] then

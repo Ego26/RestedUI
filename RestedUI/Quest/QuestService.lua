@@ -3,12 +3,13 @@ local ADDON, ns = ...
 -- Quest-Check-Dienst: fehlende Quests des aktiven Schritts → Vorschritte mit Ort,
 -- Bewertung und Navigation; dauerhaftes Überspringen ganzer Ketten.
 -- deps: adapter, questie, state, playerPos, worldOf, travelSec, xpPerMin, cdb, settings
-local QSvc = { presteps = {}, guided = {} }
+local QSvc = { presteps = {}, guided = {}, deferred = {} }
 ns.QuestService = QSvc
 
 function QSvc:SetDeps(deps)
   self.deps = deps
   self.presteps, self.guided, self.guideKey, self.sig, self.skipCache = {}, {}, nil, nil, nil
+  self.deferred = {}
 end
 
 -- Questdaten mit Zwischenspeicher je Durchlauf (QuestieDB liefert bei jedem Abruf Kopien)
@@ -142,6 +143,25 @@ function QSvc:RateDetour(p, m, player, chainSet, follow, later)
   p.travelMin, p.questMin, p.questCount, p.rate = r.travelMin, r.questMin, r.questCount, r.rate
 end
 
+-- Noch nicht verfügbar: Vorquests im Log erst abgeben (je Abnehmer mit Ort, fertig oder nicht), danach
+-- beim Questgeber annehmen. Kein Umweg-Urteil (zu holen gibt es noch nichts); Ziel zum Hinführen =
+-- Abnehmer der ersten fertigen Vorquest auf dem eigenen Kontinent, nur auf Wunsch.
+function QSvc:BuildWait(m, p, player)
+  local d = self.deps
+  p.task, p.waitFor = m.task, {}
+  for _, id in ipairs(m.waitFor) do
+    local q = self.getQuest(id)
+    local finisher, location = nearestStarter(q and q.finishers, player, d.worldOf)
+    local w = { id = id, name = q and q.name or tostring(id), finisher = finisher, location = location,
+                ready = (d.state.ready and d.state.ready(id)) and true or false }
+    p.waitFor[#p.waitFor + 1] = w
+    local reachable = location and player and location.instance == player.instance
+    if w.ready and reachable and not p.goal then p.goal = w end
+  end
+  p.guided = p.goal ~= nil and self.guided[p.questId] == true
+  return p
+end
+
 function QSvc:BuildPrestep(m, guideIds)
   local d = self.deps
   local getQuest = self.getQuest
@@ -165,6 +185,7 @@ function QSvc:BuildPrestep(m, guideIds)
   end
   local player = d.playerPos()
   p.starter, p.location = nearestStarter(quest.starters, player, d.worldOf)
+  if m.kind == "wait" then return self:BuildWait(m, p, player) end
 
   local chainSet = {}
   for _, id in ipairs(m.chain) do chainSet[id] = true end
@@ -193,7 +214,7 @@ function QSvc:Refresh()
   local presteps = {}
   if d.settings().enabled and d.questie:IsAvailable() then
     local key = d.adapter:GetGuideKey()
-    if key ~= self.guideKey then self.guideKey, self.guided = key, {} end
+    if key ~= self.guideKey then self.guideKey, self.guided, self.deferred = key, {}, {} end
     self:ApplySkips()
     local skipped = skippedSet(d)
     local guideIds = d.adapter:GetGuideQuestIds()
@@ -228,6 +249,8 @@ function QSvc:Refresh()
         if not isSkipped and target and (d.state.inLog(target) or d.state.completed(target)) then
           impossible[m.questId], isSkipped = true, true
         end
+        -- „Später annehmen“ gewählt: bis die Quest verfügbar ist keine Wartekarte mehr
+        if m.kind == "wait" and self.deferred[m.questId] then isSkipped = true end
         if not isSkipped then
           local p = self:BuildPrestep(m, guideIds)
           if p then presteps[#presteps + 1] = p end
@@ -239,8 +262,10 @@ function QSvc:Refresh()
   self.presteps = presteps
   local parts = {}
   for _, p in ipairs(presteps) do
-    parts[#parts + 1] = table.concat({ p.questId, tostring(p.guided), tostring(p.worth),
-      string.format("%.0f", (p.minutes or 0) * 10) }, ":")
+    local ready = {}
+    for i, w in ipairs(p.waitFor or {}) do ready[i] = w.ready and "1" or "0" end
+    parts[#parts + 1] = table.concat({ p.questId, tostring(p.kind), tostring(p.guided), tostring(p.worth),
+      string.format("%.0f", (p.minutes or 0) * 10), table.concat(ready) }, ":")
   end
   local sig = table.concat(parts, "|")
   if sig ~= self.sig then
@@ -268,6 +293,19 @@ function QSvc:Skip(questId)
   self:Refresh()
 end
 
+-- „Später annehmen“ (Wartekarte): Karte ausblenden, bis die Quest verfügbar ist; eine Annahme im aktiven
+-- Schritt wie RestedXPs Häkchen überspringen, damit der Guide weitergeht. Braucht ein späterer Schritt die
+-- Quest, zeigt die gewohnte Karte dann, wo man sie bekommt.
+function QSvc:Defer(questId)
+  self.deferred[questId] = true
+  for _, p in ipairs(self.presteps) do
+    if p.questId == questId and p.task and p.task.kind == "accept" then
+      self.deps.adapter:SetTaskSkipped(p.task, true)
+    end
+  end
+  self:Refresh()
+end
+
 function QSvc:Guide(questId)
   self.guided[questId] = true
   self:Refresh()
@@ -289,11 +327,11 @@ end
 
 function QSvc:GetNavTarget()
   for _, p in ipairs(self.presteps) do
-    if p.guided and p.location then
-      return {
-        wx = p.location.wx, wy = p.location.wy, instance = p.location.instance,
-        text = starterText(p.starter), radius = 5,
-      }
+    -- Wartekarte: zum Abnehmer der fertigen Vorquest, sonst zum Questgeber
+    local loc, who = p.location, p.starter
+    if p.kind == "wait" then loc, who = p.goal and p.goal.location, p.goal and p.goal.finisher end
+    if p.guided and loc then
+      return { wx = loc.wx, wy = loc.wy, instance = loc.instance, text = starterText(who), radius = 5 }
     end
   end
   return nil

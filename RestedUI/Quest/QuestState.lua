@@ -24,6 +24,16 @@ function QS:IsCompleted(id)
   return false
 end
 
+-- Im Log und alle Ziele erfüllt, also abgabebereit (fehlgeschlagen = −1 zählt nicht)
+function QS:IsReady(id)
+  local i = id and logIndex(id)
+  if not (i and i > 0) then return false end
+  local C = _G.C_QuestLog
+  if C and C.IsComplete then return C.IsComplete(id) and true or false end
+  if _G.GetQuestLogTitle then return select(6, _G.GetQuestLogTitle(i)) == 1 end
+  return false
+end
+
 -- Quest im Questlog öffnen (Nutzer-Kommentar: Questname unter der Aufgabe anklickbar). Klassisches Questlog:
 -- öffnen und die Quest auswählen; moderner Client ohne Questlog-Fenster: Questkarte zur Quest. Nicht im Log: false.
 function QS:OpenInLog(id)
@@ -52,5 +62,6 @@ function QS:Snapshot()
   return {
     inLog = function(id) return QS:IsInLog(id) end,
     completed = function(id) return QS:IsCompleted(id) end,
+    ready = function(id) return QS:IsReady(id) end,
   }
 end

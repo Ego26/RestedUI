@@ -207,6 +207,27 @@ return {
     teardown()
   end,
 
+  -- Wartekarte: wo man die Vorquest abgibt
+  ["Abgabe-NPC und -Objekt mit Ort (finishedBy)"] = function()
+    local db = fakeDB()
+    db.Quest.Get = function(id, key)
+      local q = ({ [6] = { name = "Q6", startedBy = {}, finishedBy = { [1] = { 10 }, [2] = { 77 } } } })[id]
+      return q and q[key]
+    end
+    db.Object.Get = function(id, key)
+      local o = ({ [77] = { name = "Kiste", spawns = { [12] = { { 20, 30 } } } } })[id]
+      return o and o[key]
+    end
+    local Q = load(db)
+    local q = Q:GetQuest(6)
+    T.eq(#q.finishers, 2)
+    T.eq(q.finishers[1].kind, "npc"); T.eq(q.finishers[1].id, 10); T.eq(q.finishers[1].name, "Tapoke Jahn")
+    T.eq(q.finishers[1].uiMap, 1437); T.near(q.finishers[1].x, 0.40)
+    T.eq(q.finishers[2].kind, "object"); T.eq(q.finishers[2].name, "Kiste"); T.eq(q.finishers[2].uiMap, 1424)
+    T.eq(#q.starters, 0)
+    teardown()
+  end,
+
   ["Objekt-Starter und Item-Starter ohne Ort"] = function()
     local db = fakeDB()
     db.Quest.Get = function(id, key)

@@ -41,6 +41,36 @@ return {
     T.eq(QS:IsCompleted(1), false)
   end,
 
+  -- Quest im Log und alle Ziele erfüllt (Wartekarte: „fertig – jetzt abgeben“)
+  ["fertig zum Abgeben über C_QuestLog.IsComplete"] = function()
+    _G.C_QuestLog = {
+      GetLogIndexForQuestID = function(id) return (id == 5 or id == 6) and 1 or nil end,
+      IsComplete = function(id) return id == 5 end,
+    }
+    local QS = load()
+    T.eq(QS:IsReady(5), true)
+    T.eq(QS:IsReady(6), false)
+    T.eq(QS:IsReady(7), false, "nicht im Log")
+    clear()
+  end,
+
+  ["fertig zum Abgeben über GetQuestLogTitle (isComplete = 1)"] = function()
+    _G.GetQuestLogIndexByID = function(id) return ({ [7] = 3, [8] = 4 })[id] or 0 end
+    _G.GetQuestLogTitle = function(i) return "Q", 10, nil, false, false, (i == 3) and 1 or nil end
+    local QS = load()
+    T.eq(QS:IsReady(7), true)
+    T.eq(QS:IsReady(8), false)
+    T.eq(QS:IsReady(9), false)
+    clear()
+  end,
+
+  ["fertig zum Abgeben: fehlgeschlagen (−1) zählt nicht"] = function()
+    _G.GetQuestLogIndexByID = function(id) return id == 7 and 3 or 0 end
+    _G.GetQuestLogTitle = function() return "Q", 10, nil, false, false, -1 end
+    T.eq(load():IsReady(7), false)
+    clear()
+  end,
+
   ["Snapshot für reine Logik"] = function()
     _G.C_QuestLog = {
       GetLogIndexForQuestID = function(id) return id == 5 and 1 or nil end,
@@ -50,6 +80,7 @@ return {
     T.eq(s.inLog(5), true)
     T.eq(s.completed(6), true)
     T.eq(s.completed(5), false)
+    T.eq(s.ready(5), false)
     clear()
   end,
 
