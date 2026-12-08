@@ -8,10 +8,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 - **"Not available yet" card.** Now and then a guide asks you to accept a
   quest you can't get yet, because its pre-quests are still in your quest
-  log instead of turned in. The quest check now spells out what to do, in
-  order: finish this pre-quest, turn it in to this NPC in this zone
-  ("ready" once it's done), then accept the quest from its quest giver.
-  As soon as a pre-quest is ready, "Guide me" takes you to the turn-in.
+  log instead of turned in. The quest check now lays it out like a small
+  step: which pre-quests to turn in first, grouped by the NPC and zone
+  where they go, each marked "to do" or "ready", and below that where to
+  accept the quest. The symbols are the ones from your step, "?" for a
+  turn-in and "!" for an accept. As soon as a pre-quest is ready, "Guide
+  me" takes you to the turn-in. A step that turns in the pre-quest right
+  before the accept, the usual order, shows no card.
   "Accept later" ticks off the accept step like RestedXP's own skip box,
   so the guide carries on; when a later step needs the quest, the card
   tells you where to pick it up. Needs Questie or QuestieDB, which know

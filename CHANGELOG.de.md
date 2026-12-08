@@ -9,10 +9,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - **Karte „Noch nicht verfügbar“.** Ab und zu will ein Guide, dass du
   eine Quest annimmst, die es noch gar nicht gibt, weil ihre Vorquests
   noch in deinem Questlog stehen statt abgegeben zu sein. Der Quest-Check
-  sagt dir jetzt der Reihe nach, was zu tun ist: diese Vorquest erledigen,
-  bei diesem NPC in dieser Zone abgeben („fertig“, sobald sie es ist),
-  danach die Quest beim Questgeber annehmen. Ist eine Vorquest fertig,
-  bringt dich „Hinführen“ zur Abgabe. „Später annehmen“ hakt die Annahme
+  zeigt das jetzt wie einen kleinen Schritt: welche Vorquests du zuerst
+  abgibst, gruppiert nach NPC und Zone der Abgabe, jede mit „offen“ oder
+  „fertig“, darunter, wo du die Quest annimmst. Die Symbole sind die aus
+  deinem Schritt, „?“ für Abgeben und „!“ für Annehmen. Ist eine Vorquest
+  fertig, bringt dich „Hinführen“ zur Abgabe. Gibt ein Schritt die
+  Vorquest direkt vor der Annahme ab, die übliche Reihenfolge, kommt
+  keine Karte. „Später annehmen“ hakt die Annahme
   ab wie RestedXPs eigenes Überspringen-Kästchen, damit der Guide
   weitergeht; braucht ein späterer Schritt die Quest, zeigt dir die Karte,
   wo du sie bekommst. Braucht Questie oder QuestieDB, die die Vorquests
