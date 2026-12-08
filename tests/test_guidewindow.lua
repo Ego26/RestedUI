@@ -520,6 +520,9 @@ return {
       GW.card.SetFill = function(_, _, a) fills.card = a end
       GW.sideCard.SetFill = function(_, _, a) fills.side = a end
       GW.frame.SetFill = function(_, _, a) fills.frame = a end
+      -- Spieltest: der Rand ist eine volle Fläche unter der Füllung – blieb er deckend, blieb die Karte dunkel
+      GW.card.SetBorder = function(_, _, a) fills.cardBorder = a end
+      GW.nextCard.SetBorder = function(_, _, a) fills.nextBorder = a end
       GW:ApplyAppearance()
       fills.surface = ns.W.surface
       fills.followsNext = GW.nextButton._followOpacity
@@ -528,6 +531,8 @@ return {
     T.near(fills.frame, 0.5)
     T.near(fills.card, 0.25)
     T.near(fills.side, 0.25)
+    T.near(fills.cardBorder or 1, 0.25, nil, "Rand der Schrittkarte")
+    T.near(fills.nextBorder or 1, 0.25, nil, "Rand der Danach-Karte")
     T.near(fills.surface, 0.5)
     T.eq(fills.followsNext, true)
     T.eq(fills.followsBar, true)

@@ -1870,9 +1870,10 @@ function GW:ApplyAppearance()
   self.frame:SetBorder("border", a)
   if self.frame._shadow then self.frame._shadow:SetAlpha(0.45 * a) end
   if self.scrollDecor then self.scrollDecor:SetEdgeAlpha(a) end
-  self.card:SetFill("card", ca)
-  if self.prestep then self.prestep:SetFill("card", ca) end
-  if self.sideCard then self.sideCard:SetFill("card", ca); self.nextCard:SetFill("card", ca) end
+  -- Rand mit ausblenden: er ist eine volle Fläche unter der Füllung (1 px größer) – deckend hielt er die
+  -- Karte dunkel, auch wenn die Füllung durchsichtig war (Spieltest Deckkraft 20 %)
+  local function card(p) if p then p:SetFill("card", ca); p:SetBorder("sep", ca) end end
+  card(self.card); card(self.prestep); card(self.sideCard); card(self.nextCard)
   if self.shellTop then self.shellTop:SetFill("bg", a); self.shellBottom:SetFill("bg", a) end
   -- Hinweiskarte bleibt lesbar, auch bei durchsichtigem Fenster (Spieltest Deckkraft 40 %: Gras schien durch)
   if self.depCard then
@@ -1881,7 +1882,7 @@ function GW:ApplyAppearance()
   if self.charCard then
     self.charCard:SetFill("card", math.max(a, GW.DEP_MIN_ALPHA)); self.charCard:SetBorder("gold", 0.35)
   end
-  if self.partyCard then self.partyCard:SetFill("card", ca) end
+  card(self.partyCard)
   if self.mapPreview then
     ns.MapPreview.SetCardAlpha(self.mapPreview, ca)
     ns.MapPreview.SetTileAlpha(self.mapPreview, a)
