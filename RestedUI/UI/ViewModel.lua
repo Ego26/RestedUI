@@ -38,11 +38,12 @@ local function starterName(s)
   return s.kind == "npc" and VM.GameName(s.id, s.name) or s.name
 end
 
--- „Clugfist · Flusslande“; ohne Zone nur der Name, ohne Namen nil
+-- „Clugfist in Flusslande“ (als Satz: bricht im schmalen Fenster sauber um, Spieltest 08.12.);
+-- ohne Zone nur der Name, ohne Namen nil
 local function placeText(s, zone)
   local name = starterName(s)
   if not name then return nil end
-  return zone and (name .. " · " .. zone) or name
+  return zone and string.format(ns.L.PRESTEP_WAIT_PLACE, name, zone) or name
 end
 
 -- Wartekarte: die Quest gibt es erst nach Abgabe der Vorquests im Log (TouchyCat, Riverglades II).

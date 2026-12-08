@@ -172,16 +172,16 @@ return {
     T.eq(r.title, "Step Eins: Stein")
     T.eq(#r.groups, 3)
     local g1 = r.groups[1]
-    T.eq(g1.head, "Zuerst abgeben bei Clugfist · Flusslande")
+    T.eq(g1.head, "Zuerst abgeben bei Clugfist in Flusslande")
     T.eq(#g1.items, 2, "beide Quests für Clugfist in einer Gruppe")
     T.eq(g1.items[1].name, "Macht gibt recht"); T.eq(g1.items[1].badge, "turnin"); T.eq(g1.items[1].badgeTone, "muted")
     T.eq(g1.items[1].status, "offen"); T.eq(g1.items[1].statusTone, "muted")
     T.eq(g1.items[2].name, "Unwürdig Feldherr"); T.eq(g1.items[2].badge, "done"); T.eq(g1.items[2].badgeTone, nil)
     T.eq(g1.items[2].status, "fertig"); T.eq(g1.items[2].statusTone, "turnin")
-    T.eq(r.groups[2].head, "Zuerst abgeben bei Thrall · Durotar")
+    T.eq(r.groups[2].head, "Zuerst abgeben bei Thrall in Durotar")
     T.eq(r.groups[2].items[1].name, "Anderswo")
     local g3 = r.groups[3]
-    T.eq(g3.head, "Danach annehmen bei Hamur · Flusslande")
+    T.eq(g3.head, "Danach annehmen bei Hamur in Flusslande")
     T.eq(#g3.items, 1); T.eq(g3.items[1].name, "Step Eins: Stein"); T.eq(g3.items[1].badge, "accept")
     T.eq(g3.items[1].status, nil)
   end,
@@ -226,6 +226,7 @@ return {
     T.eq(ns.L.PRESTEP_WAIT_TURNIN_AT, "Turn in first to %s")
     T.eq(ns.L.PRESTEP_WAIT_ACCEPT_AT, "Then accept from %s")
     T.eq(ns.L.PRESTEP_WAIT_OPEN, "to do"); T.eq(ns.L.PRESTEP_WAIT_READY, "ready")
+    T.eq(ns.L.PRESTEP_WAIT_PLACE, "%s in %s")
   end,
   ["Vorschritt-Zeilen mit Ort, Bewertung und Folgequests"] = function()
     local VM = load()
