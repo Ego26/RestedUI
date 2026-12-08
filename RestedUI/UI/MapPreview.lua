@@ -219,14 +219,16 @@ function MP:Create(parent)
 end
 
 -- Deckkraft der Karte folgt dem Fenster (Ecken in Kartenfarbe)
+-- Grund unter den Kacheln ebenso (Spieltest: blieb deckend grau)
 function MP.SetCardAlpha(f, a)
   for _, t in ipairs(f.corners or {}) do t:SetVertexColor(Theme.RGBA("card", a)) end
+  if f.bg then f.bg:SetVertexColor(Theme.RGBA("surface", a)) end
 end
 
--- Kartenbild folgt dem Deckkraft-Regler (Reddit: sonst wirkte er nur auf die Ränder)
+-- Kartenbild folgt dem Deckkraft-Regler (Reddit: sonst wirkte er nur auf die Ränder). Am holder: so folgen
+-- Grundkacheln und erkundete Gebiete gemeinsam (Spieltest: die bunten erkundeten Flächen blieben deckend)
 function MP.SetTileAlpha(f, a)
-  f.tileAlpha = a
-  for _, t in ipairs(f.tiles or {}) do t:SetAlpha(a) end
+  if f.holder then f.holder:SetAlpha(a) end
 end
 
 local function buildTiles(f, mapID)
@@ -248,7 +250,6 @@ local function buildTiles(f, mapID)
       return nil
     end
     t:SetTexCoord(0, 1, 0, 1)
-    t:SetAlpha(f.tileAlpha or 1)
     t:Show()
   end
   for i = #textures + 1, #f.tiles do f.tiles[i]:Hide() end

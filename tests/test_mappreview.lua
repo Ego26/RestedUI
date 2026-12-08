@@ -166,8 +166,17 @@ return {
     local f, shown, ns = scene(nearWorld(), opts())
     T.eq(shown, true)
     ns.MapPreview.SetTileAlpha(f, 0.4)
+    -- ganzes Kartenbild: Grundkacheln und erkundete Gebiete hängen beide an holder (Spieltest: die bunten
+    -- erkundeten Flächen blieben voll deckend)
+    T.eq(f.holder.alpha, 0.4)
     T.truthy(#f.tiles > 0)
-    for _, t in ipairs(f.tiles) do T.eq(t.alpha, 0.4) end
-    T.eq(f.tileAlpha, 0.4)
+    for _, t in ipairs(f.tiles) do T.truthy(t.alpha == nil or t.alpha == 1, "Kachel nicht doppelt ausblenden") end
+  end,
+  -- Spieltest: der graue Grund unter den Kacheln blieb deckend
+  ["Deckkraft: Grund der Karte folgt der Kartenfläche"] = function()
+    local f, shown, ns = scene(nearWorld(), opts())
+    T.eq(shown, true)
+    ns.MapPreview.SetCardAlpha(f, 0.16)
+    T.near(f.bg.color[4], 0.16, nil, "Grund wie die Karte")
   end,
 }
