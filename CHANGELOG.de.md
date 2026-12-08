@@ -6,13 +6,15 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
-- Am Flugmeister schickt dich die Route nicht mehr auf einen Flug, der
-  weit vom Ziel landet und dich die halbe Strecke zurücklaufen lässt. Von
-  Booty Bay zu Hemet Nesingwary schlug sie den Flug nach Späherkuppe vor
-  und den Fußweg zurück nach Süden, ein paar Schritte weiter wieder den
-  Fußweg. Jetzt bleibt es beim Fußweg. Ein Flug, der dich nah ans Ziel
-  bringt, zählt am Flugmeister weiterhin, auch wenn er nur wenig spart
-  (Eisenschmiede nach Hafen von Menethil).
+- Die Route nimmt jetzt einen Flug, sobald er schneller ist als Laufen.
+  Bisher musste ein Flug außerdem mindestens eine Minute und ein Viertel
+  der Laufzeit sparen, außer direkt am Flugmeister. Von Booty Bay zu
+  Hemet Nesingwary zeigte die Karte deshalb am Flugmeister den Flug nach
+  Späherkuppe und ein paar Schritte weiter den langen Fußweg nach
+  Norden. Jetzt fliegt sie von überall in Booty Bay. Wer nur bei
+  größerer Ersparnis fliegen will, stellt „Fliegen ab einer Ersparnis
+  von“ unter Alle Einstellungen → Navigation ein; der Regler beginnt
+  jetzt bei 0 s.
 
 ## [1.8.0] - 2026-12-08
 

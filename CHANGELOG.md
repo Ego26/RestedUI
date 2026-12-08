@@ -6,13 +6,14 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
-- Standing at a flight master, the route no longer sends you on a flight
-  that lands far from your goal and leaves half the way to walk back.
-  From Booty Bay to Hemet Nesingwary it suggested flying to Sentinel Hill
-  and walking back south, and a few steps further on it switched back to
-  walking. Now it walks the whole time. A flight that takes you close to
-  your goal still counts at the flight master, even when it saves only a
-  little (Ironforge to Menethil Harbor).
+- The route now takes a flight whenever it is faster than walking. Until
+  now a flight also had to save at least a minute and a quarter of the
+  walking time, except right at the flight master. So from Booty Bay to
+  Hemet Nesingwary the map showed the flight to Sentinel Hill at the
+  flight master and the long walk north a few steps away. Now it flies
+  from anywhere in Booty Bay. If you'd rather only fly for a bigger
+  saving, set "Fly if it saves at least" under All settings → Navigation;
+  it now starts at 0 s.
 
 ## [1.8.0] - 2026-12-08
 
