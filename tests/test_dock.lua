@@ -56,21 +56,46 @@ return {
     teardown()
   end,
 
-  -- Spieltest: „Aktive Ziele kann man nicht verschieben“ → eigener Abstand zum Fenster
-  ["eigener Abstand: Leiste folgt dem Fenster mit Versatz, kein Umklappen"] = function()
+  -- Spieltest: „Aktive Ziele kann man nicht verschieben“ → ziehbar. Reddit: gezogen wanderten sie beim Ein- und
+  -- Ausklappen mit dem Fenster → gezogen stehen sie fest (wie in RestedXP), unabhängig vom Fenster
+  ["gezogen: Leiste steht fest, egal wo das Fenster ist, kein Umklappen"] = function()
     local ns = setup()
     local pos, side = ns.Dock.Compute({ left = 100, top = 500, bottom = 30 },
-      { { w = 80, h = 40, shown = true }, { w = 60, h = 40, shown = true } }, 1000, 6, 0, { x = 320, y = 150 })
+      { { w = 80, h = 40, shown = true }, { w = 60, h = 40, shown = true } }, 1000, 6, 0, { x = 420, y = 180 })
     T.eq(side, "custom")
-    T.eq(pos[1].x, 420); T.eq(pos[1].y, 180, "Versatz relativ zur Fensterunterkante")
+    T.eq(pos[1].x, 420); T.eq(pos[1].y, 180)
     T.eq(pos[2].x, 506); T.eq(pos[2].y, 180)
+    pos = ns.Dock.Compute({ left = 700, top = 900, bottom = 600 },
+      { { w = 80, h = 40, shown = true }, { w = 60, h = 40, shown = true } }, 1000, 6, 0, { x = 420, y = 180 })
+    T.eq(pos[1].x, 420); T.eq(pos[1].y, 180, "Fenster woanders: Leiste bleibt")
     teardown()
   end,
 
-  ["DragOffset: neue Position minus Fensteranker"] = function()
-    local ns = setup()
-    local o = ns.Dock.DragOffset({ left = 100, bottom = 300 }, 400, 250)
-    T.eq(o.x, 300); T.eq(o.y, -50)
+  ["gezogen: Ein-/Ausklappen und Verschieben des Fensters bewegen die Leiste nicht"] = function()
+    local ns, ctl = setup()
+    ns.db.dock = { pos = { x = 420, y = 180 } }
+    ns.Dock:Start()
+    for _, fn in ipairs(ctl.timers) do fn() end
+    T.eq(select(2, lastPoint(ctl.targets.frame)), 180)
+    ctl.timers = {}
+    ctl.gw.bottom, ctl.gw.left = 450, 300 -- eingeklappt und verschoben
+    ns.Fire(ns.E.WINDOW_MOVED)
+    for _, fn in ipairs(ctl.timers) do fn() end
+    local x, y = lastPoint(ctl.targets.frame)
+    T.eq(x, 420); T.eq(y, 180)
+    teardown()
+  end,
+
+  -- Gespeicherter Versatz aus älteren Versionen: einmal in die feste Lage umrechnen, dort wo die Leiste gerade steht
+  ["alter Versatz wird zur festen Lage"] = function()
+    local ns, ctl = setup()
+    ns.db.dock = { offset = { x = 320, y = 150 } }
+    ns.Dock:Start()
+    for _, fn in ipairs(ctl.timers) do fn() end
+    T.eq(ns.db.dock.offset, nil)
+    T.eq(ns.db.dock.pos.x, 420); T.eq(ns.db.dock.pos.y, 450)
+    local x, y = lastPoint(ctl.targets.frame)
+    T.eq(x, 420); T.eq(y, 450)
     teardown()
   end,
 

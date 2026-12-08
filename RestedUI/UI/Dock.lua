@@ -11,9 +11,9 @@ ns.Dock = Dock
 -- Reine Berechnung in Bildschirmpixeln. Liefert je sichtbarem Panel die
 -- linke obere Ecke des Rahmens {x, y} (verborgene: nil) und "below"/"above".
 -- overhang = Platz für den Titel-Reiter über dem Rahmen.
--- offset (optional, vom Spieler gezogen): Versatz der ersten Leiste zur linken Unterkante des
--- Fensters; dann kein automatisches Umklappen (side = "custom")
-function Dock.Compute(anchor, panels, screenH, gap, overhang, offset)
+-- place (optional, vom Spieler gezogen): feste linke obere Ecke der ersten Leiste auf dem Bildschirm,
+-- unabhängig vom Fenster (Reddit: gezogen wanderten sie beim Ein- und Ausklappen mit); side = "custom"
+function Dock.Compute(anchor, panels, screenH, gap, overhang, place)
   gap, overhang = gap or Dock.GAP, overhang or 0
   local maxH = 0
   for _, p in ipairs(panels) do
@@ -21,8 +21,8 @@ function Dock.Compute(anchor, panels, screenH, gap, overhang, offset)
   end
   local side, top = "below", anchor.bottom - gap - overhang
   local left = anchor.left
-  if offset then
-    side, top, left = "custom", anchor.bottom + offset.y, anchor.left + offset.x
+  if place then
+    side, top, left = "custom", place.y, place.x
   elseif top - maxH < 0 then
     side = "above"
     top = math.min(anchor.top + gap + maxH, (screenH or math.huge) - overhang)
@@ -37,9 +37,11 @@ function Dock.Compute(anchor, panels, screenH, gap, overhang, offset)
   return positions, side
 end
 
--- Nach dem Ziehen: neue linke obere Ecke der ersten Leiste → Versatz zum Fensteranker
-function Dock.DragOffset(anchor, x, y)
-  return { x = x - anchor.left, y = y - anchor.bottom }
+-- Gespeicherter Versatz zum Fenster (ältere Versionen) → feste Lage, dort wo die Leiste gerade steht
+function Dock.MigrateOffset(dock, anchor)
+  if not (dock and dock.offset) then return end
+  if not dock.pos then dock.pos = { x = anchor.left + dock.offset.x, y = anchor.bottom + dock.offset.y } end
+  dock.offset = nil
 end
 
 local inCombat = ns.InCombat
@@ -90,7 +92,7 @@ function Dock:MakeDraggable(frame)
     if save then
       local ps = frame:GetEffectiveScale()
       local left, top = frame:GetLeft(), frame:GetTop()
-      local anchor, pos = Dock.lastAnchor, Dock.lastPositions
+      local pos = Dock.lastPositions
       -- Verschiebung dieses Rahmens auf die ganze Leiste übertragen (erste Leiste = Bezug)
       local mine, first
       for i, p in ipairs(ns.Adapter:GetDockPanels()) do
@@ -99,10 +101,10 @@ function Dock:MakeDraggable(frame)
           if p.frame == frame then mine = pos[i] end
         end
       end
-      if left and top and anchor and mine and first then
+      if left and top and mine and first then
         local dx, dy = left * ps - mine.x, top * ps - mine.y
         ns.db.dock = ns.db.dock or {}
-        ns.db.dock.offset = Dock.DragOffset(anchor, first.x + dx, first.y + dy)
+        ns.db.dock.pos, ns.db.dock.offset = { x = first.x + dx, y = first.y + dy }, nil
       end
     end
     Dock:Schedule()
@@ -121,7 +123,7 @@ function Dock:MakeDraggable(frame)
   h:SetScript("OnEvent", function() finish(true) end)
   h:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" and ns.db.dock then
-      ns.db.dock.offset = nil
+      ns.db.dock.pos, ns.db.dock.offset = nil, nil
       Dock:Schedule()
     end
   end)
@@ -160,9 +162,10 @@ function Dock:Update()
     self:Style(p)
   end
   local screenH = UIParent:GetHeight() * UIParent:GetEffectiveScale()
-  local offset = ns.db and ns.db.dock and ns.db.dock.offset
-  local positions = Dock.Compute(anchor, specs, screenH, Dock.GAP, Dock.OVERHANG * maxScale, offset)
-  self.lastAnchor, self.lastPositions = anchor, positions
+  local dock = ns.db and ns.db.dock
+  Dock.MigrateOffset(dock, anchor)
+  local positions = Dock.Compute(anchor, specs, screenH, Dock.GAP, Dock.OVERHANG * maxScale, dock and dock.pos)
+  self.lastPositions = positions
   for i, p in ipairs(panels) do
     local pos = positions[i]
     if pos then
