@@ -256,6 +256,25 @@ return {
       "im Flug bleibt der Guide-Text")
   end,
 
+  -- Spieltest 08.12.: Flug-Schritt ohne Wegpunkt, Ruhestein zum Heimatort → Symbol mit Text statt leerem Platz
+  ["Ruhestein ohne Wegpunkt: Pfeil sichtbar mit Ruhestein-Symbol"] = function()
+    local stoneRec, texRec = {}, {}
+    local rec = run(function(ns)
+      rawset(ns.Arrow.frame, "stone", setmetatable({}, { __index = function(_, k)
+        if k == "SetShown" then return function(_, on) stoneRec.shown = on end end
+        return function() end
+      end }))
+      rawset(ns.Arrow.frame, "tex", stub(texRec))
+      ns.Arrow.UpdateGoal, ns.Arrow.UpdatePill = function() end, function() end
+      ns.Navigator.Compute = function()
+        return { status = "hearth", hearth = true, hint = "Benutze deinen Ruhestein: Booty Bay", eta = 20 }
+      end
+    end)
+    T.eq(rec.shown, true)
+    T.eq(stoneRec.shown, true)
+    T.eq(texRec.hidden, true, "kein Pfeil unter dem Symbol")
+  end,
+
   ["Pfeil an: Pfeil sichtbar"] = function()
     local rec, computed = run(function() end)
     T.eq(computed, 1)

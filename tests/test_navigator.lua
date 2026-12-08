@@ -34,6 +34,38 @@ local function fly(a, b) if a == 1 and b == 2 then return 60 end end
 
 return {
   -- Ruhestein: Hinweis, Symbol statt Pfeil, nach der Reise (Abklingzeit) neu planen
+  -- Spieltest 08.12. (Die Versunkene Stadt, Schritt 22): „Fliegt nach Booty Bay“ hat keinen Wegpunkt, also kein
+  -- Ziel; mit Ruhestein nach Booty Bay soll der Pfeil trotzdem das Ruhestein-Symbol mit Text zeigen
+  ["Reise zum Heimatort ohne Wegpunkt: Ruhestein-Symbol statt nichts"] = function()
+    local ns = load()
+    local w = world({ target = nil })
+    local h = { ready = true, trip = true, name = "Booty Bay" }
+    local calls = 0
+    w.deps.hearth = function() calls = calls + 1; return h end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.status, "hearth"); T.eq(s.hearth, true)
+    T.eq(s.hint, "Benutze deinen Ruhestein: Booty Bay")
+    T.eq(s.point, nil); T.eq(s.dist, nil); T.eq(s.eta, 20)
+    -- gelernter Heimatort: Entfernung dorthin (gleicher Kontinent)
+    h.point = { wx = 300, wy = 400, instance = 0 }
+    s = ns.Navigator:Compute(2)
+    T.near(s.dist, 500); T.eq(s.point, h.point)
+    -- höchstens einmal pro Sekunde nachfragen (liest Guide-Schritte)
+    local before = calls
+    ns.Navigator:Compute(2.3); ns.Navigator:Compute(2.6)
+    T.eq(calls, before)
+    -- keine Reise zum Heimatort (oder Ruhestein nicht bereit): wie bisher kein Pfeil
+    h.trip = false
+    T.eq(ns.Navigator:Compute(4).status, "none")
+    w.deps.hearth = function() return nil end
+    T.eq(ns.Navigator:Compute(6).status, "none")
+    -- ohne Spielerposition nichts
+    w.deps.hearth = function() return { ready = true, trip = true, name = "Booty Bay" } end
+    w.player = nil
+    T.eq(ns.Navigator:Compute(8).status, "none")
+  end,
+
   ["Ruhestein vom Guide: Hinweis mit Ort, danach neu planen"] = function()
     local ns = load()
     local w = world({ target = { wx = 3650, wy = 0, instance = 0 } })

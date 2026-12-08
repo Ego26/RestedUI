@@ -24,6 +24,7 @@ function Nav:SetDeps(deps)
   self.deps = deps
   self.route, self.leg, self.targetKey, self.lastKey, self.boarded = nil, 1, nil, nil, false
   self.after, self.afterKey = nil, nil
+  self.trip, self.tripAt = nil, nil
 end
 
 local function shortName(node)
@@ -69,7 +70,7 @@ function Nav:Compute(now)
     self.wasOnTaxi = true
     state = self:DescribeTaxi(player, target)
   elseif not (player and target and player.wx and target.wx) then
-    state = { status = "none" }
+    state = self:TripHome(player, now) or { status = "none" }
   elseif player.instance == Nav.TRAM_INSTANCE and target.instance ~= player.instance then
     state = self:DescribeTram(target)
   else
@@ -116,6 +117,25 @@ function Nav:Compute(now)
     ns.Fire(ns.E.NAV_CHANGED)
   end
   return state
+end
+
+-- Reise zum Heimatort ohne Wegpunkt (RestedXPs „.fly“-Schritte haben keinen; Spieltest: „Fliegt nach Booty
+-- Bay“, Ruhestein in Booty Bay): Ruhestein-Symbol mit Hinweis statt gar keinem Pfeil. Entfernung zum
+-- gelernten Heimatort, wenn bekannt. Höchstens einmal pro Sekunde nachgefragt (liest Guide-Schritte)
+function Nav:TripHome(player, now)
+  local d = self.deps
+  if not (player and player.wx and d.hearth) then return nil end
+  if not (self.tripAt and now - self.tripAt < 1) then
+    self.tripAt = now
+    local h = d.hearth()
+    self.trip = h and h.ready and h.trip and h or nil
+  end
+  local h = self.trip
+  if not h then return nil end
+  local p, opts = h.point, d.opts and d.opts() or nil
+  return { status = "hearth", hearth = true, point = p, hint = string.format(ns.L.NAV_HEARTH, h.name or "?"),
+           dist = p and p.wx and p.instance == player.instance and dist(player, p) or nil,
+           eta = (opts and opts.hearthSec) or ns.Route.DEFAULTS.hearthSec }
 end
 
 -- In der Tiefenbahn: von dort aus gibt es keinen planbaren Weg (eigene Instanz). Tram-Symbol und die
