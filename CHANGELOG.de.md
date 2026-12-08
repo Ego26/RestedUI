@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- Der Stern, der den NPC des Schritts auswählt und markiert, findet jetzt
+  auch NPCs, deren Namen das Spiel anders schreibt als der Guide. In Booty
+  Bay sagt der Guide „Captain Aransas“, das deutsche Spiel „Kapitänin
+  Aransas“, und der Klick meldete nur, sie sei nicht in der Nähe, obwohl
+  sie direkt daneben stand. Findet der volle Name niemanden, versucht der
+  Stern jetzt den Nachnamen allein. Das macht er nur bei NPCs zum
+  Ansprechen, nie bei Gegnern, damit er keinen falschen Mob markiert.
+
 ## [1.8.1] - 2026-12-08
 
 ### Behoben

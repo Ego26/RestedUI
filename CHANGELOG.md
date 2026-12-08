@@ -2,6 +2,18 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- The star that selects and marks the step's NPC also finds NPCs whose
+  name the game spells differently from the guide. In Booty Bay the guide
+  says "Captain Aransas" and the German game "Kapitänin Aransas", and the
+  click only said she wasn't nearby, although she stood right there. If
+  the full name finds no one, the star now tries the last name on its
+  own. It only does this for NPCs you talk to, never for enemies, so it
+  can't mark the wrong mob.
+
 ## [1.8.1] - 2026-12-08
 
 ### Fixed
