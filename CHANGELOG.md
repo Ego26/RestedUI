@@ -17,7 +17,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 - With a flight in the route, the map no longer draws an extra line from
   the flight master straight to the goal. It belonged to the step's
   further waypoints (Ajeck Rouack and Sir S. J. Erlgadin after
-  Nesingwary), which now start at the goal as they should.
+  Nesingwary), which now start at the goal as they should. The same goes
+  for everything else that needs the step you are heading to while the
+  arrow points at a flight master or a dock on the way: the goal line
+  under the arrow, the "On the way" highlight in the window and the
+  numbered map dots.
 
 ## [1.8.0] - 2026-12-08
 

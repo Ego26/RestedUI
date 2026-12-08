@@ -18,7 +18,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - Mit einem Flug in der Route zeichnet die Karte keine zusätzliche Linie
   mehr vom Flugmeister direkt zum Ziel. Sie gehörte zu den weiteren
   Wegpunkten des Schritts (Ajeck Rouack und Sire S. J. Erlgadin nach
-  Nesingwary), und die beginnen jetzt wie gedacht am Ziel.
+  Nesingwary), und die beginnen jetzt wie gedacht am Ziel. Dasselbe gilt
+  für alles andere, was den Schritt am Ziel braucht, während der Pfeil
+  unterwegs auf einen Flugmeister oder Anleger zeigt: die Ziel-Zeile am
+  Pfeil, die „Nebenbei“-Hervorhebung im Fenster und die nummerierten
+  Punkte auf der Karte.
 
 ## [1.8.0] - 2026-12-08
 
