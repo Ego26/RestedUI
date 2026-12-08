@@ -46,14 +46,22 @@ end
 
 -- Name aus dem Spiel über die NPC-Nummer des Schritts (Spieltest: Forever nennt ihn „Ausgrabungsleiter
 -- Stormpike“, RestedXP „Sturmlanze“, der Guide „Prospector Stormpike“ – keiner traf). Er wird der
--- angezeigte Name; die übrigen bleiben im Makro als Rückfall.
+-- angezeigte Name; die übrigen bleiben im Makro als Rückfall. Ohne Nummer: der gelernte Spielname
+-- (NpcBook, Spieltest Booty Bay: „Captain Aransas“ heißt im Spiel „Kapitänin Aransas“).
 function M.gameName(id)
   return ns.CreatureCache and ns.CreatureCache.Name(id) or nil
 end
 
+local function learnedName(pick)
+  local B, store = ns.NpcBook, ns.gdb and ns.gdb.npcs
+  if not (B and store) then return nil end
+  return B.GameName(store, pick.name) or B.GameName(store, pick.alt)
+end
+
 function M.WithGameName(pick, id)
-  if not id then return pick end
-  local ok, game = pcall(M.gameName, id)
+  local ok, game = false, nil
+  if id then ok, game = pcall(M.gameName, id) end
+  if not (ok and type(game) == "string" and game ~= "") then ok, game = pcall(learnedName, pick) end
   if ok and type(game) == "string" and game ~= "" and game ~= pick.name then
     pick.alt2, pick.name = pick.name, game
   end
@@ -68,31 +76,14 @@ function M.Macro(pick)
   local function clean(s) return (s:gsub("[\r\n]+", " ")) end
   local name = clean(pick.name)
   local lines, seen = "/cleartarget\n", { [name] = true }
-  local names = {}
   for _, other in ipairs({ pick.alt or false, pick.alt2 or false }) do
     local n = other and clean(other)
     if n and not seen[n] then
       seen[n] = true
-      names[#names + 1] = n
       lines = lines .. "/targetexact " .. n .. "\n"
     end
   end
-  names[#names + 1] = name
-  lines = lines .. "/targetexact " .. name .. "\n"
-  -- Spieltest Booty Bay: Guide „Captain Aransas“, Spiel „Kapitänin Aransas“, keine NPC-Nummer → zuletzt der Nachname
-  -- als Teilname (/target sucht auch Teilnamen, wie Zygors Knöpfe). Nur zum Ansprechen: bei Gegnern träfe ein
-  -- Teilname womöglich den falschen Mob
-  if pick.marker == M.STAR then
-    local tried = {}
-    for _, n in ipairs(names) do
-      local last = n:match("([^%s]+)$")
-      if last and last ~= n and #last >= 4 and not tried[last] then
-        tried[last] = true
-        lines = lines .. "/target [noexists] " .. last .. "\n"
-      end
-    end
-  end
-  return lines .. "/tm [exists] " .. pick.marker
+  return lines .. "/targetexact " .. name .. "\n/tm [exists] " .. pick.marker
 end
 
 -- Nach dem Klick: niemand gefunden (zu weit weg, schon tot, anderer Name) → Hinweis

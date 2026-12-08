@@ -63,6 +63,45 @@ function B.SubByName(store, name)
   return e and e.sub or nil
 end
 
+-- Spielname zum Guide-Namen (Spieltest Booty Bay: Guide „Captain Aransas“, Spiel „Kapitänin Aransas“, keine
+-- NPC-Nummer; /target sucht nur Namensanfänge). Gelernt, wenn ein NPC mit gleichem Nachnamen angeklickt,
+-- berührt oder angesprochen wird. Nachname ab 4 Zeichen, Guide-Name mindestens zweiteilig.
+local function lastWord(name)
+  local w = type(name) == "string" and name:match("(%S+)%s*$")
+  if not w or w == name or #w < 4 then return nil end
+  return w:lower()
+end
+
+function B.LearnGameName(store, guideNames, unitName)
+  if not (store and guideNames and type(unitName) == "string") then return false end
+  local new = false
+  for _, g in ipairs(guideNames) do
+    local w = lastWord(g)
+    if w and g ~= unitName and lastWord(unitName) == w then
+      store[g] = store[g] or {}
+      if store[g].game ~= unitName then
+        store[g].game = unitName
+        new = true
+      end
+    end
+  end
+  return new
+end
+
+-- Namen des aktuellen Stern-Ziels (NpcMarker); nicht bei Gegnern: ein Nachname träfe womöglich den falschen Mob
+function B.StarNames(pick)
+  if not (pick and pick.name and pick.marker == 1) then return nil end
+  local names = { pick.name }
+  if pick.alt then names[#names + 1] = pick.alt end
+  if pick.alt2 then names[#names + 1] = pick.alt2 end
+  return names
+end
+
+function B.GameName(store, guideName)
+  local e = store and guideName and store[guideName]
+  return e and e.game or nil
+end
+
 -- Angesprochener NPC (Gespräch/Quest-Fenster): Nummer unter dem Spiel-Namen und unter dem Namen,
 -- den der aktuelle Guide-Schritt nennt (Guides sind meist englisch, der Client deutsch).
 -- true, wenn etwas Neues gelernt wurde
@@ -129,11 +168,18 @@ function B.Start()
     local vm = ns.GuideWindow and ns.GuideWindow.vm
     return B.TalkNpcName(vm and vm.main)
   end
+  -- Spielname des Stern-Ziels gelernt → Karte neu zeichnen; der Stern bekommt das neue Makro
+  -- (im Kampf erst danach, NpcMarker)
+  local function learnStarName(name)
+    local pick = ns.NpcMarker and ns.NpcMarker.pick
+    if B.LearnGameName(ns.gdb.npcs, B.StarNames(pick), name) then refresh() end
+  end
   local function learn(unit)
     if not (UnitExists and UnitExists(unit)) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
     local id = B.IdFromGUID(UnitGUID and UnitGUID(unit))
     local name = UnitName and UnitName(unit)
     if not (id and name) then return end
+    learnStarName(name)
     local sub
     -- Titel nur, wenn der Tooltip wirklich diese Einheit zeigt (sonst alter Inhalt)
     if unit == "mouseover" and GameTooltip and GameTooltip:IsShown() and GameTooltip.GetUnit then
@@ -161,6 +207,7 @@ function B.Start()
       local ok, new = pcall(B.LearnInteraction, ns.gdb.npcs, UnitGUID and UnitGUID("npc"),
         UnitName and UnitName("npc"), stepNpcName())
       if ok and new then refresh() end
+      if B.IdFromGUID(UnitGUID and UnitGUID("npc")) then pcall(learnStarName, UnitName and UnitName("npc")) end
       local okI, changed = pcall(B.LearnIndoorNow)
       if okI and changed then refresh() end
     end

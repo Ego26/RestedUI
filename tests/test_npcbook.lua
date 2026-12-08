@@ -83,4 +83,40 @@ return {
     T.eq(B.IdByName(store, "Unbekannt"), nil)
     T.eq(B.IdByName(nil, "X"), nil)
   end,
+
+  -- Spieltest Booty Bay: Guide „Captain Aransas“, Spiel „Kapitänin Aransas“, keine NPC-Nummer. /target sucht nur
+  -- Namensanfänge – also den Spielnamen lernen, sobald der NPC mit gleichem Nachnamen angeklickt/berührt wird
+  ["LearnGameName: gleicher Nachname → Spielname unter dem Guide-Namen"] = function()
+    local B = load()
+    local store = {}
+    T.eq(B.LearnGameName(store, { "Captain Aransas" }, "Kapitänin Aransas"), true)
+    T.eq(B.GameName(store, "Captain Aransas"), "Kapitänin Aransas")
+    T.eq(B.LearnGameName(store, { "Captain Aransas" }, "Kapitänin Aransas"), false, "schon bekannt")
+    T.eq(B.LearnGameName(store, { "Captain Nials", "Kapitän Nials" }, "kapitänin nials"), true, "Groß/klein egal")
+    T.eq(B.GameName(store, "Captain Nials"), "kapitänin nials")
+    T.eq(B.GameName(store, "Kapitän Nials"), "kapitänin nials")
+  end,
+
+  ["StarNames: Namen des Stern-Ziels, nicht bei Gegnern (Totenkopf)"] = function()
+    local B = load()
+    T.eq(table.concat(B.StarNames({ name = "Captain Aransas", marker = 1 }), "|"), "Captain Aransas")
+    local n = B.StarNames({ name = "Kapitänin Aransas", alt = "Kapitän Aransas", alt2 = "Captain Aransas", marker = 1 })
+    T.eq(table.concat(n, "|"), "Kapitänin Aransas|Kapitän Aransas|Captain Aransas")
+    T.eq(B.StarNames({ name = "Dark Iron Wolf", marker = 8 }), nil)
+    T.eq(B.StarNames(nil), nil)
+  end,
+
+  ["LearnGameName: anderer Nachname, gleicher Name oder zu kurz → nichts"] = function()
+    local B = load()
+    local store = {}
+    T.eq(B.LearnGameName(store, { "Captain Aransas" }, "Matrose Brutus"), false)
+    T.eq(B.LearnGameName(store, { "Captain Aransas" }, "Captain Aransas"), false, "Name stimmt schon")
+    T.eq(B.LearnGameName(store, { "Sir Al" }, "Herr Al"), false, "Nachname zu kurz")
+    T.eq(B.LearnGameName(store, { "Aransas" }, "Kapitänin Aransas"), false, "einteiliger Guide-Name")
+    T.eq(B.LearnGameName(store, nil, "Kapitänin Aransas"), false)
+    T.eq(B.LearnGameName(nil, { "Captain Aransas" }, "Kapitänin Aransas"), false)
+    T.eq(next(store), nil)
+    T.eq(B.GameName(store, "Captain Aransas"), nil)
+    T.eq(B.GameName(nil, "Captain Aransas"), nil)
+  end,
 }

@@ -36,25 +36,8 @@ return {
   ["Macro: übersetzter und Guide-Name, wenn sie sich unterscheiden"] = function()
     local M = load()
     T.eq(M.Macro({ name = "Hauptmann Garran Mumm", alt = "Captain Garran Mumm", marker = 1 }),
-      "/cleartarget\n/targetexact Captain Garran Mumm\n/targetexact Hauptmann Garran Mumm\n/target [noexists] Mumm\n/tm [exists] 1")
+      "/cleartarget\n/targetexact Captain Garran Mumm\n/targetexact Hauptmann Garran Mumm\n/tm [exists] 1")
     T.eq(M.Macro({ name = "Mikhail", alt = "Mikhail", marker = 1 }), "/cleartarget\n/targetexact Mikhail\n/tm [exists] 1")
-  end,
-
-  -- Spieltest 08.12. (Schlingendorntal II, Schritt 90): „Captain Aransas ist nicht in der Nähe“, sie stand 4 m entfernt.
-  -- Forever nennt sie „Kapitänin Aransas“, Questie kennt die Forever-Quest nicht → keine NPC-Nummer, kein Name aus
-  -- dem Spiel. Zuletzt der Nachname als Teilname (/target sucht wie bei Zygor auch Teilnamen) – nur zum Ansprechen,
-  -- nie bei Gegnern (sonst träfe es womöglich den falschen Mob), nur Wörter ab 4 Buchstaben
-  ["Makro: Nachname als letzter Versuch, nur bei NPCs zum Ansprechen"] = function()
-    local M = load()
-    T.eq(M.Macro({ name = "Captain Aransas", marker = 1 }),
-      "/cleartarget\n/targetexact Captain Aransas\n/target [noexists] Aransas\n/tm [exists] 1")
-    T.eq(M.Macro({ name = "Sire S. J. Erlgadin", alt = "Sir S. J. Erlgadin", marker = 1 }),
-      "/cleartarget\n/targetexact Sir S. J. Erlgadin\n/targetexact Sire S. J. Erlgadin\n/target [noexists] Erlgadin\n/tm [exists] 1")
-    T.eq(M.Macro({ name = "Saltscale Forager", marker = 8 }), "/cleartarget\n/targetexact Saltscale Forager\n/tm [exists] 8",
-      "Gegner: kein Teilname")
-    T.eq(M.Macro({ name = "Mikhail", marker = 1 }), "/cleartarget\n/targetexact Mikhail\n/tm [exists] 1", "ein Wort")
-    T.eq(M.Macro({ name = "Kapitän Ek", marker = 1 }), "/cleartarget\n/targetexact Kapitän Ek\n/tm [exists] 1",
-      "zu kurz")
   end,
 
   -- Wunsch: sehen, ob der Klick das Zeichen gesetzt oder (zweiter Klick, /tm schaltet um) entfernt hat
@@ -204,8 +187,7 @@ return {
 
   ["Makro: Ziel löschen, genau diesen NPC wählen, Zeichen setzen"] = function()
     local M = load()
-    T.eq(M.Macro({ name = "Captain Nials", marker = 1 }),
-      "/cleartarget\n/targetexact Captain Nials\n/target [noexists] Nials\n/tm [exists] 1")
+    T.eq(M.Macro({ name = "Captain Nials", marker = 1 }), "/cleartarget\n/targetexact Captain Nials\n/tm [exists] 1")
     T.eq(M.Macro({ name = "Böse\nZeile", marker = 8 }), "/cleartarget\n/targetexact Böse Zeile\n/tm [exists] 8")
     T.eq(M.Macro(nil), "")
   end,
@@ -237,7 +219,7 @@ return {
       T.truthy(M:Update(card, st, -12, -16) > 0)
       T.eq(M.key.name, "RestedUIMarkNpc")
       T.eq(M.key.attrs.type, "macro")
-      T.eq(M.key.attrs.macrotext, "/cleartarget\n/targetexact Captain Nials\n/target [noexists] Nials\n/tm [exists] 1")
+      T.eq(M.key.attrs.macrotext, "/cleartarget\n/targetexact Captain Nials\n/tm [exists] 1")
       T.eq(M.star.attrs.macrotext, M.key.attrs.macrotext)
       T.eq(M.star.shown, true)
       M:Update(card, step({ { kind = "talk", completed = true } }, {}))
@@ -265,6 +247,30 @@ return {
     s.units[1] = { name = "Mikhail", enemy = false }
     T.eq(M.Pick(s).name, "Mikhail")
     M.gameName = old
+  end,
+
+  -- Spieltest Booty Bay: keine Nummer, Spielname „Kapitänin Aransas“ gelernt (NpcBook) → Stern trifft sie exakt
+  ["Pick: gelernter Spielname, Guide-Name als Rückfall im Makro"] = function()
+    local ns = {}
+    T.loadAddonFile("RestedUI/Locale.lua", ns)
+    T.loadAddonFile("RestedUI/Core.lua", ns)
+    T.loadAddonFile("RestedUI/Nav/Geo.lua", ns)
+    T.loadAddonFile("RestedUI/Quest/NpcBook.lua", ns)
+    T.loadAddonFile("RestedUI/UI/NpcMarker.lua", ns)
+    local M = ns.NpcMarker
+    ns.gdb = { npcs = { ["Captain Aransas"] = { game = "Kapitänin Aransas" } } }
+    local pick = M.Pick({ tasks = { { kind = "turnin" } }, units = { { name = "Captain Aransas", enemy = false } } })
+    T.eq(pick.name, "Kapitänin Aransas")
+    T.eq(M.Macro(pick), "/cleartarget\n/targetexact Captain Aransas\n/targetexact Kapitänin Aransas\n/tm [exists] 1")
+    -- Nummer bekannt: der Name über die Nummer gilt vor dem gelernten
+    local old = M.gameName
+    M.gameName = function(id) return id == 7 and "Kapitän Aransas" or nil end
+    pick = M.Pick({ tasks = { { kind = "turnin" } }, units = { { name = "Captain Aransas", enemy = false, id = 7 } } })
+    M.gameName = old
+    T.eq(pick.name, "Kapitän Aransas")
+    -- ohne gelernten Namen und ohne Gedächtnis: Guide-Name
+    ns.gdb = nil
+    T.eq(M.Pick({ tasks = { { kind = "turnin" } }, units = { { name = "Captain Aransas" } } }).name, "Captain Aransas")
   end,
 
   ["Totenkopf: Gegner mit Nummer → Name aus dem Spiel"] = function()
