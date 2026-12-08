@@ -107,6 +107,13 @@ end
 -- Pfeil, Kartenlinien und Zielringe nur mit sichtbarem Guide-Fenster (wie Zygor: Fenster aus → alles weg).
 -- Pfeil und Weg auf der Karte sind getrennte Schalter (wie Zygor/RestedXP); die Navigation rechnet, solange
 -- einer von beiden an ist. RestedXPs eigene Navigation bleibt immer aus (Nutzer: Pfeil aus = gar kein Pfeil).
+-- Schritt, zu dem der Navigator führt (state.goal: Ziel, nicht der Zwischenpunkt des Pfeils wie Flugmeister oder
+-- Anleger), oder nil
+function ns.NavGoalStep(state)
+  local g = state and (state.goal or state.point)
+  return g and g.stepIndex or nil
+end
+
 function ns.NavShown()
   local db = ns.db
   return (db and (db.nav.arrow or db.nav.mapLine) and db.window.shown ~= false) and true or false

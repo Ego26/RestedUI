@@ -379,11 +379,11 @@ function Arrow:UpdateGoal()
   local QS = ns.QuestService
   local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
   local nav = ns.Navigator and ns.Navigator:GetState()
-  local step = ok and ns.ViewModel.TargetStep(steps, nav and nav.point and nav.point.stepIndex,
+  local step = ok and ns.ViewModel.TargetStep(steps, ns.NavGoalStep(nav),
     ns.Adapter:GetCurrentIndex()) or nil
   local title, tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, step)
   -- Ziel aus einem Nebenbei-Schritt (RestedXP stellt sie vor den aktuellen): „Nebenbei:“ davor, in Gold
-  local side = ok and ns.ViewModel.SideTarget(steps, nav and nav.point and nav.point.stepIndex,
+  local side = ok and ns.ViewModel.SideTarget(steps, ns.NavGoalStep(nav),
     ns.Adapter:GetCurrentIndex())
   local goal = ns.ViewModel.ArrowGoal(title, tasks, side ~= nil) or ""
   -- Pfeil führt am Ruhestein vorbei: sagen, wohin statt „Ruhestein nach …“

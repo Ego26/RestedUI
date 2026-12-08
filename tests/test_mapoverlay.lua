@@ -584,7 +584,7 @@ return {
   ["Wegkette: Linie ab dem Ziel des Schritts, nicht ab dem Zwischenpunkt des Pfeils"] = function()
     local MO = load().MapOverlay
     local fm, goal = { wx = 1, wy = 1, instance = 0 }, { wx = 9, wy = 9, instance = 0 }
-    T.eq(MO.ChainStart({ point = fm, chainFrom = goal, chain = {} }), goal)
+    T.eq(MO.ChainStart({ point = fm, goal = goal, chain = {} }), goal)
     T.eq(MO.ChainStart({ point = goal, chain = {} }), goal, "ohne Angabe: Punkt des Pfeils (ein Abschnitt)")
     T.eq(MO.ChainStart(nil), nil)
   end,

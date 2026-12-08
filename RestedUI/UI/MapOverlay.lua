@@ -901,7 +901,7 @@ local function targetTip(state)
   local QS = ns.QuestService
   local ok, steps = pcall(ns.Adapter.GetActiveSteps, ns.Adapter)
   local nav = ns.Navigator and ns.Navigator:GetState()
-  local step = ok and ns.ViewModel.TargetStep(steps, nav and nav.point and nav.point.stepIndex,
+  local step = ok and ns.ViewModel.TargetStep(steps, ns.NavGoalStep(nav),
     ns.Adapter:GetCurrentIndex()) or nil
   data.title, data.tasks = ns.ViewModel.TargetInfo(QS and QS.presteps, step)
   local p = state and state.point or {}
@@ -1323,7 +1323,7 @@ end
 -- Anfang der Guide-Kette: das Ziel des Schritts (Spieltest Booty Bay → Nesingwary: mit Flug zeigt der Pfeil auf
 -- den Flugmeister, die Kette begann dort und zog eine Linie quer übers Schlingendorntal)
 function MO.ChainStart(state)
-  return state and (state.chainFrom or state.point) or nil
+  return state and (state.goal or state.point) or nil
 end
 
 -- Guide-Kette (.goto-Zwischenpunkte nach dem Ziel): Linie vom Ziel durch alle Punkte, Farbe „zu Fuß“
@@ -1446,7 +1446,7 @@ function MO:DebugPins()
     wps[#wps + 1] = string.format("%s%s%s", tostring(w.stepIndex), w.active and "a" or "", w.isTarget and "T" or "")
   end
   local okS, st = pcall(ns.Navigator.GetState, ns.Navigator)
-  local pt = okS and st and st.point
+  local pt = okS and st and (st.goal or st.point)
   return string.format("pins cur=%s preview=%s target=%s | %s | wps %s", tostring(ns.Adapter:GetCurrentIndex()),
     tostring(ns.GuideWindow and ns.GuideWindow.previewIndex), tostring(pt and pt.stepIndex),
     table.concat(parts, " "), table.concat(wps, " "))
@@ -1515,7 +1515,7 @@ end
 local function drawWaypoints(state)
   local wps = ns.Adapter:GetMapWaypoints()
   local total, seen = {}, {}
-  local numbered = MO.NumberedWaypoints(wps, state and state.point and state.point.wx and state.point.stepIndex)
+  local numbered = MO.NumberedWaypoints(wps, ns.NavGoalStep(state))
   for _, w in ipairs(wps) do
     if w.stepIndex then total[w.stepIndex] = (total[w.stepIndex] or 0) + 1 end
   end

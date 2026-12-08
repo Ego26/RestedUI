@@ -275,6 +275,26 @@ return {
     T.eq(texRec.hidden, true, "kein Pfeil unter dem Symbol")
   end,
 
+  -- Flugroute: der Pfeil zeigt auf den Flugmeister (ohne Schrittnummer), die Ziel-Zeile gehört trotzdem zum Schritt
+  -- am Ziel (z. B. ein Nebenbei-Schritt)
+  ["Ziel-Zeile: Schritt des Ziels, nicht des Zwischenpunkts"] = function()
+    local ns = load()
+    local got = {}
+    ns.Arrow.frame = { goal = { SetText = function() end } }
+    ns.Adapter = { GetActiveSteps = function() return {} end, GetCurrentIndex = function() return 77 end }
+    ns.ViewModel = { TargetStep = function(_, idx) got.target = idx end, TargetInfo = function() return nil end,
+      SideTarget = function(_, idx) got.side = idx end, ArrowGoal = function() return "" end }
+    ns.Navigator = { GetState = function()
+      return { status = "ok", point = { wx = 1, wy = 1, instance = 0 }, goal = { wx = 9, wy = 9, instance = 0, stepIndex = 80 } }
+    end }
+    local oldTime = _G.GetTime
+    _G.GetTime = function() return 0 end
+    local ok, err = pcall(ns.Arrow.UpdateGoal, ns.Arrow)
+    _G.GetTime = oldTime
+    T.truthy(ok, tostring(err))
+    T.eq(got.target, 80); T.eq(got.side, 80)
+  end,
+
   ["Pfeil an: Pfeil sichtbar"] = function()
     local rec, computed = run(function() end)
     T.eq(computed, 1)

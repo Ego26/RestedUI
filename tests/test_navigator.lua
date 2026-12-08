@@ -208,7 +208,28 @@ return {
     T.eq(ns.Navigator.route.mode, "fly")
     T.eq(s.point.wx, A.wx, "Pfeil zum Flugmeister")
     T.eq(#s.chain, 1)
-    T.eq(s.chainFrom, target, "Kette ab dem Ziel")
+    T.eq(s.goal, target, "Kette ab dem Ziel")
+  end,
+
+  -- Allgemein: der Pfeil zeigt auf einen Zwischenpunkt (Flugmeister, Anleger), das Ziel des Schritts bleibt bekannt –
+  -- für Ziel-Zeile, „Nebenbei“-Hervorhebung, nummerierte Kartenpunkte (/rui debug zeigte target=nil)
+  ["Ziel des Schritts bleibt bekannt, auch wenn der Pfeil auf einen Zwischenpunkt zeigt"] = function()
+    local ns = load()
+    local target = { wx = 9000, wy = 0, instance = 0, stepIndex = 77 }
+    local w = world({ target = target, nodes = { A, B }, flightTime = fly })
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.point.wx, A.wx, "Pfeil zum Flugmeister")
+    T.eq(s.goal, target)
+    T.eq(ns.NavGoalStep(s), 77)
+    -- ein Abschnitt: Punkt = Ziel
+    w.target = { wx = 50, wy = 0, instance = 0, stepIndex = 12 }
+    s = ns.Navigator:Compute(1)
+    T.eq(ns.NavGoalStep(s), 12)
+    T.eq(ns.NavGoalStep({ point = { stepIndex = 5 } }), 5, "ohne goal: Punkt des Pfeils")
+    T.eq(ns.NavGoalStep(nil), nil)
+    w.target = nil
+    T.eq(ns.Navigator:Compute(2).goal, nil, "ohne Ziel")
   end,
 
   ["Flugroute: erst Flugmeister, dann Flieg nach, nach Landung zum Ziel"] = function()

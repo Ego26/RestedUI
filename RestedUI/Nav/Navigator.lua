@@ -102,8 +102,7 @@ function Nav:Compute(now)
           prev = p
         end
         if #chain > 0 then
-          -- Kette hängt am Ziel, nicht am Zwischenpunkt des Pfeils (Flugmeister bei einer Flugroute)
-          state.chain, state.chainFrom = chain, target
+          state.chain = chain
           local speed = d.speed() or 0
           if state.eta and speed > 0 then state.eta = state.eta + len / speed end
         end
@@ -111,6 +110,9 @@ function Nav:Compute(now)
     end
   end
 
+  -- Ziel des Schritts, auch wenn der Pfeil auf einen Zwischenpunkt zeigt (Flugmeister, Anleger): Wegkette, Ziel-Zeile,
+  -- „Nebenbei“-Hervorhebung und nummerierte Kartenpunkte lesen es hier (Spieltest Booty Bay → Nesingwary)
+  if target and target.wx and state.status ~= "none" then state.goal = target end
   self.state = state
   local changeKey = state.status .. "|" .. (state.point and key(state.point) or "") .. "|" .. (state.hint or "")
   if changeKey ~= self.lastKey then

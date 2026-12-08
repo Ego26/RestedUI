@@ -1052,7 +1052,7 @@ function GW:ArrowSideStep()
   local vm = self.vm
   if not vm or vm.isPreview then return nil end
   local nav = ns.Navigator and ns.Navigator:GetState()
-  return VM.SideTarget(vm.side, nav and nav.point and nav.point.stepIndex, vm.main and vm.main.index)
+  return VM.SideTarget(vm.side, ns.NavGoalStep(nav), vm.main and vm.main.index)
 end
 
 -- Abschnitt als Karte: Überschrift darüber (wie „Jetzt“), Zeilen mit dem Einzug der Schrittkarte. Die
