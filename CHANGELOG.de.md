@@ -6,6 +6,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- „Click here“-Zeilen funktionieren wieder. Manche Schritte enthalten
+  einen Link, etwa das Video, das zeigt, wie man in den Dungeon Ruinen von
+  Lordaeron kommt. Mit RestedUI tat der Klick nichts, und man musste
+  RestedUI ausschalten, um an die Adresse zu kommen. Jetzt öffnet ein
+  Klick auf die Zeile RestedXPs eigenes Fenster mit dem Link zum
+  Kopieren, und die Maus auf der Zeile sagt das auch.
 - Der Stern, der den NPC des Schritts auswählt und markiert, findet jetzt
   auch NPCs, deren Namen das Spiel anders schreibt als der Guide. In Booty
   Bay sagt der Guide „Captain Aransas“, das deutsche Spiel „Kapitänin

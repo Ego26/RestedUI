@@ -6,6 +6,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- "Click here" lines work again. Some steps carry a link, such as the
+  video that shows how to reach the Ruins of Lordaeron dungeon. With
+  RestedUI the click did nothing, and you had to turn RestedUI off to get
+  the address. Now a click on the line opens RestedXP's own window with
+  the link ready to copy, and pointing at the line tells you so.
 - The star that selects and marks the step's NPC also finds NPCs whose
   name the game spells differently from the guide. In Booty Bay the guide
   says "Captain Aransas" and the German game "Kapitänin Aransas", and the
