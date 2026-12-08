@@ -2,7 +2,7 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
-## [Unreleased]
+## [1.8.0] - 2026-12-08
 
 ### Added
 
@@ -13,14 +13,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   where they go, each marked "to do" or "ready", and below that where to
   accept the quest. The symbols are the ones from your step, "?" for a
   turn-in and "!" for an accept. As soon as a pre-quest is ready, "Guide
-  me" takes you to the turn-in. A step that turns in the pre-quest right
-  before the accept, the usual order, shows no card.
-  "Accept later" ticks off the accept step like RestedXP's own skip box,
-  so the guide carries on; when a later step needs the quest, the card
-  tells you where to pick it up. Needs Questie or QuestieDB, which know
-  the pre-quests. Checked against every RestedXP guide: it covers all 15
-  places where this happens, "Step One: Rock" in Riverglades II among
-  them.
+  me" takes you to the turn-in. "Accept later" ticks off the accept step
+  like RestedXP's own skip box, so the guide carries on; when a later
+  step needs the quest, the card tells you where to pick it up. A step
+  that turns in the pre-quest right before the accept, the usual order,
+  shows no card. Needs Questie or QuestieDB, which know the pre-quests.
+  Checked against every RestedXP guide: it covers all 15 places where
+  this happens, "Step One: Rock" in Riverglades II among them.
 
 ### Fixed
 
@@ -32,7 +31,6 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 - The quest check counted a pre-quest that was only in your log as done.
   So when a guide sent you to accept a quest that wasn't available yet,
   it showed nothing at all.
-
 - The opacity slider shows a percentage again ("40 %") like the other
   sliders, instead of "0.40".
 

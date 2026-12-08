@@ -1,3 +1,29 @@
+## v1.8.0 — quests you can't take yet, and a quieter flight
+
+Sometimes a guide sends you to a quest giver who has nothing for you yet.
+RestedUI now tells you why, and what to do first.
+
+### Added
+
+- **"Not available yet" card.** Now and then a guide asks you to accept a
+  quest whose pre-quests are still in your quest log instead of turned in,
+  so the quest giver has nothing to offer. RestedUI now shows a card that
+  reads like a small step: which pre-quests to turn in first and to whom,
+  each marked "to do" or "ready", and then where to accept the quest. Once
+  a pre-quest is ready, "Guide me" takes you to the turn-in. "Accept
+  later" lets the guide carry on, and when a later step needs the quest,
+  RestedUI shows you where to pick it up. Needs Questie or QuestieDB,
+  which know the pre-quests. It covers all 15 places in the RestedXP
+  guides where this happens, "Step One: Rock" in Riverglades II among
+  them.
+
+### Fixed
+
+- RestedXP's own flight timer no longer floats at the edge of the screen
+  while you fly. RestedUI already shows the flight time in its window.
+- The opacity slider shows a percentage again ("40 %") like the other
+  sliders.
+
 ## v1.7.0 — guide tabs, a Blizzard look, your own font and arrow color
 
 The biggest update so far. Keep several guides open side by side, give

@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
-## [Unveröffentlicht]
+## [1.8.0] - 2026-12-08
 
 ### Hinzugefügt
 
@@ -13,14 +13,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   abgibst, gruppiert nach NPC und Zone der Abgabe, jede mit „offen“ oder
   „fertig“, darunter, wo du die Quest annimmst. Die Symbole sind die aus
   deinem Schritt, „?“ für Abgeben und „!“ für Annehmen. Ist eine Vorquest
-  fertig, bringt dich „Hinführen“ zur Abgabe. Gibt ein Schritt die
-  Vorquest direkt vor der Annahme ab, die übliche Reihenfolge, kommt
-  keine Karte. „Später annehmen“ hakt die Annahme
-  ab wie RestedXPs eigenes Überspringen-Kästchen, damit der Guide
+  fertig, bringt dich „Hinführen“ zur Abgabe. „Später annehmen“ hakt die
+  Annahme ab wie RestedXPs eigenes Überspringen-Kästchen, damit der Guide
   weitergeht; braucht ein späterer Schritt die Quest, zeigt dir die Karte,
-  wo du sie bekommst. Braucht Questie oder QuestieDB, die die Vorquests
-  kennen. Gegen alle RestedXP-Guides geprüft: Sie deckt alle 15 Stellen
-  ab, an denen das vorkommt, darunter „Step One: Rock“ in Riverglades II.
+  wo du sie bekommst. Gibt ein Schritt die Vorquest direkt vor der
+  Annahme ab, die übliche Reihenfolge, kommt keine Karte. Braucht Questie
+  oder QuestieDB, die die Vorquests kennen. Gegen alle RestedXP-Guides
+  geprüft: Sie deckt alle 15 Stellen ab, an denen das vorkommt, darunter
+  „Step One: Rock“ in Riverglades II.
 
 ### Behoben
 
@@ -32,7 +32,6 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - Der Quest-Check hat eine Vorquest, die nur in deinem Log stand, schon
   als erledigt gezählt. Schickte dich ein Guide zu einer Quest, die es
   noch nicht gab, zeigte er deshalb gar nichts an.
-
 - Der Regler für die Deckkraft zeigt wieder Prozent („40 %“) wie die
   anderen Regler, statt „0.40“.
 
