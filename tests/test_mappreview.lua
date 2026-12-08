@@ -19,6 +19,7 @@ local function rec()
     SetVertexColor = function(self, ...) rawset(self, "color", { ... }) end,
     SetColorTexture = function(self, ...) rawset(self, "color", { ... }) end,
     SetTexture = function(self, p) rawset(self, "tex", p) end,
+    SetAlpha = function(self, a) rawset(self, "alpha", a) end,
   }
   return setmetatable(o, { __index = function(_, k)
     if set[k] then return set[k] end
@@ -159,5 +160,14 @@ return {
     local f = scene(w, opts())
     T.eq(f.mapID, 2, "Kontinent")
     T.eq(f.playerOn, true)
+  end,
+  -- Reddit: Deckkraft wirkte nur auf die Ränder – der Kartenausschnitt folgt jetzt dem Regler
+  ["Deckkraft: Kartenbild folgt dem Fenster"] = function()
+    local f, shown, ns = scene(nearWorld(), opts())
+    T.eq(shown, true)
+    ns.MapPreview.SetTileAlpha(f, 0.4)
+    T.truthy(#f.tiles > 0)
+    for _, t in ipairs(f.tiles) do T.eq(t.alpha, 0.4) end
+    T.eq(f.tileAlpha, 0.4)
   end,
 }

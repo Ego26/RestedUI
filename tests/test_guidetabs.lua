@@ -369,4 +369,17 @@ return {
     local one = GT.Fit({ 300, 300 }, 280, 24, 24, 2)
     T.eq(table.concat(one, ","), "2", "nur der aktive passt (gekürzt)")
   end,
+  ["Deckkraft: Tabs folgen dem Regler des Fensters"] = function()
+    local GT, ns = ui({ current = "a" })
+    local fills = {}
+    for i = 1, GT.tabs.used do
+      local t = GT.tabs.items[i]
+      t.SetFill = function(_, _, a) fills[i] = a end
+    end
+    ns.W.surface = 0.5
+    GT:Update(300)
+    ns.W.surface = 1
+    T.truthy(fills[1], "Tab neu gezeichnet")
+    T.near(fills[1], 0.5, nil, "aktiver Tab: 1 × 0,5")
+  end,
 }

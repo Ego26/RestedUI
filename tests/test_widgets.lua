@@ -49,6 +49,7 @@ local function mockFrame()
     function t:Show() end
     function t:Hide() end
     function t:SetShown() end
+    function t:SetAlpha(a) self.alpha = a end
     return t
   end
   function f:CreateTexture() local t = tex(); self.textures[#self.textures + 1] = t; return t end
@@ -912,5 +913,55 @@ return {
     -- bei Fenster-Skala 0,9 (Spieltest) ergibt das genau die 16er-Fassung
     local _, px = ns.W.IconVariant("x/icon_talk", ns.W.BadgeIconSize(24), 0.9, 768)
     T.eq(px, 16)
+  end,
+  -- Reddit: „Deckkraft macht nur die Ränder durchsichtig“. Knöpfe und Balken des Guide-Fensters folgen dem
+  -- Regler (Fläche, Schrift bleibt), andere Knöpfe (Optionen, Menüs) nicht
+  ["Deckkraft: Knopf und Balken des Fensters folgen dem Regler, andere Knöpfe nicht"] = function()
+    local ns = load("normal")
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return mockFrame() end
+    local ok, err = pcall(function()
+      local W = ns.W
+      local function fillA(slices) for _, t in pairs(slices) do return t.color[4] end end
+      local _, _, _, base = ns.Theme.RGBA("surface")
+      base = base or 1
+      local follow = W.FollowOpacity(W.Button({}, "Weiter", "secondary"))
+      local other = W.Button({}, "OK", "secondary")
+      local pill = W.FollowOpacity(W.ProgressPill({}, 16))
+      W.SetSurfaceAlpha(0.5)
+      T.near(fillA(follow._fill), base * 0.5)
+      T.near(fillA(other._fill), base)
+      T.near(fillA(pill._fill), base * 0.5)
+      follow.scripts.OnEnter(follow)
+      T.near(fillA(follow._fill), base * 0.5, nil, "Maus darüber: bleibt durchsichtig")
+      follow.scripts.OnLeave(follow)
+      T.near(fillA(follow._fill), base * 0.5)
+      pill.scripts.OnLeave(pill)
+      T.near(fillA(pill._fill), base * 0.5)
+      W.SetSurfaceAlpha(1)
+      T.near(fillA(follow._fill), base)
+    end)
+    ns.W.SetSurfaceAlpha(1)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+  end,
+
+  ["Deckkraft, Blizzard: Spielknopf und Balkenspur folgen dem Regler"] = function()
+    local ns = load("normal")
+    ns.Theme.SetSkin("blizzard")
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return mockFrame() end
+    local ok, err = pcall(function()
+      local W = ns.W
+      local b = W.FollowOpacity(W.Button({}, "Weiter", "primary"))
+      local pill = W.FollowOpacity(W.ProgressPill({}, 16))
+      W.SetSurfaceAlpha(0.4)
+      for _, t in ipairs(b._parts) do T.near(t.alpha, 0.4) end
+      T.near(pill.track.color[4], 0.75 * 0.4)
+      T.near(pill.edge.color[4], 0.8 * 0.4)
+    end)
+    ns.W.SetSurfaceAlpha(1)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
   end,
 }

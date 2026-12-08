@@ -223,6 +223,12 @@ function MP.SetCardAlpha(f, a)
   for _, t in ipairs(f.corners or {}) do t:SetVertexColor(Theme.RGBA("card", a)) end
 end
 
+-- Kartenbild folgt dem Deckkraft-Regler (Reddit: sonst wirkte er nur auf die Ränder)
+function MP.SetTileAlpha(f, a)
+  f.tileAlpha = a
+  for _, t in ipairs(f.tiles or {}) do t:SetAlpha(a) end
+end
+
 local function buildTiles(f, mapID)
   if not (C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayerTextures) then return nil end
   local okL, layers = pcall(C_Map.GetMapArtLayers, mapID)
@@ -242,6 +248,7 @@ local function buildTiles(f, mapID)
       return nil
     end
     t:SetTexCoord(0, 1, 0, 1)
+    t:SetAlpha(f.tileAlpha or 1)
     t:Show()
   end
   for i = #textures + 1, #f.tiles do f.tiles[i]:Hide() end

@@ -272,8 +272,9 @@ end
 -- wie Zygor (Spieltest: der goldene Block war zu wuchtig): aktiver Tab als ruhige helle Fläche mit weißer
 -- Schrift, die übrigen nur angedeutet
 local function styleTab(t, active)
-  t:SetFill("surface", active and 1 or 0.45)
-  t:SetBorder("border", active and 1 or 0)
+  local k = ns.W and ns.W.surface or 1 -- Deckkraft-Regler des Fensters
+  t:SetFill("surface", (active and 1 or 0.45) * k)
+  t:SetBorder("border", (active and 1 or 0) * k)
   t.text:SetTextColor(Theme.RGBA(active and "text" or "muted"))
 end
 

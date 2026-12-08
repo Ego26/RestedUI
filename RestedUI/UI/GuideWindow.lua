@@ -374,11 +374,11 @@ local function buildHeader(self, f)
   logo:SetSize(22, 22)
   logo:SetPoint("LEFT", 14, 2)
 
-  local collapse = W.Button(header, "–", "icon", function() GW:SetCollapsed(not ns.db.window.collapsed) end)
+  local collapse = W.FollowOpacity(W.Button(header, "–", "icon", function() GW:SetCollapsed(not ns.db.window.collapsed) end))
   collapse:SetPoint("RIGHT", -12, 2)
   self.collapseButton = collapse
 
-  local gear = W.Button(header, "", "icon", function(btn) GW:OpenSettings(btn) end)
+  local gear = W.FollowOpacity(W.Button(header, "", "icon", function(btn) GW:OpenSettings(btn) end))
   self.gearButton = gear
   gear:SetPoint("RIGHT", collapse, "LEFT", -6, 0)
   local gearIcon = gear:CreateTexture(nil, "OVERLAY")
@@ -419,7 +419,7 @@ local function buildHeader(self, f)
   end)
 
   -- Fortschritt mit „Schritt x von y“; Klick öffnet die Schrittliste
-  self.progress = W.ProgressPill(f, 16)
+  self.progress = W.FollowOpacity(W.ProgressPill(f, 16))
   self.progress:SetPoint("TOPLEFT", 14, -(H.header + 2))
   self.progress:SetPoint("TOPRIGHT", -14, -(H.header + 2))
   self.progress:SetScript("OnClick", function(btn) if ns.StepList then ns.StepList:Toggle(btn) end end)
@@ -491,10 +491,10 @@ local function buildPreviewBar(self, content)
   pv:SetHeight(H.previewBar)
   pv.text = W.Text(pv, 11, "semibold", "gold")
   pv.text:SetPoint("TOPLEFT", 14, -4)
-  pv.jump = W.Button(pv, L("JUMP_HERE"), "primary", function() GW:JumpToPreview() end)
+  pv.jump = W.FollowOpacity(W.Button(pv, L("JUMP_HERE"), "primary", function() GW:JumpToPreview() end))
   pv.jump:SetPoint("TOPLEFT", 10, -22)
   pv.jump:SetPoint("RIGHT", pv, "CENTER", -4, 0)
-  pv.back = W.Button(pv, L("BACK_TO_CURRENT"), "secondary", function() GW:ExitPreview() end)
+  pv.back = W.FollowOpacity(W.Button(pv, L("BACK_TO_CURRENT"), "secondary", function() GW:ExitPreview() end))
   pv.back:SetPoint("TOPLEFT", pv, "TOP", 4, -22)
   pv.back:SetPoint("TOPRIGHT", -10, -22)
   pv:Hide()
@@ -597,7 +597,7 @@ local function buildFooter(self, f)
   -- Fuß
   local footer = CreateFrame("Frame", nil, f)
   footer:SetPoint("BOTTOMLEFT"); footer:SetPoint("BOTTOMRIGHT"); footer:SetHeight(H.footer)
-  self.prevButton = W.Button(footer, L("PREV"), "secondary", function() GW:Back() end)
+  self.prevButton = W.FollowOpacity(W.Button(footer, L("PREV"), "secondary", function() GW:Back() end))
   self.prevButton:SetPoint("LEFT", 12, 2)
   self.prevButton:SetPoint("RIGHT", footer, "CENTER", -4, 2)
   self.nextButton = W.Button(footer, L("NEXT"), "primary", function(btn)
@@ -606,6 +606,7 @@ local function buildFooter(self, f)
     elseif GW.endNoNext then if ns.GuideMenu then ns.GuideMenu:Open(btn) end
     else ns.Adapter:NextStep() end
   end)
+  W.FollowOpacity(self.nextButton)
   self.nextButton:SetPoint("LEFT", footer, "CENTER", 4, 2)
   self.nextButton:SetPoint("RIGHT", -12, 2)
   self.footer = footer
@@ -972,7 +973,9 @@ local function layoutMapPreview(self, card, main, loc, inner, innerW)
   end
   if not self.mapPreview then
     self.mapPreview = ns.MapPreview:Create(card)
-    ns.MapPreview.SetCardAlpha(self.mapPreview, ns.db.window.bgAlpha or 1)
+    local a = ns.db.window.bgAlpha or 1
+    ns.MapPreview.SetCardAlpha(self.mapPreview, GW.CardAlpha(a))
+    ns.MapPreview.SetTileAlpha(self.mapPreview, a)
   end
   local mp = self.mapPreview
   mp:ClearAllPoints()
@@ -1848,6 +1851,12 @@ end
 -- Hinweiskarten (Bevor du gehst, neuer Charakter) bleiben mindestens so deckend
 GW.DEP_MIN_ALPHA = 0.9
 
+-- Karten liegen auf dem Fenstergrund: ihre Fläche doppelt ausblenden, sonst bleiben sie dunkel und nur der
+-- Rand um sie wird durchsichtig (Reddit; Zygor macht es genauso: stepbackalpha = Deckkraft²)
+function GW.CardAlpha(a)
+  return a * a
+end
+
 -- Schriftgröße und Hintergrund-Deckkraft aus den Einstellungen anwenden
 function GW:ApplyAppearance()
   if not self.frame then return end
@@ -1855,13 +1864,15 @@ function GW:ApplyAppearance()
   -- mindestens 20 % (kleinste Stufe); ältere Werte darunter anheben
   local a = math.max(0.2, ns.db.window.bgAlpha or 1)
   ns.db.window.bgAlpha = a
+  local ca = GW.CardAlpha(a)
+  W.SetSurfaceAlpha(a) -- Knöpfe, Balken, Tabs des Fensters
   self.frame:SetFill("bg", a)
   self.frame:SetBorder("border", a)
   if self.frame._shadow then self.frame._shadow:SetAlpha(0.45 * a) end
   if self.scrollDecor then self.scrollDecor:SetEdgeAlpha(a) end
-  self.card:SetFill("card", a)
-  if self.prestep then self.prestep:SetFill("card", a) end
-  if self.sideCard then self.sideCard:SetFill("card", a); self.nextCard:SetFill("card", a) end
+  self.card:SetFill("card", ca)
+  if self.prestep then self.prestep:SetFill("card", ca) end
+  if self.sideCard then self.sideCard:SetFill("card", ca); self.nextCard:SetFill("card", ca) end
   if self.shellTop then self.shellTop:SetFill("bg", a); self.shellBottom:SetFill("bg", a) end
   -- Hinweiskarte bleibt lesbar, auch bei durchsichtigem Fenster (Spieltest Deckkraft 40 %: Gras schien durch)
   if self.depCard then
@@ -1870,8 +1881,11 @@ function GW:ApplyAppearance()
   if self.charCard then
     self.charCard:SetFill("card", math.max(a, GW.DEP_MIN_ALPHA)); self.charCard:SetBorder("gold", 0.35)
   end
-  if self.partyCard then self.partyCard:SetFill("card", a) end
-  if self.mapPreview then ns.MapPreview.SetCardAlpha(self.mapPreview, a) end
+  if self.partyCard then self.partyCard:SetFill("card", ca) end
+  if self.mapPreview then
+    ns.MapPreview.SetCardAlpha(self.mapPreview, ca)
+    ns.MapPreview.SetTileAlpha(self.mapPreview, a)
+  end
 
   -- neue Schriftgröße oder -art: Popover und offene Optionsseite mit passenden Maßen neu aufbauen
   local fontKey = W.LayoutScale() .. "|" .. tostring(ns.db.window.fontFace)

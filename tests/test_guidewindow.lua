@@ -283,7 +283,7 @@ return {
       if after then return end
       ns.Adapter.main.area = { mapID = 1434, x = 30, y = 20 }
       ns.MapPreview = {
-        Create = function() return anyObject() end, SetCardAlpha = function() end, HEIGHT = 100,
+        Create = function() return anyObject() end, SetCardAlpha = function() end, SetTileAlpha = function() end, HEIGHT = 100,
         Show = function(_, o) shown = o; return true end,
       }
     end)
@@ -508,6 +508,29 @@ return {
     restore()
     T.eq(preview, 51)
     T.eq(opened, 0)
+  end,
+
+  -- Reddit: „Deckkraft macht nur die Ränder durchsichtig“. Karten liegen auf dem Fenstergrund – ihre Fläche
+  -- doppelt ausblenden (wie Zygors stepbackalpha), Knöpfe/Balken/Tabs folgen über W.surface
+  ["Deckkraft: Karten mit Wert², Fenster mit Wert, Knöpfe folgen"] = function()
+    local fills = {}
+    build(function(ns, created)
+      if not created then ns.db.window.bgAlpha = 0.5; return end
+      local GW = ns.GuideWindow
+      GW.card.SetFill = function(_, _, a) fills.card = a end
+      GW.sideCard.SetFill = function(_, _, a) fills.side = a end
+      GW.frame.SetFill = function(_, _, a) fills.frame = a end
+      GW:ApplyAppearance()
+      fills.surface = ns.W.surface
+      fills.followsNext = GW.nextButton._followOpacity
+      fills.followsBar = GW.progress._followOpacity
+    end)
+    T.near(fills.frame, 0.5)
+    T.near(fills.card, 0.25)
+    T.near(fills.side, 0.25)
+    T.near(fills.surface, 0.5)
+    T.eq(fills.followsNext, true)
+    T.eq(fills.followsBar, true)
   end,
 
   ["Weiter-Knopf am Guide-Ende: Nächster Guide"] = function()

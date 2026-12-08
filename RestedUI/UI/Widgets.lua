@@ -682,6 +682,30 @@ function W.Text(parent, size, weight, colorToken, layer)
   return fs
 end
 
+-- Deckkraft-Regler des Guide-Fensters (Reddit: „macht nur die Ränder durchsichtig“): Knöpfe und Balken, die
+-- dem Fenster folgen, blenden ihre Fläche mit aus; Schrift und Symbole bleiben voll lesbar. Andere Knöpfe
+-- (Optionen, Menüs) bleiben deckend.
+W.surface = 1
+W.followers = setmetatable({}, { __mode = "k" })
+
+function W.SurfaceFor(f)
+  return (f and f._followOpacity) and W.surface or 1
+end
+
+function W.FollowOpacity(f)
+  f._followOpacity = true
+  W.followers[f] = true
+  if f.Repaint then f:Repaint() end
+  return f
+end
+
+function W.SetSurfaceAlpha(a)
+  W.surface = a or 1
+  for f in pairs(W.followers) do
+    if f.Repaint then f:Repaint() end
+  end
+end
+
 -- Button --------------------------------------------------------------------
 local BUTTON_STYLES = {
   primary = { fill = "gold", text = "onGold" },
@@ -737,11 +761,21 @@ function W.Button(parent, text, style, onClick)
   label:SetText(text or "")
   b.label = label
   b._style = s
-  b:SetScript("OnEnter", function(self)
-    if not blizz then
-      local r, g, bl = Theme.RGBA(self._style.fill)
-      colorSlices(self._fill, math.min(1, r * 1.08 + 0.02), math.min(1, g * 1.08 + 0.02), math.min(1, bl * 1.08 + 0.02), 1)
+  -- Fläche nach Stil und Deckkraft; hover: etwas heller
+  function b:Repaint(hover)
+    local k = W.SurfaceFor(self)
+    if blizz then
+      for _, t in ipairs(self._parts or {}) do if t.SetAlpha then t:SetAlpha(k) end end
+      return
     end
+    local r, g, bl, al = Theme.RGBA(self._style.fill)
+    if hover then
+      r, g, bl, al = math.min(1, r * 1.08 + 0.02), math.min(1, g * 1.08 + 0.02), math.min(1, bl * 1.08 + 0.02), 1
+    end
+    colorSlices(self._fill, r, g, bl, (al or 1) * k)
+  end
+  b:SetScript("OnEnter", function(self)
+    self:Repaint(true)
     if self.tooltip and GameTooltip then
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:SetText(self.tooltip)
@@ -749,14 +783,14 @@ function W.Button(parent, text, style, onClick)
     end
   end)
   b:SetScript("OnLeave", function(self)
-    self:SetFill(self._style.fill)
+    self:Repaint()
     if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
   end)
   b:SetScript("OnClick", function(self, ...) if onClick then onClick(self, ...) end end)
   function b:SetLabel(t) self.label:SetText(t) end
   function b:SetStyle(name)
     self._style = BUTTON_STYLES[name] or BUTTON_STYLES.secondary
-    self:SetFill(self._style.fill)
+    self:Repaint()
     self.label:SetTextColor(Theme.RGBA(blizz and "gold" or self._style.text))
   end
   return b
@@ -872,8 +906,21 @@ function W.ProgressPill(parent, height)
   f:SetScript("OnSizeChanged", layout)
   function f:SetValue(v) self.value = v; layout(self) end
   function f:SetText(t) self.label:SetText(t or "") end
-  f:SetScript("OnEnter", function(self) self:SetBorder("gold", 0.6) end)
-  f:SetScript("OnLeave", function(self) self:SetBorder("border") end)
+  -- Spur nach Deckkraft; hover: goldener Rand
+  function f:Repaint(hover)
+    local k = W.SurfaceFor(self)
+    if blizz then
+      self.edge:SetVertexColor(Theme.RGBA(hover and "gold" or "border", (hover and 0.6 or 0.8) * k))
+      self.track:SetVertexColor(0, 0, 0, 0.75 * k)
+      return
+    end
+    local _, _, _, fa = Theme.RGBA("surface")
+    local _, _, _, ba = Theme.RGBA("border")
+    self:SetFill("surface", (fa or 1) * k)
+    self:SetBorder(hover and "gold" or "border", (hover and 0.6 or (ba or 1)) * k)
+  end
+  f:SetScript("OnEnter", function(self) self:Repaint(true) end)
+  f:SetScript("OnLeave", function(self) self:Repaint() end)
   return f
 end
 
