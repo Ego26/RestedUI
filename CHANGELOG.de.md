@@ -15,6 +15,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   größerer Ersparnis fliegen will, stellt „Fliegen ab einer Ersparnis
   von“ unter Alle Einstellungen → Navigation ein; der Regler beginnt
   jetzt bei 0 s.
+- Mit einem Flug in der Route zeichnet die Karte keine zusätzliche Linie
+  mehr vom Flugmeister direkt zum Ziel. Sie gehörte zu den weiteren
+  Wegpunkten des Schritts (Ajeck Rouack und Sire S. J. Erlgadin nach
+  Nesingwary), und die beginnen jetzt wie gedacht am Ziel.
 
 ## [1.8.0] - 2026-12-08
 

@@ -14,6 +14,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   from anywhere in Booty Bay. If you'd rather only fly for a bigger
   saving, set "Fly if it saves at least" under All settings → Navigation;
   it now starts at 0 s.
+- With a flight in the route, the map no longer draws an extra line from
+  the flight master straight to the goal. It belonged to the step's
+  further waypoints (Ajeck Rouack and Sir S. J. Erlgadin after
+  Nesingwary), which now start at the goal as they should.
 
 ## [1.8.0] - 2026-12-08
 
