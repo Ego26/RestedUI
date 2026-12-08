@@ -355,6 +355,39 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest 08.12.: RestedXPs Flugbalken (LibCandyBar an UIParent) stand neben dem unsichtbaren Fenster
+  ["Flug: RestedXPs Flugbalken unsichtbar, solange RestedUI ersetzt und die eigene Flugleiste an ist"] = function()
+    local ns, ctl, fired, rxp = setup()
+    local oldTime, oldData = _G.GetTime, _G.RXPCData
+    local now = 100.5
+    _G.GetTime = function() return now end
+    _G.RXPCData = { flightPaths = { [7] = "Späherkuppe, Westfall" } }
+    rxp.flightInfo = { dest = 7, startFlight = 100 }
+    rxp.StartTimer = function(duration, label)
+      local bar = { alpha = 1, label = label }
+      function bar:SetAlpha(v) self.alpha = v end
+      return bar
+    end
+    ns.Adapter:Init()
+    ns.Adapter:SetRXPWindowVisible(false)
+    local bar = rxp.StartTimer(120, "Späherkuppe, Westfall")
+    T.eq(bar.label, "Späherkuppe, Westfall", "RestedXP startet ihn wie immer")
+    T.eq(bar.alpha, 0)
+    T.eq(rxp.StartTimer(28, "Rollenspiel").alpha, 1, "andere RestedXP-Timer bleiben")
+    now = 130
+    T.eq(rxp.StartTimer(120, "Späherkuppe, Westfall").alpha, 1, "gleicher Name, aber kein Abflug")
+    -- RestedXP-Fenster sichtbar: sein Balken gehört dazu
+    now, rxp.flightInfo.startFlight = 200.2, 200
+    ns.Adapter:SetRXPWindowVisible(true)
+    T.eq(rxp.StartTimer(120, "Späherkuppe, Westfall").alpha, 1)
+    -- eigene Flugleiste aus: RestedXPs Balken bleibt
+    ns.Adapter:SetRXPWindowVisible(false)
+    ns.db = { window = { flightBar = false } }
+    T.eq(rxp.StartTimer(120, "Späherkuppe, Westfall").alpha, 1)
+    _G.GetTime, _G.RXPCData = oldTime, oldData
+    S.uninstall()
+  end,
+
   ["SetRXPWindowVisible(false) macht unsichtbar ohne Hide"] = function()
     local ns, ctl, fired, rxp = setup()
     ns.Adapter:Init()

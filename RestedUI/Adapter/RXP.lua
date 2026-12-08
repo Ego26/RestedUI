@@ -1237,10 +1237,39 @@ local function hookWelcome()
   end
 end
 
+-- RestedXPs Flugbalken (LibCandyBar hängt ihn an UIParent, er stand neben dem unsichtbaren Fenster –
+-- Spieltest 08.12.): unsichtbar, solange RestedUI RestedXP ersetzt und seine eigene Flugleiste zeigt.
+-- Erkannt wie RestedXP selbst ihn startet (PLAYER_CONTROL_LOST kurz nach dem Abflug, Name des Ziels).
+-- Andere RestedXP-Timer (z. B. Wartezeiten im Guide) bleiben sichtbar.
+local timersHooked = false
+local function isFlightStart(label)
+  local fi = rxp.flightInfo
+  local paths = type(_G.RXPCData) == "table" and _G.RXPCData.flightPaths
+  if not (type(fi) == "table" and fi.startFlight and fi.dest and type(paths) == "table" and GetTime) then
+    return false
+  end
+  return GetTime() - fi.startFlight < 1.5 and label == paths[fi.dest]
+end
+
+local function hookTimers()
+  if timersHooked or type(rxp.StartTimer) ~= "function" then return end
+  timersHooked = true
+  local start = rxp.StartTimer
+  rxp.StartTimer = function(duration, label, ...)
+    local bar = start(duration, label, ...)
+    local ownBar = not (ns.db and ns.db.window and ns.db.window.flightBar == false)
+    if rxpHidden and ownBar and type(bar) == "table" and bar.SetAlpha and isFlightStart(label) then
+      bar:SetAlpha(0) -- LibCandyBar setzt die Deckkraft beim nächsten New wieder auf 1
+    end
+    return bar
+  end
+end
+
 function Adapter:SetRXPWindowVisible(visible)
   if not (rxp and rxp.RXPFrame) then return end
   rxpHidden = not visible
   hookWelcome()
+  hookTimers()
   hookAlpha(rxp.RXPFrame)
   hookV2()
   if visible then
