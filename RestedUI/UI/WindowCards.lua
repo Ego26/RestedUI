@@ -83,6 +83,38 @@ function GW:BuildCharCard(content)
   self.charCard = ch
 end
 
+-- Zeile der Wartekarte: Symbol wie die Aufgaben im Schritt (etwas kleiner), Questname, Status rechts
+local WAIT_BADGE = 20
+local function createWaitRow(parent)
+  local row = CreateFrame("Frame", nil, parent)
+  row.badge = W.Badge(row, WAIT_BADGE)
+  row.badge:SetPoint("TOPLEFT", 0, 0)
+  row.name = W.Text(row, 12, "regular", "text")
+  row.name:SetPoint("TOPLEFT", WAIT_BADGE + 8, -3)
+  row.status = W.Text(row, 11, "semibold", "muted")
+  row.status:SetJustifyH("RIGHT")
+  row.status:SetWordWrap(false)
+  row.status:SetPoint("TOPRIGHT", 0, -4)
+  return row
+end
+
+local function createWaitHead(parent) return W.Text(parent, 11, "regular", "muted") end
+
+-- Leise Textaktion (wie „Passt so“ auf „Bevor du gehst“): gedämpft, unter der Maus hell
+local function linkButton(parent, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b.label = W.Text(b, 12, "semibold", "muted")
+  b.label:SetPoint("RIGHT")
+  b:SetScript("OnEnter", function(self) self.label:SetTextColor(Theme.RGBA("text")) end)
+  b:SetScript("OnLeave", function(self) self.label:SetTextColor(Theme.RGBA("muted")) end)
+  b:SetScript("OnClick", onClick)
+  function b:SetLabel(text)
+    self.label:SetText(text)
+    self:SetSize(math.ceil(self.label:GetStringWidth() or 60) + 4, 28)
+  end
+  return b
+end
+
 function GW:BuildPrestep(content)
   -- Vorschritt-Karte: Kartenfläche, schmaler Warnbalken links
   local ps = W.Panel(content, Theme.RADIUS.card, "card", "sep")
@@ -101,9 +133,16 @@ function GW:BuildPrestep(content)
     if ps.guided then ns.QuestService:Unguide(ps.questId) else ns.QuestService:Guide(ps.questId) end
   end)
   ps.skip = W.Button(ps, L("PRESTEP_SKIP"), "secondary", function()
-    if not (ps.questId and ns.QuestService) then return end
-    -- Wartekarte: „Später annehmen“ statt dauerhaft überspringen
-    if ps.kind == "wait" then ns.QuestService:Defer(ps.questId) else ns.QuestService:Skip(ps.questId) end
+    if ps.questId and ns.QuestService then ns.QuestService:Skip(ps.questId) end
+  end)
+  -- Wartekarte („Noch nicht verfügbar“): Kopf, „+N“, Zwischenzeilen je Abgabe-NPC, Zeilen wie im Schritt
+  ps.kicker = W.Text(ps, 11, "semibold", "warn")
+  ps.more = W.Text(ps, 11, "regular", "muted")
+  ps.more:SetJustifyH("RIGHT")
+  ps.heads = pool(createWaitHead)
+  ps.rows = pool(createWaitRow)
+  ps.later = linkButton(ps, function()
+    if ps.questId and ns.QuestService then ns.QuestService:Defer(ps.questId) end
   end)
   ps:Hide()
   self.prestep = ps
@@ -161,19 +200,101 @@ function GW:BuildDepCard(content)
   self.depCard = dep
 end
 
--- Vorschritt-Karte: Titel, Zeilen, Knöpfe „Hinführen“ und „Überspringen“ (Wartekarte: „Später annehmen“)
+-- Wartekarte zeichnen (Aufbau aus VM.PrestepLines → wait): Kopf und „+N“, Questname, je Gruppe eine
+-- gedämpfte Zwischenzeile und Zeilen mit Symbol und Status, unten „Hinführen“ und „Später annehmen“
+local function layoutWait(ps, p, view, more, left, inner)
+  for _, fs in ipairs(ps.lines) do fs:Hide() end
+  ps.skip:Hide()
+  local h = CARD_PAD + 1
+  ps.kicker:ClearAllPoints()
+  ps.kicker:SetPoint("TOPLEFT", left, -h)
+  ps.kicker:SetText(view.kicker)
+  ps.kicker:Show()
+  ps.more:ClearAllPoints()
+  ps.more:SetPoint("TOPRIGHT", -CARD_PAD, -h)
+  ps.more:SetText(more > 0 and ("+" .. more) or "")
+  ps.more:SetShown(more > 0)
+  h = h + math.ceil(ps.kicker:GetStringHeight() or 12) + 3
+  ps.title:ClearAllPoints()
+  ps.title:SetPoint("TOPLEFT", left, -h)
+  ps.title:SetWidth(inner)
+  ps.title:SetText(view.title)
+  h = h + math.ceil(ps.title:GetStringHeight() or 14) + 4
+  releaseAll(ps.heads)
+  releaseAll(ps.rows)
+  for _, g in ipairs(view.groups) do
+    h = h + 8
+    local head = acquire(ps.heads, ps)
+    head:ClearAllPoints()
+    head:SetPoint("TOPLEFT", left, -h)
+    head:SetWidth(inner)
+    head:SetText(g.head)
+    h = h + math.ceil(head:GetStringHeight() or 12) + 5
+    for _, it in ipairs(g.items) do
+      local row = acquire(ps.rows, ps)
+      row:ClearAllPoints()
+      row:SetPoint("TOPLEFT", left, -h)
+      row:SetWidth(inner)
+      row.badge:SetKind(it.badge)
+      if it.badgeTone then -- noch offen: gedämpft (wie das graue „?“ im Spiel)
+        row.badge:SetFill(it.badgeTone, 0.12)
+        row.badge.glyph:SetTextColor(Theme.RGBA(it.badgeTone))
+      end
+      row.status:SetText(it.status or "")
+      row.status:SetTextColor(Theme.RGBA(it.statusTone or "muted"))
+      row.status:SetShown(it.status ~= nil)
+      local statusW = it.status and (math.ceil(row.status:GetStringWidth() or 0) + 10) or 0
+      row.name:SetWidth(math.max(40, inner - WAIT_BADGE - 8 - statusW))
+      row.name:SetText(it.name)
+      local rh = math.max(WAIT_BADGE, math.ceil(row.name:GetStringHeight() or 14) + 6)
+      row:SetHeight(rh)
+      h = h + rh + 4
+    end
+  end
+  h = h + 8
+  -- „Hinführen“ nur mit fertiger Vorquest (Hauptknopf), „Später annehmen“ als leise Textaktion rechts
+  local b = VM.PrestepButtons(p)
+  ps.guided = p.guided
+  ps.guide:SetLabel(L(b.guideLabel))
+  ps.guide:SetStyle(b.guidePrimary and "primary" or "secondary")
+  ps.guide:SetShown(b.guide)
+  ps.guide:ClearAllPoints()
+  ps.later:SetLabel(L(b.second))
+  ps.later:ClearAllPoints()
+  ps.later:SetPoint("TOPRIGHT", -CARD_PAD, -h)
+  ps.later:Show()
+  if b.guide then
+    ps.guide:SetPoint("TOPLEFT", left, -h)
+    ps.guide:SetPoint("RIGHT", ps.later, "LEFT", -12, 0)
+  end
+  return h + 28 + CARD_PAD
+end
+
+-- Vorschritt-Karte: Titel, Zeilen, Knöpfe „Hinführen“ und „Überspringen“; Wartekarte siehe layoutWait
 function GW:LayoutPrestep(p, more, y, width)
   local ps = self.prestep
   local w = placeCard(self, ps, y, width)
   local left = CARD_PAD + 6 -- rechts vom Warnstrich; Knöpfe nutzen dieselbe Breite
   local inner = w - left - CARD_PAD
   local view = VM.PrestepLines(p, p.starter and p.starter.uiMap and zoneName(p.starter.uiMap), zoneName)
-  ps.questId, ps.kind = p.questId, p.kind
+  ps.questId = p.questId
+  if view.wait then
+    local h = layoutWait(ps, p, view, more, left, inner)
+    ps:SetHeight(h)
+    ps:Show()
+    return h
+  end
+  ps.kicker:Hide(); ps.more:Hide(); ps.later:Hide()
+  releaseAll(ps.heads)
+  releaseAll(ps.rows)
+  ps.skip:Show()
+  ps.title:ClearAllPoints()
+  ps.title:SetPoint("TOPLEFT", left, -CARD_PAD)
   ps.title:SetWidth(inner)
   ps.title:SetText(view.title .. (more > 0 and string.format("  (+%d)", more) or ""))
   local h = CARD_PAD + 2 + math.ceil(ps.title:GetStringHeight() or 14) + 4
   -- Ort, Kette (gedämpft), Bewertung (farbig), Freischaltung (gedämpft) – je eine eigene Zeile
-  local rows = view.rows or {
+  local rows = {
     { view.where, "muted", "regular" }, { view.chain, "muted", "regular" },
     { view.verdict, view.verdictTone or "muted", "semibold" }, { view.basis, "muted", "regular" },
     { view.follow, "muted", "regular" },

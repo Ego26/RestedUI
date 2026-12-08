@@ -152,67 +152,81 @@ return {
     T.eq(VM.HearthHint(100, nil), nil)
   end,
 
-  -- TouchyCat (Riverglades II): genau sagen, was zu tun ist und wo, damit die Kette klappt
-  ["Wartekarte: nummerierte Schritte – abgeben (fertig/nicht fertig) bei wem und wo, danach annehmen"] = function()
+  -- TouchyCat (Riverglades II): genau sagen, was zu tun ist und wo – aufgebaut wie ein kleiner Schritt
+  -- (Symbole wie die Aufgaben im Schritt, je Abgabe-NPC eine Gruppe, Status rechts)
+  ["Wartekarte: Kopf, Questname, Gruppen je Abgabe-NPC mit Status, danach annehmen"] = function()
     local VM = load()
-    local zones = { [1453] = "Flusslande" }
+    local zones = { [1453] = "Flusslande", [1454] = "Durotar" }
     local clug = { kind = "npc", name = "Clugfist", uiMap = 1453 }
     local r = VM.PrestepLines({
       kind = "wait", missingName = "Step Eins: Stein", quest = { name = "Step Eins: Stein" },
       starter = { kind = "npc", name = "Hamur", uiMap = 1453 }, location = { wx = 1 },
       waitFor = {
         { name = "Macht gibt recht", ready = false, finisher = clug, location = { wx = 2 } },
+        { name = "Anderswo", ready = false, finisher = { kind = "npc", name = "Thrall", uiMap = 1454 } },
         { name = "Unwürdig Feldherr", ready = true, finisher = clug, location = { wx = 2 } },
       },
     }, "Flusslande", function(m) return zones[m] end)
-    T.eq(r.title, "Noch nicht verfügbar: Step Eins: Stein")
-    T.eq(#r.rows, 3)
-    T.eq(r.rows[1][1], "1. „Macht gibt recht“ erledigen, dann abgeben bei Clugfist (Flusslande)")
-    T.eq(r.rows[1][2], "text")
-    T.eq(r.rows[2][1], "2. „Unwürdig Feldherr“ abgeben bei Clugfist (Flusslande) – fertig")
-    T.eq(r.rows[2][2], "turnin")
-    T.eq(r.rows[3][1], "3. Danach „Step Eins: Stein“ annehmen bei Hamur (Flusslande)")
-    T.eq(r.lines[3], r.rows[3][1])
-    T.eq(r.worth, false)
+    T.eq(r.wait, true)
+    T.eq(r.kicker, "Noch nicht verfügbar")
+    T.eq(r.title, "Step Eins: Stein")
+    T.eq(#r.groups, 3)
+    local g1 = r.groups[1]
+    T.eq(g1.head, "Zuerst abgeben bei Clugfist · Flusslande")
+    T.eq(#g1.items, 2, "beide Quests für Clugfist in einer Gruppe")
+    T.eq(g1.items[1].name, "Macht gibt recht"); T.eq(g1.items[1].badge, "turnin"); T.eq(g1.items[1].badgeTone, "muted")
+    T.eq(g1.items[1].status, "offen"); T.eq(g1.items[1].statusTone, "muted")
+    T.eq(g1.items[2].name, "Unwürdig Feldherr"); T.eq(g1.items[2].badge, "done"); T.eq(g1.items[2].badgeTone, nil)
+    T.eq(g1.items[2].status, "fertig"); T.eq(g1.items[2].statusTone, "turnin")
+    T.eq(r.groups[2].head, "Zuerst abgeben bei Thrall · Durotar")
+    T.eq(r.groups[2].items[1].name, "Anderswo")
+    local g3 = r.groups[3]
+    T.eq(g3.head, "Danach annehmen bei Hamur · Flusslande")
+    T.eq(#g3.items, 1); T.eq(g3.items[1].name, "Step Eins: Stein"); T.eq(g3.items[1].badge, "accept")
+    T.eq(g3.items[1].status, nil)
   end,
 
-  ["Wartekarte ohne bekannten Abnehmer, Ort und Zone: nur was zu tun ist"] = function()
+  ["Wartekarte ohne bekannten Abnehmer, Ort und Zone: Gruppen ohne Ort"] = function()
     local VM = load()
     local r = VM.PrestepLines({
       kind = "wait", missingName = "X", quest = { name = "X" },
       waitFor = { { name = "A", ready = false }, { name = "B", ready = true, finisher = { kind = "object", name = "Kiste" } } },
     }, nil, function() return nil end)
-    T.eq(r.rows[1][1], "1. „A“ erledigen, dann abgeben")
-    T.eq(r.rows[2][1], "2. „B“ abgeben bei Kiste – fertig")
-    T.eq(r.rows[3][1], "3. Danach „X“ annehmen")
+    T.eq(r.groups[1].head, "Zuerst abgeben"); T.eq(r.groups[1].items[1].name, "A")
+    T.eq(r.groups[2].head, "Zuerst abgeben bei Kiste"); T.eq(r.groups[2].items[1].status, "fertig")
+    T.eq(r.groups[3].head, "Danach annehmen")
   end,
 
   ["Knöpfe der Vorschritt-Karte: normal, Hinweis-Quest, Wartekarte"] = function()
     local VM = load()
     local b = VM.PrestepButtons({ location = { wx = 1 } })
     T.eq(b.guide, true); T.eq(b.guideLabel, "PRESTEP_GUIDE"); T.eq(b.guidePrimary, true)
-    T.eq(b.second, "PRESTEP_SKIP"); T.eq(b.secondPrimary, false)
+    T.eq(b.second, "PRESTEP_SKIP"); T.eq(b.secondPrimary, false); T.eq(b.secondLink, false)
     b = VM.PrestepButtons({ location = { wx = 1 }, guided = true })
     T.eq(b.guideLabel, "PRESTEP_UNGUIDE"); T.eq(b.guidePrimary, false)
     b = VM.PrestepButtons({ location = { wx = 1 }, breadcrumb = 1302 })
     T.eq(b.guidePrimary, false); T.eq(b.secondPrimary, true)
     T.eq(VM.PrestepButtons({}).guide, false)
-    -- Wartekarte: Hinführen nur zum Abnehmer einer fertigen Vorquest; sonst „Später annehmen“ als Empfehlung
+    -- Wartekarte: Hinführen nur zum Abnehmer einer fertigen Vorquest; „Später annehmen“ als leise Textaktion
     b = VM.PrestepButtons({ kind = "wait", location = { wx = 1 } })
-    T.eq(b.guide, false); T.eq(b.second, "PRESTEP_LATER"); T.eq(b.secondPrimary, true)
+    T.eq(b.guide, false); T.eq(b.second, "PRESTEP_LATER"); T.eq(b.secondLink, true)
     b = VM.PrestepButtons({ kind = "wait", location = { wx = 1 }, goal = { location = { wx = 2 } } })
-    T.eq(b.guide, true); T.eq(b.guidePrimary, true); T.eq(b.secondPrimary, false)
+    T.eq(b.guide, true); T.eq(b.guidePrimary, true); T.eq(b.secondLink, true)
+    b = VM.PrestepButtons({ kind = "wait", goal = { location = { wx = 2 } }, guided = true })
+    T.eq(b.guideLabel, "PRESTEP_UNGUIDE"); T.eq(b.guidePrimary, false)
   end,
 
-  ["Später annehmen: Text in beiden Sprachen"] = function()
+  ["Wartekarte: Texte in beiden Sprachen"] = function()
     load()
     _G.GetLocale = function() return "enUS" end
     local ns = {}
     T.loadAddonFile("RestedUI/Locale.lua", ns)
     T.eq(ns.L.PRESTEP_LATER, "Accept later")
-    T.eq(ns.L.PRESTEP_WAIT, "Not available yet: %s")
+    T.eq(ns.L.PRESTEP_WAIT, "Not available yet")
+    T.eq(ns.L.PRESTEP_WAIT_TURNIN_AT, "Turn in first to %s")
+    T.eq(ns.L.PRESTEP_WAIT_ACCEPT_AT, "Then accept from %s")
+    T.eq(ns.L.PRESTEP_WAIT_OPEN, "to do"); T.eq(ns.L.PRESTEP_WAIT_READY, "ready")
   end,
-
   ["Vorschritt-Zeilen mit Ort, Bewertung und Folgequests"] = function()
     local VM = load()
     local r = VM.PrestepLines({

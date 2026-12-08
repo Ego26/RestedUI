@@ -506,4 +506,38 @@ return {
     T.eq(GW.vm.state, "ok")
     T.truthy(GW.empty.shown ~= true, "kein leerer Hinweis")
   end,
+  -- Karte „Noch nicht verfügbar“ (Nutzerwunsch: wie ein kleiner Schritt) – headless durchzeichnen
+  ["Wartekarte: Kopf, Gruppen, Zeilen, leise Textaktion; danach normale Karte ohne Wartereste"] = function()
+    local wait = {
+      kind = "wait", questId = 95183, missingName = "Step Eins: Stein", quest = { name = "Step Eins: Stein" },
+      starter = { kind = "npc", name = "Hamur", uiMap = 1453 }, location = { wx = 1 },
+      waitFor = {
+        { name = "Macht gibt recht", ready = false, finisher = { kind = "npc", name = "Clugfist", uiMap = 1453 } },
+        { name = "Unwürdig Feldherr", ready = true, finisher = { kind = "npc", name = "Clugfist", uiMap = 1453 } },
+      },
+      goal = { location = { wx = 2 } },
+    }
+    local normal = { kind = "complete", questId = 1301, missingName = "James Hyal", quest = { name = "James Hyal" },
+                     chainNames = { "James Hyal" }, starter = { name = "Connor" }, location = { wx = 1 } }
+    local presteps = { wait, normal }
+    local GW = build(function(n, built) if built then n.QuestService = { presteps = presteps } end end)
+    local ps = GW.prestep
+    T.eq(rawget(ps.kicker, "label"), "Noch nicht verfügbar")
+    T.eq(rawget(ps.more, "label"), "+1"); T.eq(ps.more.shown, true)
+    T.eq(rawget(ps.title, "label"), "Step Eins: Stein")
+    T.eq(ps.heads.used, 2, "eine Gruppe für Clugfist, eine für die Annahme")
+    T.eq(ps.rows.used, 3)
+    T.truthy(rowWith(ps.rows, "status", "fertig"), "Status „fertig“")
+    T.truthy(rowWith(ps.rows, "name", "Step Eins: Stein"), "Annahme-Zeile")
+    T.eq(ps.later.shown, true); T.eq(rawget(ps.later.label, "label"), "Später annehmen")
+    T.eq(ps.guide.shown, true, "Vorquest fertig → Hinführen")
+    T.eq(ps.skip.shown, false)
+    -- dieselbe Karte als „Quest fehlt“: keine Reste der Wartekarte
+    table.remove(presteps, 1)
+    local ok, err = pcall(function() GW:Refresh() end)
+    T.truthy(ok, tostring(err))
+    T.eq(ps.kicker.shown, false); T.eq(ps.later.shown, false); T.eq(ps.heads.used, 0); T.eq(ps.rows.used, 0)
+    T.eq(ps.skip.shown, true)
+    T.truthy(tostring(rawget(ps.title, "label")):find("James Hyal", 1, true), "Titel der normalen Karte")
+  end,
 }

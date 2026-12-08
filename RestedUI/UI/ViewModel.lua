@@ -38,36 +38,45 @@ local function starterName(s)
   return s.kind == "npc" and VM.GameName(s.id, s.name) or s.name
 end
 
--- „Clugfist (Flusslande)“; ohne Zone nur der Name, ohne Namen nil
+-- „Clugfist · Flusslande“; ohne Zone nur der Name, ohne Namen nil
 local function placeText(s, zone)
   local name = starterName(s)
   if not name then return nil end
-  return zone and string.format("%s (%s)", name, zone) or name
+  return zone and (name .. " · " .. zone) or name
 end
 
--- Wartekarte: die Quest gibt es erst nach Abgabe der Vorquests im Log → nummerierte Schritte,
--- was zu tun ist und wo (TouchyCat, Riverglades II). rows = { Text, Farbton, Schnitt }
-local function waitLines(p, zoneText, zoneOf)
+-- Wartekarte: die Quest gibt es erst nach Abgabe der Vorquests im Log (TouchyCat, Riverglades II).
+-- Aufgebaut wie ein kleiner Schritt: Kopf „Noch nicht verfügbar“, Questname, je Abgabe-NPC eine Gruppe
+-- (Zwischenzeile mit Ort, je Quest eine Zeile mit Symbol und Status rechts), zuletzt die Annahme.
+-- items: { name, badge (Aufgaben-Art), badgeTone (gedämpft = noch offen), status, statusTone }
+local function waitView(p, zoneText, zoneOf)
   local L = ns.L
   local name = p.missingName or (p.quest and p.quest.name) or "?"
-  local out = { title = string.format(L.PRESTEP_WAIT, name), rows = {}, lines = {}, worth = false }
-  local function add(text, tone, weight)
-    out.rows[#out.rows + 1] = { text, tone, weight }
-    out.lines[#out.lines + 1] = text
-  end
-  for i, w in ipairs(p.waitFor or {}) do
+  local out = { wait = true, kicker = L.PRESTEP_WAIT, title = name, groups = {}, worth = false }
+  local byPlace = {}
+  for _, w in ipairs(p.waitFor or {}) do
     local f = w.finisher
     local place = placeText(f, f and f.uiMap and zoneOf and zoneOf(f.uiMap))
-    local at = place and string.format(L.PRESTEP_WAIT_TO, place) or ""
+    local key = place or ""
+    local g = byPlace[key]
+    if not g then
+      g = { head = place and string.format(L.PRESTEP_WAIT_TURNIN_AT, place) or L.PRESTEP_WAIT_TURNIN, items = {} }
+      byPlace[key] = g
+      out.groups[#out.groups + 1] = g
+    end
     if w.ready then
-      add(string.format(L.PRESTEP_WAIT_READY, i, w.name or "?", at), "turnin", "semibold")
+      g.items[#g.items + 1] = { name = w.name or "?", badge = "done", status = L.PRESTEP_WAIT_READY,
+                                statusTone = "turnin" }
     else
-      add(string.format(L.PRESTEP_WAIT_FINISH, i, w.name or "?", at), "text", "regular")
+      g.items[#g.items + 1] = { name = w.name or "?", badge = "turnin", badgeTone = "muted",
+                                status = L.PRESTEP_WAIT_OPEN, statusTone = "muted" }
     end
   end
   local place = placeText(p.starter, zoneText)
-  add(string.format(L.PRESTEP_WAIT_THEN, #out.rows + 1, name, place and string.format(L.PRESTEP_WAIT_FROM, place) or ""),
-    "text", "regular")
+  out.groups[#out.groups + 1] = {
+    head = place and string.format(L.PRESTEP_WAIT_ACCEPT_AT, place) or L.PRESTEP_WAIT_ACCEPT,
+    items = { { name = name, badge = "accept" } },
+  }
   return out
 end
 
@@ -76,19 +85,21 @@ function VM.PrestepButtons(p)
   local guideLabel = p.guided and "PRESTEP_UNGUIDE" or "PRESTEP_GUIDE"
   if p.kind == "wait" then
     -- Hinführen nur zum Abnehmer einer fertigen Vorquest; sonst ist „Später annehmen“ die Empfehlung
+    -- „Später annehmen“ ist die Ausweich-Aktion: leise Textaktion statt Knopf
     local guide = p.goal ~= nil
     return { guide = guide, guideLabel = guideLabel, guidePrimary = guide and not p.guided,
-             second = "PRESTEP_LATER", secondPrimary = not guide }
+             second = "PRESTEP_LATER", secondPrimary = false, secondLink = true }
   end
   -- optionale Hinweis-Quest: Überspringen ist die Empfehlung
   return { guide = p.location ~= nil, guideLabel = guideLabel, guidePrimary = not (p.guided or p.breadcrumb),
-           second = "PRESTEP_SKIP", secondPrimary = (p.breadcrumb and not p.guided) and true or false }
+           second = "PRESTEP_SKIP", secondPrimary = (p.breadcrumb and not p.guided) and true or false,
+           secondLink = false }
 end
 
 -- Texte der Vorschritt-Karte. zoneText = Zonenname des Questgebers oder nil; zoneOf(uiMap) für die
 -- Abnehmer der Wartekarte.
 function VM.PrestepLines(p, zoneText, zoneOf)
-  if p.kind == "wait" then return waitLines(p, zoneText, zoneOf) end
+  if p.kind == "wait" then return waitView(p, zoneText, zoneOf) end
   local L = ns.L
   local name = p.missingName or (p.quest and p.quest.name) or "?"
   local out = { title = string.format(p.breadcrumb and L.PRESTEP_BREADCRUMB or L.PRESTEP_MISSING, name),
