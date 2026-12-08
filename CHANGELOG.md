@@ -2,7 +2,7 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
-## [Unreleased]
+## [1.8.2] - 2026-12-08
 
 ### Fixed
 
@@ -10,7 +10,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   mostly faded the frame around the cards: the cards sit on top of the
   window background and stayed dark, and the tabs, buttons, progress bar
   and map didn't change at all. Now all of them follow the slider. Text
-  and icons stay fully readable.
+  and icons stay fully readable, and the cards keep a fine light outline,
+  so they still stand out against the window at low opacity. The slider
+  now starts at 20%, the lowest setting, instead of jumping back there
+  from 0%.
 - The Active Targets and Active Items bars stay where you put them. Once
   you had dragged them, they still moved whenever the guide window got
   taller or shorter, for example when you collapsed and expanded it. Now

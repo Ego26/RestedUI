@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
-## [Unveröffentlicht]
+## [1.8.2] - 2026-12-08
 
 ### Behoben
 
@@ -10,7 +10,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Bisher blendete sie vor allem den Rahmen um die Karten aus: Die Karten
   liegen auf dem Fensterhintergrund und blieben dunkel, und Tabs, Knöpfe,
   Fortschrittsbalken und Karte änderten sich gar nicht. Jetzt folgen sie
-  alle dem Regler. Schrift und Symbole bleiben voll lesbar.
+  alle dem Regler. Schrift und Symbole bleiben voll lesbar, und die Karten
+  behalten eine feine helle Randlinie, damit sie sich auch bei geringer
+  Deckkraft vom Fenster abheben. Der Regler beginnt jetzt bei 20 %, der
+  kleinsten Stufe, statt von 0 % dorthin zurückzuspringen.
 - Die Leisten „Aktive Ziele“ und „Aktive Gegenstände“ bleiben dort, wo
   du sie hinziehst. Einmal verschoben, wanderten sie trotzdem mit, sobald
   das Guide-Fenster höher oder niedriger wurde, etwa beim Ein- und

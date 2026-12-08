@@ -1,3 +1,33 @@
+## v1.8.2 — a see-through window, working video links, bars that stay put
+
+Fixes for what you reported after the last update: the opacity slider now
+does what it says, "Click here" lines open their link again, and the
+target and item bars stay where you drag them.
+
+### Fixed
+
+- **Opacity fades the whole window.** Until now the slider mostly faded
+  the frame around the cards, while the cards, tabs, buttons, progress
+  bar and map stayed as they were. Now all of them follow the slider.
+  Text and icons stay fully readable, and the cards keep a fine light
+  outline, so you can still tell them apart at low opacity. The slider
+  starts at 20%, the lowest setting.
+- **"Click here" lines work again.** Some steps carry a link, such as the
+  video that shows the way into the Ruins of Lordaeron. With RestedUI the
+  click did nothing. Now it opens RestedXP's own window with the link
+  ready to copy, and pointing at the line tells you so.
+- **Active Targets and Active Items stay where you put them.** A bar you
+  had dragged still moved whenever the guide window got taller or
+  shorter, for example when you collapsed and expanded it. Now it stays
+  in place, also after a reload. Right-click its title to dock it under
+  the window again.
+- **The NPC star finds NPCs the game names differently.** In Booty Bay
+  the guide says "Captain Aransas" and the German game "Kapitänin
+  Aransas", and the star said she wasn't nearby while she stood right
+  there. RestedUI now learns the name the game uses: point at the NPC
+  once, click or talk to them, and the star finds them from then on, on
+  every character.
+
 ## v1.8.1 — flights that pay off, and a tidier map
 
 A small update for the route. It now flies whenever that gets you there
