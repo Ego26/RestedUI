@@ -61,6 +61,7 @@ UI\History.lua
 UI\GuideMenu.lua
 UI\GuideTabs.lua
 UI\ContextMenu.lua
+UI\Shopping.lua
 UI\StepList.lua
 UI\GuideWindow.lua
 UI\WindowCards.lua

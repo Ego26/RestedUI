@@ -198,6 +198,9 @@ ns.DEFAULTS = {
     flightBar = true,
     charHint = true,
     gameNames = true,
+    -- Gegenstände anklickbar und Einkaufsliste am Auktionshaus (Spec 2026-12-11)
+    itemClicks = true,
+    shoppingList = true,
   },
   focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
