@@ -2,6 +2,24 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Added
+
+- Items in a step are clickable. Point at one to see its tooltip, as
+  anywhere in the game, and shift-click it to link it in chat. With the
+  Auction House open, a click searches for it there, so you no longer
+  type "Smoked Sagefish" by hand. A line that names several items, such
+  as "Minor Wizard Oil and Smoked Sagefish", lets you pick which one.
+  Can be turned off under All settings → Window ("Clickable items").
+- Shopping list at the Auction House. When the current step asks you to
+  buy something there, a small list appears next to the Auction House:
+  each item with how many you have ("5/20") and a Search button. Items
+  you already have enough of are checked off. It only shows up for
+  steps that ask you to buy at the Auction House, and it follows the
+  guide when the step changes. Can be turned off under All settings →
+  Window ("Shopping list at the Auction House").
+
 ## [1.8.2] - 2026-12-08
 
 ### Fixed

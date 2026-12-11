@@ -2,6 +2,25 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Neu
+
+- Gegenstände im Schritt sind anklickbar. Mit der Maus darauf siehst du
+  ihren Tooltip wie überall im Spiel, Shift-Klick fügt sie in den Chat
+  ein. Bei offenem Auktionshaus sucht ein Klick den Gegenstand dort, du
+  musst „Geräucherter Weisenfisch“ also nicht mehr abtippen. Nennt eine
+  Zeile mehrere Gegenstände, etwa „Schwaches Zauberöl und Geräucherter
+  Weisenfisch“, wählst du aus, welchen. Abschaltbar unter Alle
+  Einstellungen → Fenster („Gegenstände anklickbar“).
+- Einkaufsliste am Auktionshaus. Verlangt der aktuelle Schritt einen
+  Kauf im Auktionshaus, erscheint daneben eine kleine Liste: jeder
+  Gegenstand mit deinem Stand („5/20“) und einem Suchen-Knopf. Was du
+  schon in ausreichender Menge hast, ist abgehakt. Die Liste erscheint
+  nur bei Schritten mit Kauf im Auktionshaus und folgt dem Guide, wenn
+  der Schritt wechselt. Abschaltbar unter Alle Einstellungen → Fenster
+  („Einkaufsliste am Auktionshaus“).
+
 ## [1.8.2] - 2026-12-08
 
 ### Behoben
