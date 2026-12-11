@@ -80,6 +80,8 @@ function OO.Sections()
       { key = "flightBar", label = "FLIGHT_BAR", kind = "toggle", path = { "window", "flightBar" }, onChange = refreshWindow },
       -- Gegenstände anklickbar (Spec 2026-12-11): wirkt beim nächsten Klick, nichts neu aufzubauen
       { key = "itemClicks", label = "ITEM_CLICKS", kind = "toggle", path = { "window", "itemClicks" } },
+      { key = "shoppingList", label = "SHOPPING_LIST", kind = "toggle", path = { "window", "shoppingList" },
+        onChange = function() if ns.ShoppingList then pcall(ns.ShoppingList.Update, ns.ShoppingList) end end },
       { key = "charHint", label = "CHAR_HINT", kind = "toggle", path = { "window", "charHint" }, onChange = refreshWindow },
       { key = "gameNames", label = "GAME_NAMES", kind = "toggle", path = { "window", "gameNames" },
         onChange = function() if ns.GuideNames then ns.GuideNames.Reset() end; refreshWindow() end },

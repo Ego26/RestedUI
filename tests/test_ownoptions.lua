@@ -284,6 +284,16 @@ return {
     T.truthy(ns.L.ITEM_CLICKS ~= "ITEM_CLICKS"); T.truthy(ns.L.ITEM_CLICKS_DESC ~= "ITEM_CLICKS_DESC")
   end,
 
+  ["Schalter: Einkaufsliste am Auktionshaus, standardmaessig an"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("shoppingList")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "shoppingList")
+    T.eq(ns.DEFAULTS.window.shoppingList, true)
+    for _, k in ipairs({ "SHOPPING_LIST", "SHOPPING_LIST_DESC", "SHOP_TITLE", "SHOP_SEARCH" }) do
+      T.truthy(ns.L[k] ~= k, k)
+    end
+  end,
+
   -- Nutzerwunsch: Laufwege herumlaufender NPCs; Hinweis für neue Charaktere – beide abschaltbar
   ["Schalter: Laufwege und Hinweis für neue Charaktere, standardmäßig an"] = function()
     local ns = load("deDE")
