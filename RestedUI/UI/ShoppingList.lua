@@ -135,8 +135,16 @@ function SL.OnEvent(event)
   end
   -- Taschen ändern sich ständig: nur nachziehen, solange die Liste zu sehen ist
   if event == "BAG_UPDATE_DELAYED" and not (SL.frame and SL.frame:IsShown()) then return end
-  local ok, err = pcall(SL.Update, SL)
-  if not ok and ns.ReportError then ns.ReportError(err) end
+  local function update()
+    local ok, err = pcall(SL.Update, SL)
+    if not ok and ns.ReportError then ns.ReportError(err) end
+  end
+  -- Das Spiel lädt und zeigt das Auktionshaus-Fenster erst beim Öffnen – beim Ereignis kann es noch fehlen
+  if event == "AUCTION_HOUSE_SHOW" and C_Timer and C_Timer.After then
+    C_Timer.After(0, update)
+  else
+    update()
+  end
 end
 
 if CreateFrame then

@@ -118,6 +118,21 @@ return {
     T.truthy(ok, tostring(err)); T.eq(frame, nil)
   end,
 
+  -- Spiel lädt das Auktionshaus erst beim Öffnen: beim Ereignis gibt es das Fenster noch nicht → einen Frame später
+  ["AUCTION_HOUSE_SHOW vor dem Fenster: Liste erscheint einen Frame später"] = function()
+    local ns, restore = load(ahStep(), false)
+    local later
+    _G.C_Timer = { After = function(sec, fn) T.eq(sec, 0); later = fn end }
+    ns.ShoppingList.OnEvent("AUCTION_HOUSE_SHOW")
+    local before = ns.ShoppingList.frame and ns.ShoppingList.frame.shown
+    _G.AuctionHouseFrame = ahFrame(900)
+    T.truthy(later, "nachsehen geplant")
+    later()
+    local after = ns.ShoppingList.frame and ns.ShoppingList.frame.shown
+    restore()
+    T.truthy(not before); T.eq(after, true)
+  end,
+
   ["Kein Platz rechts: Liste links am Auktionshaus"] = function()
     local ns, restore = load(ahStep(), ahFrame(1800))
     ns.ShoppingList.OnEvent("AUCTION_HOUSE_SHOW")
