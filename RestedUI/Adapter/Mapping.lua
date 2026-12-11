@@ -96,13 +96,15 @@ function Mapping.FixZoneName(text, right, zoneNames)
 end
 
 -- ctx: Kontext des Schritts für Namen in Spielsprache (GuideNames.StepContext)
--- Symbol-IDs im Guide-Text (`|T134711:0|t[Name]`) in Reihenfolge, ohne Doppelte; Pfade (Sprechblase) zählen nicht
-function Mapping.TextIcons(text)
-  local out, seen = {}, {}
+-- Gegenstands-Symbole im Guide-Text (`|T134711:0|t[Name]`) in Reihenfolge: Symbol-ID und, falls direkt dahinter in
+-- Klammern, der Name ohne Farbmarken. Pfade (Sprechblase) zählen nicht.
+function Mapping.TextItemRefs(text)
+  local out = {}
   if type(text) ~= "string" then return out end
-  for id in text:gmatch("|T(%d+)[:|]") do
-    id = tonumber(id)
-    if not seen[id] then seen[id] = true; out[#out + 1] = id end
+  for id, pos in text:gmatch("|T(%d+)[^|]*|t()") do
+    local name = text:match("^%[(.-)%]", pos)
+    if name then name = ns.Text.Trim(ns.Text.Plain(name)) end
+    out[#out + 1] = { icon = tonumber(id), name = (name and name ~= "") and name or nil }
   end
   return out
 end
@@ -295,18 +297,36 @@ end
 -- Textzeilen mit Gegenstandssymbol („|T134711:0|t[Schwaches Zauberöl] und …“) bekommen die Gegenstände des
 -- Schritts, deren Symbol darin steht – über die Symbol-ID, nicht den (übersetzten) Namen. „[Zauberstab]“ ist eine
 -- Gruppe ohne .collect und bleibt Text.
+-- Mehrere Gegenstände mit demselben Symbol (Review: Eber- und Wolfsfleisch, 133970): der Name hinter dem Symbol
+-- entscheidet; passt er zu keinem, kommen alle zur Auswahl – nie stillschweigend der falsche.
+local function sameName(a, b) return a and b and a:lower() == b:lower() end
+
 function Mapping.LinkTextItems(out, textOf, itemIcon)
   if not itemIcon or #out.items == 0 then return end
   local byIcon = {}
   for _, item in ipairs(out.items) do
     local ok, icon = pcall(itemIcon, item.id)
-    if ok and icon and not byIcon[icon] then byIcon[icon] = item end
+    if ok and icon then
+      byIcon[icon] = byIcon[icon] or {}
+      table.insert(byIcon[icon], item)
+    end
   end
   for _, task in ipairs(out.tasks) do
     if not task.items then
-      local list
-      for _, icon in ipairs(Mapping.TextIcons(textOf[task])) do
-        if byIcon[icon] then list = list or {}; list[#list + 1] = byIcon[icon] end
+      local list, seen = nil, {}
+      local function add(item)
+        if seen[item] then return end
+        seen[item] = true
+        list = list or {}
+        list[#list + 1] = item
+      end
+      for _, ref in ipairs(Mapping.TextItemRefs(textOf[task])) do
+        local candidates = byIcon[ref.icon] or {}
+        local match
+        for _, item in ipairs(candidates) do
+          if sameName(item.name, ref.name) then match = item end
+        end
+        if match then add(match) else for _, item in ipairs(candidates) do add(item) end end
       end
       task.items = list
     end

@@ -33,11 +33,28 @@ return {
     T.eq(M.MapElement({ textOnly = true, text = "x" }, deps()).items, nil)
   end,
 
-  ["TextIcons: Symbol-IDs in Reihenfolge, ohne Doppelte"] = function()
+  ["TextItemRefs: Symbol-ID und Name dahinter, Farbmarken entfernt"] = function()
     local M = load()
-    T.eq(table.concat(M.TextIcons("|T134711:0|t[A] und |T133906:0|t[B] |T134711:0|t"), ","), "134711,133906")
-    T.eq(#M.TextIcons("|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk"), 0)
-    T.eq(#M.TextIcons(nil), 0)
+    local refs = M.TextItemRefs("|T134711:0|t[A] und |T133906:0|t[|cRXP_FRIENDLY_B|r] |T132317:0|t Wand")
+    T.eq(#refs, 3)
+    T.eq(refs[1].icon, 134711); T.eq(refs[1].name, "A")
+    T.eq(refs[2].icon, 133906); T.eq(refs[2].name, "B")
+    T.eq(refs[3].icon, 132317); T.eq(refs[3].name, nil)
+    T.eq(#M.TextItemRefs("|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk"), 0)
+    T.eq(#M.TextItemRefs(nil), 0)
+  end,
+
+  -- Review: Eber- und Wolfsfleisch haben im Guide dasselbe Symbol (133970) – der Name hinter dem Symbol entscheidet
+  ["Gleiches Symbol: Name entscheidet, sonst beide zur Auswahl"] = function()
+    local M = load()
+    local out = M.MapStep({ index = 9, ah = "", elements = {
+      { textOnly = true, text = "|T133970:0|t[Stringy Wolf Meat]" },
+      { textOnly = true, text = "Buy |T133970:0|t[Meat] for cooking" },
+      { tag = "collect", id = 769, qty = 10, itemName = "Chunk of Boar Meat", text = "a" },
+      { tag = "collect", id = 2672, qty = 10, itemName = "Stringy Wolf Meat", text = "b" },
+    } }, deps({ itemIcon = function() return 133970 end }))
+    T.eq(#out.tasks[1].items, 1); T.eq(out.tasks[1].items[1].id, 2672)
+    T.eq(#out.tasks[2].items, 2, "Name passt zu keinem → beide")
   end,
 
   -- Schritt bei Auktionatorin Jaxon (Human 1-13): zwei .collect, Textzeile mit beiden Symbolen, [Wand] ist eine Gruppe
