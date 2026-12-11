@@ -133,6 +133,61 @@ return {
     T.truthy(not before); T.eq(after, true)
   end,
 
+  -- Review: `#completewith`-Schritte macht RestedXP sticky und springt über sie hinweg – sie sind aktiv, aber nie
+  -- der aktuelle Index (Zwerg/Gnom „OilWandFood“). Die Liste nimmt alle aktiven Kauf-Schritte, gleiche Gegenstände einmal.
+  ["Mitlaufender Kauf-Schritt (sticky) zählt, gleiche Gegenstände einmal"] = function()
+    local sticky = { index = 4, sticky = true, ah = true, items = { { id = 20744, qty = 1, name = "Minor Wizard Oil" } } }
+    local ns, restore = load({ index = 7, tasks = {} }, ahFrame(900))
+    ns.Adapter.GetActiveSteps = function() return { sticky, ahStep() } end
+    ns.ShoppingList.OnEvent("AUCTION_HOUSE_SHOW")
+    local f = ns.ShoppingList.frame
+    local n = 0
+    for _, r in ipairs(f.rows) do if r.shown then n = n + 1 end end
+    ns.Adapter.GetActiveSteps = function() return { sticky } end
+    ns.Fire(ns.E.STEP_CHANGED)
+    local n2 = 0
+    for _, r in ipairs(f.rows) do if r.shown then n2 = n2 + 1 end end
+    restore()
+    T.eq(f.shown, true)
+    T.eq(n, 2, "Öl einmal, Fisch einmal")
+    T.eq(n2, 1)
+  end,
+
+  -- Review: Name noch nicht im Spiel-Cache → erst der Name aus RestedXP, nach dem Laden der richtige
+  ["Gegenstand-Infos nachgeladen: Liste zieht die Namen nach, versteckt bleibt sie zu"] = function()
+    local ns, restore = load(ahStep(), ahFrame(900))
+    ns.ShoppingList.OnEvent("AUCTION_HOUSE_SHOW")
+    local before = ns.ShoppingList.frame.rows[1].name.label
+    _G.GetItemInfo = function(id) return id == 20744 and "Schwaches Zauberöl" or nil end
+    ns.ShoppingList.OnEvent("GET_ITEM_INFO_RECEIVED")
+    local after = ns.ShoppingList.frame.rows[1].name.label
+    restore()
+    T.eq(before, "Minor Wizard Oil"); T.eq(after, "Schwaches Zauberöl")
+    local ns2, restore2 = load(ahStep(), ahFrame(900))
+    ns2.ShoppingList.OnEvent("GET_ITEM_INFO_RECEIVED")
+    local frame = ns2.ShoppingList.frame
+    restore2()
+    T.eq(frame, nil, "ohne offene Liste nichts bauen")
+  end,
+
+  -- Review: Tooltip der Zeile verspricht Klick und Shift-Klick – beides muss auch gehen; genug vorhanden → Haken
+  ["Listenzeile: Klick sucht, Shift-Klick in den Chat, Haken bei genug"] = function()
+    local ns, restore = load(ahStep(), ahFrame(900), { [20744] = 1 })
+    local searched, linked
+    ns.ShoppingList.OnEvent("AUCTION_HOUSE_SHOW")
+    ns.Shopping.Search = function(item) searched = item.id; return true end
+    ns.Shopping.InsertLink = function(item) linked = item.id; return true end
+    local rows = ns.ShoppingList.frame.rows
+    rows[2].scripts.OnClick(rows[2], "LeftButton")
+    _G.IsShiftKeyDown = function() return true end
+    rows[1].scripts.OnClick(rows[1], "LeftButton")
+    _G.IsShiftKeyDown = nil
+    local tick1, tick2 = rows[1].tick:IsShown(), rows[2].tick:IsShown()
+    restore()
+    T.eq(searched, 21072); T.eq(linked, 20744)
+    T.eq(tick1, true); T.eq(tick2, false)
+  end,
+
   ["Kein Platz rechts: Liste links am Auktionshaus"] = function()
     local ns, restore = load(ahStep(), ahFrame(1800))
     ns.ShoppingList.OnEvent("AUCTION_HOUSE_SHOW")

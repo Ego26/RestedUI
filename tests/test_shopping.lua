@@ -160,4 +160,27 @@ return {
     T.eq(S.ShowList(step, true, false), false)
     T.eq(S.ShowList({ ah = false, items = step.items }, true, true), false)
   end,
+
+  -- Review: in „Nebenbei“ ersetzte der Gegenstand-Tooltip den Volltext abgeschnittener Zeilen
+  ["ShowTooltip mit Vorspann: erst der Volltext, dann Gegenstände und Hinweise"] = function()
+    local S = load()
+    local lines, byId = {}, 0
+    local tip = {}
+    function tip:SetOwner() end
+    function tip:SetText(t) lines = { t } end
+    function tip:AddLine(t) lines[#lines + 1] = t end
+    function tip:SetItemByID() byId = byId + 1 end
+    function tip:Show() end
+    local old = _G.GameTooltip
+    _G.GameTooltip = tip
+    local ok, err = pcall(with, env(), function()
+      S.ShowTooltip({}, { { id = 5, name = "Fisch" } }, "Kauf 5 Fische beim Händler und dann noch mehr")
+    end)
+    _G.GameTooltip = old
+    if not ok then error(err, 0) end
+    T.eq(lines[1], "Kauf 5 Fische beim Händler und dann noch mehr")
+    T.eq(lines[2], "Fisch")
+    T.eq(byId, 0, "kein Gegenstand-Tooltip, der den Text verdrängt")
+    T.truthy(#lines >= 4, "Such- und Link-Hinweis folgen")
+  end,
 }

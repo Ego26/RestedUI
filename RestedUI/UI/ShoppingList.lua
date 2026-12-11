@@ -10,17 +10,29 @@ local WIDTH, ROW_H, PAD, HEAD_H, GAP, ICON, BUTTON_W = 280, 38, 12, 24, 8, 24, 7
 
 local function L(key) return ns.L and ns.L[key] or key end
 
--- Aktueller Schritt (wie das Guide-Fenster: aus den aktiven Schritten der mit RestedXPs Index)
-function SL.CurrentStep()
+-- Was gerade zu kaufen ist: alle aktiven Kauf-Schritte (`#ah`) mit Gegenständen, gleiche Gegenstände einmal (größte
+-- Menge). Nicht nur RestedXPs aktueller Index: `#completewith`-Schritte macht RestedXP sticky und springt über sie
+-- hinweg – sie stehen aktiv im Fenster, sind aber nie der aktuelle (Review: Zwerg/Gnom „OilWandFood“).
+function SL.BuyStep()
   local A = ns.Adapter
-  if not (A and A.GetCurrentIndex and A.GetActiveSteps) then return nil end
-  local okI, idx = pcall(A.GetCurrentIndex, A)
-  if not (okI and idx) then return nil end
+  if not (A and A.GetActiveSteps) then return nil end
   local okS, steps = pcall(A.GetActiveSteps, A)
+  local items, byId = {}, {}
   for _, s in ipairs(okS and type(steps) == "table" and steps or {}) do
-    if s.index == idx then return s end
+    if s.ah and type(s.items) == "table" then
+      for _, item in ipairs(s.items) do
+        local known = byId[item.id]
+        if known then
+          known.qty = math.max(known.qty or 1, item.qty or 1)
+        else
+          known = { id = item.id, qty = item.qty or 1, name = item.name }
+          byId[item.id] = known
+          items[#items + 1] = known
+        end
+      end
+    end
   end
-  return nil
+  return #items > 0 and { ah = true, items = items } or nil
 end
 
 -- Rechts neben dem Auktionshaus, außer dort ist kein Platz (alle Werte in Bildschirmpixeln)
@@ -61,6 +73,21 @@ local function createRow(f, i)
   r.name:SetWordWrap(false)
   r.count = W.Text(r, 11, "regular", "muted")
   r.count:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
+  -- Genug in den Taschen: Haken neben dem Stand, nicht nur blasser
+  r.tick = r:CreateTexture(nil, "ARTWORK")
+  W.SetIcon(r.tick, ns.Theme.Icon("done"), 11)
+  r.tick:SetVertexColor(ns.Theme.RGBA("turnin"))
+  r.tick:SetPoint("LEFT", r.count, "RIGHT", 4, 0)
+  r.tick:Hide()
+  -- Die ganze Zeile ist klickbar, wie der Tooltip verspricht: Klick sucht, Shift-Klick setzt den Link in den Chat
+  r:SetScript("OnClick", function(self)
+    if not (self.item and ns.Shopping) then return end
+    if IsShiftKeyDown and IsShiftKeyDown() then
+      ns.Shopping.InsertLink(self.item)
+    else
+      SL.SearchRow(self)
+    end
+  end)
   r:SetScript("OnEnter", function(self)
     if self.item and ns.Shopping then ns.Shopping.ShowTooltip(self, { self.item }) end
   end)
@@ -104,7 +131,7 @@ end
 function SL:Update()
   local S = ns.Shopping
   local ah = _G.AuctionHouseFrame
-  local step = SL.CurrentStep()
+  local step = SL.BuyStep()
   if not (S and ah and S.ShowList(step, S.IsAHOpen(), S.ListEnabled())) then
     if self.frame then self.frame:Hide() end
     return false
@@ -119,6 +146,7 @@ function SL:Update()
     r.name:SetText(S.ItemName(r.item) or "?")
     r.count:SetText(string.format("%d/%d", data.have, data.qty))
     r:SetAlpha(data.done and 0.5 or 1)
+    if data.done then r.tick:Show() else r.tick:Hide() end
     r:Show()
   end
   for i = #rows + 1, #f.rows do f.rows[i]:Hide() end
@@ -133,8 +161,11 @@ function SL.OnEvent(event)
     if SL.frame then SL.frame:Hide() end
     return
   end
-  -- Taschen ändern sich ständig: nur nachziehen, solange die Liste zu sehen ist
-  if event == "BAG_UPDATE_DELAYED" and not (SL.frame and SL.frame:IsShown()) then return end
+  -- Taschen und Gegenstand-Infos (Namen erst nach dem Laden) ändern sich ständig: nur nachziehen, solange die Liste
+  -- zu sehen ist
+  if (event == "BAG_UPDATE_DELAYED" or event == "GET_ITEM_INFO_RECEIVED") and not (SL.frame and SL.frame:IsShown()) then
+    return
+  end
   local function update()
     local ok, err = pcall(SL.Update, SL)
     if not ok and ns.ReportError then ns.ReportError(err) end
@@ -149,7 +180,7 @@ end
 
 if CreateFrame then
   local ev = CreateFrame("Frame")
-  for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "BAG_UPDATE_DELAYED" }) do
+  for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED" }) do
     pcall(ev.RegisterEvent, ev, e)
   end
   ev:SetScript("OnEvent", function(_, event) SL.OnEvent(event) end)

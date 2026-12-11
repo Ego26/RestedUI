@@ -168,10 +168,10 @@ local function itemClick(row, task, button)
   return S.Click(row, task.items, button)
 end
 
-local function showItemTip(row, task)
+local function showItemTip(row, task, lead)
   local S = ns.Shopping
   if not (S and task and task.items and S.Enabled()) then return false end
-  return S.ShowTooltip(row, task.items)
+  return S.ShowTooltip(row, task.items, lead)
 end
 
 -- Linksklick ist für „Pfeil auf dieses Ziel“ reserviert; Rechtsklick = Menü
@@ -357,8 +357,11 @@ local function createSmallRow(parent)
   if row.text.SetMaxLines then pcall(row.text.SetMaxLines, row.text, 3) end
   row:SetScript("OnEnter", function(self)
     if self.ctx and not self.ctx.preview and showLinkTip(self, self.ctx.task) then return end
-    if self.ctx and not self.ctx.preview and showItemTip(self, self.ctx.task) then return end
-    if not (GameTooltip and self.text.IsTruncated and self.text:IsTruncated()) then return end
+    local cut = self.text.IsTruncated and self.text:IsTruncated()
+    if self.ctx and not self.ctx.preview and showItemTip(self, self.ctx.task, cut and self.text:GetText() or nil) then
+      return
+    end
+    if not (GameTooltip and cut) then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(self.text:GetText() or "", 1, 1, 1, 1, true)
     GameTooltip:Show()

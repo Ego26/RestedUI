@@ -81,10 +81,14 @@ function S.InsertLink(item)
   return ChatEdit_InsertLink(link) and true or false
 end
 
-function S.ShowTooltip(owner, items)
+-- lead: Volltext einer abgeschnittenen Zeile – steht dann oben, die Gegenstände folgen als Namen
+function S.ShowTooltip(owner, items, lead)
   if not (GameTooltip and type(items) == "table" and items[1]) then return false end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  if #items == 1 then
+  if lead then
+    GameTooltip:SetText(lead, 1, 1, 1, 1, true)
+    for _, item in ipairs(items) do GameTooltip:AddLine(S.ItemName(item) or "?", 1, 1, 1) end
+  elseif #items == 1 then
     GameTooltip:SetItemByID(items[1].id)
   else
     for i, item in ipairs(items) do
