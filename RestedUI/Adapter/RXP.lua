@@ -150,7 +150,16 @@ local function questObjective(questId, obj)
   return o.text, o.finished and true or false
 end
 
+-- Symbol (Datei-ID) eines Gegenstands: ordnet Textzeilen mit `|T<id>|t[Name]` ihrem .collect zu
+local function itemIcon(id)
+  local get = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+  if not get then return nil end
+  local ok, icon = pcall(get, id)
+  return ok and tonumber(icon) or nil
+end
+
 local mapDeps = {
+  itemIcon = itemIcon,
   formatText = formatText,
   questObjective = questObjective,
   stepContext = stepContext,

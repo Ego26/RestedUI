@@ -25,6 +25,44 @@ local function mikhailStep()
 end
 
 return {
+  -- Gegenstände anklickbar (Spec 2026-12-11): Sammel-Zeile trägt ihren Gegenstand
+  ["Sammel-Zeile: Gegenstand mit ID und Menge"] = function()
+    local M = load()
+    local t = M.MapElement({ tag = "collect", id = 21072, qty = 20, itemName = "Smoked Sagefish", text = "x" }, deps())
+    T.eq(t.itemId, 21072); T.eq(t.qty, 20); T.eq(#t.items, 1); T.eq(t.items[1].name, "Smoked Sagefish")
+    T.eq(M.MapElement({ textOnly = true, text = "x" }, deps()).items, nil)
+  end,
+
+  ["TextIcons: Symbol-IDs in Reihenfolge, ohne Doppelte"] = function()
+    local M = load()
+    T.eq(table.concat(M.TextIcons("|T134711:0|t[A] und |T133906:0|t[B] |T134711:0|t"), ","), "134711,133906")
+    T.eq(#M.TextIcons("|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk"), 0)
+    T.eq(#M.TextIcons(nil), 0)
+  end,
+
+  -- Schritt bei Auktionatorin Jaxon (Human 1-13): zwei .collect, Textzeile mit beiden Symbolen, [Wand] ist eine Gruppe
+  ["AH-Schritt: Gegenstände am Schritt, Textzeile über das Symbol, [Zauberstab] bleibt Text"] = function()
+    local M = load()
+    local icons = { [20744] = 134711, [21072] = 133906 }
+    local out = M.MapStep({ index = 5, ah = "", elements = {
+      { textOnly = true, text = "|T134711:0|t[Minor Wizard Oil] and |T133906:0|t[Smoked Sagefish]" },
+      { textOnly = true, text = "check for |T132317:0|t[Wand] upgrades" },
+      { tag = "collect", id = 20744, qty = 1, itemName = "Minor Wizard Oil", text = "a" },
+      { tag = "collect", id = 21072, qty = 20, itemName = "Smoked Sagefish", text = "b" },
+    } }, deps({ itemIcon = function(id) return icons[id] end }))
+    T.eq(out.ah, true); T.eq(#out.items, 2); T.eq(out.items[2].qty, 20)
+    T.eq(#out.tasks[1].items, 2); T.eq(out.tasks[1].items[1].id, 20744); T.eq(out.tasks[1].items[2].id, 21072)
+    T.eq(out.tasks[2].items, nil)
+    T.eq(out.tasks[3].items[1].id, 20744)
+  end,
+
+  ["Schritt ohne #ah: ah false; ohne itemIcon keine Textzuordnung"] = function()
+    local M = load()
+    local out = M.MapStep({ index = 1, elements = {
+      { textOnly = true, text = "|T134711:0|t[Oil]" }, { tag = "collect", id = 20744, qty = 1, text = "a" } } }, deps())
+    T.eq(out.ah, false); T.eq(out.tasks[1].items, nil); T.eq(out.tasks[2].items[1].id, 20744)
+  end,
+
   -- Spieltest 36-38 Schlingendorntal II Schritt 54: `#loop` mit `.waypoint`, ohne `.goto` → im Fenster fehlten
   -- Zone und Kartenausschnitt. Erster Wegpunkt als Gebiet; location bleibt leer (Pfeil, Danach-Punkte unverändert)
   ["MapStep: Rundweg ohne .goto → erster Wegpunkt als Gebiet"] = function()

@@ -96,8 +96,26 @@ function Mapping.FixZoneName(text, right, zoneNames)
 end
 
 -- ctx: Kontext des Schritts für Namen in Spielsprache (GuideNames.StepContext)
+-- Symbol-IDs im Guide-Text (`|T134711:0|t[Name]`) in Reihenfolge, ohne Doppelte; Pfade (Sprechblase) zählen nicht
+function Mapping.TextIcons(text)
+  local out, seen = {}, {}
+  if type(text) ~= "string" then return out end
+  for id in text:gmatch("|T(%d+)[:|]") do
+    id = tonumber(id)
+    if not seen[id] then seen[id] = true; out[#out + 1] = id end
+  end
+  return out
+end
+
+-- Gegenstand einer Sammel-Zeile (`.collect id,menge`), sonst nil
+local function collectItem(el)
+  if el.tag ~= "collect" or not tonumber(el.id) then return nil end
+  return { id = tonumber(el.id), qty = tonumber(el.qty) or 1, name = type(el.itemName) == "string" and el.itemName or nil }
+end
+
 function Mapping.MapElement(el, deps, ctx)
   if type(el) ~= "table" then return nil end
+  local item = collectItem(el)
   local text, loading, logDone
   local kind = Mapping.TaskKind(el.tag)
   -- RestedXP füllt den Zieltext nur für aktive Schritte; sonst (Vorschau, Danach) Stand aus dem Questlog
@@ -152,6 +170,11 @@ function Mapping.MapElement(el, deps, ctx)
     -- „Click here …“-Zeile (RestedXPs .link): Klick öffnet RestedXPs Fenster zum Kopieren der Adresse
     -- (Reddit: ohne die Adresse lief der Klick mit RestedUI ins Leere)
     url = (el.tag == "link" and type(el.url) == "string" and el.url ~= "") and el.url or nil,
+    -- Gegenstand anklicken (Spec 2026-12-11): Tooltip, Chat-Link, Suche im Auktionshaus
+    itemId = item and item.id or nil,
+    qty = item and item.qty or nil,
+    itemName = item and item.name or nil,
+    items = item and { item } or nil,
     ref = el,
   }
 end
@@ -221,7 +244,11 @@ function Mapping.MapStep(step, deps)
     npc = nil,
     location = nil,
     units = {},
+    -- Kauf im Auktionshaus (`#ah`, RestedXP speichert einen leeren Text) und die Gegenstände des Schritts
+    ah = step.ah ~= nil,
+    items = {},
   }
+  local textOf = {}
   local seenUnits = {}
   local elements = step.elements or {}
   local okC, ctx = pcall(function() return deps.stepContext and deps.stepContext(step) or nil end)
@@ -242,12 +269,16 @@ function Mapping.MapStep(step, deps)
       if not out.area and el.tag == "waypoint" and el.zone and el.x and el.y then
         out.area = { mapID = el.zone, x = el.x, y = el.y }
       end
+      local item = collectItem(el)
+      if item then out.items[#out.items + 1] = item end
       local task = Mapping.MapElement(el, deps, ctx)
       if task and not task.hidden then
         out.tasks[#out.tasks + 1] = task
+        textOf[task] = el.text
       end
     end
   end
+  Mapping.LinkTextItems(out, textOf, deps.itemIcon)
   if deps.npcResolver and not (out.npc and out.npc.id) then
     Mapping.ResolveNpc(out, deps.npcResolver)
   end
@@ -259,6 +290,27 @@ function Mapping.MapStep(step, deps)
   Mapping.UnitIds(out, deps)
   if out.location then out.area = nil end
   return out
+end
+
+-- Textzeilen mit Gegenstandssymbol („|T134711:0|t[Schwaches Zauberöl] und …“) bekommen die Gegenstände des
+-- Schritts, deren Symbol darin steht – über die Symbol-ID, nicht den (übersetzten) Namen. „[Zauberstab]“ ist eine
+-- Gruppe ohne .collect und bleibt Text.
+function Mapping.LinkTextItems(out, textOf, itemIcon)
+  if not itemIcon or #out.items == 0 then return end
+  local byIcon = {}
+  for _, item in ipairs(out.items) do
+    local ok, icon = pcall(itemIcon, item.id)
+    if ok and icon and not byIcon[icon] then byIcon[icon] = item end
+  end
+  for _, task in ipairs(out.tasks) do
+    if not task.items then
+      local list
+      for _, icon in ipairs(Mapping.TextIcons(textOf[task])) do
+        if byIcon[icon] then list = list or {}; list[#list + 1] = byIcon[icon] end
+      end
+      task.items = list
+    end
+  end
 end
 
 local function plain(s) return ns.Text.Trim(ns.Text.Plain(s)):lower() end
