@@ -160,6 +160,20 @@ local function openLink(task)
   return false
 end
 
+-- Zeile mit Gegenständen (Spec 2026-12-11): Shift-Klick in den Chat, bei offenem Auktionshaus Suche dort;
+-- true, wenn der Klick damit erledigt ist – sonst bleibt alles wie bisher
+local function itemClick(row, task, button)
+  local S = ns.Shopping
+  if not (S and task and task.items) then return false end
+  return S.Click(row, task.items, button)
+end
+
+local function showItemTip(row, task)
+  local S = ns.Shopping
+  if not (S and task and task.items and S.Enabled()) then return false end
+  return S.ShowTooltip(row, task.items)
+end
+
 -- Linksklick ist für „Pfeil auf dieses Ziel“ reserviert; Rechtsklick = Menü
 -- Sammelzeile „N Ziele erledigt“: Linksklick klappt die erledigten Ziele auf und zu
 function GW.TaskRowClick(row, button)
@@ -167,7 +181,7 @@ function GW.TaskRowClick(row, button)
     GW.showDone = not GW.showDone
     GW:Refresh()
   elseif button == "LeftButton" then
-    openLink(row.task)
+    if not itemClick(row, row.task, button) then openLink(row.task) end
   elseif button == "RightButton" and row.task and ns.ContextMenu then
     ns.ContextMenu:Open({ stepIndex = row.stepIndex, task = row.task })
   end
@@ -181,7 +195,7 @@ function GW.SmallRowClick(row, button)
     if ns.ContextMenu then ns.ContextMenu:Open({ stepIndex = ctx.stepIndex, task = ctx.task }) end
   elseif ctx.preview then
     GW:ShowPreview(ctx.stepIndex)
-  else
+  elseif not itemClick(row, ctx.task, button) then
     openLink(ctx.task)
   end
 end
@@ -243,7 +257,9 @@ local function createTaskRow(parent)
   row.party:Hide()
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   row:SetScript("OnClick", GW.TaskRowClick)
-  row:SetScript("OnEnter", function(self) showLinkTip(self, self.task) end)
+  row:SetScript("OnEnter", function(self)
+    if not showLinkTip(self, self.task) then showItemTip(self, self.task) end
+  end)
   row:SetScript("OnLeave", hideTip)
   return row
 end
@@ -341,6 +357,7 @@ local function createSmallRow(parent)
   if row.text.SetMaxLines then pcall(row.text.SetMaxLines, row.text, 3) end
   row:SetScript("OnEnter", function(self)
     if self.ctx and not self.ctx.preview and showLinkTip(self, self.ctx.task) then return end
+    if self.ctx and not self.ctx.preview and showItemTip(self, self.ctx.task) then return end
     if not (GameTooltip and self.text.IsTruncated and self.text:IsTruncated()) then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(self.text:GetText() or "", 1, 1, 1, 1, true)

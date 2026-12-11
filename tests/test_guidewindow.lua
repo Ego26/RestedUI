@@ -498,6 +498,43 @@ return {
     T.truthy(ns.L.LINK_TIP ~= "LINK_TIP")
   end,
 
+  -- Gegenstände anklickbar (Spec 2026-12-11): Klick sucht im offenen Auktionshaus, mehrere → Auswahl
+  ["Gegenstand: Klick bei offenem AH sucht, mehrere → Auswahl, aus → wie bisher"] = function()
+    local ns, restore = load()
+    T.loadAddonFile("RestedUI/UI/Shopping.lua", ns)
+    local searched, choices, opened = {}, nil, 0
+    ns.Shopping.IsAHOpen = function() return true end
+    ns.Shopping.Search = function(item) searched[#searched + 1] = item.id; return true end
+    ns.ContextMenu = { OpenChoices = function(_, list) choices = list end }
+    ns.Adapter = { OpenLink = function() opened = opened + 1; return true end }
+    local GW = ns.GuideWindow
+    local one = { kind = "collect", items = { { id = 21072, name = "Fisch" } } }
+    local two = { kind = "note", items = { { id = 1, name = "Öl" }, { id = 2, name = "Fisch" } } }
+    GW.TaskRowClick({ task = one }, "LeftButton")
+    GW.TaskRowClick({ task = two }, "LeftButton")
+    GW.SmallRowClick({ ctx = { stepIndex = 48, task = one } }, "LeftButton")
+    ns.db.window.itemClicks = false
+    GW.TaskRowClick({ task = one }, "LeftButton")
+    GW.TaskRowClick({ task = { url = "https://x", items = one.items } }, "LeftButton")
+    restore()
+    T.eq(table.concat(searched, ","), "21072,21072", "Hauptzeile und Nebenbei suchen, aus → nicht")
+    T.eq(#choices, 2)
+    T.eq(opened, 1, "Link-Zeile öffnet weiter ihren Link")
+  end,
+
+  ["Gegenstand: in Danach bleibt Linksklick die Vorschau"] = function()
+    local ns, restore = load()
+    T.loadAddonFile("RestedUI/UI/Shopping.lua", ns)
+    local searched, preview = 0, nil
+    ns.Shopping.IsAHOpen = function() return true end
+    ns.Shopping.Search = function() searched = searched + 1; return true end
+    local GW = ns.GuideWindow
+    GW.ShowPreview = function(_, i) preview = i end
+    GW.SmallRowClick({ ctx = { stepIndex = 51, preview = true, task = { items = { { id = 1 } } } } }, "LeftButton")
+    restore()
+    T.eq(preview, 51); T.eq(searched, 0)
+  end,
+
   ["Kleine Zeile: Linksklick in Danach bleibt Vorschau, auch mit Adresse"] = function()
     local ns, restore = load()
     local opened, preview = 0, nil

@@ -275,6 +275,15 @@ return {
     T.truthy(ns.L.FLIGHT_BAR); T.truthy(ns.L.FLIGHT_BAR_DESC)
   end,
 
+  -- Spec 2026-12-11: items clickable (tooltip, chat link, Auction House search), switchable
+  ["Schalter: Gegenstaende anklickbar, standardmaessig an"] = function()
+    local ns = load("deDE")
+    local it = ns.OwnOptions.Find("itemClicks")
+    T.truthy(it); T.eq(it.kind, "toggle"); T.eq(it.path[1], "window"); T.eq(it.path[2], "itemClicks")
+    T.eq(ns.DEFAULTS.window.itemClicks, true)
+    T.truthy(ns.L.ITEM_CLICKS ~= "ITEM_CLICKS"); T.truthy(ns.L.ITEM_CLICKS_DESC ~= "ITEM_CLICKS_DESC")
+  end,
+
   -- Nutzerwunsch: Laufwege herumlaufender NPCs; Hinweis für neue Charaktere – beide abschaltbar
   ["Schalter: Laufwege und Hinweis für neue Charaktere, standardmäßig an"] = function()
     local ns = load("deDE")
