@@ -118,6 +118,9 @@ end
 
 -- Dijkstra bis zum Ziel. Laufkanten entstehen erst beim Ausdehnen eines Knotens (keine Tabelle aller Paare):
 -- Laufen zwischen Punkten derselben Insel/Landmasse, Flüge zwischen Flugmeistern, feste Verbindungen.
+-- Flüge hintereinander sind ein Flug (am Flugmeister wählt man das Endziel, das Spiel fliegt die Zwischenstopps
+-- selbst; Spieltest Aerie Peak: „Flieg nach Menethil“): nach einer Landung geht es nur dorthin weiter, wohin
+-- RestedXP vom ersten Flugmeister aus keine Flugzeit kennt – ohne zweites Ansprechen und Abheben.
 -- Rückgabe: Kosten und Vorgänger je Knoten
 local function shortest(list, start, goal, speed, walkF, overhead, flightTime)
   local cost, done, prev = { [start] = 0 }, {}, {}
@@ -138,10 +141,17 @@ local function shortest(list, start, goal, speed, walkF, overhead, flightTime)
     end
     for _, o in ipairs(u.out) do relax(o.to, o.sec, o.sec, o.leg) end
     if u.fm and flightTime then
+      local into = prev[u] and prev[u].leg
+      local origin = into and into.kind == "fly" and (into.origin or into.from) or nil
       for _, v in ipairs(list) do
         if v.fm and v ~= u and v.p.known and not done[v] then
-          local fly = flightTime(u.p.id, v.p.id)
-          if fly then relax(v, overhead + fly, overhead + fly, { kind = "fly", from = u.p, to = v.p, sec = fly }) end
+          if not origin then
+            local fly = flightTime(u.p.id, v.p.id)
+            if fly then relax(v, overhead + fly, overhead + fly, { kind = "fly", from = u.p, to = v.p, sec = fly }) end
+          elseif v.p ~= origin and not flightTime(origin.id, v.p.id) then
+            local fly = flightTime(u.p.id, v.p.id)
+            if fly then relax(v, fly, fly, { kind = "fly", from = u.p, to = v.p, sec = fly, origin = origin }) end
+          end
         end
       end
     end
@@ -163,6 +173,10 @@ local function collectLegs(prev, goal)
     local last = legs[#legs]
     if s.leg.kind == "walk" and last and last.kind == "walk" then
       legs[#legs] = { kind = "walk", from = last.from, to = s.leg.to }
+    elseif s.leg.kind == "fly" and last and last.kind == "fly" then
+      -- Weiterflug nach einem Zwischenstopp: ein Flug zum Endziel
+      legs[#legs] = { kind = "fly", from = last.from, to = s.leg.to, sec = (last.sec or 0) + (s.leg.sec or 0),
+                      name = s.leg.name }
     else
       legs[#legs + 1] = s.leg
       if s.leg.kind ~= "walk" and s.leg.kind ~= "portal" then vehicle = true end
@@ -246,6 +260,36 @@ function Route.FlyNode(location, nodes)
     end
   end
   return found
+end
+
+-- Zwischenpunkt des Guides vor dem Ziel (Spieltest „Reist zu den Sümpfen des Elends“: Punkt im Osten des
+-- Dämmerwalds = der Weg über den Pass; per Luftlinie ging es von Seenhain aus über die Berge). Gilt, solange er
+-- noch vor einem liegt (näher am Ziel als man selbst, nicht schon erreicht) und kein großer Umweg ist.
+-- points: frühere Wegpunkte desselben Schritts in Guide-Reihenfolge → der erste passende oder nil
+Route.VIA_REACHED = 40   -- yd
+Route.VIA_DETOUR = 1.5   -- höchstens so viel länger als die Luftlinie zum Ziel
+function Route.Via(from, target, points)
+  if not (from and target and from.wx and target.wx and from.instance == target.instance) then return nil end
+  local direct = dist(from, target)
+  for _, p in ipairs(points or {}) do
+    if p.wx and p.instance == target.instance then
+      local toP, rest = dist(from, p), dist(p, target)
+      if rest < direct and toP > Route.VIA_REACHED and toP + rest <= direct * Route.VIA_DETOUR then return p end
+    end
+  end
+  return nil
+end
+
+-- Route zum Zwischenpunkt, dann zu Fuß weiter zum Ziel
+function Route.Through(route, via, target, speed)
+  if not (route and route.legs and via and target) then return route end
+  local out, legs = {}, {}
+  for k, v in pairs(route) do out[k] = v end
+  for i, l in ipairs(route.legs) do legs[i] = l end
+  legs[#legs + 1] = { kind = "walk", from = via, to = target }
+  out.legs = legs
+  if out.total and speed and speed > 0 then out.total = out.total + dist(via, target) / speed end
+  return out
 end
 
 Route.DOCK_NEAR = 150

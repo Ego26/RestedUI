@@ -407,4 +407,47 @@ return {
     T.truthy(r.total > 0)
   end,
 
+  -- Spieltest Aerie Peak: „Flieg nach Menethil“, obwohl man am Flugmeister einfach das Endziel wählt und das Spiel
+  -- die Zwischenstopps selbst fliegt. RestedXPs Direktzeit (531 s) ist länger als die zwei Teilstrecken (176 + 309)
+  ["Zwei Flüge hintereinander: ein Flug zum Endziel, mit dessen Flugzeit"] = function()
+    local AP = { id = 43, wx = 0, wy = 0, instance = 0, known = true, name = "Aerie Peak" }
+    local MH = { id = 7, wx = 4000, wy = 3000, instance = 0, known = true, name = "Menethil Harbor" }
+    local DS = { id = 12, wx = 10000, wy = 0, instance = 0, known = true, name = "Darkshire" }
+    local times = { ["43:7"] = 176, ["7:12"] = 309, ["43:12"] = 531 }
+    local fly = function(a, b) return times[a .. ":" .. b] or times[b .. ":" .. a] end
+    local r = load().Plan({ wx = 5, wy = 0, instance = 0 }, { wx = 10050, wy = 0, instance = 0 }, { AP, MH, DS }, fly, 7)
+    T.eq(legKinds(r), "walk,fly,walk")
+    T.eq(r.legs[2].from.name, "Aerie Peak"); T.eq(r.legs[2].to.name, "Darkshire")
+    T.eq(r.legs[2].sec, 531)
+  end,
+
+  -- RestedXP kennt nicht jede Strecke (Aerie Peak → Seenhain fehlt): dann über einen Zwischenstopp, aber als ein Flug
+  ["Endziel ohne bekannte Direktzeit: ein Flug, Zeit der Teilstrecken ohne zweites Landen"] = function()
+    local AP = { id = 43, wx = 0, wy = 0, instance = 0, known = true, name = "Aerie Peak" }
+    local MH = { id = 7, wx = 4000, wy = 3000, instance = 0, known = true, name = "Menethil Harbor" }
+    local LS = { id = 5, wx = 10000, wy = 0, instance = 0, known = true, name = "Lakeshire" }
+    local times = { ["43:7"] = 176, ["7:5"] = 441 }
+    local fly = function(a, b) return times[a .. ":" .. b] or times[b .. ":" .. a] end
+    local r = load().Plan({ wx = 5, wy = 0, instance = 0 }, { wx = 10050, wy = 0, instance = 0 }, { AP, MH, LS }, fly, 7)
+    T.eq(legKinds(r), "walk,fly,walk")
+    T.eq(r.legs[2].from.name, "Aerie Peak"); T.eq(r.legs[2].to.name, "Lakeshire")
+    T.eq(r.legs[2].sec, 617)
+  end,
+  -- Spieltest „Reist zu den Sümpfen des Elends“: der Guide legt einen Punkt im Osten des Dämmerwalds vor das Ziel
+  -- (der Weg über den Gebirgspass); RestedUI lief per Luftlinie von Seenhain aus über die Berge
+  ["Via: Zwischenpunkt des Guides, solange er noch vor einem liegt und kein großer Umweg ist"] = function()
+    local R = load()
+    local T0 = { wx = 10000, wy = 0, instance = 0 }
+    local W = { wx = 9500, wy = -1000, instance = 0 }
+    T.eq(R.Via({ wx = 0, wy = 0, instance = 0 }, T0, { W }), W, "weit weg: über den Zwischenpunkt")
+    T.eq(R.Via({ wx = 9800, wy = 200, instance = 0 }, T0, { W }), nil, "schon näher am Ziel als der Punkt")
+    T.eq(R.Via({ wx = 9520, wy = -1010, instance = 0 }, T0, { W }), nil, "am Punkt angekommen")
+    T.eq(R.Via({ wx = 0, wy = 0, instance = 0 }, { wx = 1000, wy = 0, instance = 0 },
+      { { wx = 1000, wy = 600, instance = 0 } }), nil, "großer Umweg")
+    local past, ahead = { wx = 2000, wy = 0, instance = 0 }, { wx = 8000, wy = 500, instance = 0 }
+    T.eq(R.Via({ wx = 5000, wy = 0, instance = 0 }, T0, { past, ahead }), ahead, "erster, der noch vor einem liegt")
+    T.eq(R.Via({ wx = 0, wy = 0, instance = 0 }, T0, { { wx = 9500, wy = -1000, instance = 1 } }), nil,
+      "anderer Kontinent")
+    T.eq(R.Via({ wx = 0, wy = 0, instance = 0 }, T0, nil), nil)
+  end,
 }
