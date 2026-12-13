@@ -2,6 +2,17 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- Flight points carry the names your game shows on the flight map. On a
+  German client the arrow, the flight bar and the map said "Darkshire,
+  Duskwood" or "Menethil Harbor"; now they say "Dunkelhain, Dämmerwald"
+  and "Hafen von Menethil", while places the game itself leaves in
+  English, like "Stormwind, Elwynn", stay that way. Flight points you
+  haven't learned yet keep their English name until you do.
+
 ## [1.9.0] - 2026-12-13
 
 ### Added

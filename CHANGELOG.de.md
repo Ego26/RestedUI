@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- Flugpunkte heißen so wie auf der Flugkarte des Spiels. Im deutschen
+  Client zeigten Pfeil, Flugleiste und Karte „Darkshire, Duskwood“ oder
+  „Menethil Harbor“; jetzt steht dort „Dunkelhain, Dämmerwald“ und
+  „Hafen von Menethil“. Orte, die auch das Spiel englisch lässt, etwa
+  „Stormwind, Elwynn“, bleiben so. Noch nicht gelernte Flugpunkte
+  behalten ihren englischen Namen, bis du sie lernst.
+
 ## [1.9.0] - 2026-12-13
 
 ### Neu
