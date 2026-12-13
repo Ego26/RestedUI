@@ -1,3 +1,39 @@
+## v1.9.0 — shopping at the Auction House, flights to where you land
+
+When a step asks you to buy something, you no longer type item names into
+the Auction House search. And the route takes the way the guide intends:
+one flight to where you land, then over the pass instead of the mountains.
+
+### Added
+
+- **Items in a step are clickable.** Point at one to see its tooltip, as
+  anywhere in the game, and shift-click it to link it in chat. With the
+  Auction House open, a click searches for it there, so "Smoked
+  Sagefish" is one click away. A line that names several items, such as
+  "Minor Wizard Oil and Smoked Sagefish", lets you pick which one. Can be
+  turned off under All settings → Window ("Clickable items").
+- **Shopping list at the Auction House.** When a step asks you to buy
+  something there, a small list appears next to the Auction House: each
+  item with how many you have ("5/20") and a Search button. Click a row
+  to search, shift-click it to link the item in chat. Items you already
+  have enough of get a check mark. The list only shows up for steps that
+  ask you to buy at the Auction House, follows the guide when the step
+  changes, and closes with the Auction House. Can be turned off under
+  All settings → Window ("Shopping list at the Auction House").
+
+### Fixed
+
+- **Flights with stops on the way.** At the flight master in Aerie Peak
+  the arrow said "Fly to Menethil Harbor" when you were really headed for
+  Darkshire. You pick where you want to land and the game flies the
+  stops by itself, so the arrow and the flight map now name the place
+  you are going to.
+- **The route follows the guide's own waypoints.** When a step puts a
+  point in front of the goal, like the pass at the eastern edge of
+  Duskwood on the way to Swamp of Sorrows, the route leads through it.
+  Before, it flew you to Lakeshire and drew a straight line over
+  mountains you cannot cross.
+
 ## v1.8.2 — a see-through window, working video links, bars that stay put
 
 Fixes for what you reported after the last update: the opacity slider now
