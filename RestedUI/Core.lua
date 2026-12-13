@@ -627,11 +627,42 @@ local function dumpRoute()
   end
 end
 
+-- Gruppe: Mitglieder, was RestedXP über sie weiß und was RestedUI daraus macht (Nutzer seirodomo: Multibox,
+-- zweiter Charakter „ohne RestedXP“)
+local function dumpParty()
+  local A, P = ns.Adapter, ns.Party
+  out(string.format("group inGroup=%s raid=%s num=%s enabled=%s", tostring(IsInGroup and IsInGroup()),
+    tostring(IsInRaid and IsInRaid()), tostring(GetNumGroupMembers and GetNumGroupMembers()),
+    tostring(P and P.Enabled and P.Enabled())))
+  if A and A.DebugParty then
+    local ok, lines = pcall(A.DebugParty, A)
+    for _, l in ipairs(ok and lines or { "party err " .. tostring(lines) }) do out(l) end
+  end
+  for i = 1, 4 do
+    local unit = "party" .. i
+    local name, realm = UnitName and UnitName(unit)
+    if name then
+      local own = P and P.steps and P.steps[name]
+      out(string.format("  %s name=%s realm=%s ownSteps=%s ownGuide=%s", unit, tostring(name), tostring(realm),
+        tostring(type(own) == "table" and #own or nil), tostring(P and P.guides and P.guides[name])))
+    end
+  end
+  if P and P.Rows then
+    local ok, rows = pcall(P.Rows, P)
+    for _, r in ipairs(ok and rows or {}) do
+      out(string.format("  row %s status=%s index=%s guide=%s", tostring(r.name), tostring(r.status),
+        tostring(r.index), tostring(r.guide)))
+    end
+  end
+end
+
 local dumpAll
 function ns.DebugDump()
   debugLines = {}
   local okR, errR = pcall(dumpRoute)
   if not okR then out("route err " .. tostring(errR)) end
+  local okG, errG = pcall(dumpParty)
+  if not okG then out("group err " .. tostring(errG)) end
   local ok, err = pcall(dumpAll)
   if not ok then out("dump err " .. tostring(err)) end
   if ns.gdb then ns.gdb.lastDebug = debugLines end
