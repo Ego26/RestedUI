@@ -995,9 +995,13 @@ function Adapter:GetFlightNodes()
     for id, pos in pairs(nodes) do
       local f = pos.flag
       if (f == flag or f == 3) and pos.wx and pos.wy then
+        -- Name wie auf der Flugkarte des Spiels (RestedXP merkt ihn je Charakter beim Lernen, z. B. „Dunkelhain,
+        -- Dämmerwald“); englisch aus RestedXPs Tabelle für die Flug-Schritte des Guides und als Rückfall
+        local en = fpdb and fpdb[id] and fpdb[id].name or nil
+        local game = known[id]
         out[#out + 1] = {
           id = id, wx = pos.wy, wy = pos.wx, instance = instance,
-          name = fpdb and fpdb[id] and fpdb[id].name or nil,
+          name = (type(game) == "string" and game ~= "") and game or en, enName = en,
           known = known[id] ~= nil,
         }
       end

@@ -1040,8 +1040,29 @@ return {
     T.eq(byId[5], nil, "Horde-Knoten fehlt")
     T.eq(byId[2].wx, -8840.56); T.eq(byId[2].wy, 489.7)
     T.eq(byId[2].known, true); T.eq(byId[7].known, false)
-    T.eq(byId[2].name, "Stormwind, Elwynn")
+    T.eq(byId[2].enName, "Stormwind, Elwynn")
     T.eq(byId[2].instance, 0)
+    S.uninstall()
+  end,
+
+  -- Nutzer: Flugpunkte so, wie das Spiel sie zeigt („Dunkelhain, Dämmerwald“, aber „Stormwind, Elwynn“ und
+  -- „Southshore, Hillsbrad“ bleiben so). RestedXP speichert je Charakter die Namen der Flugkarte; der englische Name
+  -- aus RestedXPs Tabelle bleibt für die Flug-Schritte des Guides („.fly Darkshire“)
+  ["Flugknoten: Name wie auf der Flugkarte des Spiels, englischer zum Zuordnen"] = function()
+    local ns = setup({ rxp = S.newRXPWithNav() })
+    ns.Adapter:Init()
+    local old = _G.RXPCData
+    _G.RXPCData = { flightPaths = { [2] = "Stormwind, Elwynn", [7] = "Hafen von Menethil, Sumpfland" } }
+    local byId = {}
+    for _, n in ipairs(ns.Adapter:GetFlightNodes()) do byId[n.id] = n end
+    _G.RXPCData = { flightPaths = { [7] = true } }
+    local odd = {}
+    for _, n in ipairs(ns.Adapter:GetFlightNodes()) do odd[n.id] = n end
+    _G.RXPCData = old
+    T.eq(byId[7].name, "Hafen von Menethil, Sumpfland"); T.eq(byId[7].enName, "Menethil Harbor, Wetlands")
+    T.eq(byId[2].name, "Stormwind, Elwynn")
+    T.eq(odd[7].name, "Menethil Harbor, Wetlands", "kein Text gespeichert: englischer Name")
+    T.eq(odd[2].name, "Stormwind, Elwynn", "unbekannter Punkt: englischer Name")
     S.uninstall()
   end,
 

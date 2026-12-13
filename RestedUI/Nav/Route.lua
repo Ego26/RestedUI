@@ -254,7 +254,8 @@ function Route.FlyNode(location, nodes)
   if type(location) ~= "string" or location == "" then return nil end
   local found
   for _, n in ipairs(nodes or {}) do
-    if type(n.name) == "string" and n.name:upper():find(location, 1, true) then
+    local function has(name) return type(name) == "string" and name:upper():find(location, 1, true) ~= nil end
+    if has(n.enName) or has(n.name) then
       if n.known then return n end
       found = found or n
     end

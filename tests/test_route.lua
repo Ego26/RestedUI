@@ -276,6 +276,9 @@ return {
     T.eq(R.FlyNode("RATCHET", nodes), nil)
     T.eq(R.FlyNode(nil, nodes), nil)
     T.eq(R.FlyNode("WESTFALL", { nodes[3] }).id, 3, "unbekannter Punkt, wenn es nur den gibt")
+    -- deutscher Name von der Flugkarte, der Guide schreibt englisch („.fly Darkshire“)
+    local de = { { id = 12, name = "Dunkelhain, Dämmerwald", enName = "Darkshire, Duskwood", known = true } }
+    T.eq(R.FlyNode("DARKSHIRE", de).id, 12)
   end,
   ["Crossing: Boot-Schritt bekommt die Überfahrt als letzten Abschnitt"] = function()
     local R = load()
