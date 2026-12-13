@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Jeder Ort eines Schritts trägt auf der Karte seine Schrittnummer, wie
+  bei RestedXP. Sagt eine Quest „kann an mehreren Orten erscheinen, sie
+  sind auf deiner Karte markiert“, steht die Nummer jetzt an jedem Ort
+  und nicht nur am ersten. Rundgänge behalten eine einzige Nummer, damit
+  eine lange Runde die Karte nicht mit derselben Zahl füllt.
+
 ### Behoben
 
 - Flugpunkte heißen so wie auf der Flugkarte des Spiels. Im deutschen

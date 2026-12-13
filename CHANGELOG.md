@@ -4,6 +4,14 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- Every spot of a step carries its step number on the map, the way
+  RestedXP does it. When a quest says "this can spawn in several
+  places, they are marked on your map", each place now shows the
+  number, not just the first one. Patrol rounds keep a single number,
+  so a long loop doesn't fill the map with the same digits.
+
 ### Fixed
 
 - Flight points carry the names your game shows on the flight map. On a
