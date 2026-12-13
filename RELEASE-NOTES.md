@@ -1,3 +1,26 @@
+## v1.9.1 — a number on every spot, flight points as your game names them
+
+Two things you pointed out: quests that can be found in several places
+now show the step number at each of them, and flight points use the
+names from your own flight map.
+
+### Changed
+
+- **Every spot of a step carries its step number on the map**, the way
+  RestedXP does it. When a quest says it can spawn in several places,
+  each place now shows the number, not just the first one. Patrol
+  rounds keep a single number, so a long round doesn't fill the map
+  with the same digits.
+
+### Fixed
+
+- **Flight points carry the names your game shows.** On a German client
+  the arrow, the flight bar and the map said "Darkshire, Duskwood" or
+  "Menethil Harbor"; now they say "Dunkelhain, Dämmerwald" and "Hafen
+  von Menethil", while places the game itself leaves in English, like
+  "Stormwind, Elwynn", stay that way. Flight points you haven't learned
+  yet keep their English name until you do.
+
 ## v1.9.0 — shopping at the Auction House, flights to where you land
 
 When a step asks you to buy something, you no longer type item names into
