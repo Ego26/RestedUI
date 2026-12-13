@@ -888,6 +888,40 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest „Reist zu den Sümpfen des Elends“: RestedXPs Pfeil zeigt schon aufs Ziel, der Punkt davor (Osten des
+  -- Dämmerwalds, der Pass) gibt den Weg vor. Frühere Punkte desselben Schritts in Reihenfolge, auch erreichte und
+  -- reine Wegmarken ohne Pfeil (ob einer noch vor einem liegt, entscheidet die Wegsuche); übersprungene nicht
+  ["GetArrowVia: frühere Wegpunkte des Schritts vor dem Pfeilziel"] = function()
+    local rxp = S.newRXPWithNav()
+    local step = { index = 3, active = true }
+    local function wp(wx, extra)
+      local e = { arrow = true, wx = wx, wy = 0, instance = 0, step = step }
+      for k, v in pairs(extra or {}) do e[k] = v end
+      return e
+    end
+    local a, b, c, d = wp(10, { text = "Reist …", completed = true }), wp(20, { arrow = false }), wp(30, { skip = true }),
+      wp(40)
+    local other = { arrow = true, wx = 99, wy = 0, instance = 0, step = { index = 2, active = true } }
+    rxp.activeWaypoints = { other, a, b, c, d }
+    rxp.arrowFrame.element = d
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local via = ns.Adapter:GetArrowVia()
+    T.eq(#via, 2, "a und b; c übersprungen, other anderer Schritt")
+    T.eq(via[1].wx, 10); T.eq(via[2].wx, 20); T.eq(via[1].instance, 0)
+    step.loop = true
+    T.eq(#ns.Adapter:GetArrowVia(), 0, "Rundgang")
+    step.loop = nil
+    b.dynamic = true
+    T.eq(#ns.Adapter:GetArrowVia(), 0, "nächster aus mehreren")
+    b.dynamic = nil
+    rxp.arrowFrame.element = a
+    T.eq(#ns.Adapter:GetArrowVia(), 0, "erster Punkt: nichts davor")
+    rxp.arrowFrame.element = nil
+    T.eq(#ns.Adapter:GetArrowVia(), 0)
+    S.uninstall()
+  end,
+
   -- Spieltest: im Flug nur „Im Flug“, kein Ziel. RestedXP merkt sich jeden Flug (Timers.lua:122ff,
   -- flightInfo: Ziel, Start, Flugzeit) und zeigt daraus seine Leiste „Southshore 0:23“
   ["GetFlightInfo: Ziel und Flugzeit aus RestedXPs flightInfo"] = function()

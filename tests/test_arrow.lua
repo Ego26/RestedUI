@@ -49,7 +49,7 @@ local function connect(parts, clock)
   ns.Adapter = { GetFlightNodes = function() parts.nodeReads = (parts.nodeReads or 0) + 1; return parts.nodes or {} end,
     GetFlightInfo = function() return parts.flight end,
     GetRecentFlyLocation = function() return parts.flyLoc end,
-    GetArrowChain = function() return "chain" end }
+    GetArrowChain = function() return "chain" end, GetArrowVia = function() return "via" end }
   ns.Route = { FlyNode = function(loc, nodes) return loc and { fromLoc = loc, count = #nodes } or nil end }
   for k, v in pairs(parts.ns or {}) do ns[k] = v end
   local olds = { LibStub = _G.LibStub, GetTime = _G.GetTime, CreateFrame = _G.CreateFrame }
@@ -82,6 +82,8 @@ return {
       local own = order[first] == "dep" or order[first] == "quest"
       T.eq(type(deps.chain()), own and "table" or "string", tostring(order[first]))
       if own then T.eq(#deps.chain(), 0) end
+      -- Zwischenpunkte vor dem Ziel nur, wenn der Pfeil genau RestedXPs Ziel folgt (nicht Abstecher, Fundgebiet)
+      T.eq(deps.via(), order[first] == "guide" and "via" or nil, "via " .. tostring(order[first]))
       done()
     end
     -- Quest-Umweg ohne angeschlossenen Dienst (deps fehlt) zählt nicht

@@ -36,12 +36,20 @@ local function key(t) return string.format("%.1f:%.1f:%s", t.wx, t.wy, tostring(
 
 local function dist(a, b) return ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy) end
 
+-- Weg von from zum Ziel; über den Zwischenpunkt des Guides, solange der noch vor einem liegt
+function Nav:PlanFrom(from, target, nodes, speed, opts, edges, islands)
+  local d = self.deps
+  local via = d.via and ns.Route.Via(from, target, d.via())
+  local r = ns.Route.Plan(from, via or target, nodes, d.flightTime, speed, opts, edges, islands)
+  return via and ns.Route.Through(r, via, target, speed) or r
+end
+
 function Nav:Plan(player, target, now)
   local d = self.deps
   local opts = d.opts and d.opts() or nil
   local nodes, speed = d.nodes(), d.speed()
   local edges, islands = d.edges and d.edges() or nil, d.islands and d.islands() or nil
-  self.route = ns.Route.Plan(player, target, nodes, d.flightTime, speed, opts, edges, islands)
+  self.route = self:PlanFrom(player, target, nodes, speed, opts, edges, islands)
   -- Boot-/Zeppelin-Schritt: Überfahrt gehört zum Weg (Linie übers Meer, wie OpenMap)
   if d.travel and edges then
     local place, kind = d.travel()
@@ -229,7 +237,7 @@ function Nav:DescribeTaxi(player, target)
     if k ~= self.afterKey then
       local speed = d.speed() or 0
       self.afterKey = k
-      self.after = speed > 0 and ns.Route.Plan(landing, target, d.nodes(), d.flightTime, speed,
+      self.after = speed > 0 and self:PlanFrom(landing, target, d.nodes(), speed,
         d.opts and d.opts() or nil, d.edges and d.edges() or nil, d.islands and d.islands() or nil) or nil
     end
     if self.after then

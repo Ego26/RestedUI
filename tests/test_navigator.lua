@@ -611,4 +611,34 @@ return {
     T.eq(s.status, "transit")
     T.eq(s.hint, "Nimm die Tram nach Ironforge")
   end,
+  -- Spieltest Aerie Peak → Sümpfe des Elends: Flug nach Seenhain und Luftlinie über die Berge. Der Guide legt einen
+  -- Punkt vor das Ziel (Osten des Dämmerwalds, der Pass) – die Route führt über ihn und fliegt deshalb nach Dunkelhain
+  ["Guide-Zwischenpunkt vor dem Ziel: Weg und Flugziel richten sich nach ihm, auch nach der Landung"] = function()
+    local ns = load()
+    local P = { id = 43, wx = 0, wy = 0, instance = 0, known = true, name = "Aerie Peak" }
+    local LS = { id = 5, wx = 10000, wy = 1500, instance = 0, known = true, name = "Lakeshire, Redridge" }
+    local DS = { id = 12, wx = 6000, wy = -200, instance = 0, known = true, name = "Darkshire, Duskwood" }
+    local times = { ["43:5"] = 300, ["43:12"] = 300 }
+    local w = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { P, LS, DS },
+      flightTime = function(a, b) return times[a .. ":" .. b] or times[b .. ":" .. a] end })
+    local W = { wx = 6000, wy = 0, instance = 0 }
+    w.deps.via = function() return { W } end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    local legs = s.route.legs
+    T.eq(s.hint, "Flieg nach Darkshire")
+    T.eq(legs[2].to.name, "Darkshire, Duskwood")
+    T.eq(legs[#legs - 1].to, W, "zu Fuß erst zum Zwischenpunkt")
+    T.eq(legs[#legs].to.wx, 10000, "dann zum Ziel")
+    -- im Flug: der Weg ab der Landung führt ebenfalls über den Punkt
+    w.onTaxi = true
+    w.deps.taxiDest = function() return DS end
+    s = ns.Navigator:Compute(1)
+    T.eq(s.after and s.after[1].to, W)
+    -- ohne Zwischenpunkt bleibt es beim kürzesten Weg (Kontrolle: Seenhain)
+    local ns2 = load()
+    local w2 = world({ target = { wx = 10000, wy = 0, instance = 0 }, nodes = { P, LS, DS }, flightTime = w.deps.flightTime })
+    ns2.Navigator:SetDeps(w2.deps)
+    T.eq(ns2.Navigator:Compute(0).hint, "Flieg nach Lakeshire")
+  end,
 }

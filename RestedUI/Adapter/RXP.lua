@@ -794,6 +794,27 @@ function Adapter:GetArrowChain()
   return out
 end
 
+-- Frühere Wegpunkte desselben Schritts vor dem Pfeilziel, in Guide-Reihenfolge (Spieltest „Reist zu den Sümpfen
+-- des Elends“: der Punkt im Osten des Dämmerwalds gibt den Weg über den Pass vor, RestedXPs Pfeil zeigt schon aufs
+-- Ziel). Auch erreichte und reine Wegmarken ohne Pfeil – ob einer noch vor einem liegt, entscheidet Route.Via.
+-- Rundgänge und „nächster aus mehreren“ (dynamic) sind keine Wege → leer
+function Adapter:GetArrowVia()
+  local out = {}
+  local el = arrowElement()
+  local step = type(el) == "table" and el.step
+  if type(step) ~= "table" or step.loop then return out end
+  for _, w in ipairs(rxp.activeWaypoints or {}) do
+    if type(w) == "table" and w.step == step then
+      if w.dynamic then return {} end
+      if w == el then return out end
+      if w.wx and w.wy and not (w.skip or w.hidden) then
+        out[#out + 1] = { wx = w.wx, wy = w.wy, instance = w.instance }
+      end
+    end
+  end
+  return {}
+end
+
 -- Zielzone des Schritts („.zone Ironforge“): das eigentliche Ziel, wenn das Wegziel nur der Weg dorthin
 -- ist (Spieltest: Wegziel = Eingang der Tiefenbahn in Sturmwind, Ziel = Eisenschmiede)
 local function goalMapOf(el)

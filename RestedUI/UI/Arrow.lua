@@ -117,6 +117,11 @@ function Arrow:ConnectNavigator()
     speed = function() return ns.Geo.PlayerSpeed() end,
     -- Guide-Kette (.goto-Zwischenpunkte) nur, wenn der Pfeil RestedXPs Ziel folgt
     chain = function() return ownTarget() and {} or ns.Adapter:GetArrowChain() end,
+    -- Guide-Punkte vor dem Ziel (der Weg dorthin, z. B. über einen Pass), nur wenn der Pfeil genau RestedXPs Ziel folgt
+    via = function()
+      if ownTarget() or not Arrow:GuideTarget() then return nil end
+      return ns.Adapter:GetArrowVia()
+    end,
     -- im Questgebiet des Schritts gilt das Ziel als erreicht (Fundorte aus Questie)
     inArea = function(player, target)
       return ns.MapOverlay and ns.QuestieData and ns.MapOverlay:InTargetArea(player, target) or false
