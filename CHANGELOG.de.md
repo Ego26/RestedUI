@@ -21,6 +21,19 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   der Schritt wechselt. Abschaltbar unter Alle Einstellungen → Fenster
   („Einkaufsliste am Auktionshaus“).
 
+### Behoben
+
+- Flüge mit Zwischenstopps. Am Flugmeister in Aerie Peak sagte der
+  Pfeil „Flieg nach Hafen von Menethil“, obwohl es eigentlich nach
+  Dunkelhain ging. Du wählst den Ort, an dem du landen willst, die
+  Zwischenstopps fliegt das Spiel von selbst. Pfeil und Flugkarte nennen
+  jetzt dieses Ziel.
+- Die Route folgt den Wegpunkten des Guides. Setzt ein Schritt einen
+  Punkt vor das Ziel, etwa den Pass am Ostrand des Dämmerwalds auf dem
+  Weg in die Sümpfe des Elends, führt die Route darüber. Vorher ging es
+  per Flug nach Seenhain und dann in gerader Linie über Berge, über die
+  man nicht kommt.
+
 ## [1.8.2] - 2026-12-08
 
 ### Behoben

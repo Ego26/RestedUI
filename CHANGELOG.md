@@ -20,6 +20,19 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   guide when the step changes. Can be turned off under All settings →
   Window ("Shopping list at the Auction House").
 
+### Fixed
+
+- Flights with stops on the way. At the flight master in Aerie Peak the
+  arrow said "Fly to Menethil Harbor" when you were really headed for
+  Darkshire. You pick where you want to land and the game flies the
+  stops by itself, so the arrow and the flight map now name the place
+  you are going to.
+- The route follows the guide's own waypoints. When a step puts a point
+  in front of the goal, like the pass at the eastern edge of Duskwood on
+  the way to Swamp of Sorrows, the route leads through it. Before, it
+  flew you to Lakeshire and drew a straight line over the mountains you
+  cannot cross.
+
 ## [1.8.2] - 2026-12-08
 
 ### Fixed
