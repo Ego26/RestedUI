@@ -1444,7 +1444,8 @@ function MO:DebugPins()
   end
   local wps = {}
   for _, w in ipairs(ns.Adapter:GetMapWaypoints()) do
-    wps[#wps + 1] = string.format("%s%s%s", tostring(w.stepIndex), w.active and "a" or "", w.isTarget and "T" or "")
+    wps[#wps + 1] = string.format("%s%s%s%s", tostring(w.stepIndex), w.active and "a" or "", w.isTarget and "T" or "",
+      w.loop and "L" or "")
   end
   local okS, st = pcall(ns.Navigator.GetState, ns.Navigator)
   local pt = okS and st and (st.goal or st.point)

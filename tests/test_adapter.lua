@@ -1003,6 +1003,18 @@ return {
     ns2.Adapter:Init()
     T.eq(ns2.Adapter:GetMapWaypoints()[1].loop, true)
     S.uninstall()
+    -- Runde aus einzelnen Wegen ohne `#loop` (Spieltest Sümpfe des Elends, Schritt 25): Wegpunkte ohne
+    -- Kartenpunkt bilden den Weg, nur der Endpunkt hat einen Punkt → auch das ist ein Rundgang
+    local rxp3 = S.newRXPWithNav()
+    local st = rxp3.activeWaypoints[1].step
+    table.insert(rxp3.activeWaypoints, 1, { wx = 1, wy = 2, instance = 0, step = st, hidePin = true })
+    local ns3 = setup({ rxp = rxp3 })
+    ns3.Adapter:Init()
+    local w3 = ns3.Adapter:GetMapWaypoints()
+    T.eq(w3[1].stepIndex, 3)
+    T.eq(w3[1].loop, true)
+    T.eq(w3[2].loop, false)
+    S.uninstall()
   end,
 
   -- Heimat setzen: RestedXPs Schalter „Ruhestein automatisch binden“ (Standard an) gilt auch für uns

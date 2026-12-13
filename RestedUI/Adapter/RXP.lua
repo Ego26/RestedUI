@@ -893,6 +893,12 @@ function Adapter:GetMapWaypoints()
   local list = rxp and rxp.activeWaypoints
   if type(list) ~= "table" then return out end
   local target = arrowElement()
+  -- Runde aus Wegen: Schritte mit Wegpunkten ohne Kartenpunkt (nur Linie) zählen wie `#loop`
+  -- (Spieltest Sümpfe des Elends: Weg aus 6 Punkten, nur der Endpunkt hatte eine zweite „25“)
+  local path = {}
+  for _, el in ipairs(list) do
+    if type(el) == "table" and el.wx and el.hidePin and type(el.step) == "table" then path[el.step] = true end
+  end
   for _, el in ipairs(list) do
     if type(el) == "table" and el.wx and not el.hidden and not el.hidePin then
       out[#out + 1] = {
@@ -900,7 +906,7 @@ function Adapter:GetMapWaypoints()
         x = el.x and el.x / 100, y = el.y and el.y / 100,
         isTarget = el == target, active = (type(el.step) == "table" and el.step.active) and true or false,
         text = el.text, stepIndex = stepIndexOf(el),
-        loop = (type(el.step) == "table" and el.step.loop) and true or false,
+        loop = (type(el.step) == "table" and (el.step.loop or path[el.step])) and true or false,
       }
     end
   end
