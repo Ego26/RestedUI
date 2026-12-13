@@ -572,10 +572,13 @@ end
 
 -- /rui debug: Zustand in den Chat schreiben, damit Spieler Fehler melden können.
 
+local debugLines -- während /rui debug: Zeilen auch für die gespeicherten Daten (lesbar ohne Screenshot)
 local function out(...)
   local parts = {}
   for i = 1, select("#", ...) do parts[#parts + 1] = tostring((select(i, ...))) end
-  print("|cffe6b24cRestedUI|r " .. table.concat(parts, " "))
+  local line = table.concat(parts, " ")
+  if debugLines then debugLines[#debugLines + 1] = line end
+  print("|cffe6b24cRestedUI|r " .. line)
 end
 
 local function num(v)
@@ -600,7 +603,42 @@ local function dumpText(name, fs)
     call(fs, "GetFont"), call(fs, "GetTextColor"), call(fs, "GetDrawLayer")))
 end
 
+-- Route: Ziel, Abschnitte, Guide-Punkte davor (Spieltest Sümpfe des Elends: Linie über die Berge)
+local function dumpRoute()
+  local N, A = ns.Navigator, ns.Adapter
+  local d, r = N and N.deps, N and N.route
+  local function pt(p) return p and string.format("%s/%s/%s", num(p.wx), num(p.wy), tostring(p.instance)) or "nil" end
+  local okT, target = pcall(function() return d and d.target() end)
+  local okP, player = pcall(function() return d and d.playerPos() end)
+  out("route player=" .. pt(okP and player or nil), "target=" .. pt(okT and target or nil),
+    "mode=" .. tostring(r and r.mode), "total=" .. num(r and r.total), "leg=" .. tostring(N and N.leg))
+  for i, l in ipairs(r and r.legs or {}) do
+    out(string.format("  leg%d %s to=%s %s sec=%s", i, tostring(l.kind), tostring(l.to and l.to.name), pt(l.to), num(l.sec)))
+  end
+  local okV, via = pcall(function() return d and d.via and d.via() end)
+  out("via deps=" .. (okV and (via and #via or "nil") or ("err " .. tostring(via))))
+  for i, p in ipairs(okV and via or {}) do out("  via" .. i .. " " .. pt(p)) end
+  if okV and via and okP and player and okT and target and ns.Route then
+    out("via chosen=" .. pt(ns.Route.Via(player, target, via)))
+  end
+  if A and A.DebugArrowStep then
+    local okS, lines = pcall(A.DebugArrowStep, A)
+    for _, l in ipairs(okS and lines or { "arrowstep err " .. tostring(lines) }) do out(l) end
+  end
+end
+
+local dumpAll
 function ns.DebugDump()
+  debugLines = {}
+  local okR, errR = pcall(dumpRoute)
+  if not okR then out("route err " .. tostring(errR)) end
+  local ok, err = pcall(dumpAll)
+  if not ok then out("dump err " .. tostring(err)) end
+  if ns.gdb then ns.gdb.lastDebug = debugLines end
+  debugLines = nil
+end
+
+dumpAll = function()
   local A = ns.Adapter
   out("ready=" .. tostring(A and A:IsReady()), "rxp=" .. tostring(A and A:GetRXPVersion()))
   out("startError=" .. tostring(ns.startError))
