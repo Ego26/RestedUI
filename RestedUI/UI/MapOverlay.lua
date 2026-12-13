@@ -1221,15 +1221,16 @@ local function dotsBetween(a, b, spacing, maxDots)
   return ns.Geo.Dots(a.wx, a.wy, b.wx, b.wy, spacing)
 end
 
--- Welche Wegpunkte tragen die Schrittnummer? Je Schritt nur einer (Spieltest: eine Runde mit vielen Wegpunkten
--- zeigte zweimal „40“); trägt das Linienziel sie schon (targetStep), keiner. Die übrigen: kleine Punkte ohne Zahl.
--- wps wie Adapter:GetMapWaypoints → { [i] = true }
+-- Welche Wegpunkte tragen die Schrittnummer? Wie bei RestedXP jeder Fundort eines Schritts (Nutzer: „kann an X
+-- Orten erscheinen, sie sind auf deiner Karte markiert“). Ein Rundgang (RestedXP `#loop`) nur einmal (Spieltest:
+-- eine Runde mit vielen Wegpunkten zeigte zweimal „40“); trägt das Linienziel sie dort schon (targetStep), keiner.
+-- Die übrigen: kleine Punkte ohne Zahl. wps wie Adapter:GetMapWaypoints → { [i] = true }
 function MO.NumberedWaypoints(wps, targetStep)
   local out, done = {}, {}
   if targetStep then done[targetStep] = true end
   for i, w in ipairs(wps or {}) do
     local si = w.stepIndex
-    if si and w.active and not w.isTarget and not done[si] then
+    if si and w.active and not w.isTarget and not (w.loop and done[si]) then
       done[si] = true
       out[i] = true
     end

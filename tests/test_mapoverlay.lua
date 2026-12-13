@@ -414,8 +414,8 @@ return {
   ["Stapel aus Ziel und kleinem Wegpunkt behält die Nummer des Ziels"] = function()
     local ok, err, placed = drawWorld({}, { wx = 400, wy = 400, instance = 1, stepIndex = 64 }, function(ns)
       ns.Adapter.GetMapWaypoints = function()
-        return { { stepIndex = 63, active = true, wx = 900, wy = 900, instance = 1 },
-                 { stepIndex = 63, active = true, wx = 405, wy = 400, instance = 1 } }
+        return { { stepIndex = 63, active = true, wx = 900, wy = 900, instance = 1, loop = true },
+                 { stepIndex = 63, active = true, wx = 405, wy = 400, instance = 1, loop = true } }
       end
     end)
     T.truthy(ok, tostring(err))
@@ -488,11 +488,12 @@ return {
     T.truthy(dots[1].x > 40, "erster Punkt hinter dem Spieler")
   end,
 
-  ["Wegpunkte: jeder Schritt trägt seine Nummer nur einmal"] = function()
+  ["Wegpunkte: Rundgang trägt seine Nummer nur einmal"] = function()
     local MO = load().MapOverlay
     local wps = {
-      { stepIndex = 40, active = true }, { stepIndex = 40, active = true }, { stepIndex = 40, active = true },
-      { stepIndex = 41, active = true }, { stepIndex = 41, active = true }, { active = true },
+      { stepIndex = 40, active = true, loop = true }, { stepIndex = 40, active = true, loop = true },
+      { stepIndex = 40, active = true, loop = true },
+      { stepIndex = 41, active = true, loop = true }, { stepIndex = 41, active = true, loop = true }, { active = true },
     }
     -- Spieltest: Runde mit vielen Wegpunkten (Schritt 40) → zweimal „40“; das Linienziel trägt die Nummer schon
     local n = MO.NumberedWaypoints(wps, 40)
@@ -501,6 +502,21 @@ return {
     T.eq(n[6], nil, "ohne Schritt keine Nummer")
     local m = MO.NumberedWaypoints(wps, nil)
     T.eq(m[1], true); T.eq(m[2], nil)
+  end,
+
+  -- Nutzer (TouchyCat): „kann an X Orten erscheinen, sie sind auf deiner Karte markiert“ – wie RestedXP trägt jeder
+  -- Fundort die Schrittnummer, auch neben dem Linienziel desselben Schritts
+  ["Wegpunkte: jeder Fundort eines Schritts trägt die Nummer, außer im Rundgang"] = function()
+    local MO = load().MapOverlay
+    local wps = {
+      { stepIndex = 40, active = true }, { stepIndex = 40, active = true, isTarget = true },
+      { stepIndex = 40, active = true },
+      { stepIndex = 41, active = true }, { stepIndex = 41, active = false }, { active = true },
+    }
+    local n = MO.NumberedWaypoints(wps, 40)
+    T.eq(n[1], true); T.eq(n[2], nil, "das Linienziel zeichnet sich selbst"); T.eq(n[3], true)
+    T.eq(n[4], true); T.eq(n[5], nil, "nicht aktiv")
+    T.eq(n[6], nil, "ohne Schritt keine Nummer")
   end,
 
   -- Spieltest: auf der Minimap lagen Gebietsflecken über dem Spielerpfeil (den zeichnet die Minimap selbst,

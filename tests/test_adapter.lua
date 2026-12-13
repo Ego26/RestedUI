@@ -994,6 +994,14 @@ return {
     T.eq(w[2].active, false)
     -- Kartentooltip und Klick → Schritt (Spieltest): Text und Schrittnummer mitgeben
     T.eq(w[1].text, "Vincent"); T.eq(w[1].stepIndex, 3)
+    T.eq(w[1].loop, false)
+    S.uninstall()
+    -- Rundgang (RestedXP `#loop`): Karte nummeriert ihn nur einmal
+    local rxp = S.newRXPWithNav()
+    rxp.activeWaypoints[1].step.loop = true
+    local ns2 = setup({ rxp = rxp })
+    ns2.Adapter:Init()
+    T.eq(ns2.Adapter:GetMapWaypoints()[1].loop, true)
     S.uninstall()
   end,
 
@@ -1384,6 +1392,13 @@ return {
     T.eq(p.isRxp, true); T.eq(p.xp, 82)
     T.eq(ns.Adapter:GetPartySteps("Mira")[1].index, 7, "schon empfangene Schritte (nach /reload)")
     T.eq(ns.Adapter:GetPartyPlayer("Niemand"), nil)
+    -- /rui debug (Nutzer seirodomo, Multibox: zweiter Charakter „ohne RestedXP“): was ankommt, was RestedXP weiß
+    local lines = ns.Adapter:DebugParty()
+    local all = table.concat(lines, "\n")
+    T.truthy(lines[1]:find("hooked=true", 1, true), lines[1])
+    T.truthy(lines[1]:find("msgs=2 announce=1 steps=1", 1, true), lines[1])
+    T.truthy(all:find("rxpPlayer Mira isRxp=true", 1, true), all)
+    T.truthy(all:find("rxpState Mira pending=1", 1, true), all)
     S.uninstall()
   end,
 

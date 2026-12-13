@@ -900,6 +900,7 @@ function Adapter:GetMapWaypoints()
         x = el.x and el.x / 100, y = el.y and el.y / 100,
         isTarget = el == target, active = (type(el.step) == "table" and el.step.active) and true or false,
         text = el.text, stepIndex = stepIndexOf(el),
+        loop = (type(el.step) == "table" and el.step.loop) and true or false,
       }
     end
   end
@@ -1282,6 +1283,8 @@ end
 -- cb("announce", name, { guide }) bei ANNOUNCE/REPLY, cb("steps", sender, steps) bei STEP.
 -- AceComm ruft OnCommReceived beim Eintreffen über den Namen auf: ein Nach-Haken genügt.
 local partyHooked = false
+-- für /rui debug: was von den anderen ankommt (Nutzer seirodomo, Multibox: zweiter Charakter „ohne RestedXP“)
+local partyStats = { msgs = 0, announce = 0, steps = 0, other = 0 }
 function Adapter:HookParty(cb)
   local comms = rxp and rxp.comms
   if partyHooked or type(comms) ~= "table" or type(comms.OnCommReceived) ~= "function"
@@ -1291,18 +1294,50 @@ function Adapter:HookParty(cb)
   partyHooked = true
   hooksecurefunc(comms, "OnCommReceived", function(c, prefix, data, _, sender)
     if prefix ~= c._commPrefix then return end
+    partyStats.msgs = partyStats.msgs + 1
     local ok, status, obj = pcall(c.Deserialize, c, data)
     if not (ok and status and type(obj) == "table") then return end
+    partyStats.last = string.format("%s %s @%s", tostring(sender), tostring(obj.command),
+      GetTime and string.format("%.0f", GetTime()) or "?")
     if (obj.command == "ANNOUNCE" or obj.command == "REPLY") and type(obj.player) == "table" then
+      partyStats.announce = partyStats.announce + 1
       local guide = type(obj.guide) == "table" and type(obj.guide.name) == "string" and obj.guide.name or nil
       pcall(cb, "announce", obj.player.name or sender, { guide = guide })
     elseif obj.command == "STEP" and type(obj.encodedPayload) == "string" and type(rxp.v2) == "table"
       and type(rxp.v2.DecodePlayerActiveSteps) == "function" then
+      partyStats.steps = partyStats.steps + 1
       local okS, steps = pcall(rxp.v2.DecodePlayerActiveSteps, rxp.v2, obj.encodedPayload)
       if okS and type(steps) == "table" then pcall(cb, "steps", sender, steps) end
+    else
+      partyStats.other = partyStats.other + 1
     end
   end)
   return true
+end
+
+-- /rui debug: Nachrichten, die RestedUI mitbekommt, und was RestedXP zu jedem Mitglied gespeichert hat
+function Adapter:DebugParty()
+  local profile = rxp and type(rxp.settings) == "table" and type(rxp.settings.profile) == "table" and rxp.settings.profile
+  local lines = { string.format("party hooked=%s msgs=%d announce=%d steps=%d other=%d last=%s share=%s release=%s",
+    tostring(partyHooked), partyStats.msgs, partyStats.announce, partyStats.steps, partyStats.other,
+    tostring(partyStats.last), tostring(profile and profile.shareActiveSteps), tostring(rxp and rxp.release)) }
+  local now = GetTime and GetTime() or 0
+  local players = rxp and type(rxp.comms) == "table" and rxp.comms.players
+  for name, p in pairs(type(players) == "table" and players or {}) do
+    if type(p) == "table" then
+      lines[#lines + 1] = string.format("  rxpPlayer %s isRxp=%s lvl=%s seen=%s", tostring(name), tostring(p.isRxp),
+        tostring(p.level), p.lastSeen and string.format("%.0fs", now - p.lastSeen) or "nil")
+    end
+  end
+  local state = rxp and type(rxp.v2) == "table" and type(rxp.v2.state) == "table" and rxp.v2.state.player
+  for name, d in pairs(type(state) == "table" and state or {}) do
+    if type(d) == "table" then
+      local pending = type(d.pendingActivePartySteps) == "table" and #d.pendingActivePartySteps or "nil"
+      lines[#lines + 1] = string.format("  rxpState %s pending=%s frame=%s", tostring(name), tostring(pending),
+        tostring(d.childContainer ~= nil))
+    end
+  end
+  return lines
 end
 
 -- Was RestedXP über ein Mitglied weiß: { isRxp, xp (Prozent), level, class }
