@@ -39,9 +39,10 @@ local function dist(a, b) return ns.Geo.Distance(a.wx, a.wy, b.wx, b.wy) end
 -- Weg von from zum Ziel; über den Zwischenpunkt des Guides, solange der noch vor einem liegt
 function Nav:PlanFrom(from, target, nodes, speed, opts, edges, islands)
   local d = self.deps
-  local via = d.via and ns.Route.Via(from, target, d.via())
+  local via, path
+  if d.via then via, path = ns.Route.Via(from, target, d.via()) end
   local r = ns.Route.Plan(from, via or target, nodes, d.flightTime, speed, opts, edges, islands)
-  return via and ns.Route.Through(r, via, target, speed) or r
+  return via and ns.Route.Through(r, path, target, speed) or r
 end
 
 function Nav:Plan(player, target, now)

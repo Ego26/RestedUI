@@ -265,30 +265,47 @@ end
 -- Zwischenpunkt des Guides vor dem Ziel (Spieltest „Reist zu den Sümpfen des Elends“: Punkt im Osten des
 -- Dämmerwalds = der Weg über den Pass; per Luftlinie ging es von Seenhain aus über die Berge). Gilt, solange er
 -- noch vor einem liegt (näher am Ziel als man selbst, nicht schon erreicht) und kein großer Umweg ist.
--- points: frühere Wegpunkte desselben Schritts in Guide-Reihenfolge → der erste passende oder nil
+-- points: Guide-Punkte vor dem Ziel in Guide-Reihenfolge → der erste passende und der Weg ab ihm (er und alle
+-- späteren, die dem Ziel jeweils näher liegen) oder nil
 Route.VIA_REACHED = 40   -- yd
 Route.VIA_DETOUR = 1.5   -- höchstens so viel länger als die Luftlinie zum Ziel
 function Route.Via(from, target, points)
   if not (from and target and from.wx and target.wx and from.instance == target.instance) then return nil end
   local direct = dist(from, target)
-  for _, p in ipairs(points or {}) do
+  local list = points or {}
+  for i, p in ipairs(list) do
     if p.wx and p.instance == target.instance then
       local toP, rest = dist(from, p), dist(p, target)
-      if rest < direct and toP > Route.VIA_REACHED and toP + rest <= direct * Route.VIA_DETOUR then return p end
+      if rest < direct and toP > Route.VIA_REACHED and toP + rest <= direct * Route.VIA_DETOUR then
+        local path, last = { p }, rest
+        for k = i + 1, #list do
+          local q = list[k]
+          if q.wx and q.instance == target.instance and dist(q, target) < last then
+            path[#path + 1] = q
+            last = dist(q, target)
+          end
+        end
+        return p, path
+      end
     end
   end
   return nil
 end
 
--- Route zum Zwischenpunkt, dann zu Fuß weiter zum Ziel
-function Route.Through(route, via, target, speed)
-  if not (route and route.legs and via and target) then return route end
+-- Route zum ersten Zwischenpunkt, dann zu Fuß durch die weiteren (path) zum Ziel
+function Route.Through(route, path, target, speed)
+  if not (route and route.legs and path and target) then return route end
+  if path.wx then path = { path } end
   local out, legs = {}, {}
   for k, v in pairs(route) do out[k] = v end
   for i, l in ipairs(route.legs) do legs[i] = l end
-  legs[#legs + 1] = { kind = "walk", from = via, to = target }
-  out.legs = legs
-  if out.total and speed and speed > 0 then out.total = out.total + dist(via, target) / speed end
+  local total = out.total
+  for i, p in ipairs(path) do
+    local to = path[i + 1] or target
+    legs[#legs + 1] = { kind = "walk", from = p, to = to }
+    if total and speed and speed > 0 then total = total + dist(p, to) / speed end
+  end
+  out.legs, out.total = legs, total
   return out
 end
 

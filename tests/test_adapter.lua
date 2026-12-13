@@ -922,6 +922,39 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest Stormwind → Behüter Biggs (/rui debug): der Weg über den Pass gehört zum mitlaufenden Reise-Schritt 13
+  -- („Reist zu den Sümpfen des Elends“, #completewith), RestedXPs Pfeil zeigt dorthin; RestedUIs Pfeil folgt dem
+  -- aktuellen Schritt 16. Dessen Wegpunkte zählen als Zwischenpunkte – nur bei reinen Reise-Schritten, nicht bei
+  -- Nebenaufgaben („Töte … unterwegs“)
+  ["GetArrowVia: Wegpunkte des mitlaufenden Reise-Schritts vor dem aktuellen Ziel"] = function()
+    local rxp = S.newRXPWithNav()
+    local travel = { index = 13, active = true, sticky = true, elements = { { tag = "goto" }, { tag = "goto" } } }
+    local cur = { index = 16, active = true, elements = { { tag = "accept" } } }
+    local function wp(wx, step, extra)
+      local e = { arrow = true, wx = wx, wy = 0, instance = 0, step = step, zone = 1, x = 1, y = 1 }
+      for k, v in pairs(extra or {}) do e[k] = v end
+      return e
+    end
+    local t1, t2, goal = wp(10, travel, { text = "Reist …" }), wp(20, travel), wp(40, cur, { text = "Biggs" })
+    rxp.activeWaypoints = { t1, t2, goal }
+    rxp.arrowFrame.element = t2
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    ns.db = { nav = {} }
+    T.eq(ns.Adapter:GetArrowTarget().stepIndex, 16, "Pfeil folgt dem aktuellen Schritt")
+    local via = ns.Adapter:GetArrowVia()
+    T.eq(#via, 2); T.eq(via[1].wx, 10); T.eq(via[2].wx, 20)
+    -- Nebenaufgabe statt Reise: keine Zwischenpunkte
+    travel.elements[2] = { tag = "mob" }
+    T.eq(#ns.Adapter:GetArrowVia(), 0, "Nebenaufgabe")
+    travel.elements[2] = { tag = "goto" }
+    -- Pfeil wie RestedXP (Einstellung aus): der Reise-Schritt ist selbst das Ziel, davor liegt t1
+    ns.db.nav.arrowCurrent = false
+    via = ns.Adapter:GetArrowVia()
+    T.eq(#via, 1); T.eq(via[1].wx, 10)
+    S.uninstall()
+  end,
+
   -- Spieltest: im Flug nur „Im Flug“, kein Ziel. RestedXP merkt sich jeden Flug (Timers.lua:122ff,
   -- flightInfo: Ziel, Start, Flugzeit) und zeigt daraus seine Leiste „Southshore 0:23“
   ["GetFlightInfo: Ziel und Flugzeit aus RestedXPs flightInfo"] = function()

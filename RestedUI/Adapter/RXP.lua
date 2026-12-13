@@ -798,21 +798,74 @@ end
 -- des Elends“: der Punkt im Osten des Dämmerwalds gibt den Weg über den Pass vor, RestedXPs Pfeil zeigt schon aufs
 -- Ziel). Auch erreichte und reine Wegmarken ohne Pfeil – ob einer noch vor einem liegt, entscheidet Route.Via.
 -- Rundgänge und „nächster aus mehreren“ (dynamic) sind keine Wege → leer
-function Adapter:GetArrowVia()
+-- Reise-Schritt: nur Wegpunkte und Zonenwechsel, keine Aufgabe (annehmen, abgeben, sammeln, töten …)
+local TASK_TAGS = { accept = true, turnin = true, complete = true, collect = true, buy = true, mob = true, use = true,
+  vendor = true, trainer = true, fly = true, hs = true, home = true }
+local function isTravelStep(step)
+  for _, e in ipairs(step.elements or {}) do
+    if type(e) == "table" and TASK_TAGS[e.tag] then return false end
+  end
+  return true
+end
+
+-- Wegpunkte eines Schritts in Guide-Reihenfolge, bis vor stop (nil: alle); nil bei Rundgang oder dynamic
+local function stepPoints(step, stop)
+  if type(step) ~= "table" or step.loop then return nil end
   local out = {}
-  local el = arrowElement()
-  local step = type(el) == "table" and el.step
-  if type(step) ~= "table" or step.loop then return out end
   for _, w in ipairs(rxp.activeWaypoints or {}) do
     if type(w) == "table" and w.step == step then
-      if w.dynamic then return {} end
-      if w == el then return out end
+      if w.dynamic then return nil end
+      if w == stop then return out end
       if w.wx and w.wy and not (w.skip or w.hidden) then
         out[#out + 1] = { wx = w.wx, wy = w.wy, instance = w.instance }
       end
     end
   end
-  return {}
+  return not stop and out or nil
+end
+
+function Adapter:GetArrowVia()
+  local out = {}
+  local el = arrowElement()
+  if type(el) ~= "table" then return out end
+  -- RestedUIs Pfeil folgt dem aktuellen Schritt statt RestedXPs mitlaufendem Reise-Schritt (Spieltest Stormwind →
+  -- Behüter Biggs: der Weg über den Pass gehört zu „Reist zu den Sümpfen des Elends“): dessen Punkte zuerst
+  local raw = rxp.arrowFrame and rxp.arrowFrame.element
+  if raw ~= el and type(raw) == "table" and type(raw.step) == "table" and raw.step ~= el.step and raw.step.sticky
+     and isTravelStep(raw.step) then
+    for _, p in ipairs(stepPoints(raw.step) or {}) do out[#out + 1] = p end
+  end
+  for _, p in ipairs(stepPoints(el.step, el) or {}) do out[#out + 1] = p end
+  return out
+end
+
+-- /rui debug: Pfeilziel (RestedXPs und unseres) und alle aktiven Wegpunkte desselben Schritts mit ihren Merkmalen
+function Adapter:DebugArrowStep()
+  local lines = {}
+  local raw = rxp and rxp.arrowFrame and rxp.arrowFrame.element
+  local el = arrowElement()
+  local step = type(el) == "table" and el.step
+  lines[1] = string.format("arrowstep step=%s loop=%s sticky=%s same=%s", tostring(type(step) == "table" and step.index),
+    tostring(type(step) == "table" and step.loop), tostring(type(step) == "table" and step.sticky), tostring(raw == el))
+  for _, s in ipairs({ step, type(raw) == "table" and raw.step or nil }) do
+    if type(s) == "table" then
+      local tags = {}
+      for _, e in ipairs(s.elements or {}) do tags[#tags + 1] = tostring(type(e) == "table" and e.tag) end
+      lines[#lines + 1] = string.format("  step%s sticky=%s tags=%s", tostring(s.index), tostring(s.sticky),
+        table.concat(tags, ","))
+    end
+  end
+  for i, w in ipairs(rxp and rxp.activeWaypoints or {}) do
+    if type(w) == "table" and (w.step == step or (type(raw) == "table" and w.step == raw.step)) then
+      lines[#lines + 1] = string.format(
+        "  wp%d %s%s step=%s %s/%s/%s arrow=%s skip=%s hidden=%s low=%s done=%s r=%s dyn=%s pin=%s text=%s", i,
+        w == el and "*" or "", w == raw and "R" or "", tostring(type(w.step) == "table" and w.step.index),
+        tostring(w.wx), tostring(w.wy), tostring(w.instance), tostring(w.arrow), tostring(w.skip), tostring(w.hidden),
+        tostring(w.lowPrio), tostring(w.completed), tostring(w.radius), tostring(w.dynamic), tostring(not w.hidePin),
+        tostring(type(w.text) == "string" and w.text:sub(1, 40)))
+    end
+  end
+  return lines
 end
 
 -- Zielzone des Schritts („.zone Ironforge“): das eigentliche Ziel, wenn das Wegziel nur der Weg dorthin

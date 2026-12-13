@@ -450,4 +450,18 @@ return {
       "anderer Kontinent")
     T.eq(R.Via({ wx = 0, wy = 0, instance = 0 }, T0, nil), nil)
   end,
+  -- mehrere Punkte hintereinander (Osten des Dämmerwalds, dann der Pass): der Weg führt durch alle, die noch vor
+  -- einem liegen, in Guide-Reihenfolge
+  ["Via: Weg durch alle Punkte, die noch vor einem liegen"] = function()
+    local R = load()
+    local T0 = { wx = 10000, wy = 0, instance = 0 }
+    local P1, P2 = { wx = 8000, wy = 800, instance = 0 }, { wx = 9500, wy = 300, instance = 0 }
+    local first, path = R.Via({ wx = 0, wy = 0, instance = 0 }, T0, { P1, P2 })
+    T.eq(first, P1); T.eq(#path, 2); T.eq(path[2], P2)
+    local r = R.Through({ legs = { { kind = "walk", from = {}, to = P1 } }, total = 0 }, path, T0, 7)
+    T.eq(legKinds(r), "walk,walk,walk")
+    T.eq(r.legs[2].from, P1); T.eq(r.legs[2].to, P2); T.eq(r.legs[3].to, T0)
+    first, path = R.Via({ wx = 8100, wy = 700, instance = 0 }, T0, { P1, P2 })
+    T.eq(first, P2, "P1 schon erreicht"); T.eq(#path, 1)
+  end,
 }
