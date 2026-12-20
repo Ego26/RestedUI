@@ -24,7 +24,7 @@ FB.Shorten = shorten
 
 function FB:Create()
   if self.frame then return self.frame end
-  local f = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border", 0.88)
+  local f = W.Panel(UIParent, Theme.RADIUS.window, "bg", "border")
   W.Shadow(f, 14)
   f:SetHeight(HEIGHT)
   f:SetFrameStrata("MEDIUM")
@@ -52,7 +52,8 @@ function FB:Create()
   f:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     local p, _, rp, x, y = self:GetPoint(1)
-    ns.db.focus.point = { p, "UIParent", rp, x, y }
+    local s = self:GetScale()
+    ns.db.focus.point = { p, "UIParent", rp, x * s, y * s }
   end)
 
   f.badge = W.Badge(f)
@@ -62,9 +63,15 @@ function FB:Create()
   f.text:SetWordWrap(false)
 
   self.frame = f
-  self:ApplyPosition()
+  self:ApplyOpacity()
+  self:ApplyScale()
   local refresh = ns.Coalesce(function() FB:Refresh() end)
   for _, e in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED" }) do ns.On(ns.E[e], refresh) end
+  -- Deckkraft und Schrift wie das Guide-Fenster (CurseForge, cralor); größere Schrift braucht mehr Breite
+  ns.On(ns.E.APPEARANCE_CHANGED, function()
+    FB:ApplyOpacity()
+    FB:Refresh()
+  end)
   -- Guide ein-/ausgeblendet (Minimap-Knopf, /rui): Leiste folgt
   ns.On(ns.E.VISIBILITY_CHANGED, function()
     f:SetShown(ns.FocusShown())
@@ -73,10 +80,27 @@ function FB:Create()
   return f
 end
 
+function FB:ApplyOpacity()
+  local f, a = self.frame, math.max(0.2, ns.db.window.bgAlpha or 1)
+  f:SetFill("bg", a)
+  f:SetBorder("border", a)
+  if f._shadow then f._shadow:SetAlpha(0.45 * a) end
+end
+
+-- Größe wie das Guide-Fenster (Regler „Skalierung“, Profilwechsel)
+function FB:ApplyScale()
+  if not self.frame then return end
+  self.frame:SetScale(ns.db.window.scale or 1)
+  self:ApplyPosition()
+end
+
+-- Gespeichert ist der Versatz in Einheiten von UIParent, SetPoint zählt in denen der Leiste: so bleibt sie
+-- bei jeder Skalierung an ihrem Platz
 function FB:ApplyPosition()
   local p = ns.db.focus.point or ns.DEFAULTS.focus.point
+  local s = self.frame:GetScale()
   self.frame:ClearAllPoints()
-  self.frame:SetPoint(p[1], UIParent, p[3], p[4], p[5])
+  self.frame:SetPoint(p[1], UIParent, p[3], p[4] / s, p[5] / s)
 end
 
 function FB:ResetPosition()
@@ -102,7 +126,8 @@ function FB:Refresh()
     f.text:SetText(vm.state == "ok" and (vm.title or "") or ns.L.NO_GUIDE)
   end
   -- ohne Zone (steht schon im Guide-Titel und auf der Karte)
-  local textW = math.min(420, f.text:GetStringWidth() or 0)
+  f.text:SetWidth(0) -- sonst misst WoW höchstens die alte Breite
+  local textW = math.min(420 * W.LayoutScale(), f.text:GetStringWidth() or 0)
   f.text:SetWidth(textW + 2)
   f:SetWidth(math.max(160, 12 + 30 + textW + 16))
 end

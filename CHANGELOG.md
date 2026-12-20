@@ -2,6 +2,16 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- The Focus view follows your scale, font size and opacity settings.
+  Before, the bar always kept the same size and the same background, and
+  a larger font was cut off until the next step. Now it changes with the
+  sliders right away and stays where you put it when you scale it. At
+  100% opacity its background is now fully solid, like the window's.
+
 ## [1.9.1] - 2026-12-13
 
 ### Changed

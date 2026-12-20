@@ -20,7 +20,84 @@ local function validUtf8(s)
   return true
 end
 
+-- Leiste mit nachgebauten Rahmen: merkt sich Skalierung, Lage, Flächen und Breiten
+local function setup(window, focus)
+  local listeners = {}
+  local ns = { Theme = { RADIUS = { window = 10 } }, L = { NO_GUIDE = "-" }, E = {}, stringW = 100 }
+  for _, e in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "TASKS_UPDATED", "VISIBILITY_CHANGED", "APPEARANCE_CHANGED" }) do
+    ns.E[e] = e
+  end
+  ns.On = function(e, fn) listeners[e] = listeners[e] or {}; table.insert(listeners[e], fn) end
+  ns.Fire = function(e) for _, fn in ipairs(listeners[e] or {}) do fn() end end
+  ns.Coalesce = function(fn) return fn end
+  ns.FocusShown = function() return true end
+  ns.DEFAULTS = { focus = { point = { "TOP", "UIParent", "TOP", 0, -14 } } }
+  ns.db = { window = window, focus = focus or {} }
+  local function frame()
+    local f = { scripts = {}, scale = 1 }
+    function f:SetScript(k, fn) self.scripts[k] = fn end
+    function f:SetScale(s) self.scale = s end
+    function f:GetScale() return self.scale end
+    function f:SetPoint(...) self.point = { ... } end
+    function f:GetPoint() return unpack(self.point) end
+    function f:SetWidth(w) self.width = w end
+    function f:IsShown() return true end
+    function f:SetFill(t, a) self.fill = { t, a } end
+    function f:SetBorder(t, a) self.border = { t, a } end
+    function f:GetStringWidth() return ns.stringW end
+    return setmetatable(f, { __index = function(_, k)
+      if type(k) == "string" and k:match("^%u") then return function() end end
+    end })
+  end
+  ns.W = {
+    Panel = function(_, _, fill, border, a)
+      local f = frame(); f.fill, f.border = { fill, a }, { border }; return f
+    end,
+    Shadow = function(f) f._shadow = { SetAlpha = function(s, a) s.alpha = a end } end,
+    Badge = frame, Text = frame, LayoutScale = function() return 1 end,
+  }
+  ns.Adapter = { GetCurrentIndex = function() end, GetGuide = function() end, GetActiveSteps = function() end }
+  ns.ViewModel = { Build = function() return { state = "ok", title = "Guide" } end }
+  T.loadAddonFile("RestedUI/UI/FocusBar.lua", ns)
+  return ns, ns.FocusBar:Create()
+end
+
 return {
+  -- CurseForge (cralor): Skalierung, Schriftgröße und Deckkraft galten nicht für die Fokus-Ansicht
+  ["Fokusleiste übernimmt Deckkraft und Skalierung beim Anlegen"] = function()
+    local _, f = setup({ scale = 0.5, bgAlpha = 0.4 })
+    T.eq(f.scale, 0.5)
+    T.eq(f.fill[1], "bg"); T.eq(f.fill[2], 0.4)
+    T.eq(f.border[2], 0.4)
+    T.eq(f._shadow.alpha, 0.45 * 0.4)
+  end,
+
+  ["Fokusleiste folgt den Reglern sofort"] = function()
+    local ns, f = setup({ scale = 1, bgAlpha = 1 })
+    ns.db.window.bgAlpha = 0.3
+    ns.stringW = 200 -- größere Schrift: breiterer Text, gleiche Aufgabe
+    ns.Fire("APPEARANCE_CHANGED")
+    T.eq(f.fill[2], 0.3)
+    T.eq(f.text.width, 202, "Text nicht abgeschnitten")
+    T.eq(f.width, 258)
+    ns.db.window.scale = 2
+    ns.FocusBar:ApplyScale()
+    T.eq(f.scale, 2)
+  end,
+
+  -- gespeichert wird in Bildschirm-Einheiten: der Ankerpunkt bleibt bei jeder Skalierung am selben Ort
+  ["Skalieren verschiebt die Fokusleiste nicht"] = function()
+    local ns, f = setup({ scale = 1 }, { point = { "TOPLEFT", "UIParent", "TOPLEFT", 100, -50 } })
+    ns.db.window.scale = 2
+    ns.FocusBar:ApplyScale()
+    T.eq(f.point[4] * f.scale, 100); T.eq(f.point[5] * f.scale, -50)
+    f.point = { "TOPLEFT", nil, "TOPLEFT", 30, -20 } -- gezogen bei 200 %
+    f.scripts.OnDragStop(f)
+    T.eq(ns.db.focus.point[4], 60); T.eq(ns.db.focus.point[5], -40)
+    ns.FocusBar:ApplyScale()
+    T.eq(f.point[4], 30); T.eq(f.point[5], -20)
+  end,
+
   -- Spieltest-Fund: nach Bytes gekürzt zerteilte ein „ü“ an der Schnittstelle (Kästchen)
   ["Kürzen zerteilt keine Umlaute und zählt Zeichen"] = function()
     local FB = load()

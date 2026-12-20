@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- Die Fokus-Ansicht folgt deinen Einstellungen für Skalierung,
+  Schriftgröße und Deckkraft. Bisher blieb die Leiste immer gleich groß
+  und gleich deckend, und eine größere Schrift wurde bis zum nächsten
+  Schritt abgeschnitten. Jetzt ändert sie sich sofort mit den Reglern und
+  bleibt beim Skalieren an ihrem Platz. Bei 100 % Deckkraft ist ihr
+  Hintergrund jetzt ganz deckend, wie der des Fensters.
+
 ## [1.9.1] - 2026-12-13
 
 ### Geändert

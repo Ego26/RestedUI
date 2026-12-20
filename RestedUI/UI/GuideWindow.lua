@@ -1955,6 +1955,7 @@ function GW:ApplyScale(inPlace)
     f:SetScale(new)
     self:PlaceWindow()
   end
+  if ns.FocusBar then ns.FocusBar:ApplyScale() end
   if W.FitBorders then W.FitBorders() end
   ns.Fire(ns.E.WINDOW_MOVED) -- Pixelgröße ändert sich: Leiste neu andocken
 end
