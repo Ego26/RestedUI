@@ -1,3 +1,25 @@
+## v1.10.0 — the Focus view follows your settings
+
+The small bar of the Focus view now listens to the same sliders as the
+guide window, and a right-click on it brings up the settings.
+
+### Added
+
+- **Right-click the Focus bar for the quick settings.** They open right
+  next to the bar, so you no longer have to go back to the guide window
+  to change something. Can be turned off under All settings → Window
+  ("Right-click on the focus bar").
+
+### Fixed
+
+- **The Focus view follows scale, font size and opacity.** Before, the
+  bar always kept the same size and the same background, and a larger
+  font was cut off until the next step. Now it changes with the sliders
+  right away and stays where you put it when you scale it. At 100%
+  opacity its background is now fully solid, like the window's.
+- **The quick settings close when you switch to the Focus view** instead
+  of staying behind on their own.
+
 ## v1.9.1 — a number on every spot, flight points as your game names them
 
 Two things you pointed out: quests that can be found in several places
