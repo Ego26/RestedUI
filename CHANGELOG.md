@@ -4,8 +4,16 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Right-click the bar in the Focus view to open the quick settings,
+  right next to it. Can be turned off under All settings → Window
+  ("Right-click on the focus bar").
+
 ### Fixed
 
+- The quick settings close when you switch to the Focus view instead of
+  staying behind on their own.
 - The Focus view follows your scale, font size and opacity settings.
   Before, the bar always kept the same size and the same background, and
   a larger font was cut off until the next step. Now it changes with the

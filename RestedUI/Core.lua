@@ -202,7 +202,7 @@ ns.DEFAULTS = {
     itemClicks = true,
     shoppingList = true,
   },
-  focus = { enabled = false, point = { "TOP", "UIParent", "TOP", 0, -14 } },
+  focus = { enabled = false, rightClick = true, point = { "TOP", "UIParent", "TOP", 0, -14 } },
   showRXPWindow = false,
   failNoticeForVersion = nil,
   -- Navigation; Schwellwerte gehen direkt an ns.Route.Plan

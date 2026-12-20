@@ -98,6 +98,36 @@ return {
     T.eq(f.point[4], 30); T.eq(f.point[5], -20)
   end,
 
+  -- Nutzer: im Fokus ist das Zahnrad weg, Rechtsklick auf die Leiste öffnet die Einstellungen
+  ["Rechtsklick auf die Fokusleiste öffnet die Einstellungen"] = function()
+    local ns, f = setup({}, { enabled = true, rightClick = true })
+    local opened = 0
+    ns.GuideWindow = { OpenSettings = function() opened = opened + 1 end }
+    f.scripts.OnMouseUp(f, "RightButton")
+    T.eq(opened, 1); T.eq(ns.db.focus.enabled, true, "Fokus bleibt an")
+    ns.db.focus.rightClick = false
+    f.scripts.OnMouseUp(f, "RightButton")
+    T.eq(opened, 1, "Schalter aus: Rechtsklick tut nichts")
+  end,
+
+  ["Fokus wählen schließt das Einstellungsfenster, Fokus verlassen dockt es ans Fenster"] = function()
+    local ns = setup({ view = "normal" }, { enabled = false })
+    ns.ViewOnFocus = function(on) return on and "focus" or "normal", "normal" end
+    ns.WindowShown = function() return not ns.db.focus.enabled end
+    local shown, docked = true, 0
+    ns.GuideWindow = {
+      settings = { IsShown = function() return shown end, Hide = function() shown = false end },
+      DockSettings = function() docked = docked + 1 end,
+    }
+    ns.FocusBar:SetEnabled(true)
+    T.eq(shown, false, "geschlossen")
+    shown = true -- per Rechtsklick wieder offen
+    ns.FocusBar:SetEnabled(true) -- Profilwechsel im Fokus
+    T.eq(shown, true, "schon im Fokus: bleibt offen")
+    ns.FocusBar:SetEnabled(false)
+    T.eq(shown, true); T.eq(docked, 1)
+  end,
+
   -- Spieltest-Fund: nach Bytes gekürzt zerteilte ein „ü“ an der Schnittstelle (Kästchen)
   ["Kürzen zerteilt keine Umlaute und zählt Zeichen"] = function()
     local FB = load()

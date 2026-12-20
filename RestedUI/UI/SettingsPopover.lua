@@ -42,9 +42,12 @@ function GW:BuildSettings()
   _G.RestedUISettingsPopup = p
   -- Klick außerhalb schließt (wie ein App-Popover); Auswahllisten zählen als „innen“
   pcall(p.RegisterEvent, p, "GLOBAL_MOUSE_DOWN")
-  p:SetScript("OnEvent", function(self)
+  p:SetScript("OnEvent", function(self, _, button)
     if not self:IsShown() or self:IsMouseOver() then return end
     if GW.gearButton and GW.gearButton:IsMouseOver() then return end
+    -- Rechtsklick auf die Fokus-Leiste schaltet selbst um
+    local bar = ns.FocusShown() and ns.FocusBar and ns.FocusBar.frame
+    if bar and button == "RightButton" and ns.db.focus.rightClick ~= false and bar:IsMouseOver() then return end
     local list = _G.RestedUIOptionList
     if list and list:IsShown() and list:IsMouseOver() then return end
     self:Hide()
@@ -63,7 +66,7 @@ function GW:BuildSettings()
   choose:SetSize(inner, 34)
   local chooseBtn = W.Button(choose, L("CHOOSE_GUIDE"), "primary", function()
     p:Hide()
-    if ns.GuideMenu then ns.GuideMenu:Open(GW.titleButton) end
+    if ns.GuideMenu then ns.GuideMenu:Open(ns.FocusShown() and ns.FocusBar.frame or GW.titleButton) end
   end)
   chooseBtn:SetPoint("TOPLEFT", 0, -6); chooseBtn:SetPoint("RIGHT", choose, "RIGHT", 0, 0)
   function choose:Refresh() end
@@ -120,13 +123,13 @@ function GW:OpenSettings(anchor)
 end
 
 -- oben bündig seitlich am RestedUI-Fenster (wandert mit): rechts daneben, am rechten Bildschirmrand
--- links daneben; ohne sichtbares Fenster unter dem Zahnrad
+-- links daneben; im Fokus ebenso an der Fokus-Leiste (darunter sitzt der Pfeil); ohne beides unter dem Zahnrad
 function GW:DockSettings(anchor)
   local p = self.settings
   if not p then return end
   anchor = anchor or self.gearButton
   p:ClearAllPoints()
-  local win = self.frame
+  local win = ns.FocusShown() and ns.FocusBar and ns.FocusBar.frame or self.frame
   if win and win:IsShown() and win:GetLeft() then
     local r = win:GetEffectiveScale() / p:GetEffectiveScale()
     local side = VM.DockSide(win:GetLeft() * r, win:GetRight() * r, p:GetWidth(), UIParent:GetWidth())

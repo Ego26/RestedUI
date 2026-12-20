@@ -244,6 +244,9 @@ ns.LOCALES = {
     QUESTIE_HINT = "With Questie or QuestieDB also: rating by XP, pre-quest chains and quest areas on the map.",
     -- Erklärtexte (Tooltips) der Einstellungen
     FOCUS_CLICK = "Click to show the guide window",
+    FOCUS_CLICKS = "Left-click: show the guide window · Right-click: settings",
+    FOCUS_RIGHT = "Right-click on the focus bar",
+    FOCUS_RIGHT_DESC = "In the Focus view, a right-click on the bar opens the quick settings.",
     VIEW_MODE = "View",
     VIEW_MODE_DESC = "Normal: everything in the window. Compact: only the current step with its map; title, progress, \"Up next\" and the buttons appear when you point at the window. Focus: no window, just a slim bar with the task and the arrow.",
     VIEW_NORMAL = "Normal",
@@ -583,6 +586,9 @@ ns.LOCALES = {
     QUESTIE_HINT = "Mit Questie oder QuestieDB zusätzlich: Bewertung nach XP, Vorquest-Ketten und Fundgebiete auf der Karte.",
     -- Erklärtexte (Tooltips) der Einstellungen
     FOCUS_CLICK = "Klicken, um das Guide-Fenster zu zeigen",
+    FOCUS_CLICKS = "Linksklick: Guide-Fenster zeigen · Rechtsklick: Einstellungen",
+    FOCUS_RIGHT = "Rechtsklick auf die Fokus-Leiste",
+    FOCUS_RIGHT_DESC = "In der Ansicht „Fokus“ öffnet ein Rechtsklick auf die Leiste die Schnell-Einstellungen.",
     VIEW_MODE = "Ansicht",
     VIEW_MODE_DESC = "Normal: alles im Fenster. Kompakt: nur der aktuelle Schritt mit Karte; Titel, Fortschritt, „Danach“ und die Knöpfe erscheinen, wenn die Maus aufs Fenster zeigt. Fokus: kein Fenster, nur eine schmale Leiste mit der Aufgabe und der Pfeil.",
     VIEW_NORMAL = "Normal",

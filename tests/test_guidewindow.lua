@@ -312,6 +312,32 @@ return {
     T.eq(opened, 1)
     restore()
   end,
+  -- im Fokus ist das Guide-Fenster versteckt: Einstellungen neben der Fokus-Leiste (nicht darunter, dort sitzt der Pfeil)
+  ["Einstellungen docken im Fokus an die Fokus-Leiste"] = function()
+    local ns, restore = load()
+    local GW = ns.GuideWindow
+    local at
+    local function box(l, r)
+      local o = anyObject()
+      o.GetLeft = function() return l end; o.GetRight = function() return r end
+      o.GetEffectiveScale = function() return 1 end; o.IsShown = function() return true end
+      return o
+    end
+    _G.UIParent.GetWidth = function() return 1920 end
+    GW.settings = anyObject()
+    GW.settings.GetEffectiveScale = function() return 1 end
+    GW.settings.GetWidth = function() return 300 end
+    GW.settings.SetPoint = function(_, ...) at = { ... } end
+    GW.frame = box(100, 400)
+    ns.FocusBar = { frame = box(850, 1070) }
+    ns.db.focus.enabled = true
+    GW:DockSettings()
+    T.eq(at[1], "TOPLEFT"); T.eq(at[2], ns.FocusBar.frame); T.eq(at[3], "TOPRIGHT")
+    ns.db.focus.enabled = false
+    GW:DockSettings()
+    T.eq(at[2], GW.frame, "sonst am Fenster")
+    restore()
+  end,
   -- Kopf der Schrittkarte: Name wie im Spiel, Titel aus dem selbst Gelernten, Porträt geladen
   ["Kopf: Name wie im Spiel, Titel, Porträt"] = function()
     local GW = build(function(ns, created)

@@ -184,7 +184,9 @@ end
 -- live(v): beim Ziehen sofort anwenden (Nutzer: „muss immer live mitgehen“); set(v) einmal beim Loslassen
 function C.Range(parent, width, text, desc, min, max, step, get, set, format, live)
   local f = base(parent, width)
-  label(f, text, desc)
+  -- im schmalen Zahnrad-Menü kürzerer Regler (Spieltest: „Skalieru...“)
+  local cw = width < S(320) and S(180) or CW()
+  label(f, text, desc, cw + 12)
   f.valueText = W.Text(f, 11, "semibold", "text")
   f.valueText:SetPoint("RIGHT", 0, 0)
   f.valueText:SetWidth(52)
@@ -192,7 +194,7 @@ function C.Range(parent, width, text, desc, min, max, step, get, set, format, li
   local s = CreateFrame("Slider", nil, f)
   s:SetOrientation("HORIZONTAL")
   s:EnableMouse(true) -- ohne Vorlage ist ein Slider sonst nicht greifbar
-  s:SetSize(CW() - 60, 16)
+  s:SetSize(cw - 60, 16)
   s:SetPoint("RIGHT", f.valueText, "LEFT", -8, 0)
   s:SetMinMaxValues(min, max)
   s:SetValueStep(step or 0.01)

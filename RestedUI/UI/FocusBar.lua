@@ -40,12 +40,16 @@ function FB:Create()
     if button == "LeftButton" then
       if GameTooltip then GameTooltip:Hide() end
       FB:SetEnabled(false)
+    elseif button == "RightButton" and ns.db.focus.rightClick ~= false then
+      -- das Zahnrad ist mit dem Fenster weg (Nutzer); wie Rechtsklick auf RestedXPs Titelleiste
+      if GameTooltip then GameTooltip:Hide() end
+      if ns.GuideWindow then ns.GuideWindow:OpenSettings(self) end
     end
   end)
   f:SetScript("OnEnter", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:SetText(ns.L.FOCUS_CLICK, 1, 1, 1)
+    GameTooltip:SetText(ns.db.focus.rightClick ~= false and ns.L.FOCUS_CLICKS or ns.L.FOCUS_CLICK, 1, 1, 1)
     GameTooltip:Show()
   end)
   f:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -133,6 +137,7 @@ function FB:Refresh()
 end
 
 function FB:SetEnabled(enabled)
+  local was = ns.db.focus.enabled and true or false
   ns.db.focus.enabled = enabled and true or false
   local w = ns.db.window
   w.view, w.lastView = ns.ViewOnFocus(ns.db.focus.enabled, w.view, w.lastView)
@@ -144,6 +149,15 @@ function FB:SetEnabled(enabled)
     -- früher klappte der Fokus das Fenster ein: beim Verlassen wieder ausgeklappt zeigen
     if not ns.db.focus.enabled then GW:SetCollapsed(false) end
     if GW.UpdateSettings then GW:UpdateSettings() end
+  end
+  if was ~= ns.db.focus.enabled then
+    -- Menüs hingen am Fenster bzw. an der Leiste: Guide-Auswahl zu; Einstellungen beim Wechsel in den Fokus zu
+    -- (Spieltest: blieben allein stehen), beim Verlassen ans Guide-Fenster
+    if ns.GuideMenu then ns.GuideMenu:Close() end
+    local p = GW and GW.settings
+    if p and p:IsShown() then
+      if ns.db.focus.enabled then p:Hide() else GW:DockSettings() end
+    end
   end
   self:Refresh()
 end

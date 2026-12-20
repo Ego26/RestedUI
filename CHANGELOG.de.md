@@ -4,8 +4,16 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Rechtsklick auf die Leiste in der Fokus-Ansicht öffnet die
+  Schnell-Einstellungen direkt daneben. Abschaltbar unter Alle
+  Einstellungen → Fenster („Rechtsklick auf die Fokus-Leiste“).
+
 ### Behoben
 
+- Die Schnell-Einstellungen schließen sich beim Wechsel in die
+  Fokus-Ansicht, statt allein stehen zu bleiben.
 - Die Fokus-Ansicht folgt deinen Einstellungen für Skalierung,
   Schriftgröße und Deckkraft. Bisher blieb die Leiste immer gleich groß
   und gleich deckend, und eine größere Schrift wurde bis zum nächsten
