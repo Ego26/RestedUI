@@ -2,7 +2,7 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
-## [Unreleased]
+## [1.11.0] - 2026-12-22
 
 ### Added
 

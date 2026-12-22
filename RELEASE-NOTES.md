@@ -1,3 +1,15 @@
+## v1.11.0 — Stranglethorn pages on the shopping list
+
+### Added
+
+- **The shopping list covers the pages of "The Green Hills of
+  Stranglethorn".** The guide only names them in text ("Chapter 1
+  requires: Pages 1, 4, 6, 8"), so the list stayed away. Now, with that
+  step running, the Auction House lists every page the guide names, and
+  pages already in your bags or your bank are checked off. Open your
+  bank once first so the game knows what is in it. A click on a chapter
+  line lets you pick one of its pages to search for.
+
 ## v1.10.0 — the Focus view follows your settings
 
 The small bar of the Focus view now listens to the same sliders as the

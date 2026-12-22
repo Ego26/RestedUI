@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
-## [Unveröffentlicht]
+## [1.11.0] - 2026-12-22
 
 ### Neu
 
