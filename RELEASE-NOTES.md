@@ -1,3 +1,26 @@
+## v1.11.1 — the right place, the right face, the right page
+
+Three fixes for things that didn't match: the small map, the NPC
+portrait and the page names on the shopping list.
+
+### Fixed
+
+- **The small map in the step card shows where the arrow is leading
+  you.** When a step names more than one place, it used to show the
+  first one, so in one step it pointed east to Rog'mar while the arrow
+  and the world map led west to Sergeant Riftan. It also follows the
+  arrow when it moves on within the step. Steps you page through with
+  Back still show their own place.
+- **The NPC portrait no longer shows the creature of an earlier step.**
+  When the game didn't know the step's NPC yet, the old model stayed in
+  the frame, so "Venture Co. Foreman" appeared as a blue raptor until
+  the next reload. Now the portrait stays empty for a moment and loads
+  the right model as soon as the game has it.
+- **Stranglethorn pages on the shopping list say which page they are,**
+  like "Ch. 1 · Page 4". All of them share the same long name, so every
+  row read "The Green Hills of…" and you couldn't tell which one was
+  missing. The full name is still in the tooltip.
+
 ## v1.11.0 — Stranglethorn pages on the shopping list
 
 ### Added
