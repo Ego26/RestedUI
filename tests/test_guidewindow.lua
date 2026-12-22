@@ -290,6 +290,24 @@ return {
     T.truthy(shown, "Kartenausschnitt gezeigt")
     T.eq(shown and shown.mapID, 1434); T.eq(shown and shown.x, 0.3); T.eq(shown and shown.y, 0.2)
   end,
+  -- Spieltest Flusslande 110: Karte im Fenster folgt dem Pfeil – auch wenn er im selben Schritt weiterspringt
+  ["Kartenausschnitt folgt dem Pfeil im aktuellen Schritt"] = function()
+    local shown, ns
+    build(function(n, after)
+      ns = n
+      if after then return end
+      n.Adapter.main.location = { mapID = 1, x = 54.4, y = 46.8 }
+      n.Adapter.GetArrowTarget = function() return { stepIndex = 50, zone = 1, x = 0.309, y = 0.48 } end
+      n.MapPreview = {
+        Create = function() return anyObject() end, SetCardAlpha = function() end, SetTileAlpha = function() end, HEIGHT = 100,
+        Show = function(_, o) shown = o; return true end,
+      }
+    end)
+    T.near(shown.x, 0.309, 1e-9); T.near(shown.y, 0.48, 1e-9)
+    ns.Adapter.GetArrowTarget = function() return { stepIndex = 50, zone = 1, x = 0.2, y = 0.3 } end
+    ns.Fire(ns.E.NAV_CHANGED)
+    T.near(shown.x, 0.2, 1e-9, "nächster Ort im selben Schritt")
+  end,
   -- Profilwechsel/neue Schrift: offenes Zahnrad-Menü wird neu gebaut und wieder geöffnet, geschlossenes bleibt zu
   ["Zahnrad-Menü: Neuaufbau öffnet nur, was offen war"] = function()
     local ns, restore = load()

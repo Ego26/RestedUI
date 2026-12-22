@@ -12,6 +12,11 @@ local COMPACT_PAD = 8 -- Ansicht „Kompakt“: Rand oben/unten statt Kopf und F
 local PORTRAIT = 56 -- NPC-3D-Porträt
 local TEXT_X = 34 -- Badge (24, W.BADGE_SIZE) + Abstand
 local DIM_ALPHA = 0.45 -- abgehakte, erledigte oder abgeblendete Zeilen
+
+-- Ort der Schrittkarte als Vergleichswert (Pfeil springt im Schritt weiter → Karte neu)
+local function locKey(loc)
+  return loc and string.format("%s:%.2f:%.2f", tostring(loc.mapID), loc.x or 0, loc.y or 0) or nil
+end
 -- Aufbau Jetzt / Nebenbei / Danach: Überschrift jedes Blocks über seiner Karte
 local SECTION_HEAD = 20
 -- Questkopf und Einzug der Aufgaben darunter; Streifen links hält Kopf und Aufgaben einer Quest zusammen
@@ -721,7 +726,10 @@ function GW:Create()
   end
   -- Pfeil wechselt auf/von einem Nebenbei-Schritt: Markierung in der Liste nachziehen
   ns.On(ns.E.NAV_CHANGED, function()
-    if GW.vm and GW:ArrowSideStep() ~= GW.arrowSide then GW:Refresh() end
+    if GW.vm and GW:ArrowSideStep() ~= GW.arrowSide then GW:Refresh(); return end
+    -- Pfeil springt im selben Schritt zum nächsten Ort: Karte in der Schrittkarte zieht mit
+    local main = GW.vm and GW.vm.main
+    if main and locKey(GW:CardLocation(main)) ~= GW.cardLocKey then GW:Refresh() end
   end)
 
   f:SetShown(ns.WindowShown())
@@ -985,6 +993,14 @@ local function objectiveItems(main, partyRows)
   return items
 end
 
+-- Ort der Schrittkarte (Karte, Zone): Ort des Schritts bzw. Gebiet (Rundweg), beim aktuellen Schritt der Ort, zu
+-- dem der Pfeil gerade führt (VM.CardLocation)
+function GW:CardLocation(main)
+  local A = ns.Adapter
+  local okT, target = pcall(function() return A.GetArrowTarget and A:GetArrowTarget() or nil end)
+  return VM.CardLocation(main.location or main.area, main.index, okT and target or nil, self.vm and self.vm.isPreview)
+end
+
 -- Kartenausschnitt des Ziels unter den Aufgaben der Schrittkarte (ab Höhe inner) → neue Höhe
 local function layoutMapPreview(self, card, main, loc, inner, innerW)
   if not (loc and loc.mapID and loc.x and loc.y and ns.db.window.mapPreview ~= false and ns.MapPreview) then
@@ -1036,7 +1052,8 @@ function GW:LayoutCard(main, y, partyRows)
   local inner = CARD_PAD
   local innerW = cardW - 2 * CARD_PAD
 
-  local npc, loc = main.npc, main.location or main.area -- Rundweg: Gebiet statt Ort
+  local npc, loc = main.npc, self:CardLocation(main)
+  self.cardLocKey = locKey(loc)
   if npc or loc then
     local hasModel = npc and npc.id and ns.db.window.portrait ~= false and loadPortrait(self, npc) or false
     self.portrait:SetShown(hasModel)

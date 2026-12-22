@@ -6,6 +6,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- The small map in the step card shows where the arrow is leading you.
+  When a step names more than one place, it used to show the first one,
+  so in one step it pointed east to Rog'mar while the arrow and the world
+  map led west to Sergeant Riftan. Steps you page through with Back
+  still show their own place.
 - The NPC portrait no longer shows the creature of an earlier step. When
   the game didn't know the step's NPC yet, the old model stayed in the
   frame, so "Venture Co. Foreman" appeared as a blue raptor until the

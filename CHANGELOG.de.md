@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Die kleine Karte in der Schrittkarte zeigt, wohin der Pfeil dich
+  gerade führt. Nannte ein Schritt mehrere Orte, zeigte sie bisher den
+  ersten: In den Flusslanden lag ihr Ziel im Osten bei Rog'mar, während
+  Pfeil und Weltkarte nach Westen zu Sergeant Riftan führten. Schritte,
+  durch die du mit „Zurück“ blätterst, zeigen weiter ihren eigenen Ort.
 - Das NPC-Porträt zeigt nicht mehr die Kreatur eines früheren Schritts.
   Kannte das Spiel den NPC des Schritts noch nicht, blieb das alte
   Modell stehen, und „Großknecht der Venture Co.“ erschien bis zum

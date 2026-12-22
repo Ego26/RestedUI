@@ -225,6 +225,16 @@ function VM.FitViewport(layerW, layerH, viewW, viewH, pts, pad, maxZoomFrac, pad
   return scale, offX, -offY, fits
 end
 
+-- Ort für Karte und Zone in der Schrittkarte: beim aktuellen Schritt der Ort, zu dem der Pfeil gerade führt
+-- (Spieltest Flusslande 110: erster Ort des Schritts lag bei Rog'mar, Riftan stand im Westen); in der Vorschau
+-- oder wenn der Pfeil zu einem anderen Schritt gehört der Ort des Schritts. target wie Adapter:GetArrowTarget.
+function VM.CardLocation(loc, index, target, isPreview)
+  if isPreview or not (target and index and target.stepIndex == index and target.zone and target.x and target.y) then
+    return loc
+  end
+  return { mapID = target.zone, x = target.x * 100, y = target.y * 100 }
+end
+
 -- NPC-Porträt: SetCreature nur bei anderem NPC oder solange das Modell leer ist (kein FileID).
 -- Abfrage-Fehler oder fehlende API zählen als geladen – lieber kein Nachladen als Blinken.
 function VM.ModelNeedsLoad(prevId, id, okFile, fileId, hasApi)

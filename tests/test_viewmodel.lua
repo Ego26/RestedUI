@@ -866,6 +866,21 @@ return {
   end,
 
   -- NPC-Modell blinkte (Spieltest): nur bei anderem NPC oder leerem Modell neu laden
+  -- Spieltest 44-45 Flusslande Schritt 110: die Karte im Fenster zeigte den ersten Ort des Schritts (54.4, 46.8),
+  -- der Pfeil führte zum Ort, der gerade dran ist (Sergeant Riftan im Westen)
+  ["CardLocation: aktueller Schritt folgt dem Pfeil, sonst der Ort des Schritts"] = function()
+    local VM = load()
+    local first = { mapID = 1, x = 54.4, y = 46.8 }
+    local arrow = { stepIndex = 110, zone = 1, x = 0.309, y = 0.48 }
+    local loc = VM.CardLocation(first, 110, arrow, false)
+    T.eq(loc.mapID, 1); T.near(loc.x, 30.9, 1e-9); T.near(loc.y, 48, 1e-9)
+    T.eq(VM.CardLocation(first, 110, arrow, true), first, "Vorschau: Ort des Schritts")
+    T.eq(VM.CardLocation(first, 111, arrow, false), first, "Pfeil gehört zu einem anderen Schritt")
+    T.eq(VM.CardLocation(first, 110, nil, false), first)
+    T.eq(VM.CardLocation(first, 110, { stepIndex = 110 }, false), first, "Pfeil ohne Karte")
+    T.eq(VM.CardLocation(nil, 110, nil, false), nil)
+  end,
+
   ["ModelNeedsLoad: anderer NPC oder leer → laden; Fehler/fehlende API nicht blinken lassen"] = function()
     local VM = load()
     T.eq(VM.ModelNeedsLoad(nil, 5082, true, 119940, true), true, "erstes Mal")
