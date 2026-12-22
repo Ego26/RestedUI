@@ -38,6 +38,16 @@ function S.ItemName(item)
   return item.name
 end
 
+-- Kurzname für Listen: Schlingendorntal-Seiten heißen alle gleich und wurden abgeschnitten („Die Grünen Hügel
+-- de…“, Spieltest) → „Kap. 1 · Seite 4“; sonst der Gegenstandsname
+function S.ShortName(item)
+  if item and item.page then
+    if item.chapter then return string.format(L("SHOP_PAGE_CHAPTER"), item.chapter, item.page) end
+    return string.format(L("SHOP_PAGE"), item.page)
+  end
+  return S.ItemName(item)
+end
+
 -- Blizzard lädt das Auktionshaus erst beim ersten Öffnen: vorher gibt es AuctionHouseFrame nicht
 function S.IsAHOpen()
   local f = _G.AuctionHouseFrame
@@ -116,7 +126,7 @@ function S.Click(owner, items, button)
   elseif action == "choose" then
     local list = {}
     for _, item in ipairs(items) do
-      list[#list + 1] = { text = S.ItemName(item) or "?", fn = function() S.Search(item) end }
+      list[#list + 1] = { text = S.ShortName(item) or "?", fn = function() S.Search(item) end }
     end
     if ns.ContextMenu then ns.ContextMenu:OpenChoices(list) end
   end
@@ -145,7 +155,7 @@ function S.ListRows(step, countOf)
   local rows = {}
   for _, item in ipairs(list) do
     local have = countOf(item.id, item.bank) or 0
-    rows[#rows + 1] = { id = item.id, qty = item.qty or 1, name = item.name, have = have,
+    rows[#rows + 1] = { id = item.id, qty = item.qty or 1, name = item.name, page = item.page, chapter = item.chapter, have = have,
                         done = have >= (item.qty or 1) }
   end
   return rows

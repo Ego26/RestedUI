@@ -25,7 +25,8 @@ function SL.BuyStep()
         known.qty = math.max(known.qty or 1, item.qty or 1)
         known.bank = known.bank or item.bank
       else
-        known = { id = item.id, qty = item.qty or 1, name = item.name, bank = item.bank }
+        known = { id = item.id, qty = item.qty or 1, name = item.name, bank = item.bank, page = item.page,
+                  chapter = item.chapter }
         byId[item.id] = known
         items[#items + 1] = known
       end
@@ -145,9 +146,9 @@ function SL:Update()
   for i, data in ipairs(rows) do
     local r = f.rows[i] or createRow(f, i)
     f.rows[i] = r
-    r.item = { id = data.id, qty = data.qty, name = data.name }
+    r.item = { id = data.id, qty = data.qty, name = data.name, page = data.page, chapter = data.chapter }
     r.icon:SetTexture(itemIcon(data.id))
-    r.name:SetText(S.ItemName(r.item) or "?")
+    r.name:SetText(S.ShortName(r.item) or "?")
     r.count:SetText(string.format("%d/%d", data.have, data.qty))
     r:SetAlpha(data.done and 0.5 or 1)
     if data.done then r.tick:Show() else r.tick:Hide() end

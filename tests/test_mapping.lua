@@ -89,6 +89,10 @@ return {
     for _, p in ipairs(out.pages or {}) do ids[#ids + 1] = p.id; T.eq(p.bank, true); T.eq(p.qty, 1) end
     T.eq(table.concat(ids, ","), "2725,2728,2730,2732,2734,2735,2738,2740,2749,2750,2751", "99 gibt es nicht")
     T.eq(#out.items, 0, "keine .collect-Gegenstände dazuerfunden")
+    -- Spieltest: in der Liste hieß jede Zeile „Die Grünen Hügel de…“ – Kapitel und Seite mitgeben
+    T.eq(out.pages[1].page, 1); T.eq(out.pages[1].chapter, 1)
+    T.eq(out.pages[5].page, 10); T.eq(out.pages[5].chapter, 2)
+    T.eq(out.pages[11].page, 27); T.eq(out.pages[11].chapter, 4)
     T.eq(#out.tasks[2].items, 4); T.eq(out.tasks[2].items[1].id, 2725)
     T.eq(out.tasks[5].items, nil)
     -- dieselben Zahlen ohne die Seiten im Schritt: nichts

@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- Die Schlingendorntal-Seiten in der Einkaufsliste sagen, welche Seite
+  sie sind, etwa „Kap. 1 · Seite 4“. Alle tragen denselben langen Namen,
+  deshalb stand in jeder Zeile „Die Grünen Hügel de…“ und man sah nicht,
+  welche fehlt. Der volle Name steht weiter im Tooltip.
+
 ## [1.11.0] - 2026-12-22
 
 ### Neu

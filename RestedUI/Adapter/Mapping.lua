@@ -355,13 +355,15 @@ function Mapping.StranglethornPages(out, textOf, itemIcon)
     local text = type(textOf[task]) == "string" and ns.Text.Plain(textOf[task]) or ""
     local list = text:match(":[^:]-(%d+[%d%s,]*,[%d%s,]*%d)[%s%.]*$")
     if list then
+      -- Kapitel: erste Zahl vor dem Doppelpunkt („Kapitel.1 erfordert:“)
+      local chapter = tonumber((text:match("^(.*):") or ""):match("(%d+)"))
       local items = {}
       for n in list:gmatch("%d+") do
         n = tonumber(n)
         if n >= 1 and n <= PAGE_MAX then
           local id = PAGE_BASE + n
           if not seen[id] then
-            seen[id] = { id = id, qty = 1, bank = true }
+            seen[id] = { id = id, qty = 1, bank = true, page = n, chapter = chapter }
             pages[#pages + 1] = seen[id]
           end
           items[#items + 1] = seen[id]

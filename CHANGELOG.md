@@ -2,6 +2,15 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- The Stranglethorn pages on the shopping list say which page they are,
+  like "Ch. 1 · Page 4". All of them share the same long name, so every
+  row read "The Green Hills of…" and you couldn't tell which one was
+  missing. The full name is still in the tooltip.
+
 ## [1.11.0] - 2026-12-22
 
 ### Added

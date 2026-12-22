@@ -161,6 +161,13 @@ return {
     T.eq(S.ShowList({ ah = false, items = step.items }, true, true), false)
   end,
 
+  ["ShortName: Seiten als Kapitel und Seite, sonst der Gegenstandsname"] = function()
+    local S, ns = load()
+    T.eq(S.ShortName({ id = 2728, page = 4, chapter = 1 }), string.format(ns.L.SHOP_PAGE_CHAPTER, 1, 4))
+    T.eq(S.ShortName({ id = 2728, page = 4 }), string.format(ns.L.SHOP_PAGE, 4))
+    T.eq(S.ShortName({ id = 9, name = "Oil" }), "Oil")
+  end,
+
   -- Seiten aus dem Bank-Schritt (Schlingendorntal): ohne `#ah`, gezählt mit der Bank
   ["ListRows: Seiten zählen Taschen und Bank"] = function()
     local S = load()
