@@ -2,6 +2,17 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Added
+
+- The shopping list also covers the pages of "The Green Hills of
+  Stranglethorn". The guide only names them in text ("Chapter 1
+  requires: Pages 1, 4, 6, 8"), so the list stayed away. Now, with that
+  step running, the Auction House lists every page the guide names,
+  and pages already in your bags or your bank are checked off. A click
+  on a chapter line lets you pick one of its pages to search for.
+
 ## [1.10.0] - 2026-12-20
 
 ### Added

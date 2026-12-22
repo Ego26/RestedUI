@@ -161,6 +161,18 @@ return {
     T.eq(S.ShowList({ ah = false, items = step.items }, true, true), false)
   end,
 
+  -- Seiten aus dem Bank-Schritt (Schlingendorntal): ohne `#ah`, gezählt mit der Bank
+  ["ListRows: Seiten zählen Taschen und Bank"] = function()
+    local S = load()
+    local asked = {}
+    local count = function(id, bank) asked[id] = bank; return id == 2725 and 1 or 0 end
+    local rows = S.ListRows({ ah = false, items = {}, pages = { { id = 2725, qty = 1, bank = true },
+                                                               { id = 2728, qty = 1, bank = true } } }, count)
+    T.eq(#rows, 2); T.eq(rows[1].done, true); T.eq(rows[2].done, false)
+    T.eq(asked[2725], true, "mit Bank gezählt")
+    T.eq(S.ShowList({ pages = { { id = 2725, qty = 1, bank = true } } }, true, true), true)
+  end,
+
   -- Review: in „Nebenbei“ ersetzte der Gegenstand-Tooltip den Volltext abgeschnittener Zeilen
   ["ShowTooltip mit Vorspann: erst der Volltext, dann Gegenstände und Hinweise"] = function()
     local S = load()

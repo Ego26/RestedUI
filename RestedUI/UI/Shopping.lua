@@ -123,20 +123,28 @@ function S.Click(owner, items, button)
   return action ~= nil
 end
 
-local function bagCount(id)
+-- bank: auch, was in der Bank liegt (das Spiel kennt es, sobald die Bank einmal offen war)
+local function bagCount(id, bank)
   local get = (C_Item and C_Item.GetItemCount) or GetItemCount
   if not get then return 0 end
-  local ok, n = pcall(get, id)
+  local ok, n = pcall(get, id, bank and true or false)
   return ok and tonumber(n) or 0
 end
 
--- Zeilen der Einkaufsliste: nur für Kauf-Schritte (`#ah`) mit Gegenständen. Stand zählt die Taschen.
+-- Zeilen der Einkaufsliste: für Kauf-Schritte (`#ah`) mit Gegenständen und für die Schlingendorntal-Seiten eines
+-- Bank-Schritts (pages, siehe Mapping.StranglethornPages). Stand zählt die Taschen, bei Seiten auch die Bank.
 function S.ListRows(step, countOf)
-  if not (step and step.ah and type(step.items) == "table" and #step.items > 0) then return nil end
+  if not step then return nil end
+  local list = {}
+  if step.ah and type(step.items) == "table" then
+    for _, item in ipairs(step.items) do list[#list + 1] = item end
+  end
+  for _, item in ipairs(type(step.pages) == "table" and step.pages or {}) do list[#list + 1] = item end
+  if #list == 0 then return nil end
   countOf = countOf or bagCount
   local rows = {}
-  for _, item in ipairs(step.items) do
-    local have = countOf(item.id) or 0
+  for _, item in ipairs(list) do
+    local have = countOf(item.id, item.bank) or 0
     rows[#rows + 1] = { id = item.id, qty = item.qty or 1, name = item.name, have = have,
                         done = have >= (item.qty or 1) }
   end

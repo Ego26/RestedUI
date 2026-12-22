@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Neu
+
+- Die Einkaufsliste kennt jetzt auch die Seiten von „Die grünen Hügel
+  des Schlingendorntals“. Der Guide nennt sie nur im Text („Kapitel 1
+  erfordert: Seiten 1, 4, 6, 8“), deshalb blieb die Liste bisher weg.
+  Läuft dieser Schritt, zeigt das Auktionshaus jetzt jede Seite, die der
+  Guide nennt, und hakt ab, was schon in Taschen oder Bank liegt. Ein
+  Klick auf eine Kapitelzeile lässt dich eine ihrer Seiten suchen.
+
 ## [1.10.0] - 2026-12-20
 
 ### Neu

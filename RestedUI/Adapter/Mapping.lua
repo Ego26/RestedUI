@@ -281,6 +281,7 @@ function Mapping.MapStep(step, deps)
     end
   end
   Mapping.LinkTextItems(out, textOf, deps.itemIcon)
+  Mapping.StranglethornPages(out, textOf, deps.itemIcon)
   if deps.npcResolver and not (out.npc and out.npc.id) then
     Mapping.ResolveNpc(out, deps.npcResolver)
   end
@@ -331,6 +332,45 @@ function Mapping.LinkTextItems(out, textOf, itemIcon)
       task.items = list
     end
   end
+end
+
+-- Seiten von „Die grünen Hügel des Schlingendorntals“: Gegenstand 2724 + N (Seite 1 = 2725 … Seite 27 = 2751).
+-- Der Bank-Schritt nennt sie nur als Text („Kapitel.1 erfordert: Seiten 1,4,6,8“), ohne `.collect` (Spieltest
+-- 42-44, Bankier Newton Burnside). Nur wenn der Schritt die Seiten selbst zeigt (Symbol oder Name); die Zahlenliste
+-- hinter dem letzten Doppelpunkt, sprachunabhängig. → out.pages (Einkaufsliste, Bank zählt mit), Kapitelzeilen
+-- bekommen ihre Seiten zum Anklicken.
+local PAGE_BASE, PAGE_MAX = 2724, 27
+function Mapping.StranglethornPages(out, textOf, itemIcon)
+  local okI, icon = pcall(function() return itemIcon and itemIcon(PAGE_BASE + 1) end)
+  icon = okI and icon or nil
+  local shown = false
+  for _, task in ipairs(out.tasks) do
+    for _, ref in ipairs(Mapping.TextItemRefs(textOf[task])) do
+      if (icon and ref.icon == icon) or (ref.name and ref.name:find("Hills of Stranglethorn", 1, true)) then shown = true end
+    end
+  end
+  if not shown then return end
+  local pages, seen = {}, {}
+  for _, task in ipairs(out.tasks) do
+    local text = type(textOf[task]) == "string" and ns.Text.Plain(textOf[task]) or ""
+    local list = text:match(":[^:]-(%d+[%d%s,]*,[%d%s,]*%d)[%s%.]*$")
+    if list then
+      local items = {}
+      for n in list:gmatch("%d+") do
+        n = tonumber(n)
+        if n >= 1 and n <= PAGE_MAX then
+          local id = PAGE_BASE + n
+          if not seen[id] then
+            seen[id] = { id = id, qty = 1, bank = true }
+            pages[#pages + 1] = seen[id]
+          end
+          items[#items + 1] = seen[id]
+        end
+      end
+      if #items > 0 and not task.items then task.items = items end
+    end
+  end
+  if #pages > 0 then out.pages = pages end
 end
 
 local function plain(s) return ns.Text.Trim(ns.Text.Plain(s)):lower() end

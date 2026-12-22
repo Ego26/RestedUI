@@ -19,18 +19,22 @@ function SL.BuyStep()
   local okS, steps = pcall(A.GetActiveSteps, A)
   local items, byId = {}, {}
   for _, s in ipairs(okS and type(steps) == "table" and steps or {}) do
-    if s.ah and type(s.items) == "table" then
-      for _, item in ipairs(s.items) do
-        local known = byId[item.id]
-        if known then
-          known.qty = math.max(known.qty or 1, item.qty or 1)
-        else
-          known = { id = item.id, qty = item.qty or 1, name = item.name }
-          byId[item.id] = known
-          items[#items + 1] = known
-        end
+    local function add(item)
+      local known = byId[item.id]
+      if known then
+        known.qty = math.max(known.qty or 1, item.qty or 1)
+        known.bank = known.bank or item.bank
+      else
+        known = { id = item.id, qty = item.qty or 1, name = item.name, bank = item.bank }
+        byId[item.id] = known
+        items[#items + 1] = known
       end
     end
+    if s.ah and type(s.items) == "table" then
+      for _, item in ipairs(s.items) do add(item) end
+    end
+    -- Schlingendorntal-Seiten des Bank-Schritts (ohne `#ah`)
+    for _, item in ipairs(type(s.pages) == "table" and s.pages or {}) do add(item) end
   end
   return #items > 0 and { ah = true, items = items } or nil
 end

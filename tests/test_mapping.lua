@@ -73,6 +73,30 @@ return {
     T.eq(out.tasks[3].items[1].id, 20744)
   end,
 
+  -- Spieltest 42-44 Schlingendorntal (Bankier Newton Burnside): die Seiten stehen nur als Text im Schritt, ohne
+  -- `.collect` und ohne `#ah`. Seite N ist Gegenstand 2724 + N (wie Zygor: Page 1##2725).
+  ["Schlingendorntal-Seiten aus dem Text: Gegenstände für die Einkaufsliste und die Kapitelzeilen"] = function()
+    local M = load()
+    local icons = { [2725] = 134332 }
+    local out = M.MapStep({ index = 9, elements = {
+      { textOnly = true, text = "Überprüft Eure Bank auf fehlende |T134332:0|t[Grün Hills of Stranglethorn - Pages]" },
+      { textOnly = true, text = "|cRXP_WARN_Kapitel.1 erfordert: Seiten 1,4,6,8|r" },
+      { textOnly = true, text = "Kapitel.2 erfordert: Seiten 10, 11, 14, 16" },
+      { textOnly = true, text = "Kapitel.4 erfordert: Seiten 25,26,27,99" },
+      { textOnly = true, text = "Platziert neu gekaufte Seiten in eurer Bank." },
+    } }, deps({ itemIcon = function(id) return icons[id] end }))
+    local ids = {}
+    for _, p in ipairs(out.pages or {}) do ids[#ids + 1] = p.id; T.eq(p.bank, true); T.eq(p.qty, 1) end
+    T.eq(table.concat(ids, ","), "2725,2728,2730,2732,2734,2735,2738,2740,2749,2750,2751", "99 gibt es nicht")
+    T.eq(#out.items, 0, "keine .collect-Gegenstände dazuerfunden")
+    T.eq(#out.tasks[2].items, 4); T.eq(out.tasks[2].items[1].id, 2725)
+    T.eq(out.tasks[5].items, nil)
+    -- dieselben Zahlen ohne die Seiten im Schritt: nichts
+    local other = M.MapStep({ index = 3, elements = { { textOnly = true, text = "Kapitel.1 erfordert: Seiten 1,4" } } },
+      deps({ itemIcon = function(id) return icons[id] end }))
+    T.eq(other.pages, nil)
+  end,
+
   ["Schritt ohne #ah: ah false; ohne itemIcon keine Textzuordnung"] = function()
     local M = load()
     local out = M.MapStep({ index = 1, elements = {

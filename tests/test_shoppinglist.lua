@@ -153,6 +153,23 @@ return {
     T.eq(n2, 1)
   end,
 
+  -- Spieltest 42-44 Schlingendorntal: Bank-Schritt ohne `#ah`, Seiten nur im Text → Liste mit Bank-Stand
+  ["Seiten des Bank-Schritts: Liste am Auktionshaus, Bank zählt mit"] = function()
+    local step = { index = 9, ah = false, items = {}, pages = {
+      { id = 2725, qty = 1, bank = true }, { id = 2728, qty = 1, bank = true } } }
+    local ns, restore = load(step, ahFrame(900))
+    local bankAsked
+    _G.GetItemCount = function(id, bank) if bank then bankAsked = true end; return (bank and id == 2725) and 1 or 0 end
+    ns.ShoppingList.OnEvent("AUCTION_HOUSE_SHOW")
+    local f = ns.ShoppingList.frame
+    local shown, ticked = f and f.shown, f and f.rows[1].tick.shown
+    local second = f and f.rows[2].count.label
+    restore()
+    T.eq(shown, true); T.eq(bankAsked, true)
+    T.eq(ticked, true, "Seite 1 liegt in der Bank")
+    T.eq(second, "0/1")
+  end,
+
   -- Review: Name noch nicht im Spiel-Cache → erst der Name aus RestedXP, nach dem Laden der richtige
   ["Gegenstand-Infos nachgeladen: Liste zieht die Namen nach, versteckt bleibt sie zu"] = function()
     local ns, restore = load(ahStep(), ahFrame(900))
