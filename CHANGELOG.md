@@ -6,6 +6,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- The NPC portrait no longer shows the creature of an earlier step. When
+  the game didn't know the step's NPC yet, the old model stayed in the
+  frame, so "Venture Co. Foreman" appeared as a blue raptor until the
+  next reload. Now the portrait stays empty for a moment and loads the
+  right model as soon as the game has it.
 - The Stranglethorn pages on the shopping list say which page they are,
   like "Ch. 1 · Page 4". All of them share the same long name, so every
   row read "The Green Hills of…" and you couldn't tell which one was

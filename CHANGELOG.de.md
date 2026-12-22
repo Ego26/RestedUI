@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Das NPC-Porträt zeigt nicht mehr die Kreatur eines früheren Schritts.
+  Kannte das Spiel den NPC des Schritts noch nicht, blieb das alte
+  Modell stehen, und „Großknecht der Venture Co.“ erschien bis zum
+  nächsten Neuladen als blauer Raptor. Jetzt bleibt das Porträt kurz
+  leer und lädt das richtige Modell, sobald das Spiel es kennt.
 - Die Schlingendorntal-Seiten in der Einkaufsliste sagen, welche Seite
   sie sind, etwa „Kap. 1 · Seite 4“. Alle tragen denselben langen Namen,
   deshalb stand in jeder Zeile „Die Grünen Hügel de…“ und man sah nicht,

@@ -66,6 +66,27 @@ return {
     end)
   end,
 
+  -- Spieltest Schlingendorntal: „Großknecht der Venture Co.“ (675, noch nie gesehen) zeigte den blauen Raptor des
+  -- vorigen Schritts. Ohne Daten lässt SetCreature das alte Modell stehen; die Prüfung hielt es für geladen.
+  ["Load: unbekannte Kreatur behält nicht das vorige Modell"] = function()
+    local CC = load()
+    withTimers(function(advance)
+      local known = { [685] = 111, [675] = false }
+      local m = { cleared = 0 }
+      function m:ClearModel() self.fid = nil; self.cleared = self.cleared + 1 end
+      function m:SetCreature(id) if known[id] then self.fid = known[id] end end
+      function m:GetModelFileID() return self.fid end
+      CC.Load(m, 685, function() return true end)
+      T.eq(m.fid, 111)
+      local done
+      CC.Load(m, 675, function() return true end, function(ok) done = ok end)
+      T.eq(m.fid, nil, "kein Raptor mehr")
+      known[675] = 222 -- Server hat geantwortet
+      advance(1)
+      T.eq(m.fid, 222); T.eq(done, true)
+    end)
+  end,
+
   ["Load: anderer NPC inzwischen → aufhören"] = function()
     local CC = load()
     withTimers(function(advance, queue)

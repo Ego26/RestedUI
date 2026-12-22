@@ -115,6 +115,9 @@ end
 function CC.Load(model, id, isCurrent, done)
   -- läuft schon (Fenster aktualisiert sich alle ~2 s): keine zweite Kette
   if pending[model] == id then return true end
+  -- erst leeren: ohne Daten lässt SetCreature das vorige Modell stehen, und das galt als geladen (Spieltest: der
+  -- blaue Raptor des vorigen Schritts statt „Großknecht der Venture Co.“)
+  if model.ClearModel then pcall(model.ClearModel, model) end
   local ok = pcall(model.SetCreature, model, id)
   if not ok then if done then done(false) end return false end
   if loaded(model) then if done then done(true) end return true end
