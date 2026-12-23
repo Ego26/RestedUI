@@ -106,12 +106,12 @@ return {
   end,
 
   -- Spieltest 45-46 Tanaris („bin ich wirklich fertig?“): Fortschritt neben dem Guide, offene Quests im Tooltip
-  ["Fortschritt: ✓ bei fertig, „N offen“, sonst nichts"] = function()
+  ["Fortschritt: ✓ bei fertig, sonst „N offen“ – auch bei noch nicht angefangenen Guides"] = function()
     local M = load()
     T.eq(M.ProgressLabel({ state = "done", open = {} }).check, true)
     local open = M.ProgressLabel({ state = "open", open = { {}, {}, {} } })
     T.eq(open.text, "3 offen"); T.eq(open.check, nil)
-    T.eq(M.ProgressLabel({ state = "none", open = { {} } }), nil, "noch nicht angefangen")
+    T.eq(M.ProgressLabel({ state = "none", open = { {}, {} } }).text, "2 offen", "noch nicht angefangen")
     T.eq(M.ProgressLabel(nil), nil)
   end,
 
@@ -126,5 +126,15 @@ return {
     T.eq(#lines, 1 + M.TIP_MAX + 1); T.eq(lines[#lines], "… und " .. (15 - M.TIP_MAX) .. " weitere")
     T.eq(M.ProgressTooltip({ state = "done", open = {} }, "G", name)[1], "Alle Quests dieses Guides abgegeben")
     T.eq(M.ProgressTooltip(nil, "G", name), nil)
+    T.eq(M.ProgressTooltip({ state = "none", open = { { id = 7 } } }, "G", name)[2], "• Q7", "nicht angefangen: alle offen")
+  end,
+
+  ["Fortschritt-Tooltip: gleichnamige Teile einer Questreihe stehen in einer Zeile"] = function()
+    local M = load()
+    local names = { "Der vermisste Diplomat", "Hunger!", "Der vermisste Diplomat", "Der vermisste Diplomat" }
+    local lines = M.ProgressTooltip({ state = "open", open = { { id = 1 }, { id = 2 }, { id = 3 }, { id = 4 } } }, "G",
+      function(q) return names[q.id] end)
+    T.eq(#lines, 3)
+    T.eq(lines[2], "• Der vermisste Diplomat (3 Teile)"); T.eq(lines[3], "• Hunger!")
   end,
 }

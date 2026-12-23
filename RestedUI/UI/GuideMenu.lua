@@ -88,26 +88,35 @@ function M.BuildTree(list, opts)
 end
 
 -- Fortschritt je Guide (Spec 2026-12-23, Spieltest 45-46 Tanaris „bin ich wirklich fertig?“): Status aus
--- ns.GuideProgress → { check = true } (alle Quests abgegeben) oder { text = "N offen" }; sonst nichts
+-- ns.GuideProgress → { check = true } (alle Quests abgegeben) oder { text = "N offen" } – auch bei einem Guide,
+-- den du noch nicht angefangen hast (Spieltest: leeres Feld neben 46-47 Feralas sah nach „nichts zu tun“ aus)
 function M.ProgressLabel(status)
   if not status then return nil end
   if status.state == "done" then return { check = true } end
-  if status.state == "open" then return { text = string.format(ns.L.GUIDE_OPEN, #status.open) } end
+  if #(status.open or {}) > 0 then return { text = string.format(ns.L.GUIDE_OPEN, #status.open) } end
   return nil
 end
 
 -- Tooltip-Zeilen: Überschrift und offene Quests (name(q) → Questname), lange Listen gekürzt
 M.TIP_MAX = 12
 function M.ProgressTooltip(status, label, name)
-  if not (status and (status.state == "done" or status.state == "open")) then return nil end
+  if not status then return nil end
   if status.state == "done" then return { ns.L.GUIDE_ALL_DONE } end
+  if #(status.open or {}) == 0 then return nil end
+  -- Teile einer Questreihe heißen oft gleich (Der vermisste Diplomat ×3): eine Zeile mit Anzahl
+  local order, count = {}, {}
+  for _, q in ipairs(status.open) do
+    local n = name(q)
+    if not count[n] then order[#order + 1] = n end
+    count[n] = (count[n] or 0) + 1
+  end
   local lines = { string.format(ns.L.GUIDE_OPEN_TIP, ns.Text.Plain(label or "")) }
-  for i, q in ipairs(status.open) do
+  for i, n in ipairs(order) do
     if i > M.TIP_MAX then
-      lines[#lines + 1] = string.format(ns.L.GUIDE_OPEN_MORE, #status.open - M.TIP_MAX)
+      lines[#lines + 1] = string.format(ns.L.GUIDE_OPEN_MORE, #order - M.TIP_MAX)
       break
     end
-    lines[#lines + 1] = "• " .. name(q)
+    lines[#lines + 1] = "• " .. (count[n] > 1 and string.format(ns.L.GUIDE_OPEN_PARTS, n, count[n]) or n)
   end
   return lines
 end
