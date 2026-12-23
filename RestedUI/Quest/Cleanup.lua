@@ -36,7 +36,8 @@ function CL.Leftovers(items, ctx)
     if not keep then
       local e = byId[id]
       if not e then
-        e = { id = id, name = name, count = 0, places = {} }
+        local q = ctx.questOf and ctx.questOf[id]
+        e = { id = id, name = name, count = 0, places = {}, quest = tonumber(q) or tonumber(it.starter) }
         byId[id] = e
         out[#out + 1] = e
       end
@@ -47,18 +48,69 @@ function CL.Leftovers(items, ctx)
   return out
 end
 
--- „3 Gegenstände, 2 Quests“ (Plakette in der Leiste), nil wenn nichts da ist
-function CL.Count(nItems, nQuests, L)
+-- Nur Gegenstände für Quests dieses Guides (guideQuests = { [questId] = true })
+function CL.ForGuide(entries, guideQuests)
+  local out = {}
+  for _, e in ipairs(entries or {}) do
+    if e.quest and guideQuests and guideQuests[e.quest] then out[#out + 1] = e end
+  end
+  return out
+end
+
+local QUEST_TAGS = { accept = true, complete = true, turnin = true, turninmultiple = true }
+
+-- Quests, die ein Guide annimmt, erfüllt oder abgibt → { [questId] = true }
+function CL.GuideQuests(steps)
+  local set = {}
+  for _, step in ipairs(steps or {}) do
+    for _, el in ipairs(type(step) == "table" and step.elements or {}) do
+      if type(el) == "table" and QUEST_TAGS[el.tag] then
+        local list = type(el.ids) == "table" and el.ids or { el.questId }
+        for _, raw in ipairs(list) do
+          local id = tonumber(raw)
+          if id then set[id] = true end
+        end
+      end
+    end
+  end
+  return set
+end
+
+-- Quests dieses Guides am Guide-Ende (Nutzerwunsch). later = { refs, turnins } aus den nächsten Guides;
+-- st = { inLog, isReady, isDone } → { abandon = { … }, turnin = { … } }, aufsteigend.
+-- aufgeben: im Log, nicht fertig, kein kommender Guide macht weiter. abgeben: fertig, kein kommender Guide gibt
+-- sie ab. Was ein kommender Guide noch braucht, bleibt (RestedXPs Plan).
+function CL.QuestPlan(guideQuests, later, st)
+  local abandon, turnin = {}, {}
+  local refs = later and later.refs or {}
+  local turnins = later and later.turnins or {}
+  for id in pairs(guideQuests or {}) do
+    if st.inLog(id) and not st.isDone(id) then
+      if st.isReady(id) then
+        if not turnins[id] then turnin[#turnin + 1] = id end
+      elseif not refs[id] then
+        abandon[#abandon + 1] = id
+      end
+    end
+  end
+  table.sort(abandon)
+  table.sort(turnin)
+  return { abandon = abandon, turnin = turnin }
+end
+
+-- „3 Gegenstände, 2 aufgeben, 1 abgeben“ (Plakette in der Leiste), nil wenn nichts da ist
+function CL.Count(nItems, nAbandon, nTurnin, L)
   local parts = {}
   if (nItems or 0) > 0 then parts[#parts + 1] = nItems == 1 and L.CLEANUP_ITEM or L.CLEANUP_ITEMS:format(nItems) end
-  if (nQuests or 0) > 0 then parts[#parts + 1] = nQuests == 1 and L.CLEANUP_QUEST or L.CLEANUP_QUESTS:format(nQuests) end
+  if (nAbandon or 0) > 0 then parts[#parts + 1] = L.CLEANUP_ABANDON_N:format(nAbandon) end
+  if (nTurnin or 0) > 0 then parts[#parts + 1] = L.CLEANUP_TURNIN_N:format(nTurnin) end
   if #parts == 0 then return nil end
   return table.concat(parts, ", ")
 end
 
--- „Aufräumen · 3 Gegenstände, 2 Quests“, nil wenn nichts da ist
-function CL.Summary(nItems, nQuests, L)
-  local count = CL.Count(nItems, nQuests, L)
+-- „Aufräumen · 3 Gegenstände, 2 aufgeben, 1 abgeben“, nil wenn nichts da ist
+function CL.Summary(nItems, nAbandon, nTurnin, L)
+  local count = CL.Count(nItems, nAbandon, nTurnin, L)
   return count and (L.CLEANUP .. " · " .. count) or nil
 end
 

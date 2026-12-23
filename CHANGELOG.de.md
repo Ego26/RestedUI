@@ -53,24 +53,28 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   grau, sobald du an ihnen vorbei bist. Die Überschrift zählt die
   offenen Schritte. Abschalten unter Einstellungen → Fenster → „Offene
   Schritte in der Schrittliste zeigen“.
-- Übrige Quest-Gegenstände und Quests aufräumen. Trägst du
-  Quest-Gegenstände, die nichts mehr braucht, oder hast du Quests, die
-  nicht mehr zu deiner Route gehören, zeigt das Fenster eine kleine
-  Leiste „Aufräumen“ mit Rucksack und der Anzahl, etwa „3 Gegenstände,
-  2 Quests“. Ein Klick öffnet die
-  Liste: jeder Gegenstand mit Tooltip und einem Knopf „Löschen“, der
-  vorher nachfragt. Übrig ist ein Gegenstand nur, wenn die Quest, zu
-  der er gehört, schon abgegeben ist: die Quest, die er startet, oder
-  die, der RestedXP ihn zuordnet. Auch dann bleibt er, wenn eine Quest
-  in deinem Log ihn nennt oder ein kommender Schritt deines Guides oder
-  der nächsten Guides ihn erwähnt. Gegenstände ohne bekannte Quest
-  schlägt RestedUI nie vor, etwa Dungeon-Schlüssel, Teile für spätere
-  Quests oder Sammelseiten. Unter der Liste öffnet „Quests aufräumen“
-  RestedXPs eigenes Fenster für Quests, die nicht mehr zur Route
-  gehören. RestedXP bietet das sonst nur über einen Knopf im Questlog
-  von Blizzard an, den Karten- und Questlog-Addons verdecken. Am Ende
-  eines fertigen Guides wartet das Quest-Aufräumen auf den nächsten
-  Guide, weil RestedXP es von deinem Platz im Guide aus berechnet.
+- Aufräumen, wenn du einen Guide abschließt. Die Ansicht „Guide
+  abgeschlossen“ zeigt eine schmale Leiste „Aufräumen“ mit Rucksack und
+  der Anzahl, etwa „2 Gegenstände, 1 aufgeben, 3 abgeben“, für alles, was
+  zum Guide gehört. Ein Klick öffnet die Liste:
+  - Übrige Quest-Gegenstände, jeder mit Tooltip und einem Knopf
+    „Löschen“, der vorher nachfragt. Ein Gegenstand zählt nur, wenn die
+    Quest, zu der er gehört, schon abgegeben ist: die Quest, die er
+    startet, oder die, der RestedXP ihn zuordnet. Er bleibt trotzdem,
+    wenn eine Quest in deinem Log ihn nennt oder ein kommender Guide ihn
+    erwähnt. Gegenstände ohne bekannte Quest schlägt RestedUI nie vor,
+    etwa Dungeon-Schlüssel, Teile für spätere Quests oder Sammelseiten.
+  - Quests des Guides, die keiner der kommenden RestedXP-Guides
+    fortsetzt oder abgibt, mit einem Knopf „Aufgeben“, der vorher
+    nachfragt. RestedUI liest dafür die ganze folgende Guide-Kette. Geht
+    das nicht oder gibt es keinen nächsten Guide, bietet es nichts zum
+    Aufgeben an.
+  - Fertige Quests des Guides, die keiner der kommenden Guides abgibt,
+    mit Abgabe-NPC und Gebiet, wenn Questie sie kennt. Abgeben lohnt
+    sich noch. Ein Klick zeigt die Quest im Questlog. Quests, die
+    RestedXP später selbst abgibt, bleiben aus der Liste, so bleibt sein
+    Plan, wie er ist.
+  Während du einen Guide spielst, bleibt die Leiste aus dem Weg.
   Abschalten unter Einstellungen → Fenster → „Aufräumen anbieten“.
 - „Du bist schon da“ bei Reise-Schritten. Bringt dich ein Schritt nur
   per Ruhestein oder Flug irgendwohin und bist du schon in dem Gebiet,

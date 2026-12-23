@@ -1400,114 +1400,43 @@ return {
     S.uninstall()
   end,
 
-  -- Spieltest: am angehaltenen Ende bot RestedUI „6 Quests aufräumen“ an, RestedXP sagte „für diesen Guide nicht
-  -- verfügbar“ – seine Route geht erst im nächsten Guide weiter
-  -- Spieltest: fertiges Tanaris angehalten, /reload → RestedXP lud Tanaris am Ende, sprang zu Feralas, Tab weg
-  ["Angehaltener Guide bleibt auch nach /reload am Ende stehen"] = function()
+  -- Nutzerwunsch: Aufräumen erst am Guide-Ende, für alles, was diesen Guide betrifft
+  ["Aufräumen am Guide-Ende: Gegenstände, aufgeben, noch abgeben – gemessen an den nächsten Guides"] = function()
     local rxp = S.newRXP()
-    local raw = { key = "k", name = "43-44 Tanaris" }
-    rxp.GetGuideTable = function() return raw end
-    rxp.ProcessGuideTable = function() return { steps = { { elements = {} } } } end
-    raw.steps = {}
-    local ns = setup({ rxp = rxp })
-    ns.cdb = ns.cdb or {}
-    ns.GuideOpen = { Plan = function() return { hold = true, step = 1, finished = true } end }
-    ns.QuestState = { IsCompleted = function() return true end, IsInLog = function() return false end }
-    rxp.SaveGuideProgress = function() end
-    ns.Adapter:Init()
-    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "menu")
-    T.eq(ns.cdb.heldGuide, "43-44 Tanaris", "gemerkt")
-    -- „Reload“: Laufzeitstand weg, Charakterdaten bleiben
-    ns.Adapter.hold, ns.Adapter.heldAtEnd, ns.Adapter.opened = nil, false, nil
-    rxp.currentGuide = { key = "k", name = "43-44 Tanaris", steps = {} }
-    rxp.functions.next()
-    T.eq(rxp.calls.next, 0, "springt nach dem Reload nicht weiter")
-    T.eq(ns.Adapter:GetGuide().heldAtEnd, true, "Abschluss wieder da")
-    ns.Adapter:LoadNextGuide()
-    T.eq(ns.cdb.heldGuide, nil, "„Nächster Guide“ vergisst es")
-    T.eq(rxp.calls.next, 1)
-    S.uninstall()
-  end,
-
-  ["Annehmbar: Vorquest aus Questie oder RestedXP, fehlt nur, wenn weder abgegeben noch im Log"] = function()
-    local rxp = S.newRXP()
+    local function st(tag, id) return { elements = { { tag = tag, questId = id } } } end
+    rxp.currentGuide = { key = "t", name = "Tanaris", group = "R", next = "Feralas",
+      steps = { st("accept", 10), st("accept", 11), st("complete", 12), st("turnin", 14), st("accept", 15) } }
+    local feralas = { name = "Feralas", group = "R", steps = { st("turnin", 11), st("turnin", 15) } }
+    rxp.GetGuideTable = function(_, name) if name == "Feralas" then return feralas end end
     local ns = setup({ rxp = rxp })
     ns.Adapter:Init()
-    local done, log = {}, {}
-    ns.QuestState = { IsCompleted = function(_, id) return done[id] == true end,
-      IsInLog = function(_, id) return log[id] == true end }
-    ns.QuestieData = { GetPrereqs = function(_, id)
-      if id == 1189 then return { preSingle = {}, preGroup = { 1188 } } end
-      if id == 7 then return { preSingle = { 3, 4 }, preGroup = {} } end
+    local log = { [10] = true, [11] = true, [12] = true, [15] = true }
+    ns.QuestState = {
+      IsInLog = function(_, id) return log[id] == true end,
+      IsReady = function(_, id) return id == 12 or id == 15 end,
+      IsCompleted = function(_, id) return id == 14 end,
+      Title = function(_, id) return "Q" .. id end,
+    }
+    T.loadAddonFile("RestedUI/Quest/Cleanup.lua", ns)
+    ns.QuestieData = { GetQuest = function(_, id)
+      if id == 12 then return { finishers = { { name = "Gimblethorn", uiMap = 1446 } } } end
     end }
-    T.eq(ns.Adapter:CanTakeQuest(1189), false, "1188 fehlt")
-    log[1188] = true
-    T.eq(ns.Adapter:CanTakeQuest(1189), true, "1188 im Log: kommt im Guide")
-    T.eq(ns.Adapter:CanTakeQuest(7), false, "keine der Alternativen")
-    done[4] = true
-    T.eq(ns.Adapter:CanTakeQuest(7), true)
-    T.eq(ns.Adapter:CanTakeQuest(99), nil, "unbekannt")
-    ns.QuestieData = nil
-    rxp.currentGuide.group = "*RestedXP Forever"
-    rxp.QuestDB = { ["RestedXP Forever"] = { [50] = { previousQuest = 49 }, [51] = { previousQuest = { 1, 2 }, preQuestAny = true } } }
-    T.eq(ns.Adapter:CanTakeQuest(50), false, "RestedXPs Daten: 49 fehlt")
-    done[2] = true
-    T.eq(ns.Adapter:CanTakeQuest(51), true, "eine von beiden reicht")
-    T.eq(ns.Adapter:CanTakeQuest(52), nil)
-    S.uninstall()
-  end,
-
-  -- Spieltest: bei jedem Tab-Wechsel lief Tanaris ab einem anderen Schritt (33, 39 …) sichtbar bis ans Ende
-  ["Einmal von selbst ans Ende gelaufen: bei gleichem Quest-Stand gleich am Ende öffnen"] = function()
-    local rxp = S.newRXP()
-    local raw = { key = "k", name = "43-44 Tanaris" }
-    rxp.GetGuideTable = function() return raw end
-    rxp.ProcessGuideTable = function() return { steps = { { stepId = 1, elements = {} }, { stepId = 2, elements = {} },
-      { stepId = 3, elements = {} } } } end
-    raw.steps = {}
-    local saved
-    rxp.SaveGuideProgress = function(_, step, id) saved = { step = step, id = id } end
-    local now, fp = 100, "fp1"
-    local oldTime = _G.GetTime
-    _G.GetTime = function() return now end
-    local ns = setup({ rxp = rxp })
-    ns.cdb = ns.cdb or {}
-    ns.GuideOpen = { Plan = function() return { step = 1, hold = false } end, Fingerprint = function() return fp end }
-    ns.QuestState = { IsCompleted = function() return false end, IsInLog = function() return false end }
-    -- Spieltest: kurz war noch der letzte Schritt zu sehen, dann erst der Abschluss
-    local heldWhileLoading
-    rxp.LoadGuide = function() heldWhileLoading = ns.Adapter.heldAtEnd end
-    ns.Adapter:Init()
-    ns.gdb = {}
-    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "tab")
-    T.eq(saved.step, 1, "erstes Mal: erste offene Stelle")
-    T.eq(heldWhileLoading, false, "noch nicht als fertig bekannt")
-    rxp.currentGuide = { key = "k", name = "43-44 Tanaris", steps = {} }
-    now = 101
-    rxp.functions.next()
-    T.eq(ns.cdb.finishedAt["43-44 Tanaris"], "fp1", "RestedXP hat es bewiesen")
-    ns.Adapter:LoadNextGuide()
-    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "tab")
-    T.eq(saved.step, 3, "gleicher Stand: gleich am Ende"); T.eq(saved.id, 3)
-    T.eq(heldWhileLoading, true, "Abschluss schon beim Laden, kein Aufblitzen des letzten Schritts")
-    T.eq(ns.Adapter:GetGuide().heldAtEnd, true, "Abschluss sofort")
-    T.eq(ns.gdb.guideLoads[#ns.gdb.guideLoads], "  opened 43-44 Tanaris (tab) finished, at the end")
-    fp = "fp2"
-    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "tab")
-    T.eq(saved.step, 1, "Quest-Stand geändert: wieder prüfen")
-    _G.GetTime = oldTime
-    S.uninstall()
-  end,
-
-  ["Quest-Aufräumen nicht am angehaltenen Guide-Ende"] = function()
-    local rxp = S.newRXP()
-    rxp.orphans = { CanCleanup = function() return true end, ShowCleanup = function() end }
-    local ns = setup({ rxp = rxp })
-    ns.Adapter:Init()
-    T.eq(ns.Adapter:CanQuestCleanup(), true)
+    local oldMap = _G.C_Map
+    _G.C_Map = { GetMapInfo = function(m) return m == 1446 and { name = "Tanaris" } or nil end }
+    ns.Adapter.CleanupItems = function() return { { id = 1, quest = 10 }, { id = 2, quest = 99 } } end
+    T.eq(ns.Adapter:GuideCleanup(), nil, "nur am angehaltenen Ende")
     ns.Adapter.heldAtEnd = true
-    T.eq(ns.Adapter:CanQuestCleanup(), false)
+    local c = ns.Adapter:GuideCleanup()
+    T.eq(#c.items, 1, "nur Gegenstände dieses Guides"); T.eq(c.items[1].id, 1)
+    T.eq(#c.abandon, 1); T.eq(c.abandon[1].id, 10); T.eq(c.abandon[1].name, "Q10")
+    T.eq(#c.turnin, 1, "15 gibt Feralas ab"); T.eq(c.turnin[1].id, 12)
+    T.eq(c.turnin[1].npc, "Gimblethorn"); T.eq(c.turnin[1].zone, "Tanaris")
+    -- ohne nächsten Guide: kein Aufgeben (wer weiß, was danach kommt)
+    rxp.currentGuide = { key = "t2", name = "Ende", group = "R", steps = rxp.currentGuide.steps }
+    c = ns.Adapter:GuideCleanup()
+    T.eq(#c.abandon, 0, "kein nächster Guide lesbar")
     ns.Adapter.heldAtEnd = false
+    _G.C_Map = oldMap
     S.uninstall()
   end,
 

@@ -28,7 +28,9 @@ return {
   ["Übrig: nur, wenn RestedXP ihn einer abgegebenen Quest zuordnet"] = function()
     local CL = load()
     local done = function(q) return q == 77 end
-    T.eq(ids(CL.Leftovers({ item(1, "Altes Ei") }, ctx({ questOf = { [1] = 77 }, isDone = done }))), "1")
+    local out = CL.Leftovers({ item(1, "Altes Ei") }, ctx({ questOf = { [1] = 77 }, isDone = done }))
+    T.eq(ids(out), "1")
+    T.eq(out[1].quest, 77, "Quest, zu der er gehört")
   end,
 
   -- Spieltest: Schlaghammer von Zul'Farrak (Dungeon), Fass mit Portwein (Quest fertig, nicht abgegeben),
@@ -80,17 +82,51 @@ return {
     T.eq(n, 2); T.eq(deleted, 2); T.eq(table.concat(picked, ","), "0:1,1:3", "0:2 liegt inzwischen etwas anderes")
   end,
 
-  ["Zusammenfassung"] = function()
+  ["Zusammenfassung: Gegenstände, aufzugebende und abzugebende Quests"] = function()
     local CL = load()
     local L = { CLEANUP = "Aufräumen", CLEANUP_ITEMS = "%d Gegenstände", CLEANUP_ITEM = "1 Gegenstand",
-      CLEANUP_QUESTS = "%d Quests", CLEANUP_QUEST = "1 Quest" }
-    T.eq(CL.Summary(3, 2, L), "Aufräumen · 3 Gegenstände, 2 Quests")
-    T.eq(CL.Summary(1, 0, L), "Aufräumen · 1 Gegenstand")
-    T.eq(CL.Summary(0, 1, L), "Aufräumen · 1 Quest")
-    T.eq(CL.Summary(0, 0, L), nil)
+      CLEANUP_ABANDON_N = "%d aufgeben", CLEANUP_TURNIN_N = "%d abgeben" }
+    T.eq(CL.Summary(3, 2, 1, L), "Aufräumen · 3 Gegenstände, 2 aufgeben, 1 abgeben")
+    T.eq(CL.Summary(1, 0, 0, L), "Aufräumen · 1 Gegenstand")
+    T.eq(CL.Summary(0, 0, 0, L), nil)
     -- Plakette in der Leiste: nur die Anzahl
-    T.eq(CL.Count(3, 2, L), "3 Gegenstände, 2 Quests")
-    T.eq(CL.Count(0, 6, L), "6 Quests")
-    T.eq(CL.Count(0, 0, L), nil)
+    T.eq(CL.Count(0, 0, 4, L), "4 abgeben")
+    T.eq(CL.Count(0, 1, 0, L), "1 aufgeben")
+    T.eq(CL.Count(0, 0, 0, L), nil)
+  end,
+
+  -- Nutzerwunsch: Aufräumen erst am Guide-Ende, für alles, was diesen Guide betrifft
+  ["Quests eines Guides: Annahme, Ziel, Abgabe, auch mehrere Nummern"] = function()
+    local CL = load()
+    local set = CL.GuideQuests({
+      { elements = { { tag = "accept", questId = 1 }, { tag = "goto" } } },
+      { elements = { { tag = "complete", questId = 2, obj = 1 } } },
+      { elements = { { tag = "turnin", ids = { 3, 4 } }, { tag = "collect", id = 900, questId = 5 } } },
+    })
+    local ids = {}
+    for id in pairs(set) do ids[#ids + 1] = id end
+    table.sort(ids)
+    T.eq(table.concat(ids, ","), "1,2,3,4", "Sammeln zählt nicht als Quest des Guides")
+  end,
+
+  ["Am Guide-Ende: aufgeben, was keiner mehr braucht; abgeben, was fertig ist und keiner abgibt"] = function()
+    local CL = load()
+    local mine = { [10] = true, [11] = true, [12] = true, [13] = true, [14] = true, [15] = true }
+    local later = { refs = { [11] = true, [13] = true }, turnins = { [13] = true } }
+    local log = { [10] = true, [11] = true, [12] = true, [13] = true, [15] = true }
+    local plan = CL.QuestPlan(mine, later, {
+      inLog = function(id) return log[id] == true end,
+      isReady = function(id) return id == 12 or id == 13 end,
+      isDone = function(id) return id == 14 end,
+    })
+    T.eq(table.concat(plan.abandon, ","), "10,15", "10/15: im Log, nicht fertig, kein kommender Guide")
+    T.eq(table.concat(plan.turnin, ","), "12", "12 fertig, keiner gibt ab; 13 gibt ein kommender Guide ab")
+  end,
+
+  ["Gegenstände nur für Quests dieses Guides"] = function()
+    local CL = load()
+    local entries = { { id = 1, quest = 10 }, { id = 2, quest = 99 }, { id = 3 } }
+    local out = CL.ForGuide(entries, { [10] = true })
+    T.eq(#out, 1); T.eq(out[1].id, 1)
   end,
 }

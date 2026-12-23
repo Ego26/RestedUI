@@ -48,6 +48,26 @@ function QS:IsObjectiveDone(id, obj, objMax)
   return (have and objMax and have >= objMax) and true or false
 end
 
+-- Name der Quest, wie er im Log steht (nil = nicht im Log)
+function QS:Title(id)
+  local i = id and logIndex(id)
+  if not (i and i > 0 and _G.GetQuestLogTitle) then return nil end
+  return (_G.GetQuestLogTitle(i))
+end
+
+-- Quest aufgeben (Aufräumen am Guide-Ende, nach Rückfrage). Nicht im Kampf; die Auswahl im Questlog bleibt.
+function QS:Abandon(id)
+  local i = id and logIndex(id)
+  if not (i and i > 0) or (_G.InCombatLockdown and _G.InCombatLockdown()) then return false end
+  if not (_G.SelectQuestLogEntry and _G.SetAbandonQuest and _G.AbandonQuest) then return false end
+  local sel = _G.GetQuestLogSelection and _G.GetQuestLogSelection()
+  _G.SelectQuestLogEntry(i)
+  _G.SetAbandonQuest()
+  _G.AbandonQuest()
+  if sel and sel ~= i then _G.SelectQuestLogEntry(sel) end
+  return true
+end
+
 -- Quest im Questlog öffnen (Nutzer-Kommentar: Questname unter der Aufgabe anklickbar). Klassisches Questlog:
 -- öffnen und die Quest auswählen; moderner Client ohne Questlog-Fenster: Questkarte zur Quest. Nicht im Log: false.
 function QS:OpenInLog(id)

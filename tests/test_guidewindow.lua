@@ -99,13 +99,24 @@ return {
       if not built then
         T.loadAddonFile("RestedUI/Quest/Cleanup.lua", n)
         T.loadAddonFile("RestedUI/UI/Cleanup.lua", n)
-        n.CleanupUI.items, n.CleanupUI.quests = { { id = 1, name = "Ei", count = 1, places = {} } }, 2
+        n.CleanupUI.items = { { id = 1, name = "Ei", count = 1, places = {} } }
+        n.CleanupUI.abandon = { { id = 10, name = "Alte Quest" } }
+        n.CleanupUI.turnin = { { id = 12, name = "Versand", npc = "Gimblethorn", zone = "Tanaris" } }
+      else
+        -- Liste mit allen drei Abschnitten aufklappen (ohne pcall: Fehler fallen auf)
+        n.CleanupUI:Toggle(n.GuideWindow.cleanupRow)
       end
     end)
     T.eq(#ns.errors, 0, tostring(ns.errors[1]))
     T.truthy(GW.cleanupRow, "Leiste gebaut")
     T.eq(rawget(GW.cleanupRow, "shown"), true)
-    T.eq(rawget(GW.cleanupRow.count, "label"), "1 Gegenstand, 2 Quests")
+    T.eq(rawget(GW.cleanupRow.count, "label"), "1 Gegenstand, 1 aufgeben, 1 abgeben")
+    local p = _G.RestedUICleanup
+    T.truthy(p, "Liste gebaut")
+    T.eq(rawget(p.heads[3], "label"), "Fertig, lohnt sich noch abzugeben")
+    T.eq(rawget(p.rows[2].act.label, "label"), "Aufgeben")
+    T.eq(rawget(p.rows[3].act, "shown"), false, "abgeben: kein Knopf")
+    _G.RestedUICleanup = nil
   end,
 
   ["Abschluss wird gezeichnet: ohne Fehler, mit nächstem Guide und Feedback"] = function()

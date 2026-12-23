@@ -544,30 +544,95 @@ function Adapter:CleanupItems()
   })
 end
 
--- RestedXPs „Verwaiste Quests aufräumen“: Zahl im Hintergrund ermitteln (RestedXPs eigener Suchlauf) bzw. sein
--- Fenster öffnen. Im Hardcore-Modus und ohne Guide bietet RestedXP das nicht an.
-function Adapter:CanQuestCleanup()
-  -- am angehaltenen Ende hat RestedXP keine Route (sie geht erst im nächsten Guide weiter): „nicht verfügbar“
-  if Adapter.heldAtEnd then return false end
-  local o = rxp and rxp.orphans
-  if not (type(o) == "table" and type(o.CanCleanup) == "function" and type(o.ShowCleanup) == "function") then return false end
-  local ok, can = pcall(o.CanCleanup, o)
-  return ok and can and true or false
+-- Aufräumen am Guide-Ende (Nutzerwunsch: „erst zum Schluss vom Guide, damit nochmal alles aufgeräumt wird, was den
+-- Guide betrifft“). Gemessen an der ganzen folgenden Guide-Kette (wie RestedXPs eigenes Aufräumen an der Route):
+-- was ein kommender Guide noch braucht, bleibt. Je Guide einmal berechnet (die Kette einzulesen kostet etwas).
+local MAX_LATER = 60
+local laterCache = {}
+
+-- Schritte eines Guides, auch wenn RestedXP ihn noch nicht geladen hat (eingelesen wie in planOpen)
+local function guideSteps(g)
+  if type(g) ~= "table" then return nil end
+  local ok, steps, f = pcall(function()
+    local src = g
+    if type(src.steps) ~= "table" and rxp.FetchGuide then src = rxp:FetchGuide(g) end
+    if type(src) ~= "table" then return nil end
+    local p = rxp.ProcessGuideTable and rxp.ProcessGuideTable(src) or src
+    return type(p) == "table" and p.steps or nil, src
+  end)
+  if not (ok and type(steps) == "table") then return nil end
+  return steps, f
 end
 
-function Adapter:CountOrphanQuests(cb)
-  local o = rxp and rxp.orphans
-  if not self:CanQuestCleanup() or o.scan or o.window or (InCombatLockdown and InCombatLockdown())
-    or type(o.Scan) ~= "function" or type(o.GetQuests) ~= "function" then return false end
-  o:Scan(o.GetQuests, function(_, list) cb(type(list) == "table" and #list or 0) end)
-  return true
+local function questIdIn(guide)
+  return function(id) return tonumber(rxp.GetQuestId and rxp.GetQuestId(id, guide) or id) or tonumber(id) end
 end
 
-function Adapter:ShowQuestCleanup()
-  if not self:CanQuestCleanup() then return end
-  -- ein laufender Suchlauf (auch der fürs Zählen) würde RestedXPs Fenster blockieren; er bricht ab, sobald scan wechselt
-  rxp.orphans.scan = nil
-  rxp.orphans:ShowCleanup()
+-- { refs, turnins, read = Anzahl gelesener Guides, complete = ganze Kette gelesen }
+local function laterQuests(g)
+  local key = tostring(g.key or g.name)
+  if laterCache[key] then return laterCache[key] end
+  local out = { refs = {}, turnins = {}, read = 0, complete = true }
+  local seen, ng = { [g] = true }, nextGuideOf(g)
+  for _ = 1, MAX_LATER do
+    if not ng or seen[ng] then break end
+    seen[ng] = true
+    local steps, src = guideSteps(ng)
+    if not steps then out.complete = false; break end
+    out.read = out.read + 1
+    local qid = questIdIn(src or ng)
+    for _, step in ipairs(steps) do
+      for _, el in ipairs(type(step) == "table" and step.elements or {}) do
+        if type(el) == "table" then
+          for _, raw in ipairs(type(el.ids) == "table" and el.ids or { el.questId }) do
+            local id = tonumber(raw) and qid(raw)
+            if id then
+              out.refs[id] = true
+              if el.tag == "turnin" or el.tag == "turninmultiple" then out.turnins[id] = true end
+            end
+          end
+        end
+      end
+    end
+    ng = nextGuideOf(ng)
+  end
+  laterCache[key] = out
+  return out
+end
+
+-- → nil (nicht am Ende) oder { items, abandon = { { id, name } }, turnin = { { id, name, npc, zone } } }
+function Adapter:GuideCleanup()
+  local g = rxp and rxp.currentGuide
+  local CL, QS = ns.Cleanup, ns.QuestState
+  if not (Adapter.heldAtEnd and CL and QS and type(g) == "table" and type(g.steps) == "table") then return nil end
+  local qid = questIdIn(g)
+  local mine = {}
+  for id in pairs(CL.GuideQuests(g.steps)) do mine[qid(id)] = true end
+  local later = laterQuests(g)
+  local plan = CL.QuestPlan(mine, later, {
+    inLog = function(id) return QS:IsInLog(id) end,
+    isReady = function(id) return QS.IsReady and QS:IsReady(id) or false end,
+    isDone = function(id) return QS:IsCompleted(id) end,
+  })
+  local okI, items = pcall(self.CleanupItems, self)
+  local out = { items = CL.ForGuide(okI and items or {}, mine), abandon = {}, turnin = {} }
+  local function title(id) return QS.Title and QS:Title(id) or ("#" .. id) end
+  -- aufgeben nur, wenn die ganze folgende Kette gelesen ist: sonst braucht sie vielleicht ein späterer Guide
+  if later.read > 0 and later.complete then
+    for _, id in ipairs(plan.abandon) do out.abandon[#out.abandon + 1] = { id = id, name = title(id) } end
+  end
+  for _, id in ipairs(plan.turnin) do
+    local e = { id = id, name = title(id) }
+    local q = ns.QuestieData and ns.QuestieData.GetQuest and ns.QuestieData:GetQuest(id)
+    local fin = type(q) == "table" and type(q.finishers) == "table" and q.finishers[1]
+    if type(fin) == "table" then
+      e.npc = fin.name
+      local okM, info = pcall(function() return C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(fin.uiMap) end)
+      e.zone = okM and type(info) == "table" and info.name or nil
+    end
+    out.turnin[#out.turnin + 1] = e
+  end
+  return out
 end
 
 -- „Du bist schon da“ (ns.TravelStep, Spieltest 43-44 Tanaris): aktueller reiner Reise-Schritt, dessen Flugziel in

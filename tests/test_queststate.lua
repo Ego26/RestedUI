@@ -7,6 +7,8 @@ end
 local function clear()
   _G.C_QuestLog, _G.GetQuestLogIndexByID, _G.IsQuestFlaggedCompleted = nil, nil, nil
   _G.GetNumQuestLogEntries, _G.GetQuestLogTitle, _G.GetQuestLogLeaderBoard = nil, nil, nil
+  _G.GetQuestLogSelection, _G.SelectQuestLogEntry, _G.SetAbandonQuest, _G.AbandonQuest = nil, nil, nil, nil
+  _G.InCombatLockdown = nil
 end
 
 return {
@@ -86,6 +88,27 @@ return {
     T.eq(QS:IsObjectiveDone(1452, 2, 3), true, "RestedXP verlangt nur 3")
     T.eq(QS:IsObjectiveDone(1452, 3), false, "gibt es nicht")
     T.eq(QS:IsObjectiveDone(99, 1), false, "nicht im Log")
+    clear()
+  end,
+
+  -- Aufräumen am Guide-Ende: Name im Log und Aufgeben (Auswahl im Questlog bleibt)
+  ["Titel aus dem Log und Quest aufgeben"] = function()
+    _G.GetQuestLogIndexByID = function(id) return id == 7 and 3 or 0 end
+    _G.GetQuestLogTitle = function(i) return i == 3 and "Versand & Logistik" or "Andere", 45 end
+    local sel, abandoned = 5, {}
+    _G.GetQuestLogSelection = function() return sel end
+    _G.SelectQuestLogEntry = function(i) sel = i end
+    _G.SetAbandonQuest = function() abandoned[#abandoned + 1] = "set:" .. sel end
+    _G.AbandonQuest = function() abandoned[#abandoned + 1] = "go" end
+    local QS = load()
+    T.eq(QS:Title(7), "Versand & Logistik")
+    T.eq(QS:Title(8), nil, "nicht im Log")
+    T.eq(QS:Abandon(7), true)
+    T.eq(table.concat(abandoned, ","), "set:3,go")
+    T.eq(sel, 5, "Auswahl wie vorher")
+    T.eq(QS:Abandon(8), false, "nicht im Log")
+    _G.InCombatLockdown = function() return true end
+    T.eq(QS:Abandon(7), false, "nicht im Kampf")
     clear()
   end,
 

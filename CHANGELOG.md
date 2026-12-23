@@ -48,23 +48,27 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   you're past them, as before. The heading counts the open steps.
   RestedXP's own list only greys out the steps behind you. Turn it off
   under Settings → Window → "Show open steps in the step list".
-- Clean up leftover quest items and quests. When you carry quest items
-  that nothing needs anymore, or have quests that are no longer on your
-  route, the window shows a slim "Clean up" bar with a backpack and the
-  count, such as "3 items, 2 quests".
-  Click it for the list: every item with its tooltip and a "Delete"
-  button that asks first. An item only counts as leftover when the quest
-  it belongs to is already turned in: the quest it starts, or the one
-  RestedXP ties it to. Even then it stays when a quest in your log names
-  it or a coming step of your guide or the next guides mentions it.
-  Items without a known quest are never offered, such as dungeon keys,
-  parts for later quests or collectible pages. Below the
-  list, "Clean up quests" opens RestedXP's own window for quests that are
-  no longer on your route. RestedXP only offers that window through a
-  button in Blizzard's quest log, which map and quest log addons hide.
-  At the end of a finished guide, quest cleanup waits for the next
-  guide, because RestedXP works it out from your place in a guide.
-  Turn it off under Settings → Window → "Offer to clean up".
+- Clean up when you finish a guide. The "Guide finished" view shows a
+  slim "Clean up" bar with a backpack and the count, such as "2 items,
+  1 to abandon, 3 to turn in", for everything that belongs to the guide.
+  Click it for the list:
+  - Leftover quest items, each with its tooltip and a "Delete" button
+    that asks first. An item only counts when the quest it belongs to is
+    already turned in: the quest it starts, or the one RestedXP ties it
+    to. It still stays when a quest in your log names it or a coming
+    guide mentions it. Items without a known quest are never offered,
+    such as dungeon keys, parts for later quests or collectible pages.
+  - Quests of the guide that none of the coming RestedXP guides
+    continues or turns in, with an "Abandon" button that asks first.
+    RestedUI reads the whole chain of guides that follows. If it can't,
+    or there is no next guide, it offers nothing to abandon.
+  - Finished quests of the guide that none of the coming guides turns
+    in, with who takes them and where, if Questie knows. They're still
+    worth turning in. A click shows the quest in your quest log. Quests
+    RestedXP turns in later stay out of the list, so its plan stays as
+    it is.
+  While you play a guide, the bar stays out of the way. Turn it off
+  under Settings → Window → "Offer to clean up".
 - "You're already there" on travel steps. When a step only takes you
   somewhere by hearthstone or flight and you're already in the zone it
   flies to, the flight line says "You're already in Tanaris" with a
