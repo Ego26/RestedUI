@@ -1360,8 +1360,43 @@ return {
     ns.gdb = {}
     ns.Adapter:OpenGuide("R", "43-44 Tanaris", "menu")
     T.eq(saved.g, raw); T.eq(saved.step, 2); T.eq(saved.id, 22)
-    T.eq(ns.gdb.guideLoads[1], "  opened 43-44 Tanaris (menu) at first open step 2", "im Verlauf belegt")
+    T.eq(ns.gdb.guideLoads[1], "  opened 43-44 Tanaris (menu) at first open step 2: accept 2", "im Verlauf belegt, mit Grund")
     T.eq(rxp.calls.LoadGuide[1], raw)
+    S.uninstall()
+  end,
+
+  -- Spieltest 43-44 Tanaris: RestedUI hielt Schritt 17 für offen, RestedXP übersprang ihn und alles danach und
+  -- lud gleich Feralas. Läuft ein selbst geöffneter Guide direkt nach dem Öffnen bis ans Ende, bleibt er dort stehen.
+  ["Guide läuft gleich nach dem Öffnen durch: bleibt am Ende stehen"] = function()
+    local rxp = S.newRXP()
+    local raw = { key = "k", name = "43-44 Tanaris" }
+    rxp.GetGuideTable = function() return raw end
+    rxp.ProcessGuideTable = function() return { steps = { { stepId = 1, elements = {} } } } end
+    raw.steps = {}
+    rxp.SaveGuideProgress = function() end
+    local now = 100
+    local oldTime = _G.GetTime
+    _G.GetTime = function() return now end
+    local ns = setup({ rxp = rxp })
+    ns.GuideOpen = { Plan = function() return { step = 1, hold = false } end }
+    ns.QuestState = { IsCompleted = function() return false end, IsInLog = function() return false end }
+    ns.Adapter:Init()
+    ns.gdb = {}
+    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "menu")
+    rxp.currentGuide = { key = "k", name = "43-44 Tanaris", steps = {} }
+    now = 102
+    rxp.functions.next()
+    T.eq(rxp.calls.next, 0, "nicht gleich in den nächsten Guide")
+    T.eq(ns.Adapter:GetGuide().heldAtEnd, true, "Abschlusskarte")
+    T.eq(ns.gdb.guideLoads[#ns.gdb.guideLoads], "  held 43-44 Tanaris at the end right after opening")
+    ns.Adapter:LoadNextGuide()
+    T.eq(rxp.calls.next, 1, "„Nächster Guide“ lädt weiter")
+    -- später selbst zu Ende gespielt: RestedXP springt weiter wie gewohnt
+    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "menu")
+    now = 400
+    rxp.functions.next()
+    T.eq(rxp.calls.next, 2, "zu Ende gespielt: weiter wie gewohnt")
+    _G.GetTime = oldTime
     S.uninstall()
   end,
 

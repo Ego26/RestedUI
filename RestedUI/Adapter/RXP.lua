@@ -751,7 +751,7 @@ function Adapter:GuideKey(group, name)
 end
 
 function Adapter:LoadNextGuide()
-  Adapter.hold, Adapter.heldAtEnd = nil, false
+  Adapter.hold, Adapter.heldAtEnd, Adapter.opened = nil, false, nil
   if rxp and rxp.functions and rxp.functions.next then rxp.functions.next() end
 end
 
@@ -775,7 +775,17 @@ local function planOpen(g, how)
   local plan = ns.GuideOpen.Plan(steps, saved,
     function(id) return ns.QuestState:IsCompleted(qid(id)) end,
     function(id) return ns.QuestState:IsInLog(qid(id)) end, how)
-  if plan and plan.step then plan.stepId = steps[plan.step] and steps[plan.step].stepId end
+  if plan and plan.step then
+    local s = steps[plan.step]
+    plan.stepId = s and s.stepId
+    -- fürs Protokoll: was in diesem Schritt als offen galt (Tag und Quest)
+    local why = {}
+    for _, el in ipairs(type(s) == "table" and s.elements or {}) do
+      local id = type(el) == "table" and (el.questId or (type(el.ids) == "table" and table.concat(el.ids, "/")))
+      if id then why[#why + 1] = tostring(el.tag) .. " " .. tostring(id) end
+    end
+    plan.why = #why > 0 and table.concat(why, ", ") or nil
+  end
   return plan
 end
 
@@ -844,12 +854,14 @@ function Adapter:OpenGuide(group, name, how)
           ns.gdb.guideLoads = log
           log[#log + 1] = finished and string.format("  opened %s (%s) finished, at the end", tostring(name), tostring(how))
             or string.format("  opened %s (%s) at first open step %d", tostring(name), tostring(how), plan.step)
+              .. (plan.why and ": " .. plan.why or "")
           while #log > 20 do table.remove(log, 1) end
         end
       end
       if plan.hold then Adapter.hold = g.name end
     end
   end
+  Adapter.opened = { name = g.name, at = GetTime and GetTime() or 0 }
   rxp:LoadGuide(g)
   -- fertig: gleich „Guide abgeschlossen“, auch wenn RestedXP am letzten Schritt nicht von selbst weiterwill
   if finished and Adapter.hold == g.name then
@@ -860,6 +872,8 @@ end
 
 -- RestedXPs Sprung am Guide-Ende (SetStep über das Ende → functions.next() ohne Werte) für den gehaltenen Guide
 -- anhalten; alle anderen Aufrufe (Links im Guide, Klicks, Abfragen) unverändert
+Adapter.OPEN_RUN = 20 -- Sekunden nach dem Öffnen, in denen ein Durchlaufen bis ans Ende gehalten wird
+
 function Adapter:InstallGuideHold()
   local fns = rxp and rxp.functions
   if type(fns) ~= "table" or type(fns.next) ~= "function" or Adapter.holdInstalled then return end
@@ -876,6 +890,21 @@ function Adapter:InstallGuideHold()
         Adapter.heldAtEnd = true
         queue(ns.E.STEP_CHANGED)
       end
+      return nil
+    end
+    -- Spieltest 43-44 Tanaris: RestedUI hielt einen Schritt für offen, den RestedXP überspringt; RestedXP lief dann
+    -- gleich nach dem Öffnen bis ans Ende und lud den nächsten Guide. Selbst geöffnet heißt: am Ende stehen bleiben.
+    local o = Adapter.opened
+    if moving and not Adapter.hold and o and cur and cur.name == o.name and GetTime
+      and GetTime() - o.at <= Adapter.OPEN_RUN then
+      Adapter.hold, Adapter.heldAtEnd, Adapter.opened = cur.name, true, nil
+      if ns.gdb then
+        local log = ns.gdb.guideLoads or {}
+        ns.gdb.guideLoads = log
+        log[#log + 1] = string.format("  held %s at the end right after opening", tostring(cur.name))
+        while #log > 20 do table.remove(log, 1) end
+      end
+      queue(ns.E.STEP_CHANGED)
       return nil
     end
     -- beim Laden über eine falsche Nummer ans Ende geraten (andere Fassung): nicht weiter, RestorePlace stellt zurück
@@ -904,6 +933,7 @@ function Adapter:InstallGuideHold()
     if Adapter.hold and not (type(g) == "table" and g.name == Adapter.hold) then
       Adapter.hold, Adapter.heldAtEnd = nil, false
     end
+    if Adapter.opened and not (type(g) == "table" and g.name == Adapter.opened.name) then Adapter.opened = nil end
   end)
 end
 

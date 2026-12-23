@@ -28,7 +28,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   finished" card instead of its last step: which guide comes next, "Next
   guide", "View steps" for the step list, and a link to send RestedXP
   feedback on the guide. It stays there even when RestedXP's last step
-  would load the next guide by itself. "Back" takes you through the
+  would load the next guide by itself, or when RestedXP skips through the
+  whole guide right after you open it. "Back" takes you through the
   steps. If the next guide is already open in a tab, "Next guide"
   switches to that tab and closes the finished one. When you finish a guide while playing, RestedXP moves
   on by itself as before. Turn it off under Settings → Window → "Open

@@ -31,7 +31,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   kommt, „Nächster Guide“, „Schritte ansehen“ für die Schrittliste und
   einen Link, um RestedXP Feedback zum Guide zu schicken. Sie bleibt auch
   dann stehen, wenn RestedXPs letzter Schritt den nächsten Guide von
-  selbst laden würde. Mit „Zurück“ blätterst du durch die Schritte. Ist
+  selbst laden würde oder RestedXP den Guide gleich nach dem Öffnen
+  bis zum Ende überspringt. Mit „Zurück“ blätterst du durch die Schritte. Ist
   der nächste Guide schon in einem Tab offen, wechselt „Nächster Guide“
   dorthin und schließt den fertigen Tab. Machst du
   einen Guide beim Spielen fertig, geht RestedXP wie bisher von selbst
