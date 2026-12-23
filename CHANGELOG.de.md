@@ -23,13 +23,21 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   mit einer offenen Quest weiter vorne sah deshalb fertig aus, und
   RestedXP lud sofort den nächsten. Ein Guide, den du im Menü wählst,
   beginnt jetzt beim ersten Schritt mit einer noch offenen Quest. Ein
-  Tab behält deinen Platz, solange danach noch etwas offen ist. Ein
+  Questziel oder eine Abgabe zählt nur, wenn die Quest in deinem Log
+  ist. Eine Abgabe für eine Quest, die du nie angenommen hast, schickt
+  dich also nicht an den Anfang des Guides zurück. Ein Tab behält deinen Platz, solange danach noch etwas offen ist. Ein
   wirklich fertiger Guide bleibt offen, oben steht „Guide abgeschlossen“,
   du kannst ihn durchsehen, und „Nächster Guide“ geht weiter. Machst du
   einen Guide beim Spielen fertig, geht RestedXP wie bisher von selbst
   weiter. Abschalten unter Einstellungen → Fenster → „Ältere Guides ohne
   Überspringen öffnen“.
-
+- Die Schrittliste zeigt, welche Schritte noch offen sind. Klick auf
+  „Schritt X von Y“, und jeder Quest-Schritt zeigt, was dein Spiel
+  weiß: erledigte grau mit Häkchen, offene hell, auch wenn sie hinter
+  dir liegen. Schritte ohne Quest, etwa Laufwege, werden wie bisher
+  grau, sobald du an ihnen vorbei bist. Die Überschrift zählt die
+  offenen Schritte. Abschalten unter Einstellungen → Fenster → „Offene
+  Schritte in der Schrittliste zeigen“.
 - Leere Bank-Schritte werden übersprungen. Jede Gegenstandszeile eines
   Bank-Schritts zeigt, ob du den Gegenstand dabeihast, und was du nicht
   dabeihast, ist abgehakt. Hast du keinen der Gegenstände zum Einlagern

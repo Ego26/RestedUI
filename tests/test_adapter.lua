@@ -1229,6 +1229,23 @@ return {
   end,
 
   -- Alten Guide öffnen (Spieltest 45-46 Tanaris: gemerkt 48, offen 38 → RestedXP sprang zum nächsten Guide)
+  ["Schrittstand je Schritt aus dem Spiel, Quest-Kennung über RestedXP"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide = { name = "T", steps = {
+      { elements = { { tag = "turnin", questId = 1 } } },
+      { elements = { { tag = "goto" } } },
+      { elements = { { tag = "accept", questId = 2 } } },
+    } }
+    rxp.GetQuestId = function(id) return id + 100 end
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/Quest/GuideOpen.lua", ns)
+    ns.QuestState = { IsCompleted = function(_, id) return id == 101 end, IsInLog = function() return false end }
+    ns.Adapter:Init()
+    local st = ns.Adapter:GetStepStates()
+    T.eq(st[1], "done"); T.eq(st[2], nil); T.eq(st[3], "open")
+    S.uninstall()
+  end,
+
   ["Guide aus dem Menü: beginnt bei der ersten offenen Quest"] = function()
     local rxp = S.newRXP()
     local raw = { key = "k", name = "43-44 Tanaris" }
@@ -1249,8 +1266,10 @@ return {
     end }
     ns.QuestState = { IsCompleted = function(_, id) return id == 1 end, IsInLog = function() return false end }
     ns.Adapter:Init()
+    ns.gdb = {}
     ns.Adapter:OpenGuide("R", "43-44 Tanaris", "menu")
     T.eq(saved.g, raw); T.eq(saved.step, 2); T.eq(saved.id, 22)
+    T.eq(ns.gdb.guideLoads[1], "  opened 43-44 Tanaris (menu) at first open step 2", "im Verlauf belegt")
     T.eq(rxp.calls.LoadGuide[1], raw)
     S.uninstall()
   end,

@@ -462,6 +462,18 @@ function Adapter:GetAllSteps()
   return out
 end
 
+-- Stand je Schritt aus dem Spiel (ns.GuideOpen.StepState) für die Schrittliste: { [Schrittnummer] = "open"/"done" }
+function Adapter:GetStepStates()
+  local g = rxp and rxp.currentGuide
+  if not (g and type(g.steps) == "table" and ns.GuideOpen and ns.QuestState) then return nil end
+  local function qid(id) return tonumber(rxp.GetQuestId and rxp.GetQuestId(id, g) or id) or id end
+  local function isDone(id) return ns.QuestState:IsCompleted(qid(id)) end
+  local function inLog(id) return ns.QuestState:IsInLog(qid(id)) end
+  local out = {}
+  for i, step in ipairs(g.steps) do out[i] = ns.GuideOpen.StepState(step, isDone, inLog) end
+  return out
+end
+
 function Adapter:GoToStep(n)
   if rxp then rxp.SetStep(n) end
 end
@@ -643,7 +655,15 @@ function Adapter:OpenGuide(group, name, how)
     if not ok and ns.ReportError then ns.ReportError(plan) end
     if ok and plan then
       -- selbst gewählter Startschritt geht vor dem gemerkten Platz
-      if plan.step then rxp.SaveGuideProgress(g, plan.step, plan.stepId); Adapter.skipRestore = true end
+      if plan.step then
+        rxp.SaveGuideProgress(g, plan.step, plan.stepId); Adapter.skipRestore = true
+        if ns.gdb then -- belegt im Verlauf, warum ein Guide weiter vorn begann
+          local log = ns.gdb.guideLoads or {}
+          ns.gdb.guideLoads = log
+          log[#log + 1] = string.format("  opened %s (%s) at first open step %d", tostring(name), tostring(how), plan.step)
+          while #log > 20 do table.remove(log, 1) end
+        end
+      end
       if plan.hold then Adapter.hold = g.name end
     end
   end

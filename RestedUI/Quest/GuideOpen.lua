@@ -13,7 +13,9 @@ local function ids(el)
   return { el.questId }
 end
 
--- steht in diesem Element noch etwas aus? nil = Element ohne Quest
+-- steht in diesem Element noch etwas aus? nil = Element ohne Quest. Ziel und Abgabe nur mit Quest im Log: sonst
+-- kann man sie gar nicht machen (Spieltest 43-44 Tanaris: nie angenommene Abgabe am Anfang → Guide begann bei 1).
+-- Wird die Quest im selben Guide angenommen, ist schon die Annahme davor offen.
 local function open(el, isDone, inLog)
   if type(el) ~= "table" then return nil end
   local tag = el.tag
@@ -21,15 +23,42 @@ local function open(el, isDone, inLog)
     if el.skipIfMissing then return nil end
     for _, raw in ipairs(ids(el)) do
       local id = tonumber(raw)
-      if id and not isDone(id) then return true end
+      if id and not isDone(id) and inLog(id) then return true end
     end
     return false
   end
   local id = tonumber(el.questId)
   if not id then return nil end
   if tag == "accept" then return not isDone(id) and not inLog(id) end
-  if tag == "complete" then return not isDone(id) end
+  if tag == "complete" then return not isDone(id) and inLog(id) end
   return nil
+end
+
+-- Stand eines Schritts für die Schrittliste: "open" (etwas machbar), "done" (alles Machbare erledigt) oder nil (kein
+-- Quest-Stand, z. B. Laufen oder eine Abgabe ohne Quest im Log)
+function GO.StepState(step, isDone, inLog)
+  local anyOpen, anyDone = false, false
+  local function mark(id, canOpen)
+    if isDone(id) then anyDone = true elseif canOpen then anyOpen = true end
+  end
+  for _, el in ipairs(type(step) == "table" and step.elements or {}) do
+    if type(el) == "table" then
+      if TURNIN[el.tag] then
+        for _, raw in ipairs(ids(el)) do
+          local id = tonumber(raw)
+          if id then mark(id, inLog(id)) end
+        end
+      else
+        local id = tonumber(el.questId)
+        if id and el.tag == "accept" then
+          if inLog(id) then anyDone = true else mark(id, true) end
+        elseif id and el.tag == "complete" then
+          mark(id, inLog(id))
+        end
+      end
+    end
+  end
+  return (anyOpen and "open") or (anyDone and "done") or nil
 end
 
 -- erster Schritt ab from, in dem eine Quest noch angenommen, erledigt oder abgegeben werden muss

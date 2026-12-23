@@ -21,13 +21,21 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   the step you were at and checks from there, so a guide with an open
   quest further back looked finished and RestedXP loaded the next one
   straight away. A guide you pick in the menu now starts at the first
-  step with a quest still open. A tab keeps your place unless nothing
+  step with a quest still open. An objective or turn-in only counts
+  when the quest is in your log, so a turn-in for a quest you never
+  took doesn't send you back to the start of the guide. A tab keeps your place unless nothing
   is left after it. A guide that is really finished stays open with
   "Guide finished" in the header, so you can look through it, and "Next
   guide" moves on. When you finish a guide while playing, RestedXP moves
   on by itself as before. Turn it off under Settings → Window → "Open
   older guides without skipping".
-
+- The step list shows which steps are still open. Click "Step X of Y"
+  and every quest step shows what your game knows: done steps are grey
+  with a check mark, open steps stay bright, also when they lie behind
+  you. Steps without a quest, like walking somewhere, are grey once
+  you're past them, as before. The heading counts the open steps.
+  RestedXP's own list only greys out the steps behind you. Turn it off
+  under Settings → Window → "Show open steps in the step list".
 - Empty bank steps are skipped. Each item line of a bank step shows
   whether you carry the item, and an item you don't carry is ticked off.
   If you carry none of the items to put away, the step counts as done

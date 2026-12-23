@@ -8,6 +8,26 @@ ns.StepList = SL
 local ROW_H, WIDTH, MAX_ROWS = 24, 300, 14
 local popup
 
+-- Optik einer Zeile. state aus ns.GuideOpen.StepState; on = Schalter „Offene Schritte zeigen“. Quest-Schritte nach
+-- dem Stand aus dem Spiel (erledigt grau mit Haken, offen hell – egal wo du stehst), Schritte ohne Quest-Stand wie
+-- bisher nach Position (hinter dir grau). Der aktuelle Schritt ist gold und nie grau.
+function SL.RowLook(state, index, cur, on)
+  if index == cur then return { color = "gold", alpha = 1, check = on and state == "done" } end
+  if on and state == "done" then return { color = "muted", alpha = 0.5, check = true } end
+  if on and state == "open" then return { color = "muted", alpha = 1, check = false } end
+  return { color = "muted", alpha = index < cur and 0.5 or 1, check = false }
+end
+
+function SL.OpenCount(steps, states)
+  local n = 0
+  for _, s in ipairs(steps or {}) do if states and states[s.index] == "open" then n = n + 1 end end
+  return n
+end
+
+local function stateOn()
+  return not (ns.db and ns.db.window and ns.db.window.stepState == false)
+end
+
 local function getPopup()
   if popup then return popup end
   local W, Theme = ns.W, ns.Theme
@@ -52,6 +72,11 @@ local function getRow(p, i)
   b.text = W.Text(b, 12, "regular", "text")
   b.text:SetPoint("LEFT", 40, 0)
   b.text:SetPoint("RIGHT", -6, 0)
+  b.check = b:CreateTexture(nil, "ARTWORK")
+  b.check:SetPoint("RIGHT", -8, 0)
+  W.SetIcon(b.check, Theme.Icon("done"), 12)
+  b.check:SetVertexColor(Theme.RGBA("turnin"))
+  b.check:Hide()
   b.text:SetWordWrap(false)
   b:SetScript("OnClick", function(self, button)
     if button == "RightButton" then
@@ -78,9 +103,11 @@ function SL:Render()
       local t = step.tasks[1]
       b.num:SetText(step.index)
       b.text:SetText(t and t.text or (step.title or ""))
-      local isCur = step.index == cur
-      b.num:SetTextColor(ns.Theme.RGBA(isCur and "gold" or "muted"))
-      b:SetAlpha(step.index < cur and 0.5 or 1) -- erledigt = vor dem aktuellen
+      local look = SL.RowLook(p.states and p.states[step.index], step.index, cur, p.states ~= nil)
+      b.num:SetTextColor(ns.Theme.RGBA(look.color))
+      b:SetAlpha(look.alpha)
+      b.check:SetShown(look.check)
+      b.text:SetPoint("RIGHT", look.check and -26 or -6, 0)
       b:Show()
     else
       b:Hide()
@@ -92,8 +119,14 @@ end
 function SL:Toggle(anchor)
   local p = getPopup()
   if p:IsShown() then p:Hide(); return end
-  p.title:SetText(ns.L.STEP_LIST)
   p.steps = ns.Adapter:GetAllSteps()
+  p.states = nil
+  if stateOn() and ns.Adapter.GetStepStates then
+    local ok, states = pcall(ns.Adapter.GetStepStates, ns.Adapter)
+    if ok then p.states = states end
+  end
+  local open = SL.OpenCount(p.steps, p.states)
+  p.title:SetText(open > 0 and (ns.L.STEP_LIST .. " · " .. ns.L.GUIDE_OPEN:format(open)) or ns.L.STEP_LIST)
   -- aktuellen Schritt in die Mitte scrollen
   local cur = ns.Adapter:GetCurrentIndex() or 0
   local pos = 1
