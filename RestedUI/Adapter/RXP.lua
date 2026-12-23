@@ -922,9 +922,10 @@ function Adapter:DebugGuideSteps()
   local all = type(g) == "table" and type(g.steps) == "table" and g.steps or {}
   local parsed = 0
   for _, x in pairs(rxp.guides or {}) do if type(x) == "table" and type(x.steps) == "table" then parsed = parsed + 1 end end
-  lines[1] = string.format("guide %s group=%s shown=%d parsed=%d step=%s stepId=%s guidesParsed=%d", tostring(cur.name),
-    tostring(cur.group), #(cur.steps or {}), #all, tostring(rxp.GetGuideProgress and rxp.GetGuideProgress()),
-    tostring(RXPCData and RXPCData.currentStepId), parsed)
+  lines[1] = string.format("guide %s group=%s shown=%d parsed=%d step=%s stepId=%s guidesParsed=%d version=%s/%s",
+    tostring(cur.name), tostring(cur.group), #(cur.steps or {}), #all,
+    tostring(rxp.GetGuideProgress and rxp.GetGuideProgress()), tostring(RXPCData and RXPCData.currentStepId), parsed,
+    tostring(cur.version), tostring(type(g) == "table" and g.version))
   for i, step in ipairs(all) do
     local ok, shown = pcall(rxp.IsStepShown, step, cur)
     if ok and not shown then
@@ -953,6 +954,21 @@ function Adapter:DebugGuideSteps()
     lines[#lines + 1] = "  dungeons on: " .. table.concat(on, ",")
   end
   return lines
+end
+
+-- Jedes Laden eines Guides kurz mitschreiben (Spieltest Tanaris: nach /reload mal 76, mal 80 eingelesene Schritte,
+-- nicht vorhersagbar) – so steht der Fall in der Datei, auch wenn gerade niemand /rui debug tippt
+local LOAD_LOG_MAX = 20
+function Adapter:LogGuideLoad()
+  local cur = rxp and rxp.currentGuide
+  if not (ns.gdb and type(cur) == "table" and not cur.empty) then return end
+  local log = ns.gdb.guideLoads or {}
+  ns.gdb.guideLoads = log
+  local okP, step = pcall(rxp.GetGuideProgress)
+  log[#log + 1] = string.format("%s %s steps=%d version=%s step=%s stepId=%s",
+    date and date("%d.%m. %H:%M:%S") or "-", tostring(cur.name), #(cur.steps or {}), tostring(cur.version),
+    tostring(okP and step or nil), tostring(RXPCData and RXPCData.currentStepId))
+  while #log > LOAD_LOG_MAX do table.remove(log, 1) end
 end
 
 -- /rui debug: Pfeilziel (RestedXPs und unseres) und alle aktiven Wegpunkte desselben Schritts mit ihren Merkmalen
@@ -1576,3 +1592,4 @@ end
 ns.On(ns.E.STEP_CHANGED, reapply)
 ns.On(ns.E.TASKS_UPDATED, reapplyCurrent)
 ns.On(ns.E.GUIDE_CHANGED, reapply)
+ns.On(ns.E.GUIDE_CHANGED, function() pcall(Adapter.LogGuideLoad, Adapter) end)

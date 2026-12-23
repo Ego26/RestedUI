@@ -1086,6 +1086,20 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest Tanaris: nach /reload mal 76, mal 80 eingelesene Schritte – jedes Laden kurz mitschreiben
+  ["Guide-Laden wird mitgeschrieben: Schritte, Version, Stelle, höchstens 20 Einträge"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide = { name = "43-44 Tanaris", group = "R", version = 7, steps = { {}, {}, {} } }
+    local ns = setup({ rxp = rxp })
+    ns.gdb = {}
+    ns.Adapter:Init()
+    for _ = 1, 22 do ns.Adapter:LogGuideLoad() end
+    T.eq(#ns.gdb.guideLoads, 20)
+    local last = ns.gdb.guideLoads[20]
+    T.truthy(last:find("43%-44 Tanaris steps=3 version=7 step=3"), last)
+    S.uninstall()
+  end,
+
   -- Alten Guide öffnen (Spieltest 45-46 Tanaris: gemerkt 48, offen 38 → RestedXP sprang zum nächsten Guide)
   ["Guide aus dem Menü: beginnt bei der ersten offenen Quest"] = function()
     local rxp = S.newRXP()
