@@ -67,6 +67,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- Hiding RestedUI with the minimap button also hides the line from you
+  to the target on the world map. The line kept following you on the
+  map even though everything else was gone.
 - "Up next" no longer lists steps without any text. The last step of
   45-46 Tanaris showed up as a bare "48 ·".
 - The progress bar has no line through its middle anymore. With a

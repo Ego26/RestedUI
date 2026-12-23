@@ -451,7 +451,12 @@ local function releaseLines(kind)
   local p = linePools[kind]
   for i = 1, p.used do p.items[i]:Hide() end
   p.used = 0
+  -- nachgeführte Spielerlinie vergessen: followWorld schaltete die losgelassenen Linien sonst je Bild wieder
+  -- sichtbar (Spieltest: Minimap-Knopf aus, grüne Linie blieb) und verschob Stücke, die andere Wege weiterbenutzen
+  local h = lineHosts[kind]
+  if h then h.live = nil end
 end
+MO.LineHosts, MO.ReleaseLines = lineHosts, releaseLines
 
 -- Spielerposition; im Kampf (geheime Werte) die letzte lesbare, siehe Geo.PlayerPoint
 local function player() return ns.Geo.PlayerPoint(HBD) end

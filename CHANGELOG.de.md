@@ -73,6 +73,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Blendest du RestedUI über den Minimap-Knopf aus, verschwindet auch die
+  Linie von dir zum Ziel auf der Weltkarte. Sie lief dort weiter mit dir
+  mit, obwohl alles andere weg war.
 - „Danach“ zeigt keine Schritte ohne Text mehr. Der letzte Schritt von
   45-46 Tanaris stand dort nur als „48 ·“.
 - Der Fortschrittsbalken hat keinen Strich mehr in der Mitte. Bei

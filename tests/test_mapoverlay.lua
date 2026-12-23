@@ -638,6 +638,18 @@ return {
     T.eq(#legs, 2); T.eq(legs[1].to, fm); T.eq(legs[1].live, true); T.eq(legs[2].kind, "fly")
   end,
   -- Spieltest: Linie wurde nachgezogen (Start = Spielerposition beim letzten Neuaufbau) → erster Abschnitt „live“
+  -- Spieltest: RestedUI per Minimap-Knopf aus, die grüne Linie vom Spieler zum Ziel blieb auf der Karte – die
+  -- Nachführung je Bild kannte die losgelassenen Linien noch und schaltete sie wieder sichtbar
+  ["Linien loslassen vergisst auch die nachgeführte Spielerlinie"] = function()
+    local ns = load()
+    local MO = ns.MapOverlay
+    local host = { live = { { {}, {} } } }
+    MO.LineHosts.world = host
+    MO.ReleaseLines("world")
+    T.eq(host.live, nil)
+    MO.LineHosts.world = nil
+  end,
+
   ["erster Fußabschnitt beginnt live beim Spieler, spätere nicht"] = function()
     local ns = load()
     ns.Navigator = { leg = 1 }
