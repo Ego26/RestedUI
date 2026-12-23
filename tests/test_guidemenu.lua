@@ -104,4 +104,27 @@ return {
     local M = load()
     T.eq(#M.BuildTree({}), 0)
   end,
+
+  -- Spieltest 45-46 Tanaris („bin ich wirklich fertig?“): Fortschritt neben dem Guide, offene Quests im Tooltip
+  ["Fortschritt: ✓ bei fertig, „N offen“, sonst nichts"] = function()
+    local M = load()
+    T.eq(M.ProgressLabel({ state = "done", open = {} }).check, true)
+    local open = M.ProgressLabel({ state = "open", open = { {}, {}, {} } })
+    T.eq(open.text, "3 offen"); T.eq(open.check, nil)
+    T.eq(M.ProgressLabel({ state = "none", open = { {} } }), nil, "noch nicht angefangen")
+    T.eq(M.ProgressLabel(nil), nil)
+  end,
+
+  ["Fortschritt-Tooltip: offene Quests mit Namen, lange Listen gekürzt"] = function()
+    local M = load()
+    local name = function(q) return "Q" .. q.id end
+    local lines = M.ProgressTooltip({ state = "open", open = { { id = 1 }, { id = 2 } } }, "|cffffffff45-46 Tanaris|r", name)
+    T.eq(lines[1], "Noch offen in 45-46 Tanaris:"); T.eq(lines[2], "• Q1"); T.eq(lines[3], "• Q2"); T.eq(#lines, 3)
+    local many = {}
+    for i = 1, 15 do many[i] = { id = i } end
+    lines = M.ProgressTooltip({ state = "open", open = many }, "G", name)
+    T.eq(#lines, 1 + M.TIP_MAX + 1); T.eq(lines[#lines], "… und " .. (15 - M.TIP_MAX) .. " weitere")
+    T.eq(M.ProgressTooltip({ state = "done", open = {} }, "G", name)[1], "Alle Quests dieses Guides abgegeben")
+    T.eq(M.ProgressTooltip(nil, "G", name), nil)
+  end,
 }

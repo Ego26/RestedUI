@@ -4,6 +4,20 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Das Guide-Menü zeigt, wie weit du in jedem Guide bist: ein Häkchen,
+  wenn du alle seine Quests abgegeben hast, sonst wie viele noch offen
+  sind. Fährst du mit der Maus über einen Guide, siehst du, welche
+  Quests fehlen, mit Namen in deiner Spielsprache. RestedXP springt bei
+  einem fertigen Guide sofort zum nächsten, und öffnest du ihn noch
+  einmal, springt er gleich weiter. Deshalb konntest du bisher nicht
+  nachsehen, ob du mit 45-46 Tanaris wirklich fertig bist. Quests, die
+  nicht für deine Klasse, Rasse oder Saison gedacht sind, zählen nicht
+  mit, ebenso wenig Dungeon-Quests, die du in RestedXP abgeschaltet
+  hast. Abschalten unter Einstellungen → Fenster → „Fortschritt im
+  Guide-Menü“.
+
 ### Behoben
 
 - Die Flugkarte zeigt, wohin du fliegen sollst, auch wenn du das Ziel

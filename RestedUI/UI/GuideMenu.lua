@@ -87,6 +87,31 @@ function M.BuildTree(list, opts)
   return tree
 end
 
+-- Fortschritt je Guide (Spec 2026-12-23, Spieltest 45-46 Tanaris „bin ich wirklich fertig?“): Status aus
+-- ns.GuideProgress → { check = true } (alle Quests abgegeben) oder { text = "N offen" }; sonst nichts
+function M.ProgressLabel(status)
+  if not status then return nil end
+  if status.state == "done" then return { check = true } end
+  if status.state == "open" then return { text = string.format(ns.L.GUIDE_OPEN, #status.open) } end
+  return nil
+end
+
+-- Tooltip-Zeilen: Überschrift und offene Quests (name(q) → Questname), lange Listen gekürzt
+M.TIP_MAX = 12
+function M.ProgressTooltip(status, label, name)
+  if not (status and (status.state == "done" or status.state == "open")) then return nil end
+  if status.state == "done" then return { ns.L.GUIDE_ALL_DONE } end
+  local lines = { string.format(ns.L.GUIDE_OPEN_TIP, ns.Text.Plain(label or "")) }
+  for i, q in ipairs(status.open) do
+    if i > M.TIP_MAX then
+      lines[#lines + 1] = string.format(ns.L.GUIDE_OPEN_MORE, #status.open - M.TIP_MAX)
+      break
+    end
+    lines[#lines + 1] = "• " .. name(q)
+  end
+  return lines
+end
+
 -- Popup-UI ----------------------------------------------------------------------
 -- Zeilenarten: Überschrift (klein, gedämpft), Trenner (feine Linie), Eintrag (mit Pfeil oder Symbol)
 local ROW_H, HEADER_H, SEP_H, MAX_ROWS = 26, 22, 11, 18
@@ -175,6 +200,13 @@ local function getRow(p, i, depth)
   b.arrow:SetPoint("RIGHT", -6, 0)
   b.arrow:SetText("›")
   W.SymbolFont(b.arrow)
+  -- Fortschritt rechts: ✓ oder „N offen“
+  b.status = W.Text(b, 11, "regular", "muted")
+  b.status:SetPoint("RIGHT", -8, 0)
+  b.status:SetWordWrap(false)
+  b.check = b:CreateTexture(nil, "ARTWORK")
+  b.check:SetSize(12, 12)
+  b.check:SetPoint("RIGHT", -8, 0)
   b.line = b:CreateTexture(nil, "ARTWORK")
   b.line:SetTexture("Interface\\Buttons\\WHITE8X8")
   b.line:SetVertexColor(Theme.RGBA("border"))
@@ -203,7 +235,21 @@ local function getRow(p, i, depth)
       M:OpenLevel(depth + 1, self.node.children, self)
     else
       closeFrom(depth + 1)
+      local lines = self.node and ns.GuideProgress
+        and M.ProgressTooltip(self.node.progress, self.node.label, ns.GuideProgress.QuestName)
+      if lines and GameTooltip then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        for i, l in ipairs(lines) do
+          if i == 1 then GameTooltip:AddLine(l, 1, 0.82, 0) else GameTooltip:AddLine(l, 1, 1, 1) end
+        end
+        GameTooltip:Show()
+        self.ownsTip = true
+      end
     end
+  end)
+  b:SetScript("OnLeave", function(self)
+    if self.ownsTip and GameTooltip then GameTooltip:Hide() end
+    self.ownsTip = nil
   end)
   p.rows[i] = b
   return b
@@ -218,7 +264,25 @@ local function styleRow(b, node)
   b.hl:SetShown(plainRow)
   b:EnableMouse(plainRow)
   b.text:ClearAllPoints()
-  b.text:SetPoint("RIGHT", -18, 0)
+  -- Guide-Eintrag: Fortschritt (lädt die Quest-Liste beim ersten Anzeigen, ein Guide pro Bild)
+  local leaf = node.group and node.name and not node.children
+  node.progress = leaf and ns.GuideProgress and ns.GuideProgress:Get(node.group, node.name) or nil
+  local mark = M.ProgressLabel(node.progress)
+  b.check:SetShown(mark ~= nil and mark.check == true)
+  b.status:SetShown(mark ~= nil and mark.text ~= nil)
+  b.markW = 0
+  if mark and mark.check then
+    ns.W.SetIcon(b.check, Theme.Icon("done"), 12)
+    b.check:SetVertexColor(Theme.RGBA("turnin"))
+    b.text:SetPoint("RIGHT", b.check, "LEFT", -8, 0)
+    b.markW = 20
+  elseif mark and mark.text then
+    b.status:SetText(mark.text)
+    b.text:SetPoint("RIGHT", b.status, "LEFT", -8, 0)
+    b.markW = math.ceil(b.status:GetStringWidth() or 0) + 8
+  else
+    b.text:SetPoint("RIGHT", -18, 0)
+  end
   if node.separator then
     b.text:SetText("")
     return SEP_H
@@ -259,7 +323,7 @@ function M:RenderLevel(depth)
       b:SetPoint("TOPRIGHT", -6, -y)
       y = y + h
       if not node.separator then
-        local extra = (node.icon and 22 or 0) + (node.children and 18 or 0) + 36
+        local extra = (node.icon and 22 or 0) + (node.children and 18 or 0) + 36 + (b.markW or 0)
         local tw = b.text.GetUnboundedStringWidth and b.text:GetUnboundedStringWidth() or b.text:GetStringWidth()
         width = math.max(width, math.ceil(tw + extra))
       end
@@ -332,6 +396,12 @@ function M:Open(anchor, opts)
   actions[#actions + 1] = { label = L.GUIDE_MENU_SETTINGS, icon = "gear",
     run = function() if ns.OptionsWindow then ns.OptionsWindow:Open() end end }
   local tree = M.BuildTree(A:GetGuideList(), { showUnused = A:ShowUnusedGuides(), actions = actions })
+  -- Fortschritt geladen: offene Ebenen neu zeichnen (Häkchen erscheinen nacheinander)
+  if ns.GuideProgress then
+    ns.GuideProgress.onReady = function()
+      for d, p in ipairs(levels) do if p:IsShown() then M:RenderLevel(d) end end
+    end
+  end
   self.anchor = anchor
   trace("open import=" .. tostring(A:CanImport()))
   self:OpenLevel(1, tree, anchor)

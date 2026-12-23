@@ -1031,6 +1031,38 @@ return {
     S.uninstall()
   end,
 
+  -- Guide-Fortschritt im Menü (Spieltest 45-46 Tanaris): Abgaben aus RestedXPs aufbereitetem Guide – ungeparste Guides
+  -- über FetchGuide, Schritte nach RestedXPs Regeln (ProcessGuideTable), „falls du sie hast“ zählt nicht
+  ["Abgaben eines Guides aus RestedXPs Aufbereitung"] = function()
+    local rxp = S.newRXP()
+    local raw = { key = "k" }
+    local parsed = { steps = {} }
+    local fetched, processed = 0, 0
+    rxp.GetGuideTable = function(group, name) if group == "R" and name == "45-46 Tanaris" then return raw end end
+    function rxp:FetchGuide(g) fetched = fetched + 1; return g == raw and parsed or nil end
+    rxp.ProcessGuideTable = function(g)
+      processed = processed + 1
+      T.eq(g, parsed)
+      return { steps = {
+        { elements = { { tag = "accept", questId = 9 }, { tag = "turnin", questId = 1, text = "Turn in A" } } },
+        { elements = { { tag = "turninmultiple", ids = { 2, 3 }, text = "Turn in B, C" },
+                       { tag = "turnin", questId = 4, skipIfMissing = true },
+                       { tag = "turnin", questId = 1, text = "Turn in A" } } },
+      } }
+    end
+    rxp.GetQuestId = function(id) return id == 3 and 30 or id end
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local list = ns.Adapter:GetGuideTurnins("R", "45-46 Tanaris")
+    local ids = {}
+    for _, q in ipairs(list) do ids[#ids + 1] = q.id end
+    T.eq(table.concat(ids, ","), "1,2,30", "Abgaben, einmal je Quest, ohne „falls du sie hast“")
+    T.eq(list[1].text, "Turn in A")
+    T.eq(fetched, 1); T.eq(processed, 1)
+    T.eq(ns.Adapter:GetGuideTurnins("R", "Fehlt"), nil, "unbekannter Guide")
+    S.uninstall()
+  end,
+
   -- Flugkarte (Spieltest „zeig mir wo ich hinfliegen muss“): „.fly Ort“ des aktiven Schritts und
   -- RestedXPs Flugpunkt-Namen je Knoten
   ["Flugziel des Schritts und Flugpunkt-Namen"] = function()

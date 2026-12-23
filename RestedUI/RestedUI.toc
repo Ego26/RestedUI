@@ -44,6 +44,7 @@ Quest\QuestState.lua
 Quest\QuestCheck.lua
 Quest\XPRate.lua
 Quest\GuideQuests.lua
+Quest\GuideProgress.lua
 Quest\NpcBook.lua
 Quest\Gossip.lua
 Quest\QuestData.lua

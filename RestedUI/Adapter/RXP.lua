@@ -1182,6 +1182,33 @@ end
 
 -- Ohne Questie: alle Guides, die RestedXP schon in Schritte geparst hat (RestedXP parst
 -- sie im Hintergrund nach dem Login, inkl. Fraktions-/Klassenfilter). Jeder Guide einmal.
+-- Abgaben eines Guides { { id, text } } (Guide-Fortschritt im Menü, Spec 2026-12-23) aus RestedXPs eigener
+-- Aufbereitung: ungeparste Guides über FetchGuide, Schritte nach RestedXPs Regeln (Klasse, Rasse, Saison, Dungeons,
+-- include) über ProcessGuideTable – wie beim Laden, ohne zu laden. „Falls du sie hast“ (skipIfMissing) zählt nicht.
+local TURNIN = { turnin = true, turninmultiple = true }
+function Adapter:GetGuideTurnins(group, name)
+  local g = rxp and rxp.GetGuideTable and rxp.GetGuideTable(group, name)
+  if type(g) ~= "table" then return nil end
+  if type(g.steps) ~= "table" and rxp.FetchGuide then g = rxp:FetchGuide(g) end
+  if type(g) ~= "table" or type(g.steps) ~= "table" then return nil end
+  local p = rxp.ProcessGuideTable and rxp.ProcessGuideTable(g) or g
+  local out, seen = {}, {}
+  for _, step in ipairs(type(p) == "table" and p.steps or {}) do
+    for _, el in ipairs(type(step) == "table" and step.elements or {}) do
+      if type(el) == "table" and TURNIN[el.tag] and not el.skipIfMissing then
+        for _, raw in ipairs(el.ids or { el.questId }) do
+          local id = tonumber(rxp.GetQuestId and rxp.GetQuestId(raw, g) or raw)
+          if id and not seen[id] then
+            seen[id] = true
+            out[#out + 1] = { id = id, text = el.text }
+          end
+        end
+      end
+    end
+  end
+  return out
+end
+
 function Adapter:GetParsedGuides()
   local out, seen = {}, {}
   for _, guide in pairs(rxp and rxp.guides or {}) do

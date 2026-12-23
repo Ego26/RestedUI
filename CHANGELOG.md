@@ -4,6 +4,19 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ## [Unreleased]
 
+### Added
+
+- The guide menu shows how far you are in every guide: a check mark
+  when you have turned in all of its quests, otherwise how many are
+  still open. Hover a guide to see which quests are missing, with
+  their names in your game language. RestedXP moves on to the next
+  guide as soon as one is finished, and opening it again jumps
+  straight ahead, so until now you couldn't check whether you had
+  really finished 45-46 Tanaris. Quests that aren't meant for your
+  class, race or season don't count, nor do dungeon quests you switched
+  off in RestedXP. Turn it off under Settings → Window → "Progress in
+  the guide menu".
+
 ### Fixed
 
 - The flight map marks where to fly when you haven't learned the
