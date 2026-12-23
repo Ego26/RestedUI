@@ -25,10 +25,11 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   when the quest is in your log, so a turn-in for a quest you never
   took doesn't send you back to the start of the guide. The same goes
   for its follow-up quest in the same step, which you can't pick up
-  then. A tab keeps your place unless nothing is left after it. A guide that is really finished shows a "Guide
-  finished" card instead of its last step: which guide comes next, "Next
-  guide", "View steps" for the step list, and a link to send RestedXP
-  feedback on the guide. It stays there even when RestedXP's last step
+  then. A tab keeps your place unless nothing is left after it. A guide that is really finished shows "Guide
+  finished" instead of its last step, centred with a checkmark emblem:
+  which guide comes next, "View steps" for the step list, and a link to
+  send RestedXP feedback on the guide. "Next guide" waits at the bottom
+  of the window. It stays there even when RestedXP's last step
   would load the next guide by itself, or when RestedXP skips through the
   whole guide right after you open it. "Back" takes you through the
   steps. If the next guide is already open in a tab, "Next guide"

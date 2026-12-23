@@ -30,9 +30,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   kannst. Ein Tab behält deinen Platz, solange danach noch etwas offen
   ist. Ein
   wirklich fertiger Guide zeigt statt seines letzten
-  Schritts eine Karte „Guide abgeschlossen“: welcher Guide als Nächstes
-  kommt, „Nächster Guide“, „Schritte ansehen“ für die Schrittliste und
-  einen Link, um RestedXP Feedback zum Guide zu schicken. Sie bleibt auch
+  Schritts mittig „Guide abgeschlossen“ mit einem Häkchen-Emblem:
+  welcher Guide als Nächstes kommt, „Schritte ansehen“ für die
+  Schrittliste und einen Link, um RestedXP Feedback zum Guide zu
+  schicken. „Nächster Guide“ wartet unten im Fenster. Sie bleibt auch
   dann stehen, wenn RestedXPs letzter Schritt den nächsten Guide von
   selbst laden würde oder RestedXP den Guide gleich nach dem Öffnen
   bis zum Ende überspringt. Mit „Zurück“ blätterst du durch die Schritte. Ist
