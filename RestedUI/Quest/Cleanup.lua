@@ -47,13 +47,19 @@ function CL.Leftovers(items, ctx)
   return out
 end
 
--- „Aufräumen · 3 Gegenstände, 2 Quests“, nil wenn nichts da ist
-function CL.Summary(nItems, nQuests, L)
+-- „3 Gegenstände, 2 Quests“ (Plakette in der Leiste), nil wenn nichts da ist
+function CL.Count(nItems, nQuests, L)
   local parts = {}
   if (nItems or 0) > 0 then parts[#parts + 1] = nItems == 1 and L.CLEANUP_ITEM or L.CLEANUP_ITEMS:format(nItems) end
   if (nQuests or 0) > 0 then parts[#parts + 1] = nQuests == 1 and L.CLEANUP_QUEST or L.CLEANUP_QUESTS:format(nQuests) end
   if #parts == 0 then return nil end
-  return L.CLEANUP .. " · " .. table.concat(parts, ", ")
+  return table.concat(parts, ", ")
+end
+
+-- „Aufräumen · 3 Gegenstände, 2 Quests“, nil wenn nichts da ist
+function CL.Summary(nItems, nQuests, L)
+  local count = CL.Count(nItems, nQuests, L)
+  return count and (L.CLEANUP .. " · " .. count) or nil
 end
 
 -- Gegenstand löschen, aber nur auf Plätzen, wo er noch liegt (Taschen können sich seit der Liste geändert haben).

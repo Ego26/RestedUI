@@ -65,36 +65,63 @@ function CU:Init()
   self:Schedule(3)
 end
 
--- Zeile im Fenster bei y (nicht in der Vorschau) → neues y
+-- Leiste im Fenster bei y (nicht in der Vorschau) → neues y. Nutzerwunsch („könnte man besser darstellen“): flache
+-- Leiste über die volle Breite mit Rucksack, „Aufräumen“ und der Anzahl als goldene Plakette, statt grauer Textzeile.
+local BAR_H = 32
+
+local function buildBar(gw)
+  local W, Theme = ns.W, ns.Theme
+  local b = CreateFrame("Button", nil, gw.content)
+  b.bg = W.Panel(b, Theme.RADIUS.card, "card", "sep")
+  b.bg:SetAllPoints()
+  b.bg:SetFrameLevel(b:GetFrameLevel())
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  W.SetIcon(b.icon, Theme.Icon("collect"), 16)
+  b.icon:SetVertexColor(Theme.RGBA("gold"))
+  b.icon:SetPoint("LEFT", 10, 0)
+  b.text = W.Text(b, 12, "semibold", "text")
+  b.text:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
+  b.text:SetText(ns.L.CLEANUP)
+  b.caret = b:CreateTexture(nil, "ARTWORK")
+  W.SetIcon(b.caret, Theme.Icon("caret"), 10)
+  b.caret:SetVertexColor(Theme.RGBA("muted"))
+  b.caret:SetPoint("RIGHT", -10, 0)
+  b.pill = W.Panel(b, 9, "gold", nil, 0.18)
+  b.pill:SetHeight(18)
+  b.pill:SetPoint("RIGHT", b.caret, "LEFT", -6, 0)
+  b.count = W.Text(b.pill, 11, "semibold", "gold")
+  b.count:SetPoint("CENTER", 0, 0)
+  b:SetScript("OnClick", function(self) CU:Toggle(self) end)
+  b:SetScript("OnEnter", function(self)
+    self.bg:SetBorder("gold", 0.6)
+    self.caret:SetVertexColor(Theme.RGBA("gold"))
+  end)
+  b:SetScript("OnLeave", function(self)
+    self.bg:SetBorder("sep")
+    self.caret:SetVertexColor(Theme.RGBA("muted"))
+  end)
+  gw.cleanupRow = b
+  return b
+end
+
 function CU:Layout(gw, vm, y, width)
   self:Init()
-  local text = not vm.isPreview and self:Summary()
+  local count = not vm.isPreview and on() and ns.Cleanup and ns.Cleanup.Count(#self.items, self.quests, ns.L)
   local b = gw.cleanupRow
-  if not text then
+  if not count then
     if b then b:Hide() end
     return y
   end
-  local W, Theme = ns.W, ns.Theme
-  if not b then
-    b = CreateFrame("Button", nil, gw.content)
-    b.text = W.Text(b, 11, "semibold", "muted")
-    b.text:SetPoint("LEFT", 0, 0)
-    b.text:SetJustifyH("LEFT")
-    b.text:SetWordWrap(false)
-    b.caret = b:CreateTexture(nil, "ARTWORK")
-    W.SetIcon(b.caret, Theme.Icon("caret"), 10)
-    b.caret:SetPoint("LEFT", b.text, "RIGHT", 4, -1)
-    b:SetScript("OnClick", function(self) CU:Toggle(self) end)
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(Theme.RGBA("gold")) end)
-    b:SetScript("OnLeave", function(self) self.text:SetTextColor(Theme.RGBA("muted")) end)
-    gw.cleanupRow = b
-  end
+  b = b or buildBar(gw)
+  local P = gw.private
+  local x = P and P.CARD_X or 12
   b:ClearAllPoints()
-  b:SetPoint("TOPLEFT", gw.content, "TOPLEFT", 14, -y)
-  b:SetSize(width - 28, 16)
-  b.text:SetText(text)
+  b:SetPoint("TOPLEFT", gw.content, "TOPLEFT", x, -y)
+  b:SetSize(width - 2 * x, BAR_H)
+  b.count:SetText(count)
+  b.pill:SetWidth(math.ceil((b.count:GetStringWidth() or 40) + 16))
   b:Show()
-  return y + 16 + 10
+  return y + BAR_H + 10
 end
 
 -- Löschen mit Rückfrage; nur wo der Gegenstand noch liegt (ns.Cleanup.DeleteSafe)

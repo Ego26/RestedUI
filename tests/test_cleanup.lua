@@ -88,5 +88,9 @@ return {
     T.eq(CL.Summary(1, 0, L), "Aufräumen · 1 Gegenstand")
     T.eq(CL.Summary(0, 1, L), "Aufräumen · 1 Quest")
     T.eq(CL.Summary(0, 0, L), nil)
+    -- Plakette in der Leiste: nur die Anzahl
+    T.eq(CL.Count(3, 2, L), "3 Gegenstände, 2 Quests")
+    T.eq(CL.Count(0, 6, L), "6 Quests")
+    T.eq(CL.Count(0, 0, L), nil)
   end,
 }

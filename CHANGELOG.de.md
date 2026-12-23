@@ -53,7 +53,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - Übrige Quest-Gegenstände und Quests aufräumen. Trägst du
   Quest-Gegenstände, die nichts mehr braucht, oder hast du Quests, die
   nicht mehr zu deiner Route gehören, zeigt das Fenster eine kleine
-  Zeile „Aufräumen · 3 Gegenstände, 2 Quests“. Ein Klick öffnet die
+  Leiste „Aufräumen“ mit Rucksack und der Anzahl, etwa „3 Gegenstände,
+  2 Quests“. Ein Klick öffnet die
   Liste: jeder Gegenstand mit Tooltip und einem Knopf „Löschen“, der
   vorher nachfragt. Übrig ist ein Gegenstand nur, wenn die Quest, zu
   der er gehört, schon abgegeben ist: die Quest, die er startet, oder

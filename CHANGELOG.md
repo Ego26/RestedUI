@@ -47,7 +47,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   under Settings → Window → "Show open steps in the step list".
 - Clean up leftover quest items and quests. When you carry quest items
   that nothing needs anymore, or have quests that are no longer on your
-  route, the window shows a small "Clean up · 3 items, 2 quests" line.
+  route, the window shows a slim "Clean up" bar with a backpack and the
+  count, such as "3 items, 2 quests".
   Click it for the list: every item with its tooltip and a "Delete"
   button that asks first. An item only counts as leftover when the quest
   it belongs to is already turned in: the quest it starts, or the one
