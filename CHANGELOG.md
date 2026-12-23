@@ -6,11 +6,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
-- Walking past the Deeprun Tram entrance no longer counts as boarding.
-  In Stormwind the arrow switched to "On the way to Ironforge" just
-  because you passed the tram, and stayed there for minutes. The tram
-  runs in its own instance, so RestedUI now only treats you as on board
-  once you are inside; if you walk away, it plans the way again.
+- Walking past a tram entrance or a portal no longer counts as
+  boarding. In Stormwind the arrow switched to "On the way to
+  Ironforge" just because you passed the tram, and stayed there for
+  minutes; the portal in Darnassus did the same. Neither moves you
+  through the world, so RestedUI only treats you as on your way once
+  you are actually inside or through. If you walk away, it plans the
+  way again.
 - The hearthstone counts the real way from your home. With your
   hearthstone in Theramore and Gadgetzan as the goal, RestedUI compared
   it against walking from Theramore to Gadgetzan. Without a mount that

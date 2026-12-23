@@ -6,11 +6,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
-- Am Eingang der Tiefenbahn vorbeizulaufen gilt nicht mehr als
-  Einsteigen. In Sturmwind wechselte der Pfeil auf „Unterwegs nach
-  Ironforge“, nur weil du an der Tram vorbeigegangen bist, und blieb
-  minutenlang dabei. Die Tram fährt in einer eigenen Instanz, deshalb
-  zählst du erst als eingestiegen, wenn du drin bist. Gehst du weg,
+- An einem Tram-Eingang oder einem Portal vorbeizulaufen gilt nicht
+  mehr als Einsteigen. In Sturmwind wechselte der Pfeil auf „Unterwegs
+  nach Ironforge“, nur weil du an der Tram vorbeigegangen bist, und
+  blieb minutenlang dabei. Beim Portal in Darnassus war es genauso.
+  Beide bewegen dich nicht durch die Welt, deshalb zählst du erst als
+  unterwegs, wenn du wirklich drin oder hindurch bist. Gehst du weg,
   plant RestedUI den Weg neu.
 - Der Ruhestein rechnet ab dem Heimatort mit dem echten Weg. Mit
   Ruhestein in Theramore und Ziel Gadgetzan verglich RestedUI ihn mit

@@ -667,6 +667,25 @@ return {
     T.eq(s.status, "ok"); T.eq(s.point.wx, 300); T.eq(s.hint, nil)
   end,
 
+  -- wie die Tram: ein Portal bringt einen sofort hin – daneben weitergehen ist nicht „Unterwegs“
+  ["Portal: am Portal vorbeigehen ist nicht unterwegs"] = function()
+    local ns = load()
+    local w = world({ target = { wx = 600, wy = 950, instance = 0 } })
+    w.deps.islands = function()
+      return { { instance = 0, poly = { { -500, -500 }, { 1000, -500 }, { 1000, 800 }, { -500, 800 } },
+        portal = { kind = "portal", sec = 5, inside = { wx = 50, wy = 0, instance = 0, name = "Darnassus" },
+                   outside = { wx = 500, wy = 900, instance = 0, name = "Rut'theran Village" } } } }
+    end
+    ns.Navigator:SetDeps(w.deps)
+    ns.Navigator:Compute(0)
+    w.player = { wx = 48, wy = 0, instance = 0 } -- am Portal
+    ns.Navigator:Compute(1)
+    w.player = { wx = 50, wy = 40, instance = 0 } -- daran vorbei
+    local s = ns.Navigator:Compute(2)
+    T.eq(s.status, "ok", "nicht „Unterwegs“")
+    T.eq(s.hint, "Nimm das Portal nach Rut'theran Village")
+  end,
+
   -- Spieltest Sturmwind → Gadgetzan, Ruhestein Theramore: der Ruhestein wurde gegen „zu Fuß von Theramore nach
   -- Gadgetzan“ gerechnet. Ohne Reittier war das zu langsam → Tram/Schiff statt Ruhestein. Ab dem Heimatort zählt
   -- der echte Weg (Flug), die Linie zeigt ihn auch.

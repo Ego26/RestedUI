@@ -19,6 +19,8 @@ Nav.TRAM_PLATFORM = 120  -- yd: so nah am Ausgang (in der Tiefenbahn) steht man 
 
 local TRANSPORT_HINT = { ship = "NAV_SHIP_TO", zeppelin = "NAV_ZEPPELIN_TO", tram = "NAV_TRAM_TO",
   portal = "NAV_PORTAL_TO" }
+-- ohne Fahrt in der Welt: unterwegs ist man hier nie im selben Gebiet wie der Einstieg (Schiff/Zeppelin schon)
+local INSTANT = { tram = true, portal = true }
 
 function Nav:SetDeps(deps)
   self.deps = deps
@@ -296,8 +298,8 @@ function Nav:SkipDoneLegs(player, replanned, now)
       return not replanned and player.instance == leg.from.instance and dist(player, leg.from) > Nav.FM_LEFT
     elseif player.instance == leg.to.instance and dist(player, leg.to) <= Nav.ARRIVE_RADIUS then
       self.leg, self.boarded = self.leg + 1, false
-    elseif leg.kind == "tram" and player.instance == leg.from.instance and dist(player, leg.from) > Nav.BOARD_RADIUS then
-      -- Bahneingang: die Tram fährt in einer eigenen Instanz – wer daneben weitergeht, ist nicht eingestiegen
+    elseif INSTANT[leg.kind] and player.instance == leg.from.instance and dist(player, leg.from) > Nav.BOARD_RADIUS then
+      -- Tram (eigene Instanz) und Portal (Sprung ans Ziel): wer daneben weitergeht, ist nicht eingestiegen
       -- (Spieltest Sturmwind: „Unterwegs nach Ironforge“). Weggegangen: neu planen wie beim Flugmeister
       self.boarded = false
       return not replanned and dist(player, leg.from) > Nav.FM_LEFT
