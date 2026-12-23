@@ -625,12 +625,7 @@ local function buildFooter(self, f)
   self.prevButton = W.FollowOpacity(W.Button(footer, L("PREV"), "secondary", function() GW:Back() end))
   self.prevButton:SetPoint("LEFT", 12, 2)
   self.prevButton:SetPoint("RIGHT", footer, "CENTER", -4, 2)
-  self.nextButton = W.Button(footer, L("NEXT"), "primary", function(btn)
-    if GW.previewIndex then GW:Forward()
-    elseif GW.nextIsGuide then ns.Adapter:LoadNextGuide()
-    elseif GW.endNoNext then if ns.GuideMenu then ns.GuideMenu:Open(btn) end
-    else ns.Adapter:NextStep() end
-  end)
+  self.nextButton = W.Button(footer, L("NEXT"), "primary", function(btn) GW:Next(btn) end)
   W.FollowOpacity(self.nextButton)
   self.nextButton:SetPoint("LEFT", footer, "CENTER", 4, 2)
   self.nextButton:SetPoint("RIGHT", -12, 2)
@@ -1776,6 +1771,28 @@ function GW:Back()
   local list = self:HistoryList()
   local c = ns.History.Back(list, self.previewCursor, ns.Adapter:GetCurrentIndex())
   if c then self:ShowPreview(list[c], c) end
+end
+
+-- Fuß-Knopf „Weiter“ und die Taste dazu: in der Vorschau vorwärts, am Guide-Ende der nächste Guide (ohne
+-- nächsten das Guide-Menü), sonst der nächste Schritt
+function GW:Next(anchor)
+  if self.previewIndex then self:Forward()
+  elseif self.nextIsGuide then ns.Adapter:LoadNextGuide()
+  elseif self.endNoNext then self:ChooseGuide(anchor)
+  else ns.Adapter:NextStep() end
+end
+
+-- Tasten, die etwas im Fenster zeigen (Zurück, Guide wählen): Fenster zurückholen, auch aus dem Fokus-Modus
+function GW:Reveal()
+  if not self.frame then return false end
+  self:LeaveFocus()
+  if ns.db.window.shown == false then self:SetShown(true) end
+  return true
+end
+
+function GW:ChooseGuide(anchor)
+  if not (self:Reveal() and ns.GuideMenu) then return end
+  ns.GuideMenu:Open(anchor or self.titleButton)
 end
 
 function GW:Forward()

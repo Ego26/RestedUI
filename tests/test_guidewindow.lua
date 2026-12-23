@@ -68,7 +68,7 @@ local function build(tweak)
   end)
   restore()
   T.truthy(ok, tostring(err))
-  return ns.GuideWindow
+  return ns.GuideWindow, ns
 end
 
 -- aktueller Schritt mit Quest 9 (zwei Ziele), einer Aufgabe ohne Quest und Quest 11
@@ -135,6 +135,92 @@ return {
   end,
 
   -- Spieltest: beim Skalieren rutschte das Fenster weg – die linke obere Ecke (Kopf) bleibt stehen
+  -- Nutzerwunsch: mehr Tasten in der Tastenbelegung (Fenster, Weiter, Zurück, Guide wählen)
+  ["Tasten: Weiter macht dasselbe wie der Fuß-Knopf"] = function()
+    local n = { next = 0, loads = 0 }
+    local GW = build(function(ns)
+      ns.Adapter.IsReady = function() return true end
+      ns.Adapter.NextStep = function() n.next = n.next + 1 end
+      ns.Adapter.LoadNextGuide = function() n.loads = n.loads + 1 end
+      ns.GuideMenu = { Open = function(_, anchor) n.menu = anchor end }
+    end)
+    GW.Refresh = function() end
+    GW.previewIndex, GW.nextIsGuide, GW.endNoNext = nil, false, false
+    RestedUI_Next()
+    T.eq(n.next, 1, "nächster Schritt")
+    GW.nextIsGuide = true
+    RestedUI_Next()
+    T.eq(n.loads, 1, "am Ende: nächster Guide")
+    GW.nextIsGuide, GW.endNoNext = false, true
+    RestedUI_Next()
+    T.truthy(n.menu, "Ende ohne nächsten Guide: Guide-Menü")
+    GW.endNoNext = false
+    local fwd = 0
+    GW.previewIndex, GW.Forward = 12, function() fwd = fwd + 1 end
+    RestedUI_Next()
+    T.eq(fwd, 1, "in der Vorschau: vorwärts")
+    T.eq(n.next, 1)
+  end,
+
+  ["Tasten: Zurück und Guide wählen holen das Fenster aus dem Fokus-Modus"] = function()
+    local n = { back = 0 }
+    local GW, ns = build(function(ns)
+      ns.Adapter.IsReady = function() return true end
+      ns.GuideMenu = { Open = function(_, anchor) n.menu = anchor end }
+      ns.FocusBar = { SetEnabled = function(_, on) ns.db.focus.enabled = on end }
+    end)
+    GW.Refresh = function() end
+    GW.Back = function() n.back = n.back + 1 end
+    local db = ns.db
+    db.focus.enabled, db.window.shown = true, false
+    RestedUI_Back()
+    T.eq(n.back, 1)
+    T.eq(db.focus.enabled, false, "Fokus-Modus aus")
+    T.eq(db.window.shown, true, "Fenster wieder da")
+    db.window.shown = false
+    RestedUI_ChooseGuide()
+    T.eq(db.window.shown, true)
+    T.eq(n.menu, GW.titleButton, "Menü am Guide-Titel")
+  end,
+
+  ["Tasten: Fenster ein/aus; ohne RestedXP tun alle nichts"] = function()
+    local ready, n = true, { next = 0 }
+    local GW, ns = build(function(ns)
+      ns.Adapter.IsReady = function() return ready end
+      ns.Adapter.NextStep = function() n.next = n.next + 1 end
+      ns.FocusBar = { SetEnabled = function(_, on) ns.db.focus.enabled = on end }
+    end)
+    GW.Refresh = function() end
+    local db = ns.db
+    db.window.shown = true
+    RestedUI_ToggleWindow()
+    T.eq(db.window.shown, false)
+    RestedUI_ToggleWindow()
+    T.eq(db.window.shown, true)
+    -- im Fokus-Modus ist das Fenster weg: die Taste holt es zurück, statt es „auszuschalten“
+    db.focus.enabled = true
+    RestedUI_ToggleWindow()
+    T.eq(db.focus.enabled, false, "Fokus-Modus aus")
+    T.eq(db.window.shown, true, "Fenster da")
+    ready = false
+    RestedUI_ToggleWindow(); RestedUI_Next(); RestedUI_Back(); RestedUI_ChooseGuide()
+    T.eq(db.window.shown, true)
+    T.eq(n.next, 0)
+  end,
+
+  ["Tasten: jede Belegung in Bindings.xml hat einen Namen"] = function()
+    local ns = load()
+    local f = assert(io.open("RestedUI/Bindings.xml", "rb")); local xml = f:read("*a"); f:close()
+    local count = 0
+    for name, body in xml:gmatch('<Binding name="([^"]+)"[^>]*>([^<]*)') do
+      count = count + 1
+      T.truthy(type(_G["BINDING_NAME_" .. name]) == "string", "Name fehlt: " .. name)
+      local fn = body:match("(RestedUI_%w+)%(%)")
+      if not name:find("^CLICK ") then T.truthy(fn and type(_G[fn]) == "function", "Funktion fehlt: " .. name) end
+    end
+    T.eq(count, 6)
+    T.eq(BINDING_HEADER_RESTEDUI, "RestedUI")
+  end,
   ["Fenster skalieren: linke obere Ecke bleibt am selben Bildschirmort"] = function()
     local ns
     local GW = build(function(n) ns = n end)

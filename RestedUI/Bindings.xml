@@ -1,5 +1,17 @@
 <Bindings>
-  <Binding name="RESTEDUI_FOCUS" header="RESTEDUI" category="BINDING_HEADER_RESTEDUI">
+  <Binding name="RESTEDUI_WINDOW" header="RESTEDUI" category="BINDING_HEADER_RESTEDUI">
+    RestedUI_ToggleWindow()
+  </Binding>
+  <Binding name="RESTEDUI_NEXT" category="BINDING_HEADER_RESTEDUI">
+    RestedUI_Next()
+  </Binding>
+  <Binding name="RESTEDUI_BACK" category="BINDING_HEADER_RESTEDUI">
+    RestedUI_Back()
+  </Binding>
+  <Binding name="RESTEDUI_GUIDES" category="BINDING_HEADER_RESTEDUI">
+    RestedUI_ChooseGuide()
+  </Binding>
+  <Binding name="RESTEDUI_FOCUS" category="BINDING_HEADER_RESTEDUI">
     RestedUI_ToggleFocus()
   </Binding>
   <Binding name="CLICK RestedUIMarkNpc:LeftButton" category="BINDING_HEADER_RESTEDUI"/>

@@ -322,6 +322,34 @@ function RestedUI_ToggleFocus()
   if ns.FocusBar and ns.db then ns.FocusBar:SetEnabled(not ns.db.focus.enabled) end
 end
 
+-- Tastenbelegung (Bindings.xml): dieselben Wege wie die Knöpfe im Fenster; ohne RestedXP nichts tun
+local function window()
+  local gw = ns.Adapter and ns.Adapter:IsReady() and ns.GuideWindow
+  return gw and gw.frame and gw or nil
+end
+
+-- im Fokus-Modus ist das Fenster weg: dann holt die Taste es zurück
+function RestedUI_ToggleWindow()
+  local gw = window()
+  if not gw then return end
+  if ns.db.focus.enabled then gw:Reveal() else gw:Toggle() end
+end
+
+function RestedUI_Next()
+  local gw = window()
+  if gw then gw:Next() end
+end
+
+function RestedUI_Back()
+  local gw = window()
+  if gw and gw:Reveal() then gw:Back() end
+end
+
+function RestedUI_ChooseGuide()
+  local gw = window()
+  if gw then gw:ChooseGuide() end
+end
+
 -- Verlauf besuchter Schritte (pro Charakter, pro Guide) für „Zurück“ -----------
 function ns.RecordHistory()
   local A = ns.Adapter
@@ -562,6 +590,10 @@ end
 
 BINDING_HEADER_RESTEDUI = "RestedUI"
 BINDING_NAME_RESTEDUI_FOCUS = ns.L.BINDING_FOCUS
+BINDING_NAME_RESTEDUI_WINDOW = ns.L.BINDING_WINDOW
+BINDING_NAME_RESTEDUI_NEXT = ns.L.BINDING_NEXT
+BINDING_NAME_RESTEDUI_BACK = ns.L.BINDING_BACK
+BINDING_NAME_RESTEDUI_GUIDES = ns.L.BINDING_GUIDES
 _G["BINDING_NAME_CLICK RestedUIMarkNpc:LeftButton"] = ns.L.BINDING_MARK_NPC
 
 if SlashCmdList then

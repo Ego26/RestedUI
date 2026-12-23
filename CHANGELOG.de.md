@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Neu
 
+- Vier neue Tasten unter Optionen → Tastenbelegung → RestedUI, alle
+  unbelegt, bis du sie setzt: „Guide-Fenster ein/aus“, „Nächster
+  Schritt“ (tut, was der Knopf unten tut: am Ende eines Guides lädt sie
+  den nächsten), „Zurück zum vorigen Schritt“ und „Guide wählen“. Zurück
+  und Guide wählen holen das Fenster zurück, auch aus dem Fokus-Modus,
+  ebenso die Fenster-Taste, solange der Fokus-Modus an ist. Dazu kommen
+  die zwei Tasten, die es schon gab: Fokus-Modus und NPC des Schritts
+  markieren.
 - Das Guide-Menü zeigt, wie weit du in jedem Guide bist: ein Häkchen,
   wenn du alle seine Quests abgegeben hast, sonst wie viele noch offen
   sind. Fährst du mit der Maus über einen Guide, siehst du, welche
@@ -96,8 +104,7 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 ### Behoben
 
 - RestedUI hat in der Tastenbelegung einen eigenen Eintrag, direkt neben
-  RestedXP. Seine zwei Tasten, Fokus-Modus und NPC des Schritts
-  markieren, steckten im allgemeinen Bereich „AddOns“, deshalb führte
+  RestedXP. Seine Tasten steckten im allgemeinen Bereich „AddOns“, deshalb führte
   Optionen → Tastenbelegung → RestedUI ins Leere.
 - Blendest du RestedUI über den Minimap-Knopf aus, verschwindet auch die
   Linie von dir zum Ziel auf der Weltkarte. Sie lief dort weiter mit dir
