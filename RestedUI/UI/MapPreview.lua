@@ -280,7 +280,9 @@ local function routeLegs(player, targetW, mapID, mapInst)
     local start = (leg.kind == "walk") and cur or (leg.from or cur)
     local a, b = toMap(start, mapID, mapInst), toMap(leg.to, mapID, mapInst)
     -- Portal = Sprung: keine Linie dazwischen
-    if a and b and leg.kind ~= "portal" and leg.kind ~= "hearth" then out[#out + 1] = { a = a, b = b, kind = leg.kind } end
+    if a and b and leg.kind ~= "portal" and leg.kind ~= "hearth" then
+      out[#out + 1] = { a = a, b = b, kind = leg.kind, fromPlayer = start == player or nil }
+    end
     cur = leg.to
   end
   return out, state.eta
@@ -433,6 +435,7 @@ local function drawRoute(f, legs, place, mapW, mapH)
   f.lines = f.lines or { used = 0 }
   for i = 1, #f.lines do f.lines[i]:Hide() end
   f.lines.used = 0
+  f.liveLines = {}
   local function line(a, b, r, g, bl, alpha, thick)
     if not f.overlay.CreateLine then return false end
     f.lines.used = f.lines.used + 1
@@ -453,7 +456,13 @@ local function drawRoute(f, legs, place, mapW, mapH)
   for _, l in ipairs(legs) do
     local r, g, b = Theme.RGBA(Theme.TravelColor(l.kind))
     line(l.a, l.b, 0, 0, 0, 0.25, 4)
-    if not line(l.a, l.b, r, g, b, 0.95, 2) then
+    local drawn = line(l.a, l.b, r, g, b, 0.95, 2)
+    -- Fußweg ab dem Spieler: Anfang folgt dem Pfeil (MP.UpdatePlayer)
+    if drawn and l.fromPlayer then
+      f.liveLines[#f.liveLines + 1] = f.lines[f.lines.used - 1]
+      f.liveLines[#f.liveLines + 1] = f.lines[f.lines.used]
+    end
+    if not drawn then
       local dx, dy = (l.b.x - l.a.x) * mapW, (l.b.y - l.a.y) * mapH
       local n = math.min(120, math.floor(math.sqrt(dx * dx + dy * dy) / 7))
       for i = 1, n - 1 do
@@ -580,6 +589,9 @@ function MP.UpdatePlayer(f)
   end
   f.player:ClearAllPoints()
   f.player:SetPoint("CENTER", f.holder, "TOPLEFT", p.x * f.mapW, -p.y * f.mapH)
+  -- Spieltest Gadgetzan: die Linie wird nur bei Routenänderung gezeichnet; ihr Anfang blieb beim Laufen
+  -- stehen und zeigte nicht mehr vom Pfeil zum Ring
+  for _, ln in ipairs(f.liveLines or {}) do ln:SetStartPoint("TOPLEFT", f.holder, p.x * f.mapW, -p.y * f.mapH) end
   if f.player.SetRotation then
     local facing = ns.Geo.PlayerFacing()
     if facing then pcall(f.player.SetRotation, f.player, facing) end

@@ -179,4 +179,25 @@ return {
     ns.MapPreview.SetCardAlpha(f, 0.16)
     T.near(f.bg.color[4], 0.16, nil, "Grund wie die Karte")
   end,
+
+  -- Spieltest Gadgetzan: die Linie zeigte nicht zum Ring – sie wurde nur bei Routenänderung gezeichnet, der Pfeil
+  -- lief weiter, ihr Anfang blieb stehen. Der erste Fußweg beginnt jetzt immer am Spielerpfeil.
+  ["Vorschau: Linie beginnt beim Laufen weiter am Spielerpfeil"] = function()
+    local w = nearWorld()
+    local f, _, ns = scene(w, opts())
+    local old = _G.LibStub
+    _G.LibStub = function() return {
+      GetZoneCoordinatesFromWorld = function(_, wx, wy, map) local z = ZONE[map]; return (wx - z.x0) / z.size, wy / z.size end,
+      GetPlayerWorldPosition = function() return w.player.wx, w.player.wy, 0 end } end
+    w.player = pt(420, 400)
+    local ok, err = pcall(ns.MapPreview.UpdatePlayer, f)
+    _G.LibStub = old
+    T.truthy(ok, tostring(err))
+    local x, y = 0.42 * f.mapW, -0.4 * f.mapH
+    for i = 1, 2 do -- dunkle Kante und Farblinie des Fußwegs
+      T.near(f.lines[i].from[3], x, 1e-6); T.near(f.lines[i].from[4], y, 1e-6)
+    end
+    T.near(f.lines[3].from[3], 0.45 * f.mapW, 1e-6, "Flug beginnt weiter am Flugmeister")
+    T.near(f.lines[1].to[3], 0.45 * f.mapW, 1e-6, "Ende bleibt")
+  end,
 }

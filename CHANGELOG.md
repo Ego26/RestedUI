@@ -6,6 +6,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- The line on the small map in the step card starts at your arrow
+  while you walk. It was only redrawn when the route changed, so its
+  start stayed where you had been and the line no longer led from
+  your arrow to the ring.
 - Step dots on the world map stay where they belong while you zoom.
   A dot that touched your own arrow moved to just below it, and
   whether it touched depended on the zoom, so zooming out pushed the

@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Die Linie auf der kleinen Karte in der Schrittkarte beginnt beim
+  Laufen an deinem Pfeil. Sie wurde nur neu gezeichnet, wenn sich die
+  Route änderte. Ihr Anfang blieb deshalb dort stehen, wo du vorher
+  warst, und die Linie führte nicht mehr von deinem Pfeil zum Ring.
 - Die Schritt-Punkte auf der Weltkarte bleiben beim Zoomen an ihrem
   Ort. Ein Punkt, der deinen eigenen Pfeil berührte, rückte direkt
   darunter, und ob er ihn berührte, hing vom Zoom ab: Herausgezoomt
