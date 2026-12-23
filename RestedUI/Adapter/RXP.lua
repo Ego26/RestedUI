@@ -824,9 +824,15 @@ local function planOpen(g, how)
     for i, s in ipairs(steps) do if s.stepId == savedId then saved = i; break end end
   end
   local function qid(id) return tonumber(rxp.GetQuestId and rxp.GetQuestId(id, f) or id) or id end
-  local plan = ns.GuideOpen.Plan(steps, saved,
-    function(id) return ns.QuestState:IsCompleted(qid(id)) end,
-    function(id) return ns.QuestState:IsInLog(qid(id)) end, how, {
+  local function isDone(id) return ns.QuestState:IsCompleted(qid(id)) end
+  local function inLog(id) return ns.QuestState:IsInLog(qid(id)) end
+  -- schon einmal von selbst ans Ende gelaufen, Quest-Stand gleich: gleich am Ende (ns.GuideOpen.Fingerprint)
+  local fp = ns.GuideOpen.Fingerprint and ns.GuideOpen.Fingerprint(steps, isDone, inLog)
+  local known = fp and ns.cdb and type(ns.cdb.finishedAt) == "table" and ns.cdb.finishedAt[g.name] == fp
+  if known and #steps > 0 then
+    return { hold = true, step = #steps, stepId = steps[#steps].stepId, finished = true, fp = fp }
+  end
+  local plan = ns.GuideOpen.Plan(steps, saved, isDone, inLog, how, {
       canTake = function(id) return Adapter:CanTakeQuest(qid(id), f.group or g.group) end,
       isReady = function(id, obj, max)
         local QS, n = ns.QuestState, qid(id)
@@ -834,6 +840,7 @@ local function planOpen(g, how)
         return QS.IsReady and QS:IsReady(n)
       end,
     })
+  if plan then plan.fp = fp end
   if plan and plan.step then
     local s = steps[plan.step]
     plan.stepId = s and s.stepId
@@ -899,12 +906,12 @@ function Adapter:OpenGuide(group, name, how)
   local g = rxp.GetGuideTable(group, name)
   if not g then return end
   Adapter.hold, Adapter.heldAtEnd = nil, false
-  local finished = false
+  local finished, fp = false, nil
   if not (ns.db and ns.db.window and ns.db.window.guideReopen == false) then
     local ok, plan = pcall(planOpen, g, how)
     if not ok and ns.ReportError then ns.ReportError(plan) end
     if ok and plan then
-      finished = plan.finished == true
+      finished, fp = plan.finished == true, plan.fp
       -- selbst gewählter Startschritt geht vor dem gemerkten Platz
       if plan.step then
         rxp.SaveGuideProgress(g, plan.step, plan.stepId); Adapter.skipRestore = true
@@ -920,7 +927,7 @@ function Adapter:OpenGuide(group, name, how)
       if plan.hold then Adapter.hold = g.name end
     end
   end
-  Adapter.opened = { name = g.name, at = GetTime and GetTime() or 0 }
+  Adapter.opened = { name = g.name, at = GetTime and GetTime() or 0, fp = fp }
   keepHold()
   rxp:LoadGuide(g)
   -- fertig: gleich „Guide abgeschlossen“, auch wenn RestedXP am letzten Schritt nicht von selbst weiterwill
@@ -961,6 +968,11 @@ function Adapter:InstallGuideHold()
       and GetTime() - o.at <= Adapter.OPEN_RUN then
       Adapter.hold, Adapter.heldAtEnd, Adapter.opened = cur.name, true, nil
       keepHold()
+      -- RestedXP hat bewiesen, dass der Guide bei diesem Quest-Stand fertig ist: nächstes Mal gleich ans Ende
+      if o.fp and ns.cdb then
+        ns.cdb.finishedAt = type(ns.cdb.finishedAt) == "table" and ns.cdb.finishedAt or {}
+        ns.cdb.finishedAt[cur.name] = o.fp
+      end
       if ns.gdb then
         local log = ns.gdb.guideLoads or {}
         ns.gdb.guideLoads = log

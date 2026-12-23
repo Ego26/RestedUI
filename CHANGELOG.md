@@ -33,7 +33,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   send RestedXP feedback on the guide. "Next guide" waits at the bottom
   of the window. It stays there even when RestedXP's last step
   would load the next guide by itself, or when RestedXP skips through the
-  whole guide right after you open it, and after a reload. "Back" takes you through the
+  whole guide right after you open it, and after a reload. Once RestedXP
+  has skipped through a guide like that, RestedUI remembers it as
+  finished for your current quests and opens it at the end straight
+  away, from the menu and its tab alike, until your quests change. "Back" takes you through the
   steps. If the next guide is already open in a tab, "Next guide"
   switches to that tab and closes the finished one. When you finish a guide while playing, RestedXP moves
   on by itself as before. Turn it off under Settings → Window → "Open

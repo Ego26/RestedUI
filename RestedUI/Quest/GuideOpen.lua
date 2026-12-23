@@ -109,6 +109,34 @@ local function hasQuests(steps, isDone, inLog)
   return false
 end
 
+-- Fingerabdruck des Quest-Stands eines Guides: je Quest des Guides abgegeben / im Log / weder noch. RestedXP
+-- überspringt Schritte aus Gründen, die RestedUI nicht alle kennt (Spieltest Tanaris: Schritt 17, 19, 33, 39 …); lief
+-- ein Guide nach dem Öffnen von selbst ans Ende, gilt er bei gleichem Fingerabdruck als fertig.
+function GO.Fingerprint(steps, isDone, inLog)
+  local seen, list = {}, {}
+  for _, step in ipairs(steps or {}) do
+    for _, el in ipairs(type(step) == "table" and step.elements or {}) do
+      if type(el) == "table" and (el.tag == "accept" or el.tag == "complete" or TURNIN[el.tag]) then
+        for _, raw in ipairs(ids(el)) do
+          local id = tonumber(raw)
+          if id and not seen[id] then
+            seen[id] = true
+            list[#list + 1] = id
+          end
+        end
+      end
+    end
+  end
+  table.sort(list)
+  local h, n = 0, 0
+  for _, id in ipairs(list) do
+    local flag = isDone(id) and 2 or (inLog(id) and 1 or 0)
+    h = (h * 31 + id * 3 + flag) % 2147483647
+    n = n + flag
+  end
+  return #list .. ":" .. n .. ":" .. h
+end
+
 -- saved = RestedXPs gemerkter Schritt; how = "menu" (im Guide-Menü gewählt) oder "tab" (Tab gewechselt)
 -- → { step = Startschritt oder nil (RestedXP wie gewohnt), hold = am Ende stehen bleiben statt weiterspringen }
 function GO.Plan(steps, saved, isDone, inLog, how, q)

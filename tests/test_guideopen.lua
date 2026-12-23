@@ -88,6 +88,18 @@ return {
     T.eq(table.concat(seen, ","), "1452,2,3", "Ziel und Mindestzahl gehen mit")
   end,
 
+  -- Spieltest: RestedXP überspringt Schritte aus Gründen, die RestedUI nicht alle kennt (Schritt 17, 19, 33, 39 …).
+  -- Lief ein Guide nach dem Öffnen von selbst ans Ende, gilt er bei gleichem Quest-Stand als fertig.
+  ["Fingerabdruck des Quest-Stands: gleich bei gleichem Stand, anders nach Änderung"] = function()
+    local GO = load()
+    local steps = { { elements = { acc(3), tin(1) } }, { elements = { obj(3), go() } }, { elements = { tin(3) } } }
+    local a = GO.Fingerprint(steps, state({ [1] = true }, { [3] = true }))
+    T.eq(GO.Fingerprint(steps, state({ [1] = true }, { [3] = true })), a, "gleicher Stand")
+    T.truthy(GO.Fingerprint(steps, state({ [1] = true, [3] = true }, {})) ~= a, "Quest 3 abgegeben")
+    T.truthy(GO.Fingerprint(steps, state({ [1] = true }, {})) ~= a, "Quest 3 nicht mehr im Log")
+    T.eq(type(a), "string")
+  end,
+
   ["Abgabe mit mehreren Quests und Abgaben, die fehlen dürfen"] = function()
     local GO = load()
     local steps = {

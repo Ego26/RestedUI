@@ -37,7 +37,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   schicken. „Nächster Guide“ wartet unten im Fenster. Sie bleibt auch
   dann stehen, wenn RestedXPs letzter Schritt den nächsten Guide von
   selbst laden würde oder RestedXP den Guide gleich nach dem Öffnen
-  bis zum Ende überspringt, und auch nach einem Reload. Mit „Zurück“ blätterst du durch die Schritte. Ist
+  bis zum Ende überspringt, und auch nach einem Reload. Hat RestedXP
+  einen Guide einmal so übersprungen, merkt sich RestedUI ihn für deinen
+  aktuellen Quest-Stand als fertig und öffnet ihn danach gleich am Ende,
+  aus dem Menü wie über den Tab, bis sich deine Quests ändern. Mit „Zurück“ blätterst du durch die Schritte. Ist
   der nächste Guide schon in einem Tab offen, wechselt „Nächster Guide“
   dorthin und schließt den fertigen Tab. Machst du
   einen Guide beim Spielen fertig, geht RestedXP wie bisher von selbst

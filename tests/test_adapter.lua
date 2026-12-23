@@ -1457,6 +1457,43 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest: bei jedem Tab-Wechsel lief Tanaris ab einem anderen Schritt (33, 39 …) sichtbar bis ans Ende
+  ["Einmal von selbst ans Ende gelaufen: bei gleichem Quest-Stand gleich am Ende öffnen"] = function()
+    local rxp = S.newRXP()
+    local raw = { key = "k", name = "43-44 Tanaris" }
+    rxp.GetGuideTable = function() return raw end
+    rxp.ProcessGuideTable = function() return { steps = { { stepId = 1, elements = {} }, { stepId = 2, elements = {} },
+      { stepId = 3, elements = {} } } } end
+    raw.steps = {}
+    local saved
+    rxp.SaveGuideProgress = function(_, step, id) saved = { step = step, id = id } end
+    local now, fp = 100, "fp1"
+    local oldTime = _G.GetTime
+    _G.GetTime = function() return now end
+    local ns = setup({ rxp = rxp })
+    ns.cdb = ns.cdb or {}
+    ns.GuideOpen = { Plan = function() return { step = 1, hold = false } end, Fingerprint = function() return fp end }
+    ns.QuestState = { IsCompleted = function() return false end, IsInLog = function() return false end }
+    ns.Adapter:Init()
+    ns.gdb = {}
+    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "tab")
+    T.eq(saved.step, 1, "erstes Mal: erste offene Stelle")
+    rxp.currentGuide = { key = "k", name = "43-44 Tanaris", steps = {} }
+    now = 101
+    rxp.functions.next()
+    T.eq(ns.cdb.finishedAt["43-44 Tanaris"], "fp1", "RestedXP hat es bewiesen")
+    ns.Adapter:LoadNextGuide()
+    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "tab")
+    T.eq(saved.step, 3, "gleicher Stand: gleich am Ende"); T.eq(saved.id, 3)
+    T.eq(ns.Adapter:GetGuide().heldAtEnd, true, "Abschluss sofort")
+    T.eq(ns.gdb.guideLoads[#ns.gdb.guideLoads], "  opened 43-44 Tanaris (tab) finished, at the end")
+    fp = "fp2"
+    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "tab")
+    T.eq(saved.step, 1, "Quest-Stand geändert: wieder prüfen")
+    _G.GetTime = oldTime
+    S.uninstall()
+  end,
+
   ["Quest-Aufräumen nicht am angehaltenen Guide-Ende"] = function()
     local rxp = S.newRXP()
     rxp.orphans = { CanCleanup = function() return true end, ShowCleanup = function() end }
