@@ -1277,7 +1277,7 @@ return {
       local list = ns.Adapter:CleanupItems()
       local got = {}
       for _, e in ipairs(list) do got[#got + 1] = e.id end
-      T.eq(table.concat(got, ","), "10,40", "Magen: Ziel; Feder: kommt im Guide; Brief: Questtext; Zahn: Quest 999 fertig")
+      T.eq(table.concat(got, ","), "40", "Ei: keine bekannte Quest; Magen: Ziel; Feder: kommt im Guide; Brief: Questtext; Zahn: Quest 999 abgegeben")
       T.eq(sel, 2, "Auswahl im Questlog bleibt")
     end)
     for k, v in pairs(old) do _G[k] = v end

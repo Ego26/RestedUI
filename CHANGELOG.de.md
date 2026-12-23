@@ -50,11 +50,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   nicht mehr zu deiner Route gehören, zeigt das Fenster eine kleine
   Zeile „Aufräumen · 3 Gegenstände, 2 Quests“. Ein Klick öffnet die
   Liste: jeder Gegenstand mit Tooltip und einem Knopf „Löschen“, der
-  vorher nachfragt. Übrig ist ein Gegenstand nur, wenn keine Quest in
-  deinem Log ihn in Zielen oder Text nennt, kein kommender Schritt
-  deines Guides oder der nächsten Guides ihn erwähnt, er keine Quest
-  startet, die du noch nicht gemacht hast, und RestedXP ihn keiner
-  offenen Quest zuordnet. Unter der Liste öffnet „Quests aufräumen“
+  vorher nachfragt. Übrig ist ein Gegenstand nur, wenn die Quest, zu
+  der er gehört, schon abgegeben ist: die Quest, die er startet, oder
+  die, der RestedXP ihn zuordnet. Auch dann bleibt er, wenn eine Quest
+  in deinem Log ihn nennt oder ein kommender Schritt deines Guides oder
+  der nächsten Guides ihn erwähnt. Gegenstände ohne bekannte Quest
+  schlägt RestedUI nie vor, etwa Dungeon-Schlüssel, Teile für spätere
+  Quests oder Sammelseiten. Unter der Liste öffnet „Quests aufräumen“
   RestedXPs eigenes Fenster für Quests, die nicht mehr zur Route
   gehören. RestedXP bietet das sonst nur über einen Knopf im Questlog
   von Blizzard an, den Karten- und Questlog-Addons verdecken.

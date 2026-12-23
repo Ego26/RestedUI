@@ -25,9 +25,21 @@ local function ids(list)
 end
 
 return {
-  ["Übrig: Quest-Gegenstand, den nichts mehr braucht"] = function()
+  ["Übrig: nur, wenn RestedXP ihn einer abgegebenen Quest zuordnet"] = function()
     local CL = load()
-    T.eq(ids(CL.Leftovers({ item(1, "Altes Ei") }, ctx())), "1")
+    local done = function(q) return q == 77 end
+    T.eq(ids(CL.Leftovers({ item(1, "Altes Ei") }, ctx({ questOf = { [1] = 77 }, isDone = done }))), "1")
+  end,
+
+  -- Spieltest: Schlaghammer von Zul'Farrak (Dungeon), Fass mit Portwein (Quest fertig, nicht abgegeben),
+  -- Eisenfellleber (spätere Quest), Grüne Hügel des Schlingendorntals (Sammelquest) standen zum Löschen da
+  ["Behalten: Gegenstand ohne bekannte Quest (Dungeon, spätere Quest, Sammelseiten)"] = function()
+    local CL = load()
+    local all = function() return true end
+    T.eq(ids(CL.Leftovers({ item(1, "Schlaghammer von Zul'Farrak"), item(2, "Eisenfellleber"),
+      item(3, "Die Grünen Hügel des Schlingendorntals") }, ctx({ isDone = all }))), "", "unbekannt heißt nicht unnötig")
+    T.eq(ids(CL.Leftovers({ item(4, "Fass mit Portwein") }, ctx({ questOf = { [4] = 88 } }))), "",
+      "Quest fertig, aber noch nicht abgegeben")
   end,
 
   ["Behalten: kein Quest-Gegenstand, Name unbekannt, startet offene Quest"] = function()
@@ -50,7 +62,8 @@ return {
 
   ["Gleicher Gegenstand auf mehreren Plätzen: eine Zeile mit Anzahl"] = function()
     local CL = load()
-    local out = CL.Leftovers({ item(1, "Ei", { count = 2 }), item(1, "Ei", { count = 3, slot = 9 }) }, ctx())
+    local out = CL.Leftovers({ item(1, "Ei", { count = 2 }), item(1, "Ei", { count = 3, slot = 9 }) },
+      ctx({ questOf = { [1] = 77 }, isDone = function() return true end }))
     T.eq(#out, 1); T.eq(out[1].count, 5); T.eq(#out[1].places, 2)
   end,
 

@@ -26,8 +26,13 @@ function CL.Leftovers(items, ctx)
     if not keep and it.starter and not ctx.isDone(it.starter) then keep = true end
     if not keep and plainFind(logText, name:lower()) then keep = true end
     if not keep and ctx.guideItems and ctx.guideItems[id] then keep = true end
-    local q = not keep and ctx.questOf and ctx.questOf[id]
-    if q and not ctx.isDone(q) then keep = true end
+    -- nur, was nachweislich fertig ist: die Quest, die er startet oder zu der RestedXP ihn zählt, ist abgegeben.
+    -- Ohne bekannte Quest bleibt er (Spieltest: Dungeon-Schlüssel, Teile für spätere Quests, Sammelseiten).
+    if not keep then
+      local q = ctx.questOf and ctx.questOf[id]
+      local known = (q and ctx.isDone(q)) or (it.starter and ctx.isDone(it.starter))
+      if (q and not ctx.isDone(q)) or not known then keep = true end
+    end
     if not keep then
       local e = byId[id]
       if not e then

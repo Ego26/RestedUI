@@ -45,10 +45,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   that nothing needs anymore, or have quests that are no longer on your
   route, the window shows a small "Clean up · 3 items, 2 quests" line.
   Click it for the list: every item with its tooltip and a "Delete"
-  button that asks first. An item only counts as leftover when no quest
-  in your log names it in its objectives or text, no coming step of your
-  guide or the next guides mentions it, it doesn't start a quest you
-  haven't done, and RestedXP doesn't tie it to an open quest. Below the
+  button that asks first. An item only counts as leftover when the quest
+  it belongs to is already turned in: the quest it starts, or the one
+  RestedXP ties it to. Even then it stays when a quest in your log names
+  it or a coming step of your guide or the next guides mentions it.
+  Items without a known quest are never offered, such as dungeon keys,
+  parts for later quests or collectible pages. Below the
   list, "Clean up quests" opens RestedXP's own window for quests that are
   no longer on your route. RestedXP only offers that window through a
   button in Blizzard's quest log, which map and quest log addons hide.
