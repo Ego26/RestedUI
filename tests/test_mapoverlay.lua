@@ -386,7 +386,8 @@ return {
     T.eq(MO.BadgeAt(badges, { wx = 100, wy = 200, instance = 2 }), nil, "anderer Kontinent")
     T.eq(MO.BadgeAt(badges, nil), nil)
   end,
-  -- Spieltest: herausgezoomt verschwand die 89 (Ziel der Linie) unter der 86 → ein Punkt „86+“ am Linienziel
+  -- Spieltest: herausgezoomt verschwand die 89 (Ziel der Linie) unter der 86 → ein Punkt am Linienziel mit Liste.
+  -- Spieltest Gadgetzan: er trug die 49 am Ort der 51, hineingezoomt „wanderte“ die 49 → er trägt die 51
   ["herausgezoomt: berührende Punkte werden ein Punkt (Stapel) am Linienziel mit Liste"] = function()
     local ok, err, placed = drawWorld({ { index = 86, location = { mapID = 1442, x = 40, y = 40 } },
                                         { index = 89, location = { mapID = 1442, x = 40.5, y = 40 } } },
@@ -396,7 +397,7 @@ return {
     for _, f in ipairs(placed) do if rawget(f, "badgeNums") then by[f.badgeNums[1]] = f end end
     T.eq(by[89].alpha, 1, "Punkt am Linienziel"); T.eq(by[86].alpha, 0, "86 steckt im Punkt der 89")
     T.eq(rawget(by[89], "shiftX") or 0, 0, "bleibt an seinem Ort")
-    T.eq(by[89].badgeLabel, "86", "erste Nummer"); T.eq(rawget(by[89], "stacked"), true, "als Stapel")
+    T.eq(by[89].badgeLabel, "89", "Nummer des Schritts an diesem Ort (wie RestedXP), nicht die kleinste"); T.eq(rawget(by[89], "stacked"), true, "als Stapel")
     T.eq(by[89].stackRim.shown, true)
     T.eq(#by[89].group, 2); T.eq(by[89].group[1], by[86], "Liste nach Nummer")
   end,

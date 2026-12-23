@@ -12,6 +12,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   rutschte die 45 in Tanaris unter deinen Pfeil, hineingezoomt sprang
   sie zurück. Wie bei RestedXP und Zygor verlassen Punkte ihren Ort
   jetzt nie; stehst du auf einem, liegt dein Pfeil einfach obendrauf.
+  Ein Punkt mit mehreren Schritten trägt jetzt die Nummer des Schritts,
+  der wirklich dort liegt: Herausgezoomt stand über Gadgetzan die 49 am
+  Ort der 51, und beim Hineinzoomen schien die 49 zu springen.
 - An einem Tram-Eingang oder einem Portal vorbeizulaufen gilt nicht
   mehr als Einsteigen. In Sturmwind wechselte der Pfeil auf „Unterwegs
   nach Ironforge“, nur weil du an der Tram vorbeigegangen bist, und

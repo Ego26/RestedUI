@@ -325,9 +325,10 @@ function MO.DeclutterWorld()
       f.groupKey = key
       if key then
         f.group = members
-        -- kleine Wegpunkte tragen keine Zahl: die erste, die einer zeigt (sonst stand der Stapel leer da)
-        local label
-        for _, m in ipairs(members) do
+        -- Nummer des Schritts, der hier liegt (wie RestedXP; Spieltest Gadgetzan: die 49 am Ort der 51 „wanderte“
+        -- beim Hineinzoomen an ihren Ort). Kleine Wegpunkte tragen keine Zahl: dann die erste, die einer zeigt
+        local label = rawget(f, "baseLabel")
+        for _, m in ipairs(label and {} or members) do
           label = rawget(m, "baseLabel")
           if label then break end
         end

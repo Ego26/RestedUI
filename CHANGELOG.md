@@ -11,7 +11,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   whether it touched depended on the zoom, so zooming out pushed the
   45 in Tanaris under your arrow and zooming in put it back. Like
   RestedXP and Zygor, dots now never leave their place; your arrow
-  simply lies on top while you stand on one.
+  simply lies on top while you stand on one. A dot that holds several
+  steps now carries the number of the step that is really there:
+  zoomed out over Gadgetzan it showed 49 at the place of 51, so the 49
+  seemed to jump when you zoomed in.
 - Walking past a tram entrance or a portal no longer counts as
   boarding. In Stormwind the arrow switched to "On the way to
   Ironforge" just because you passed the tram, and stayed there for
