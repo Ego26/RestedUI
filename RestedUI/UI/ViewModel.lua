@@ -1051,6 +1051,10 @@ function VM.Build(guide, activeSteps, currentIndex, upcoming, opts)
     vm.progress = math.max(0, math.min(1, cur / total))
     -- am letzten Schritt (auch wenn die Karte einen übrig gebliebenen Nebenbei-Schritt zeigt)
     vm.atLast = cur == total
+    -- selbst geöffneter, fertiger Guide bleibt am Ende stehen (Adapter:OpenGuide): sagen, dass er fertig ist
+    if guide.heldAtEnd then
+      vm.stepLabel, vm.progress, vm.atLast = L.GUIDE_FINISHED, 1, true
+    end
   end
   return vm
 end

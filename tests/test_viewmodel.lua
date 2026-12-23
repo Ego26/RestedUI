@@ -70,6 +70,12 @@ return {
     T.eq(load().Build(g, { step(94) }, 94, {}, { preview = step(94) }).atLast, nil, "Vorschau")
   end,
 
+  ["Fertiger Guide hält am Ende: „Guide abgeschlossen“, Knopf wird „Nächster Guide“"] = function()
+    local g = { displayName = "45-46 Tanaris", stepCount = 52, isEmpty = false, heldAtEnd = true }
+    local vm = load().Build(g, { step(48) }, 48, {})
+    T.eq(vm.stepLabel, "Guide abgeschlossen"); T.eq(vm.atLast, true); T.eq(vm.progress, 1)
+  end,
+
   ["stepLabel und progress"] = function()
     local vm = load().Build(guide, { step(3) }, 3, {})
     T.eq(vm.stepLabel, "Schritt 3 von 48")

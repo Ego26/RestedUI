@@ -236,7 +236,7 @@ local function getRow(p, i, depth)
     else
       local onPick = M.onPick
       M:Close()
-      if onPick then onPick(node.group, node.name, node.label) else ns.Adapter:LoadGuide(node.group, node.name) end
+      if onPick then onPick(node.group, node.name, node.label) else ns.Adapter:OpenGuide(node.group, node.name, "menu") end
     end
   end)
   b:SetScript("OnEnter", function(self)

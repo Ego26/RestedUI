@@ -230,6 +230,7 @@ function Adapter:Init()
   on("RXP_OBJECTIVE_COMPLETE", ns.E.TASKS_UPDATED)
 
   hooksecurefunc(rxp, "SetStep", function() queue(ns.E.STEP_CHANGED) end)
+  Adapter:InstallGuideHold()
   hooksecurefunc(rxp, "SetElementComplete", function() queue(ns.E.TASKS_UPDATED) end)
   if type(rxp.SetElementIncomplete) == "function" then
     hooksecurefunc(rxp, "SetElementIncomplete", function() queue(ns.E.TASKS_UPDATED) end)
@@ -262,6 +263,7 @@ function Adapter:GetGuide()
     next = g.next,
     stepCount = g.steps and #g.steps or 0,
     isEmpty = g.empty and true or false,
+    heldAtEnd = Adapter.heldAtEnd and true or false,
   }
 end
 
@@ -496,7 +498,75 @@ function Adapter:GuideKey(group, name)
 end
 
 function Adapter:LoadNextGuide()
+  Adapter.hold, Adapter.heldAtEnd = nil, false
   if rxp and rxp.functions and rxp.functions.next then rxp.functions.next() end
+end
+
+-- Selbst geöffneter Guide (Spieltest 45-46 Tanaris, Spec 2026-12-23): RestedXP prüft beim Öffnen erst ab dem
+-- gemerkten Schritt und lädt bei „alles erledigt“ sofort den nächsten Guide. Hier beginnt er bei der ersten
+-- offenen Quest (ns.GuideOpen), und ein fertiger Guide bleibt am Ende stehen, bis du „Nächster Guide“ klickst.
+-- Am Ende eines Guides, den du beim Spielen fertig machst, springt RestedXP weiter wie gewohnt.
+local function planOpen(g, how)
+  if not (ns.GuideOpen and ns.QuestState and type(rxp.SaveGuideProgress) == "function") then return nil end
+  local f = g
+  if type(f.steps) ~= "table" and rxp.FetchGuide then f = rxp:FetchGuide(g) end
+  if type(f) ~= "table" or type(f.steps) ~= "table" then return nil end
+  local p = rxp.ProcessGuideTable and rxp.ProcessGuideTable(f) or f
+  local steps = type(p) == "table" and p.steps
+  if type(steps) ~= "table" then return nil end
+  local saved, savedId = rxp.GetGuideProgress(g)
+  if savedId then
+    for i, s in ipairs(steps) do if s.stepId == savedId then saved = i; break end end
+  end
+  local function qid(id) return tonumber(rxp.GetQuestId and rxp.GetQuestId(id, f) or id) or id end
+  local plan = ns.GuideOpen.Plan(steps, saved,
+    function(id) return ns.QuestState:IsCompleted(qid(id)) end,
+    function(id) return ns.QuestState:IsInLog(qid(id)) end, how)
+  if plan and plan.step then plan.stepId = steps[plan.step] and steps[plan.step].stepId end
+  return plan
+end
+
+-- how = "menu" (im Guide-Menü gewählt) oder "tab" (Tab gewechselt)
+function Adapter:OpenGuide(group, name, how)
+  if not rxp then return end
+  local g = rxp.GetGuideTable(group, name)
+  if not g then return end
+  Adapter.hold, Adapter.heldAtEnd = nil, false
+  if not (ns.db and ns.db.window and ns.db.window.guideReopen == false) then
+    local ok, plan = pcall(planOpen, g, how)
+    if not ok and ns.ReportError then ns.ReportError(plan) end
+    if ok and plan then
+      if plan.step then rxp.SaveGuideProgress(g, plan.step, plan.stepId) end
+      if plan.hold then Adapter.hold = g.name end
+    end
+  end
+  rxp:LoadGuide(g)
+end
+
+-- RestedXPs Sprung am Guide-Ende (SetStep über das Ende → functions.next() ohne Werte) für den gehaltenen Guide
+-- anhalten; alle anderen Aufrufe (Links im Guide, Klicks, Abfragen) unverändert
+function Adapter:InstallGuideHold()
+  local fns = rxp and rxp.functions
+  if type(fns) ~= "table" or type(fns.next) ~= "function" or Adapter.holdInstalled then return end
+  Adapter.holdInstalled = true
+  local orig = fns.next
+  fns.next = function(skip, guide, ...)
+    local cur = rxp.currentGuide
+    if skip == nil and guide == nil and Adapter.hold and cur and cur.name == Adapter.hold then
+      if not Adapter.heldAtEnd then
+        Adapter.heldAtEnd = true
+        queue(ns.E.STEP_CHANGED)
+      end
+      return nil
+    end
+    return orig(skip, guide, ...)
+  end
+  -- ein anderer Guide geladen (auch über RestedXP selbst): wieder RestedXPs Verhalten
+  hooksecurefunc(rxp, "LoadGuide", function(_, g)
+    if Adapter.hold and not (type(g) == "table" and g.name == Adapter.hold) then
+      Adapter.hold, Adapter.heldAtEnd = nil, false
+    end
+  end)
 end
 
 -- RestedXP-Fenster unsichtbar schalten ---------------------------------------

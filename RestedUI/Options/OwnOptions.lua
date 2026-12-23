@@ -101,6 +101,7 @@ function OO.Sections()
         onChange = refreshWindow },
       { key = "guideProgress", label = "GUIDE_PROGRESS", kind = "toggle", path = { "window", "guideProgress" },
         onChange = refreshWindow },
+      { key = "guideReopen", label = "GUIDE_REOPEN", kind = "toggle", path = { "window", "guideReopen" } },
       -- drei Ansichten statt Fokus-Schalter (Nutzer-Kommentar): Normal, Kompakt, Fokus
       { key = "view", label = "VIEW_MODE", kind = "cycle", path = { "window", "view" },
         values = { "normal", "compact", "focus" }, display = function(v) return ns.L["VIEW_" .. string.upper(v)] end,

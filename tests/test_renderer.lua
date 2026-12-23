@@ -190,7 +190,7 @@ return {
         guides = { { name = "1-10", group = "Route", displayName = "1-10" } } } } end,
       ShowUnusedGuides = function() return false end,
       CanImport = function() return false end,
-      LoadGuide = function(_, group, name) loaded[#loaded + 1] = group .. "/" .. name end,
+      OpenGuide = function(_, group, name, how) loaded[#loaded + 1] = group .. "/" .. name .. "/" .. tostring(how) end,
     }
     local made = {}
     _G.CreateFrame = function()
@@ -227,7 +227,7 @@ return {
       ns.GuideMenu:Open(anyObject())
       pickGuide()
       T.eq(picked, nil, "ohne onPick kein Rückruf")
-      T.eq(loaded[1], "Route/1-10", "normal geladen")
+      T.eq(loaded[1], "Route/1-10/menu", "normal geöffnet, wie aus dem Menü gewählt")
     end)
     restore()
     T.truthy(ok, tostring(err))

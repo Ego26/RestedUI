@@ -14,8 +14,19 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   straight ahead, so until now you couldn't check whether you had
   really finished 45-46 Tanaris. Quests that aren't meant for your
   class, race or season don't count, nor do dungeon quests you switched
-  off in RestedXP. Turn it off under Settings → Window → "Progress in
-  the guide menu".
+  off in RestedXP. Parts of a quest chain that share a name are listed
+  once, with their count. Turn it off under Settings → Window →
+  "Progress in the guide menu".
+- Older guides open without skipping anything. RestedXP only remembers
+  the step you were at and checks from there, so a guide with an open
+  quest further back looked finished and RestedXP loaded the next one
+  straight away. A guide you pick in the menu now starts at the first
+  step with a quest still open. A tab keeps your place unless nothing
+  is left after it. A guide that is really finished stays open with
+  "Guide finished" in the header, so you can look through it, and "Next
+  guide" moves on. When you finish a guide while playing, RestedXP moves
+  on by itself as before. Turn it off under Settings → Window → "Open
+  older guides without skipping".
 
 ### Fixed
 

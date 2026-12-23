@@ -1063,6 +1063,81 @@ return {
     S.uninstall()
   end,
 
+  -- Alten Guide öffnen (Spieltest 45-46 Tanaris: gemerkt 48, offen 38 → RestedXP sprang zum nächsten Guide)
+  ["Guide aus dem Menü: beginnt bei der ersten offenen Quest"] = function()
+    local rxp = S.newRXP()
+    local raw = { key = "k", name = "43-44 Tanaris" }
+    local saved
+    rxp.GetGuideTable = function(group, name) if name == "43-44 Tanaris" then return raw end end
+    function rxp:FetchGuide(g) return { key = "k", name = g.name, steps = {} } end
+    rxp.ProcessGuideTable = function() return { steps = {
+      { stepId = 11, elements = { { tag = "turnin", questId = 1 } } },
+      { stepId = 22, elements = { { tag = "accept", questId = 2 } } },
+      { stepId = 33, elements = { { tag = "goto" } } },
+    } } end
+    rxp.GetGuideProgress = function(g) if g == raw then return 3, 33 end return rxp.currentIndex end
+    rxp.SaveGuideProgress = function(g, step, id) saved = { g = g, step = step, id = id } end
+    local ns = setup({ rxp = rxp })
+    ns.GuideOpen = { Plan = function(steps, at, isDone, inLog, how)
+      T.eq(at, 3); T.eq(how, "menu"); T.eq(isDone(1), true); T.eq(inLog(2), false)
+      return { step = 2, hold = false }
+    end }
+    ns.QuestState = { IsCompleted = function(_, id) return id == 1 end, IsInLog = function() return false end }
+    ns.Adapter:Init()
+    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "menu")
+    T.eq(saved.g, raw); T.eq(saved.step, 2); T.eq(saved.id, 22)
+    T.eq(rxp.calls.LoadGuide[1], raw)
+    S.uninstall()
+  end,
+
+  ["Fertiger Guide bleibt am Ende stehen, „Nächster Guide“ lädt weiter"] = function()
+    local rxp = S.newRXP()
+    local raw = { key = "k", name = "43-44 Tanaris" }
+    rxp.GetGuideTable = function() return raw end
+    rxp.ProcessGuideTable = function() return { steps = { { elements = {} } } } end
+    raw.steps = {}
+    rxp.SaveGuideProgress = function() error("darf nicht verschoben werden") end
+    local ns = setup({ rxp = rxp })
+    ns.GuideOpen = { Plan = function() return { hold = true } end }
+    ns.QuestState = { IsCompleted = function() return true end, IsInLog = function() return false end }
+    ns.Adapter:Init()
+    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "menu")
+    rxp.currentGuide = { key = "k", name = "43-44 Tanaris", steps = {} }
+    rxp.functions.next()
+    T.eq(rxp.calls.next, 0, "RestedXP springt nicht weiter")
+    T.eq(ns.Adapter:GetGuide().heldAtEnd, true)
+    rxp.functions.next("Text", nil, "x") -- Aufrufe mit Werten gehen durch
+    T.eq(rxp.calls.next, 1)
+    ns.Adapter:LoadNextGuide()
+    T.eq(rxp.calls.next, 2, "Knopf lädt den nächsten Guide")
+    T.eq(ns.Adapter:GetGuide().heldAtEnd, false)
+    S.uninstall()
+  end,
+
+  ["Halten endet, sobald ein anderer Guide geladen wird; Schalter aus = wie RestedXP"] = function()
+    local rxp = S.newRXP()
+    local raw = { key = "k", name = "A", steps = {} }
+    rxp.GetGuideTable = function() return raw end
+    rxp.ProcessGuideTable = function() return { steps = {} } end
+    local ns = setup({ rxp = rxp })
+    ns.GuideOpen = { Plan = function() return { hold = true } end }
+    ns.QuestState = { IsCompleted = function() return true end, IsInLog = function() return false end }
+    ns.Adapter:Init()
+    ns.Adapter:OpenGuide("R", "A", "menu")
+    rxp:LoadGuide({ name = "B" })
+    rxp.currentGuide = { name = "A", steps = {} }
+    rxp.functions.next()
+    T.eq(rxp.calls.next, 1, "nach dem Wechsel gilt wieder RestedXPs Verhalten")
+    ns.db = { window = { guideReopen = false } }
+    local planned = false
+    ns.GuideOpen.Plan = function() planned = true; return { hold = true } end
+    ns.Adapter:OpenGuide("R", "A", "menu")
+    T.eq(planned, false)
+    rxp.functions.next()
+    T.eq(rxp.calls.next, 2)
+    S.uninstall()
+  end,
+
   -- Flugkarte (Spieltest „zeig mir wo ich hinfliegen muss“): „.fly Ort“ des aktiven Schritts und
   -- RestedXPs Flugpunkt-Namen je Knoten
   ["Flugziel des Schritts und Flugpunkt-Namen"] = function()

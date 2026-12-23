@@ -15,8 +15,20 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   nachsehen, ob du mit 45-46 Tanaris wirklich fertig bist. Quests, die
   nicht für deine Klasse, Rasse oder Saison gedacht sind, zählen nicht
   mit, ebenso wenig Dungeon-Quests, die du in RestedXP abgeschaltet
-  hast. Abschalten unter Einstellungen → Fenster → „Fortschritt im
-  Guide-Menü“.
+  hast. Teile einer Questreihe mit gleichem Namen stehen einmal da, mit
+  ihrer Anzahl. Abschalten unter Einstellungen → Fenster → „Fortschritt
+  im Guide-Menü“.
+- Ältere Guides öffnen, ohne etwas zu überspringen. RestedXP merkt sich
+  nur den Schritt, bei dem du warst, und prüft erst ab dort. Ein Guide
+  mit einer offenen Quest weiter vorne sah deshalb fertig aus, und
+  RestedXP lud sofort den nächsten. Ein Guide, den du im Menü wählst,
+  beginnt jetzt beim ersten Schritt mit einer noch offenen Quest. Ein
+  Tab behält deinen Platz, solange danach noch etwas offen ist. Ein
+  wirklich fertiger Guide bleibt offen, oben steht „Guide abgeschlossen“,
+  du kannst ihn durchsehen, und „Nächster Guide“ geht weiter. Machst du
+  einen Guide beim Spielen fertig, geht RestedXP wie bisher von selbst
+  weiter. Abschalten unter Einstellungen → Fenster → „Ältere Guides ohne
+  Überspringen öffnen“.
 
 ### Behoben
 

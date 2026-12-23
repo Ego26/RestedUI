@@ -153,7 +153,7 @@ end
 function GT:Load(entry)
   if not entry then return false end
   if ns.Adapter:HasGuide(entry.group, entry.name) then
-    ns.Adapter:LoadGuide(entry.group, entry.name)
+    ns.Adapter:OpenGuide(entry.group, entry.name, "tab")
     return true
   end
   local s = self:State()
@@ -181,7 +181,7 @@ function GT:OpenAdd(anchor)
     -- ohne Schlüssel: vorläufiger; der nächste Guidewechsel (Sync) ersetzt den dann aktiven neuen Tab
     local key = ns.Adapter:GuideKey(group, name) or ("?" .. group .. "||" .. name)
     GT.Add(GT:State(), { group = group, name = name, key = key, title = label })
-    ns.Adapter:LoadGuide(group, name)
+    ns.Adapter:OpenGuide(group, name, "menu")
     GT:Changed()
   end })
 end

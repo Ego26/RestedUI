@@ -33,7 +33,8 @@ local function anyObject()
   end })
 end
 
--- w = { current = key } – Adapter-Attrappe: LoadGuide wechselt den Guide und meldet GUIDE_CHANGED
+-- w = { current = key } – Adapter-Attrappe: OpenGuide wechselt den Guide und meldet GUIDE_CHANGED;
+-- w.how zählt, wie geöffnet wurde (Tab-Wechsel behält den Platz, „+“ wie das Guide-Menü)
 local function ui(w)
   local names = { "CreateFrame", "UIParent", "GetLocale", "GameTooltip" }
   local old = {}
@@ -60,8 +61,10 @@ local function ui(w)
     end,
     HasGuide = function(_, _, name) return not (w.missing and w.missing[name]) end,
     GuideKey = function(_, _, name) return name end,
-    LoadGuide = function(_, group, name)
+    OpenGuide = function(_, group, name, how)
       w.loaded[#w.loaded + 1] = group .. "/" .. name
+      w.how = w.how or {}
+      w.how[#w.how + 1] = how
       w.current = name
       ns.Fire(ns.E.GUIDE_CHANGED)
     end,
@@ -115,7 +118,7 @@ return {
       w.menu.onPick("G", "b", "Guide b")
     end)
     T.eq(keys(ns.cdb.tabs), "a,b"); T.eq(ns.cdb.tabs.active, 2)
-    T.eq(w.loaded[1], "G/b")
+    T.eq(w.loaded[1], "G/b"); T.eq(w.how[1], "menu", "neuer Tab wie aus dem Menü")
   end,
 
   ["Leiste: Klick auf Tab lädt dessen Guide"] = function()
@@ -138,7 +141,7 @@ return {
       GT:Update(300)
       click(GT.tabs.items[1].close)
     end)
-    T.eq(keys(ns.cdb.tabs), "b"); T.eq(w.loaded[1], "G/b")
+    T.eq(keys(ns.cdb.tabs), "b"); T.eq(w.loaded[1], "G/b"); T.eq(w.how[1], "tab", "Tab-Wechsel behält den Platz")
   end,
 
   -- 280 px Fenster, fünf Tabs: der Rest steht hinter „»“, der aktive bleibt sichtbar
