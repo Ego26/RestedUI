@@ -1,3 +1,91 @@
+## v1.12.0 — finished means finished
+
+This release grew out of playing 45-46 Tanaris again and again.
+RestedXP kept jumping ahead to Feralas, opening a guide in the middle
+skipped quests that were still open, and nobody could say whether the
+guide was really done. RestedUI now checks what your game knows: where
+a guide is still open, when it is finished, and what is left to tidy
+up at its end. Every new part can be turned off in the settings.
+
+### Added
+
+- **The guide menu shows how far you are in every guide.** A check
+  mark when you have turned in all of its quests, otherwise how many
+  are still open. Hover a guide to see which quests are missing, with
+  their names in your game language. Quests that aren't meant for your
+  class, race or season don't count, nor do dungeon quests you switched
+  off in RestedXP.
+- **Older guides open where something is still open.** RestedXP only
+  checks from the step you were last at, so a guide with an open quest
+  further back looked finished and the next one loaded straight away.
+  A guide you pick in the menu now starts at the first step with a
+  quest you can still do. A turn-in for a quest you never took, or a
+  follow-up whose pre-quest you never did, doesn't send you back to the
+  start. RestedUI knows pre-quests from Questie, or from RestedXP's
+  quest data where it has some. When you finish a guide while playing,
+  RestedXP moves on by itself as before.
+- **A finished guide says so.** Instead of its last step, the window
+  shows "Guide finished" in the middle: which guide comes next, "View
+  steps" for the step list, and a link to send RestedXP feedback on the
+  guide. "Next guide" waits at the bottom. The view stays after a
+  reload, on its tab, and when RestedXP would otherwise skip through
+  the whole guide and load the next one.
+- **Clean up when you finish a guide.** The finished view shows a slim
+  "Clean up" bar for everything that belongs to the guide: leftover
+  quest items whose quest you have turned in, quests none of the coming
+  RestedXP guides continues, and finished quests none of them turns in,
+  with who takes them and where. Deleting an item or abandoning a quest
+  always asks first. Dungeon keys, parts for later quests and anything
+  a coming guide still needs are never offered.
+- **The step list shows which steps are still open.** Click "Step X of
+  Y": done quest steps are grey with a check mark, open ones stay
+  bright, also when they lie behind you. The heading counts the open
+  steps.
+- **"You're already there" on travel steps.** When a step only takes
+  you somewhere by hearthstone or flight and you're already in that
+  zone, the step says so and offers "Skip the trip". In 43-44 Tanaris
+  the guide used to send you to Theramore just to fly back.
+- **Empty bank steps are skipped.** Each item line of a bank step shows
+  whether you carry the item. If you carry none of the items to put
+  away, the guide moves on and you don't walk to the banker for
+  nothing.
+- **More keys, in their own entry.** RestedUI now sits right next to
+  RestedXP under Options → Key Bindings, with four new keys: "Toggle
+  guide window", "Next step", "Previous step" and "Choose a guide".
+  They do what the buttons in the window do and are unbound until you
+  set them.
+
+### Fixed
+
+- **Names in the guide come from your game.** Translated guides often
+  keep English names, like "[Roc Gizzard]". Items and quest names now
+  show what your game calls them, wherever it is clear which one is
+  meant.
+- **Your place in a guide survives a reload.** RestedXP sometimes reads
+  a guide in a different version after a reload and lost the step you
+  were on, which in 45-46 Tanaris ran you from step 38 to the end and
+  on into Feralas. RestedUI now remembers the step by its content and
+  puts you back on it.
+- **The flight map always marks where to fly.** It now marks the
+  destination the first time you open it, and when you haven't learned
+  the guide's destination yet, it marks the flight point the guide
+  names instead, like Thalanaar instead of Feathermoon.
+- **The hearthstone counts the real way from your home.** With your
+  hearthstone in Theramore and Gadgetzan as the goal, RestedUI now
+  counts the flight from Theramore instead of sending you by tram and
+  ship.
+- **Walking past a tram entrance or a portal no longer counts as
+  boarding.** The arrow only says "On the way to Ironforge" once you
+  are actually inside.
+- **Step dots on the world map stay where they belong while you zoom,**
+  and a dot that holds several steps shows the number of the step that
+  is really there.
+- **Smaller things:** the line on the small map starts at your arrow
+  while you walk, items in a bank step show their tooltip, the minimap
+  button also hides the line on the world map, "Up next" no longer
+  shows empty steps, and the progress bar lost the line through its
+  middle.
+
 ## v1.11.1 — the right place, the right face, the right page
 
 Three fixes for things that didn't match: the small map, the NPC

@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
-## [Unveröffentlicht]
+## [1.12.0] - 2026-12-23
 
 ### Neu
 
@@ -33,28 +33,30 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   RestedXP lud sofort den nächsten. Ein Guide, den du im Menü wählst,
   beginnt jetzt beim ersten Schritt mit einer noch offenen Quest. Ein
   Questziel oder eine Abgabe zählt nur, wenn die Quest in deinem Log
-  ist, ein Questziel außerdem nur, solange es noch nicht erfüllt ist. Eine Abgabe für eine Quest, die du nie angenommen hast, schickt
-  dich also nicht an den Anfang des Guides zurück, und ebenso wenig
-  eine Quest, deren Vorquest du nie gemacht hast, etwa die Folgequest
-  dieser Abgabe, die du dann gar nicht annehmen kannst. Vorquests kennt
-  RestedUI aus Questie oder, wo vorhanden, aus RestedXPs Quest-Daten. Ein Tab behält deinen Platz, solange danach noch etwas offen
-  ist. Ein
-  wirklich fertiger Guide zeigt statt seines letzten
-  Schritts mitten im Fenster „Guide abgeschlossen“ mit einem Häkchen-Emblem:
+  ist, ein Questziel außerdem nur, solange es noch nicht erfüllt ist.
+  Eine Abgabe für eine Quest, die du nie angenommen hast, schickt dich
+  also nicht an den Anfang des Guides zurück, und ebenso wenig eine
+  Quest, deren Vorquest du nie gemacht hast, etwa die Folgequest dieser
+  Abgabe, die du dann gar nicht annehmen kannst. Vorquests kennt
+  RestedUI aus Questie oder, wo vorhanden, aus RestedXPs Quest-Daten.
+  Ein Tab behält deinen Platz, solange danach noch etwas offen ist.
+  Machst du einen Guide beim Spielen fertig, geht RestedXP wie bisher
+  von selbst weiter. Abschalten unter Einstellungen → Fenster → „Ältere
+  Guides ohne Überspringen öffnen“.
+- Ein fertiger Guide sagt das auch. Statt seines letzten Schritts zeigt
+  das Fenster mittig „Guide abgeschlossen“ mit einem Häkchen-Emblem:
   welcher Guide als Nächstes kommt, „Schritte ansehen“ für die
   Schrittliste und einen Link, um RestedXP Feedback zum Guide zu
-  schicken. „Nächster Guide“ wartet unten im Fenster. Sie bleibt auch
-  dann stehen, wenn RestedXPs letzter Schritt den nächsten Guide von
-  selbst laden würde oder RestedXP den Guide gleich nach dem Öffnen
-  bis zum Ende überspringt, und auch nach einem Reload. Hat RestedXP
-  einen Guide einmal so übersprungen, merkt sich RestedUI ihn für deinen
-  aktuellen Quest-Stand als fertig und öffnet ihn danach gleich am Ende,
-  aus dem Menü wie über den Tab, bis sich deine Quests ändern. Mit „Zurück“ blätterst du durch die Schritte. Ist
-  der nächste Guide schon in einem Tab offen, wechselt „Nächster Guide“
-  dorthin und schließt den fertigen Tab. Machst du
-  einen Guide beim Spielen fertig, geht RestedXP wie bisher von selbst
-  weiter. Abschalten unter Einstellungen → Fenster → „Ältere Guides ohne
-  Überspringen öffnen“.
+  schicken. „Nächster Guide“ wartet unten im Fenster; ist der nächste
+  Guide schon in einem Tab offen, wechselt der Knopf dorthin und
+  schließt den fertigen Tab. Die Ansicht bleibt auch dann stehen, wenn
+  RestedXPs letzter Schritt den nächsten Guide von selbst laden würde,
+  wenn RestedXP den Guide gleich nach dem Öffnen bis zum Ende
+  überspringt, und nach einem Reload. Hat RestedXP einen Guide einmal so
+  übersprungen, merkt sich RestedUI ihn für deinen aktuellen Quest-Stand
+  als fertig und öffnet ihn danach gleich am Ende, aus dem Menü wie über
+  den Tab, bis sich deine Quests ändern. Mit „Zurück“ blätterst du durch
+  die Schritte.
 - Die Schrittliste zeigt, welche Schritte noch offen sind. Klick auf
   „Schritt X von Y“, und jeder Quest-Schritt zeigt, was dein Spiel
   weiß: erledigte grau mit Häkchen, offene hell, auch wenn sie hinter
@@ -105,8 +107,8 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 ### Behoben
 
 - RestedUI hat in der Tastenbelegung einen eigenen Eintrag, direkt neben
-  RestedXP. Seine Tasten steckten im allgemeinen Bereich „AddOns“, deshalb führte
-  Optionen → Tastenbelegung → RestedUI ins Leere.
+  RestedXP. Seine Tasten steckten im allgemeinen Bereich „AddOns“,
+  deshalb führte Optionen → Tastenbelegung → RestedUI ins Leere.
 - Blendest du RestedUI über den Minimap-Knopf aus, verschwindet auch die
   Linie von dir zum Ziel auf der Weltkarte. Sie lief dort weiter mit dir
   mit, obwohl alles andere weg war.
@@ -115,7 +117,6 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - Der Fortschrittsbalken hat keinen Strich mehr in der Mitte. Bei
   durchscheinendem Fenster überlappten obere und untere Hälfte in der
   Mitte und zeigten sich als Linie, gut zu sehen am Anfang eines Guides.
-
 - Namen im Guide kommen aus deinem Spiel. RestedXPs übersetzte Guides
   lassen Namen oft englisch, etwa „[Roc Gizzard]“ oder „Akzeptiert die
   Quest Dunemaul Dues“. Gegenstände hinter einem Gegenstandssymbol

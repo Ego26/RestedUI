@@ -2,7 +2,7 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
-## [Unreleased]
+## [1.12.0] - 2026-12-23
 
 ### Added
 
@@ -29,26 +29,28 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   the step you were at and checks from there, so a guide with an open
   quest further back looked finished and RestedXP loaded the next one
   straight away. A guide you pick in the menu now starts at the first
-  step with a quest still open. An objective or turn-in only counts
-  when the quest is in your log, and an objective only while it isn't
-  done yet, so a turn-in for a quest you never
-  took doesn't send you back to the start of the guide. The same goes
-  for a quest whose pre-quest you never did, such as the follow-up of
-  that turn-in, which you can't pick up then. RestedUI knows pre-quests
-  from Questie, or from RestedXP's quest data where it has some. A tab keeps your place unless nothing is left after it. A guide that is really finished shows "Guide
-  finished" instead of its last step, in the middle of the window with a checkmark emblem:
-  which guide comes next, "View steps" for the step list, and a link to
-  send RestedXP feedback on the guide. "Next guide" waits at the bottom
-  of the window. It stays there even when RestedXP's last step
-  would load the next guide by itself, or when RestedXP skips through the
-  whole guide right after you open it, and after a reload. Once RestedXP
-  has skipped through a guide like that, RestedUI remembers it as
-  finished for your current quests and opens it at the end straight
-  away, from the menu and its tab alike, until your quests change. "Back" takes you through the
-  steps. If the next guide is already open in a tab, "Next guide"
-  switches to that tab and closes the finished one. When you finish a guide while playing, RestedXP moves
-  on by itself as before. Turn it off under Settings → Window → "Open
-  older guides without skipping".
+  step with a quest still open. An objective or turn-in only counts when
+  the quest is in your log, and an objective only while it isn't done
+  yet, so a turn-in for a quest you never took doesn't send you back to
+  the start of the guide. The same goes for a quest whose pre-quest you
+  never did, such as the follow-up of that turn-in, which you can't
+  pick up then. RestedUI knows pre-quests from Questie, or from
+  RestedXP's quest data where it has some. A tab keeps your place
+  unless nothing is left after it. When you finish a guide while
+  playing, RestedXP moves on by itself as before. Turn it off under
+  Settings → Window → "Open older guides without skipping".
+- A finished guide says so. Instead of its last step, the window shows
+  "Guide finished" in the middle with a checkmark emblem: which guide
+  comes next, "View steps" for the step list, and a link to send
+  RestedXP feedback on the guide. "Next guide" waits at the bottom of
+  the window; if the next guide is already open in a tab, it switches
+  to that tab and closes the finished one. The view stays when
+  RestedXP's last step would load the next guide by itself, when
+  RestedXP skips through the whole guide right after you open it, and
+  after a reload. Once RestedXP has skipped through a guide like that,
+  RestedUI remembers it as finished for your current quests and opens
+  it at the end straight away, from the menu and its tab alike, until
+  your quests change. "Back" takes you through the steps.
 - The step list shows which steps are still open. Click "Step X of Y"
   and every quest step shows what your game knows: done steps are grey
   with a check mark, open steps stay bright, also when they lie behind
@@ -96,8 +98,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 ### Fixed
 
 - RestedUI has its own entry in the key bindings, right next to
-  RestedXP. Its keys were tucked away in the general "AddOns" section, so Options → Key
-  Bindings → RestedUI led nowhere.
+  RestedXP. Its keys were tucked away in the general "AddOns" section,
+  so Options → Key Bindings → RestedUI led nowhere.
 - Hiding RestedUI with the minimap button also hides the line from you
   to the target on the world map. The line kept following you on the
   map even though everything else was gone.
@@ -107,7 +109,6 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   translucent window, the upper and lower halves of the bar overlapped
   in the middle and showed as a line, easy to see at the start of a
   guide.
-
 - Names in the guide come from your game. RestedXP's translated guides
   often keep English names, like "[Roc Gizzard]" or "Akzeptiert die
   Quest Dunemaul Dues". Items behind an item icon now show the game's
