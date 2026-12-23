@@ -929,6 +929,8 @@ function Adapter:OpenGuide(group, name, how)
   end
   Adapter.opened = { name = g.name, at = GetTime and GetTime() or 0, fp = fp }
   keepHold()
+  -- fertig: der Abschluss gilt schon während des Ladens (Spieltest: sonst blitzte kurz der letzte Schritt auf)
+  if finished and Adapter.hold == g.name then Adapter.heldAtEnd = true end
   rxp:LoadGuide(g)
   -- fertig: gleich „Guide abgeschlossen“, auch wenn RestedXP am letzten Schritt nicht von selbst weiterwill
   if finished and Adapter.hold == g.name then

@@ -1474,10 +1474,14 @@ return {
     ns.cdb = ns.cdb or {}
     ns.GuideOpen = { Plan = function() return { step = 1, hold = false } end, Fingerprint = function() return fp end }
     ns.QuestState = { IsCompleted = function() return false end, IsInLog = function() return false end }
+    -- Spieltest: kurz war noch der letzte Schritt zu sehen, dann erst der Abschluss
+    local heldWhileLoading
+    rxp.LoadGuide = function() heldWhileLoading = ns.Adapter.heldAtEnd end
     ns.Adapter:Init()
     ns.gdb = {}
     ns.Adapter:OpenGuide("R", "43-44 Tanaris", "tab")
     T.eq(saved.step, 1, "erstes Mal: erste offene Stelle")
+    T.eq(heldWhileLoading, false, "noch nicht als fertig bekannt")
     rxp.currentGuide = { key = "k", name = "43-44 Tanaris", steps = {} }
     now = 101
     rxp.functions.next()
@@ -1485,6 +1489,7 @@ return {
     ns.Adapter:LoadNextGuide()
     ns.Adapter:OpenGuide("R", "43-44 Tanaris", "tab")
     T.eq(saved.step, 3, "gleicher Stand: gleich am Ende"); T.eq(saved.id, 3)
+    T.eq(heldWhileLoading, true, "Abschluss schon beim Laden, kein Aufblitzen des letzten Schritts")
     T.eq(ns.Adapter:GetGuide().heldAtEnd, true, "Abschluss sofort")
     T.eq(ns.gdb.guideLoads[#ns.gdb.guideLoads], "  opened 43-44 Tanaris (tab) finished, at the end")
     fp = "fp2"
