@@ -36,11 +36,14 @@ function CU:Refresh()
   -- das Lesen der Questtexte wählt Quests im Log an; die Meldungen danach nicht wieder als Anlass nehmen
   suppressUntil = now() + 1
   if ok then self.items = list elseif ns.ReportError then ns.ReportError(list) end
-  pcall(ns.Adapter.CountOrphanQuests, ns.Adapter, function(n)
+  local okQ, started = pcall(ns.Adapter.CountOrphanQuests, ns.Adapter, function(n)
     local b = CU:Summary()
     CU.quests = n
     if CU:Summary() ~= b then CU:Changed() end
   end)
+  -- jetzt nicht zählbar (z. B. am angehaltenen Guide-Ende): keine alte Zahl stehen lassen
+  -- (ein laufender Suchlauf zählt nicht: dann bleibt die Zahl bis zum nächsten Mal)
+  if not (okQ and started) and not ns.Adapter:CanQuestCleanup() then self.quests = 0 end
   if self:Summary() ~= before or (popup and popup:IsShown()) then self:Changed() end
 end
 
