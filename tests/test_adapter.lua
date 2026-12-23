@@ -1400,6 +1400,75 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest: am angehaltenen Ende bot RestedUI „6 Quests aufräumen“ an, RestedXP sagte „für diesen Guide nicht
+  -- verfügbar“ – seine Route geht erst im nächsten Guide weiter
+  -- Spieltest: fertiges Tanaris angehalten, /reload → RestedXP lud Tanaris am Ende, sprang zu Feralas, Tab weg
+  ["Angehaltener Guide bleibt auch nach /reload am Ende stehen"] = function()
+    local rxp = S.newRXP()
+    local raw = { key = "k", name = "43-44 Tanaris" }
+    rxp.GetGuideTable = function() return raw end
+    rxp.ProcessGuideTable = function() return { steps = { { elements = {} } } } end
+    raw.steps = {}
+    local ns = setup({ rxp = rxp })
+    ns.cdb = ns.cdb or {}
+    ns.GuideOpen = { Plan = function() return { hold = true, step = 1, finished = true } end }
+    ns.QuestState = { IsCompleted = function() return true end, IsInLog = function() return false end }
+    rxp.SaveGuideProgress = function() end
+    ns.Adapter:Init()
+    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "menu")
+    T.eq(ns.cdb.heldGuide, "43-44 Tanaris", "gemerkt")
+    -- „Reload“: Laufzeitstand weg, Charakterdaten bleiben
+    ns.Adapter.hold, ns.Adapter.heldAtEnd, ns.Adapter.opened = nil, false, nil
+    rxp.currentGuide = { key = "k", name = "43-44 Tanaris", steps = {} }
+    rxp.functions.next()
+    T.eq(rxp.calls.next, 0, "springt nach dem Reload nicht weiter")
+    T.eq(ns.Adapter:GetGuide().heldAtEnd, true, "Abschluss wieder da")
+    ns.Adapter:LoadNextGuide()
+    T.eq(ns.cdb.heldGuide, nil, "„Nächster Guide“ vergisst es")
+    T.eq(rxp.calls.next, 1)
+    S.uninstall()
+  end,
+
+  ["Annehmbar: Vorquest aus Questie oder RestedXP, fehlt nur, wenn weder abgegeben noch im Log"] = function()
+    local rxp = S.newRXP()
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local done, log = {}, {}
+    ns.QuestState = { IsCompleted = function(_, id) return done[id] == true end,
+      IsInLog = function(_, id) return log[id] == true end }
+    ns.QuestieData = { GetPrereqs = function(_, id)
+      if id == 1189 then return { preSingle = {}, preGroup = { 1188 } } end
+      if id == 7 then return { preSingle = { 3, 4 }, preGroup = {} } end
+    end }
+    T.eq(ns.Adapter:CanTakeQuest(1189), false, "1188 fehlt")
+    log[1188] = true
+    T.eq(ns.Adapter:CanTakeQuest(1189), true, "1188 im Log: kommt im Guide")
+    T.eq(ns.Adapter:CanTakeQuest(7), false, "keine der Alternativen")
+    done[4] = true
+    T.eq(ns.Adapter:CanTakeQuest(7), true)
+    T.eq(ns.Adapter:CanTakeQuest(99), nil, "unbekannt")
+    ns.QuestieData = nil
+    rxp.currentGuide.group = "*RestedXP Forever"
+    rxp.QuestDB = { ["RestedXP Forever"] = { [50] = { previousQuest = 49 }, [51] = { previousQuest = { 1, 2 }, preQuestAny = true } } }
+    T.eq(ns.Adapter:CanTakeQuest(50), false, "RestedXPs Daten: 49 fehlt")
+    done[2] = true
+    T.eq(ns.Adapter:CanTakeQuest(51), true, "eine von beiden reicht")
+    T.eq(ns.Adapter:CanTakeQuest(52), nil)
+    S.uninstall()
+  end,
+
+  ["Quest-Aufräumen nicht am angehaltenen Guide-Ende"] = function()
+    local rxp = S.newRXP()
+    rxp.orphans = { CanCleanup = function() return true end, ShowCleanup = function() end }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(ns.Adapter:CanQuestCleanup(), true)
+    ns.Adapter.heldAtEnd = true
+    T.eq(ns.Adapter:CanQuestCleanup(), false)
+    ns.Adapter.heldAtEnd = false
+    S.uninstall()
+  end,
+
   ["Fertiger Guide bleibt am Ende stehen, „Nächster Guide“ lädt weiter"] = function()
     local rxp = S.newRXP()
     local raw = { key = "k", name = "43-44 Tanaris" }

@@ -865,6 +865,12 @@ end
 
 -- Fensterhöhe: automatisch (wächst mit Inhalt bis maxHeight) oder fest
 -- (vom Spieler gezogen; Inhalt scrollt). Liefert Höhe und Höhe des Scrollbereichs.
+-- Abstand oben, der Inhalt der Höhe contentH im Bereich scrollH senkrecht mittig setzt (Abschluss eines Guides)
+function VM.CenterPad(scrollH, contentH)
+  local free = (tonumber(scrollH) or 0) - (tonumber(contentH) or 0)
+  return free > 0 and math.floor(free / 2) or 0
+end
+
 function VM.WindowHeight(contentH, opts)
   local height
   if opts.fixedHeight then

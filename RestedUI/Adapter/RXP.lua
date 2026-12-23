@@ -547,6 +547,8 @@ end
 -- RestedXPs „Verwaiste Quests aufräumen“: Zahl im Hintergrund ermitteln (RestedXPs eigener Suchlauf) bzw. sein
 -- Fenster öffnen. Im Hardcore-Modus und ohne Guide bietet RestedXP das nicht an.
 function Adapter:CanQuestCleanup()
+  -- am angehaltenen Ende hat RestedXP keine Route (sie geht erst im nächsten Guide weiter): „nicht verfügbar“
+  if Adapter.heldAtEnd then return false end
   local o = rxp and rxp.orphans
   if not (type(o) == "table" and type(o.CanCleanup) == "function" and type(o.ShowCleanup) == "function") then return false end
   local ok, can = pcall(o.CanCleanup, o)
@@ -649,8 +651,9 @@ function Adapter:GetStepStates()
   local function qid(id) return tonumber(rxp.GetQuestId and rxp.GetQuestId(id, g) or id) or id end
   local function isDone(id) return ns.QuestState:IsCompleted(qid(id)) end
   local function inLog(id) return ns.QuestState:IsInLog(qid(id)) end
+  local function canTake(id) return Adapter:CanTakeQuest(qid(id), g.group) end
   local out = {}
-  for i, step in ipairs(g.steps) do out[i] = ns.GuideOpen.StepState(step, isDone, inLog) end
+  for i, step in ipairs(g.steps) do out[i] = ns.GuideOpen.StepState(step, isDone, inLog, canTake) end
   return out
 end
 
@@ -750,8 +753,15 @@ function Adapter:GuideKey(group, name)
   return ok and g and g.key or nil
 end
 
+-- angehaltenen Guide in den Charakterdaten merken (Spieltest: nach /reload lud RestedXP ihn am Ende, sprang zum
+-- nächsten Guide und der Tab ging zu)
+local function keepHold()
+  if ns.cdb then ns.cdb.heldGuide = Adapter.hold end
+end
+
 function Adapter:LoadNextGuide()
   Adapter.hold, Adapter.heldAtEnd, Adapter.opened = nil, false, nil
+  keepHold()
   if rxp and rxp.functions and rxp.functions.next then rxp.functions.next() end
 end
 
@@ -759,6 +769,41 @@ end
 -- gemerkten Schritt und lädt bei „alles erledigt“ sofort den nächsten Guide. Hier beginnt er bei der ersten
 -- offenen Quest (ns.GuideOpen), und ein fertiger Guide bleibt am Ende stehen, bis du „Nächster Guide“ klickst.
 -- Am Ende eines Guides, den du beim Spielen fertig machst, springt RestedXP weiter wie gewohnt.
+-- Quest annehmbar? false, wenn eine Vorquest weder abgegeben noch im Log ist (Spieltest 45-46 Tanaris: Folgequest
+-- 1189 ohne 1188 galt als offen). Vorquests aus Questie, sonst aus RestedXPs Quest-Daten der Guide-Gruppe;
+-- nil = unbekannt. Vorquest im Log zählt: ihre Abgabe kommt dann im Guide davor.
+function Adapter:CanTakeQuest(id, group)
+  id = tonumber(id)
+  local QS = ns.QuestState
+  if not (id and QS) then return nil end
+  local function have(p)
+    p = tonumber(p)
+    return p ~= nil and (QS:IsCompleted(p) or QS:IsInLog(p)) and true or false
+  end
+  local pre = ns.QuestieData and ns.QuestieData.GetPrereqs and ns.QuestieData:GetPrereqs(id)
+  if type(pre) == "table" then
+    for _, p in ipairs(pre.preGroup or {}) do if not have(p) then return false end end
+    local single = pre.preSingle or {}
+    if #single == 0 then return true end
+    for _, p in ipairs(single) do if have(p) then return true end end
+    return false
+  end
+  local cur = rxp and rxp.currentGuide
+  group = group or (type(cur) == "table" and cur.group)
+  group = type(group) == "string" and group:gsub("^%*", "") or nil
+  local db = rxp and type(rxp.QuestDB) == "table" and group and rxp.QuestDB[group] or (rxp and rxp.QuestDBLegacy)
+  local q = type(db) == "table" and db[id]
+  if type(q) ~= "table" then return nil end
+  local prev = q.previousQuest
+  if type(prev) == "number" then return have(prev) end
+  if type(prev) ~= "table" or #prev == 0 then return true end
+  local any = false
+  for _, p in ipairs(prev) do
+    if have(p) then any = true elseif not q.preQuestAny then return false end
+  end
+  return (not q.preQuestAny) or any
+end
+
 local function planOpen(g, how)
   if not (ns.GuideOpen and ns.QuestState and type(rxp.SaveGuideProgress) == "function") then return nil end
   local f = g
@@ -774,7 +819,8 @@ local function planOpen(g, how)
   local function qid(id) return tonumber(rxp.GetQuestId and rxp.GetQuestId(id, f) or id) or id end
   local plan = ns.GuideOpen.Plan(steps, saved,
     function(id) return ns.QuestState:IsCompleted(qid(id)) end,
-    function(id) return ns.QuestState:IsInLog(qid(id)) end, how)
+    function(id) return ns.QuestState:IsInLog(qid(id)) end, how,
+    function(id) return Adapter:CanTakeQuest(qid(id), f.group or g.group) end)
   if plan and plan.step then
     local s = steps[plan.step]
     plan.stepId = s and s.stepId
@@ -862,6 +908,7 @@ function Adapter:OpenGuide(group, name, how)
     end
   end
   Adapter.opened = { name = g.name, at = GetTime and GetTime() or 0 }
+  keepHold()
   rxp:LoadGuide(g)
   -- fertig: gleich „Guide abgeschlossen“, auch wenn RestedXP am letzten Schritt nicht von selbst weiterwill
   if finished and Adapter.hold == g.name then
@@ -885,6 +932,8 @@ function Adapter:InstallGuideHold()
     -- dann next(Element-Tabelle) auf; Spieltest Tanaris: letzter Schritt „48 ·“ lud trotz Halten weiter)
     local moving = (skip == nil and guide == nil)
       or (type(skip) == "table" and type(skip.element) == "table" and skip.element.next ~= nil)
+    -- nach /reload: der gemerkte, angehaltene Guide hält wieder
+    if moving and not Adapter.hold and cur and ns.cdb and ns.cdb.heldGuide == cur.name then Adapter.hold = cur.name end
     if moving and Adapter.hold and cur and cur.name == Adapter.hold then
       if not Adapter.heldAtEnd then
         Adapter.heldAtEnd = true
@@ -898,6 +947,7 @@ function Adapter:InstallGuideHold()
     if moving and not Adapter.hold and o and cur and cur.name == o.name and GetTime
       and GetTime() - o.at <= Adapter.OPEN_RUN then
       Adapter.hold, Adapter.heldAtEnd, Adapter.opened = cur.name, true, nil
+      keepHold()
       if ns.gdb then
         local log = ns.gdb.guideLoads or {}
         ns.gdb.guideLoads = log
@@ -934,6 +984,10 @@ function Adapter:InstallGuideHold()
       Adapter.hold, Adapter.heldAtEnd = nil, false
     end
     if Adapter.opened and not (type(g) == "table" and g.name == Adapter.opened.name) then Adapter.opened = nil end
+    -- ein anderer Guide: das Gemerkte gilt nicht mehr (derselbe Guide beim Reload behält es)
+    if ns.cdb and ns.cdb.heldGuide and not (type(g) == "table" and g.name == ns.cdb.heldGuide) then
+      ns.cdb.heldGuide = nil
+    end
   end)
 end
 

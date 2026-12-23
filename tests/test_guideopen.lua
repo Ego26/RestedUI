@@ -56,6 +56,21 @@ return {
     T.eq(plan.finished, true, "fertiger Guide wird als fertig erkannt")
   end,
 
+  -- Spieltest (Fassung mit 52 Schritten): Annahme 1189 steht allein in Schritt 19, die Abgabe 1188 davor
+  ["Annahme, deren Vorquest fehlt, zählt nicht als offen (auch in einem eigenen Schritt)"] = function()
+    local GO = load()
+    local steps = { { elements = { tin(1188) } }, { elements = { acc(1189) } } }
+    local isDone, inLog = state({}, {})
+    local canTake = function(id) if id == 1189 then return false end end
+    T.eq(GO.FirstOpen(steps, 1, isDone, inLog, canTake), nil, "1189 nicht annehmbar")
+    T.eq(GO.StepState(steps[2], isDone, inLog, canTake), nil, "Schrittliste: kein „offen“")
+    T.eq(GO.FirstOpen(steps, 1, isDone, inLog), 2, "ohne Wissen über Vorquests: offen")
+    T.eq(GO.Plan(steps, 2, isDone, inLog, "menu", canTake).finished, true, "nichts mehr machbar: fertig")
+    local steps2 = { { elements = { tin(5) } }, { elements = { acc(1189) } } }
+    local d2, l2 = state({ [5] = true }, {})
+    T.eq(GO.Plan(steps2, 2, d2, l2, "menu", canTake).finished, true, "fertig erkannt")
+  end,
+
   ["Abgabe mit mehreren Quests und Abgaben, die fehlen dürfen"] = function()
     local GO = load()
     local steps = {

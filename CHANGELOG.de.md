@@ -26,17 +26,18 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Questziel oder eine Abgabe zählt nur, wenn die Quest in deinem Log
   ist. Eine Abgabe für eine Quest, die du nie angenommen hast, schickt
   dich also nicht an den Anfang des Guides zurück, und ebenso wenig
-  ihre Folgequest im selben Schritt, die du dann gar nicht annehmen
-  kannst. Ein Tab behält deinen Platz, solange danach noch etwas offen
+  eine Quest, deren Vorquest du nie gemacht hast, etwa die Folgequest
+  dieser Abgabe, die du dann gar nicht annehmen kannst. Vorquests kennt
+  RestedUI aus Questie oder, wo vorhanden, aus RestedXPs Quest-Daten. Ein Tab behält deinen Platz, solange danach noch etwas offen
   ist. Ein
   wirklich fertiger Guide zeigt statt seines letzten
-  Schritts mittig „Guide abgeschlossen“ mit einem Häkchen-Emblem:
+  Schritts mitten im Fenster „Guide abgeschlossen“ mit einem Häkchen-Emblem:
   welcher Guide als Nächstes kommt, „Schritte ansehen“ für die
   Schrittliste und einen Link, um RestedXP Feedback zum Guide zu
   schicken. „Nächster Guide“ wartet unten im Fenster. Sie bleibt auch
   dann stehen, wenn RestedXPs letzter Schritt den nächsten Guide von
   selbst laden würde oder RestedXP den Guide gleich nach dem Öffnen
-  bis zum Ende überspringt. Mit „Zurück“ blätterst du durch die Schritte. Ist
+  bis zum Ende überspringt, und auch nach einem Reload. Mit „Zurück“ blätterst du durch die Schritte. Ist
   der nächste Guide schon in einem Tab offen, wechselt „Nächster Guide“
   dorthin und schließt den fertigen Tab. Machst du
   einen Guide beim Spielen fertig, geht RestedXP wie bisher von selbst
@@ -63,7 +64,9 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Quests oder Sammelseiten. Unter der Liste öffnet „Quests aufräumen“
   RestedXPs eigenes Fenster für Quests, die nicht mehr zur Route
   gehören. RestedXP bietet das sonst nur über einen Knopf im Questlog
-  von Blizzard an, den Karten- und Questlog-Addons verdecken.
+  von Blizzard an, den Karten- und Questlog-Addons verdecken. Am Ende
+  eines fertigen Guides wartet das Quest-Aufräumen auf den nächsten
+  Guide, weil RestedXP es von deinem Platz im Guide aus berechnet.
   Abschalten unter Einstellungen → Fenster → „Aufräumen anbieten“.
 - „Du bist schon da“ bei Reise-Schritten. Bringt dich ein Schritt nur
   per Ruhestein oder Flug irgendwohin und bist du schon in dem Gebiet,

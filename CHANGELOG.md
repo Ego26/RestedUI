@@ -24,14 +24,15 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   step with a quest still open. An objective or turn-in only counts
   when the quest is in your log, so a turn-in for a quest you never
   took doesn't send you back to the start of the guide. The same goes
-  for its follow-up quest in the same step, which you can't pick up
-  then. A tab keeps your place unless nothing is left after it. A guide that is really finished shows "Guide
-  finished" instead of its last step, centred with a checkmark emblem:
+  for a quest whose pre-quest you never did, such as the follow-up of
+  that turn-in, which you can't pick up then. RestedUI knows pre-quests
+  from Questie, or from RestedXP's quest data where it has some. A tab keeps your place unless nothing is left after it. A guide that is really finished shows "Guide
+  finished" instead of its last step, in the middle of the window with a checkmark emblem:
   which guide comes next, "View steps" for the step list, and a link to
   send RestedXP feedback on the guide. "Next guide" waits at the bottom
   of the window. It stays there even when RestedXP's last step
   would load the next guide by itself, or when RestedXP skips through the
-  whole guide right after you open it. "Back" takes you through the
+  whole guide right after you open it, and after a reload. "Back" takes you through the
   steps. If the next guide is already open in a tab, "Next guide"
   switches to that tab and closes the finished one. When you finish a guide while playing, RestedXP moves
   on by itself as before. Turn it off under Settings → Window → "Open
@@ -56,6 +57,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   list, "Clean up quests" opens RestedXP's own window for quests that are
   no longer on your route. RestedXP only offers that window through a
   button in Blizzard's quest log, which map and quest log addons hide.
+  At the end of a finished guide, quest cleanup waits for the next
+  guide, because RestedXP works it out from your place in a guide.
   Turn it off under Settings → Window → "Offer to clean up".
 - "You're already there" on travel steps. When a step only takes you
   somewhere by hearthstone or flight and you're already in the zone it

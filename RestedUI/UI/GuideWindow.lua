@@ -1439,6 +1439,12 @@ function GW:UpdateNextButton(vm, guide)
   self.nextIsGuide = atEnd and guide.next and true or false
   self.endNoNext = atEnd and not guide.next and true or false
   self.nextButton:SetLabel(self.nextIsGuide and L("NEXT_GUIDE") or self.endNoNext and L("CHOOSE_GUIDE") or L("NEXT"))
+  -- am Guide-Ende voll deckend statt nach der Fensterdeckkraft (Spieltest: „wirkt so durchsichtig“)
+  local solid = self.nextIsGuide or self.endNoNext
+  if self.nextButton._followOpacity == solid then
+    self.nextButton._followOpacity = not solid
+    self.nextButton:Repaint()
+  end
 end
 
 -- Kopfzeile: Titel, Schrittzahl, Balken, Einklappen
@@ -1532,6 +1538,7 @@ function GW:LayoutBody(vm, cur, parts, width)
 
   local partyRows = readParty(vm)
   if vm.finished then
+    y = y + (self.finishPad or 0)
     y = y + self:LayoutFinished(vm.finished, y, width) + 10
   elseif self.finishedCard then
     self.finishedCard:Hide()
@@ -1619,9 +1626,19 @@ function GW:Refresh()
   if vm.state ~= "ok" then self:LayoutEmpty(vm); return end
   self.empty:Hide(); self.scroll:Show(); self.footer:SetShown(parts.bottom ~= "hidden")
 
+  self.finishPad = 0
   local y = self:LayoutBody(vm, cur, parts, width)
   self:UpdateBackButton(cur)
   self:FitHeight(y, parts, top)
+  -- Abschluss senkrecht mittig im freien Platz (Nutzerwunsch: „immer mittig, je nachdem wie groß das Fenster ist“)
+  if vm.finished then
+    local pad = VM.CenterPad(self.scroll:GetHeight(), y)
+    if pad > 0 then
+      self.finishPad = pad
+      y = self:LayoutBody(vm, cur, parts, width)
+      self:FitHeight(y, parts, top)
+    end
+  end
   self:UpdateNextButton(vm, guide)
 end
 

@@ -86,6 +86,15 @@ return {
     T.eq(load().Build(g, { step(48) }, 48, {}, { preview = step(40) }).finished, nil, "Vorschau zeigt den Schritt")
   end,
 
+  ["Abschluss mittig: halber freier Platz oben, ohne Platz nichts"] = function()
+    local VM = load()
+    T.eq(VM.CenterPad(400, 200), 100)
+    T.eq(VM.CenterPad(401, 200), 100, "ganze Pixel")
+    T.eq(VM.CenterPad(200, 200), 0, "passt genau")
+    T.eq(VM.CenterPad(150, 200), 0, "zu wenig Platz: scrollt")
+    T.eq(VM.CenterPad(nil, 200), 0)
+  end,
+
   ["stepLabel und progress"] = function()
     local vm = load().Build(guide, { step(3) }, 3, {})
     T.eq(vm.stepLabel, "Schritt 3 von 48")
