@@ -881,6 +881,18 @@ function W.ProgressPill(parent, height)
     function f:FitBorder() end
   else
     W.Decorate(f, math.floor(height / 2), "surface", "border") -- Radius höchstens halbe Höhe
+    -- Fläche ist um den Rand eingerückt: ihre Ecken nur halb so hoch wie sie, sonst überlappen oben und unten in
+    -- der Mitte und zeichnen dort doppelt (Spieltest: Strich quer durch den Balken bei durchscheinendem Fenster)
+    local fitBorder = f.FitBorder
+    local function fitFill(self)
+      local r = math.max(1, height / 2 - (self._inset or 1))
+      for _, k in ipairs({ "TL", "TR", "BL", "BR" }) do self._fill[k]:SetSize(r, r) end
+    end
+    function f:FitBorder(...)
+      fitBorder(self, ...)
+      fitFill(self)
+    end
+    fitFill(f)
   end
   f.fillArea = f:CreateTexture(nil, "ARTWORK")
   f.fillArea:SetPoint("TOPLEFT", 1, -1)

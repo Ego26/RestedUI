@@ -26,8 +26,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   Questziel oder eine Abgabe zählt nur, wenn die Quest in deinem Log
   ist. Eine Abgabe für eine Quest, die du nie angenommen hast, schickt
   dich also nicht an den Anfang des Guides zurück. Ein Tab behält deinen Platz, solange danach noch etwas offen ist. Ein
-  wirklich fertiger Guide bleibt offen, oben steht „Guide abgeschlossen“,
-  du kannst ihn durchsehen, und „Nächster Guide“ geht weiter. Machst du
+  wirklich fertiger Guide öffnet an seinem Ende, oben steht „Guide
+  abgeschlossen“, du kannst zurückblättern, und „Nächster Guide“ geht
+  weiter. Ist der nächste Guide schon in einem Tab offen, wechselt
+  RestedUI dorthin und schließt den fertigen Tab. Machst du
   einen Guide beim Spielen fertig, geht RestedXP wie bisher von selbst
   weiter. Abschalten unter Einstellungen → Fenster → „Ältere Guides ohne
   Überspringen öffnen“.
@@ -48,6 +50,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   überspringen“.
 
 ### Behoben
+
+- „Danach“ zeigt keine Schritte ohne Text mehr. Der letzte Schritt von
+  45-46 Tanaris stand dort nur als „48 ·“.
+- Der Fortschrittsbalken hat keinen Strich mehr in der Mitte. Bei
+  durchscheinendem Fenster überlappten obere und untere Hälfte in der
+  Mitte und zeigten sich als Linie, gut zu sehen am Anfang eines Guides.
 
 - Namen im Guide kommen aus deinem Spiel. RestedXPs übersetzte Guides
   lassen Namen oft englisch, etwa „[Roc Gizzard]“ oder „Akzeptiert die

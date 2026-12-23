@@ -84,8 +84,9 @@ return {
   ["Alles erledigt: Guide bleibt offen statt zum nächsten zu springen"] = function()
     local GO = load()
     local isDone, inLog = state({ [1] = true, [3] = true }, {})
-    local plan = GO.Plan(STEPS, 6, isDone, inLog, "menu")
-    T.eq(plan.step, nil); T.eq(plan.hold, true)
+    -- Spieltest: fertiges 45-46 Tanaris öffnete auf 46 von 48 (gemerkt) → jetzt am Ende, „Guide abgeschlossen“
+    local plan = GO.Plan(STEPS, 4, isDone, inLog, "menu")
+    T.eq(plan.step, 6, "am Ende"); T.eq(plan.hold, true); T.eq(plan.finished, true)
     T.eq(GO.Plan(STEPS, 6, isDone, inLog, "tab").hold, true)
     local walk = { { elements = { go() } } }
     T.eq(GO.Plan(walk, 1, isDone, inLog, "menu").hold, false, "Guide ohne Quests gilt nicht als erledigt")

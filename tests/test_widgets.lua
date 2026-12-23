@@ -964,6 +964,23 @@ return {
     if not ok then error(err, 0) end
   end,
 
+  -- Spieltest „Strich in der Mitte“ (Schritt 3 von 90, Fenster durchscheinend): innere Fläche 1 px eingerückt, Ecken
+  -- aber halbe Gesamthöhe → obere und untere Ecken überlappen 2 px, doppelt durchscheinend = Strich
+  ["Balken: Ecken der Fläche passen in die eingerückte Fläche, nichts liegt doppelt"] = function()
+    local ns = load("normal")
+    local oldCF = _G.CreateFrame
+    _G.CreateFrame = function() return mockFrame() end
+    local ok, err = pcall(function()
+      local pill = ns.W.ProgressPill({}, 16)
+      for _, k in ipairs({ "TL", "TR", "BL", "BR" }) do
+        T.eq(pill._fill[k].h, 7, k .. ": (16 - 2 × 1) / 2")
+        T.eq(pill._border[k].h, 8, k .. ": Rand bleibt halbe Höhe")
+      end
+    end)
+    _G.CreateFrame = oldCF
+    if not ok then error(err, 0) end
+  end,
+
   ["Deckkraft, Blizzard: Spielknopf und Balkenspur folgen dem Regler"] = function()
     local ns = load("normal")
     ns.Theme.SetSkin("blizzard")

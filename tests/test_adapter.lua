@@ -72,6 +72,17 @@ return {
     S.uninstall()
   end,
 
+  -- Spieltest: „Danach“ zeigte „48 ·“ ohne Text (letzter Schritt ohne anzeigbare Aufgabe)
+  ["GetUpcomingSteps: Schritte ohne anzeigbaren Text fehlen"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide.steps[4].elements = {}
+    rxp.currentGuide.steps[5].elements = { { tag = "unknownTag" } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    T.eq(indices(ns.Adapter:GetUpcomingSteps(3, 2)), "", "4 ohne Aufgabe, 5 ohne Text")
+    S.uninstall()
+  end,
+
   -- Vorschau (Spieltest: erledigte Schritte ließen sich auf der Karte nicht mehr prüfen): ab einem Schritt,
   -- auch erledigte und aktive
   ["GetStepsFrom liefert Schritte ab einem Index, auch erledigte"] = function()
@@ -1224,6 +1235,12 @@ return {
     ns.db.window.bankSkip = false
     ns.Adapter:CheckBankStep()
     T.eq(rxp.calls.NextStep, 1, "Schalter aus")
+    -- Spieltest: fertigen Guide neu geöffnet, Bank-Schritt blieb stehen – die Sperre galt noch von vorher
+    ns.db.window.bankSkip = nil
+    step.stepId = 49
+    ns.Fire(ns.E.GUIDE_CHANGED)
+    ns.Adapter:CheckBankStep()
+    T.eq(rxp.calls.NextStep, 2, "Guide neu geladen: wieder einmal")
     _G.GetItemCount = nil
     S.uninstall()
   end,
@@ -1295,6 +1312,29 @@ return {
     ns.Adapter:LoadNextGuide()
     T.eq(rxp.calls.next, 2, "Knopf lädt den nächsten Guide")
     T.eq(ns.Adapter:GetGuide().heldAtEnd, false)
+    S.uninstall()
+  end,
+
+  ["Fertiger Guide aus dem Menü: am Ende, gleich „abgeschlossen“; Zurückblättern zeigt wieder Schritte"] = function()
+    local rxp = S.newRXP()
+    local raw = { key = "k", name = "43-44 Tanaris", steps = {} }
+    local saved
+    rxp.GetGuideTable = function() return raw end
+    rxp.ProcessGuideTable = function() return { steps = { { stepId = 1 }, { stepId = 2 }, { stepId = 3 } } } end
+    rxp.SaveGuideProgress = function(_, step) saved = step end
+    local ns = setup({ rxp = rxp })
+    ns.GuideOpen = { Plan = function() return { hold = true, step = 3, finished = true } end }
+    ns.QuestState = { IsCompleted = function() return true end, IsInLog = function() return false end }
+    ns.gdb = {}
+    ns.Adapter:Init()
+    ns.Adapter:OpenGuide("R", "43-44 Tanaris", "menu")
+    T.eq(saved, 3)
+    T.eq(ns.Adapter.heldAtEnd, true, "gleich abgeschlossen, auch wenn RestedXP am Ende nicht weiterwill")
+    T.eq(ns.gdb.guideLoads[1], "  opened 43-44 Tanaris (menu) finished, at the end")
+    rxp.currentGuide = { key = "k", name = "43-44 Tanaris", steps = { {}, {}, {} } }
+    rxp.GetGuideProgress = function() return 1 end
+    rxp.SetStep(1)
+    T.eq(ns.Adapter.heldAtEnd, false, "zurückgeblättert")
     S.uninstall()
   end,
 

@@ -262,6 +262,12 @@ function Adapter:Init()
   hooksecurefunc(rxp, "SetStep", function()
     queue(ns.E.STEP_CHANGED)
     if Adapter.loadDepth == 0 and not Adapter.restoring then pcall(Adapter.RememberPlace, Adapter) end
+    -- fertigen Guide zurückblättern: wieder „Schritt X von Y“ statt „Guide abgeschlossen“
+    local g = rxp.currentGuide
+    if Adapter.heldAtEnd and Adapter.loadDepth == 0 and g and type(g.steps) == "table" then
+      local ok, i = pcall(rxp.GetGuideProgress)
+      if ok and tonumber(i) and tonumber(i) < #g.steps then Adapter.heldAtEnd = false end
+    end
   end)
   Adapter:InstallGuideHold()
   -- Guide schon vor RestedUI geladen: gemerkten Platz gleich prüfen
@@ -353,7 +359,13 @@ function Adapter:GetUpcomingSteps(fromIndex, n)
     if #out >= n then break end
     local step = g.steps[i]
     if step and not step.active and not step.completed and not isHiddenStep(step) then
-      out[#out + 1] = mapStep(step)
+      local mapped = mapStep(step)
+      -- ohne anzeigbaren Text nicht in „Danach“ (Spieltest: „48 ·“ ohne alles)
+      local shown = false
+      for _, t in ipairs(mapped.tasks or {}) do
+        if type(t.text) == "string" and t.text:find("%S") then shown = true; break end
+      end
+      if shown then out[#out + 1] = mapped end
     end
   end
   return out
@@ -424,6 +436,7 @@ end
 -- Bank-Schritt ohne etwas zum Einlagern überspringen (ns.BankStep, Nutzerwunsch Gimblethorn; wie Zygor). Nur der
 -- aktuelle Schritt, einmal je Schritt – wer mit „Zurück“ hingeht, bleibt dort.
 local bankSkipped = {}
+function Adapter:ResetBankSkips() bankSkipped = {} end
 function Adapter:CheckBankStep()
   if not (rxp and ns.BankStep and rxp.currentGuide and Adapter.loadDepth == 0) then return end
   if ns.db and ns.db.window and ns.db.window.bankSkip == false then return end
@@ -650,17 +663,20 @@ function Adapter:OpenGuide(group, name, how)
   local g = rxp.GetGuideTable(group, name)
   if not g then return end
   Adapter.hold, Adapter.heldAtEnd = nil, false
+  local finished = false
   if not (ns.db and ns.db.window and ns.db.window.guideReopen == false) then
     local ok, plan = pcall(planOpen, g, how)
     if not ok and ns.ReportError then ns.ReportError(plan) end
     if ok and plan then
+      finished = plan.finished == true
       -- selbst gewählter Startschritt geht vor dem gemerkten Platz
       if plan.step then
         rxp.SaveGuideProgress(g, plan.step, plan.stepId); Adapter.skipRestore = true
         if ns.gdb then -- belegt im Verlauf, warum ein Guide weiter vorn begann
           local log = ns.gdb.guideLoads or {}
           ns.gdb.guideLoads = log
-          log[#log + 1] = string.format("  opened %s (%s) at first open step %d", tostring(name), tostring(how), plan.step)
+          log[#log + 1] = finished and string.format("  opened %s (%s) finished, at the end", tostring(name), tostring(how))
+            or string.format("  opened %s (%s) at first open step %d", tostring(name), tostring(how), plan.step)
           while #log > 20 do table.remove(log, 1) end
         end
       end
@@ -668,6 +684,11 @@ function Adapter:OpenGuide(group, name, how)
     end
   end
   rxp:LoadGuide(g)
+  -- fertig: gleich „Guide abgeschlossen“, auch wenn RestedXP am letzten Schritt nicht von selbst weiterwill
+  if finished and Adapter.hold == g.name then
+    Adapter.heldAtEnd = true
+    queue(ns.E.STEP_CHANGED)
+  end
 end
 
 -- RestedXPs Sprung am Guide-Ende (SetStep über das Ende → functions.next() ohne Werte) für den gehaltenen Guide
@@ -688,7 +709,11 @@ function Adapter:InstallGuideHold()
     end
     -- beim Laden über eine falsche Nummer ans Ende geraten (andere Fassung): nicht weiter, RestorePlace stellt zurück
     if skip == nil and guide == nil and Adapter.loadDepth > 0 and Adapter:PlaceTarget() then return nil end
-    return orig(skip, guide, ...)
+    -- weiter zum nächsten Guide: die Tabs schließen den fertigen, wenn der nächste schon offen ist (GuideTabs)
+    if skip == nil and guide == nil and cur then Adapter.nextFrom = cur.key end
+    local r = { orig(skip, guide, ...) }
+    if rxp.currentGuide == cur then Adapter.nextFrom = nil end
+    return unpack(r)
   end
   -- Laden klammern: währenddessen wird kein Platz gemerkt, danach der gemerkte wiederhergestellt
   local origLoad = rxp.LoadGuide
@@ -1735,6 +1760,9 @@ ns.On(ns.E.STEP_CHANGED, reapply)
 ns.On(ns.E.TASKS_UPDATED, reapplyCurrent)
 ns.On(ns.E.GUIDE_CHANGED, reapply)
 ns.On(ns.E.GUIDE_CHANGED, function() pcall(Adapter.LogGuideLoad, Adapter) end)
+-- neu geladener Guide: Bank-Schritte dürfen wieder einmal übersprungen werden (Spieltest: fertigen Guide neu
+-- geöffnet, der leere Bank-Schritt blieb stehen, weil er vorher schon einmal übersprungen war)
+ns.On(ns.E.GUIDE_CHANGED, function() Adapter:ResetBankSkips() end)
 -- neuer Schritt: kurz warten (RestedXP hakt die Bank-Zeile selbst erst ab), dann prüfen
 ns.On(ns.E.STEP_CHANGED, function()
   if C_Timer then C_Timer.After(1, function() pcall(Adapter.CheckBankStep, Adapter) end) end

@@ -24,9 +24,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   step with a quest still open. An objective or turn-in only counts
   when the quest is in your log, so a turn-in for a quest you never
   took doesn't send you back to the start of the guide. A tab keeps your place unless nothing
-  is left after it. A guide that is really finished stays open with
-  "Guide finished" in the header, so you can look through it, and "Next
-  guide" moves on. When you finish a guide while playing, RestedXP moves
+  is left after it. A guide that is really finished opens at its end
+  with "Guide finished" in the header, so you can look back through it,
+  and "Next guide" moves on. If the next guide is already open in a tab,
+  RestedUI switches to that tab and closes the finished one. When you finish a guide while playing, RestedXP moves
   on by itself as before. Turn it off under Settings → Window → "Open
   older guides without skipping".
 - The step list shows which steps are still open. Click "Step X of Y"
@@ -45,6 +46,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   "Skip empty bank steps".
 
 ### Fixed
+
+- "Up next" no longer lists steps without any text. The last step of
+  45-46 Tanaris showed up as a bare "48 ·".
+- The progress bar has no line through its middle anymore. With a
+  translucent window, the upper and lower halves of the bar overlapped
+  in the middle and showed as a line, easy to see at the start of a
+  guide.
 
 - Names in the guide come from your game. RestedXP's translated guides
   often keep English names, like "[Roc Gizzard]" or "Akzeptiert die

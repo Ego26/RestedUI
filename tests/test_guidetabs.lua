@@ -290,6 +290,17 @@ return {
     T.eq(s.active, 1)
   end,
 
+  -- Nutzerwunsch: Guide fertig, nächster ist schon in einem Tab offen → dorthin und den fertigen Tab schließen
+  ["Sync nach „Nächster Guide“: schon offener Tab wird aktiv, der fertige verschwindet"] = function()
+    local GT = load()
+    local s = { list = { e("a"), e("b"), e("c") }, active = 1 }
+    GT.Sync(s, guide("c"), "a")
+    T.eq(keys(s), "b,c"); T.eq(s.active, 2)
+    local t = { list = { e("a"), e("b") }, active = 1 }
+    GT.Sync(t, guide("b"))
+    T.eq(keys(t), "a,b", "Tab-Klick: nichts schließen"); T.eq(t.active, 2)
+  end,
+
   ["Add: gleicher Guide mit vorläufigem Schlüssel → kein zweiter Tab"] = function()
     local GT = load()
     local s = { list = { e("a"), e("b") }, active = 2 }

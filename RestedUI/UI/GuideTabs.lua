@@ -22,11 +22,18 @@ end
 
 -- Guide gewechselt (Menü am Titel, RestedXP lädt den nächsten, Tab-Klick): schon offen → nur aktiv;
 -- sonst ersetzt er den aktiven Tab (Nutzer: alter Tab zu, neuer auf). true, wenn sich etwas geändert hat.
-function GT.Sync(state, guide)
+-- from = Schlüssel des fertigen Guides, wenn RestedXP zum nächsten weitergeht: ist der nächste schon offen, wird
+-- dessen Tab aktiv und der fertige geschlossen (Nutzerwunsch)
+function GT.Sync(state, guide, from)
   if not (guide and guide.key) then return false end
   clampActive(state)
   local entry = { group = guide.group, name = guide.name, key = guide.key, title = guide.displayName or guide.name }
   local i = find(state, guide.key, guide.group, guide.name)
+  if i and from and state.active ~= i and state.list[state.active] and state.list[state.active].key == from then
+    table.remove(state.list, state.active)
+    if i > state.active then i = i - 1 end
+    state.active = i
+  end
   if i then
     local t = state.list[i]
     local changed = state.active ~= i or t.title ~= entry.title or t.key ~= entry.key
@@ -141,7 +148,9 @@ end
 -- leert es die Liste – „gibt es nicht“ hieße dann nur „noch nicht“. Aufgeräumt wird beim Laden eines Tabs (GT:Load).
 function GT:OnGuideChanged()
   local g = currentGuide()
-  if g then GT.Sync(self:State(), g) end
+  local from = ns.Adapter and ns.Adapter.nextFrom
+  if ns.Adapter then ns.Adapter.nextFrom = nil end
+  if g then GT.Sync(self:State(), g, from ~= g.key and from or nil) end
 end
 
 -- neu zeichnen: über das Fenster (es reserviert die Zeile), sonst nur die Leiste

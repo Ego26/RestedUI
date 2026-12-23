@@ -85,7 +85,11 @@ end
 -- → { step = Startschritt oder nil (RestedXP wie gewohnt), hold = am Ende stehen bleiben statt weiterspringen }
 function GO.Plan(steps, saved, isDone, inLog, how)
   local first = GO.FirstOpen(steps, 1, isDone, inLog)
-  if not first then return { hold = hasQuests(steps, isDone, inLog) } end
+  -- alles erledigt: am Ende öffnen, „Guide abgeschlossen“ (Spieltest: fertiges Tanaris öffnete auf 46 von 48)
+  if not first then
+    local q = hasQuests(steps, isDone, inLog)
+    return { hold = q, step = q and #steps or nil, finished = q or nil }
+  end
   saved = tonumber(saved) or 1
   if first >= saved then return { hold = false } end
   -- Tab: dein Platz bleibt, solange dahinter noch etwas offen ist – sonst liefe RestedXP aus dem Guide hinaus
