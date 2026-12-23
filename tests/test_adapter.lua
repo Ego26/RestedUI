@@ -1211,6 +1211,37 @@ return {
   end,
 
   -- Nutzerwunsch Gimblethorn: nichts dabei → kein Weg zur Bank
+  -- Spieltest 43-44 Tanaris Schritt 13: Flug nach Tanaris, man stand schon in Tanaris
+  ["Reise-Schritt: schon im Zielgebiet → Name des Gebiets; Schalter aus, anderes Gebiet oder nicht aktiv → nichts"] = function()
+    local rxp = S.newRXP()
+    rxp.player = { faction = "Alliance" }
+    rxp.FPDB = { Alliance = { [39] = { name = "Gadgetzan, Tanaris" }, [12] = { name = "Theramore, Dustwallow Marsh" } } }
+    rxp.GetMapId = function(zone) return ({ Tanaris = 1446, ["Dustwallow Marsh"] = 1445 })[zone] end
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/Quest/TravelStep.lua", ns)
+    ns.db = { window = {} }
+    local here = 1446
+    local oldMap = _G.C_Map
+    _G.C_Map = {
+      GetBestMapForUnit = function() return here end,
+      GetMapInfo = function(id) return ({ [1446] = { name = "Tanaris", parentMapID = 1414 },
+        [1445] = { name = "Düstermarschen", parentMapID = 1414 }, [1414] = { name = "Kalimdor", parentMapID = 947 } })[id] end,
+    }
+    ns.Adapter:Init()
+    local step = { active = true, elements = { { tag = "hs" }, { tag = "fly", location = "TANARIS" } } }
+    T.eq(ns.Adapter:AlreadyThere(step), "Tanaris")
+    here = 1445
+    T.eq(ns.Adapter:AlreadyThere(step), nil, "noch in den Düstermarschen")
+    here = 1446
+    step.active = nil
+    T.eq(ns.Adapter:AlreadyThere(step), nil, "nur der aktuelle Schritt")
+    step.active = true
+    ns.db.window.travelSkip = false
+    T.eq(ns.Adapter:AlreadyThere(step), nil, "Schalter aus")
+    _G.C_Map = oldMap
+    S.uninstall()
+  end,
+
   ["Bank-Schritt ohne etwas zum Einlagern: weiter, einmal je Schritt, Schalter aus = bleibt"] = function()
     local rxp = S.newRXP()
     local step = { stepId = 49, active = true, elements = {

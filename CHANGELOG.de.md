@@ -40,6 +40,14 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   grau, sobald du an ihnen vorbei bist. Die Überschrift zählt die
   offenen Schritte. Abschalten unter Einstellungen → Fenster → „Offene
   Schritte in der Schrittliste zeigen“.
+- „Du bist schon da“ bei Reise-Schritten. Bringt dich ein Schritt nur
+  per Ruhestein oder Flug irgendwohin und bist du schon in dem Gebiet,
+  in das er fliegt, steht an der Flugzeile „Du bist schon in Tanaris“
+  mit dem Knopf „Reise überspringen“. In 43-44 Tanaris schickte dich der
+  Guide sonst noch nach Theramore, um zurück nach Tanaris zu fliegen.
+  RestedXP überspringt so etwas nur, wenn der Guide es vorsieht, deshalb
+  entscheidest du per Knopf. Abschalten unter Einstellungen → Fenster →
+  „„Du bist schon da“ bei Reise-Schritten“.
 - Leere Bank-Schritte werden übersprungen. Jede Gegenstandszeile eines
   Bank-Schritts zeigt, ob du den Gegenstand dabeihast, und was du nicht
   dabeihast, ist abgehakt. Hast du keinen der Gegenstände zum Einlagern

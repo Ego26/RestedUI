@@ -37,6 +37,14 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   you're past them, as before. The heading counts the open steps.
   RestedXP's own list only greys out the steps behind you. Turn it off
   under Settings → Window → "Show open steps in the step list".
+- "You're already there" on travel steps. When a step only takes you
+  somewhere by hearthstone or flight and you're already in the zone it
+  flies to, the flight line says "You're already in Tanaris" with a
+  "Skip the trip" button. In 43-44 Tanaris the guide still sent you to
+  Theramore to fly back to Tanaris. RestedXP skips such steps only when
+  the guide asks for it, so RestedUI leaves the choice to you. Turn it
+  off under Settings → Window → "\"You're already there\" on travel
+  steps".
 - Empty bank steps are skipped. Each item line of a bank step shows
   whether you carry the item, and an item you don't carry is ticked off.
   If you carry none of the items to put away, the step counts as done

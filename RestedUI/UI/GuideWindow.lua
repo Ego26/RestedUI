@@ -760,6 +760,7 @@ end
 -- Stand darunter
 local function layoutTaskRep(row, rep, width, below)
   row.repIcon:Hide(); row.repTrack:Hide(); row.repFill:Hide(); row.repDetail:Hide()
+  if row.repBtn then row.repBtn:Hide() end
   if not rep then
     row.rep:SetText("")
     row.rep:Hide()
@@ -790,6 +791,22 @@ local function layoutTaskRep(row, rep, width, below)
   else
     row.rep:SetText("")
     row.rep:Hide()
+  end
+  -- Knopf unter dem Hinweis („Reise überspringen“)
+  if rep.action then
+    if not row.repBtn then
+      row.repBtn = W.FollowOpacity(W.Button(row, "", "secondary", function(b) if b.run then b.run() end end))
+      row.repBtn:SetHeight(22)
+    end
+    local b = row.repBtn
+    b.run = rep.action.run
+    b.label:SetText(rep.action.label or "")
+    b:SetWidth(math.ceil((b.label:GetStringWidth() or 80) + 24))
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", below, "BOTTOMLEFT", rep.met and rep.title and -16 or 0, -5)
+    b:Show()
+    h = h + 27
+    below = b
   end
   if rep.met then return h, below end
   -- Stand in der aktuellen Stufe
@@ -938,8 +955,16 @@ end
 -- Hinweiszeile unter einer Aufgabe (erste, die zutrifft) → { met, title?, tone?, progress?, detail? } oder nil
 local function taskHint(task)
   local hint
+  -- Flug in das Gebiet, in dem du schon bist (ns.TravelStep, Spieltest Tanaris): grüne Zeile mit „Reise überspringen“
+  if ns.TravelStep and ns.Adapter.AlreadyThere then
+    local okT, th = pcall(ns.TravelStep.Hint, task, function(s) return ns.Adapter:AlreadyThere(s) end, ns.L)
+    if okT and th then
+      th.action.run = function() ns.Adapter:NextStep() end
+      hint = th
+    end
+  end
   -- Abgabe/Annahme, für die der Ruf noch nicht reicht (Spieltest Uthek die Weise)
-  if ns.RepCheck then
+  if not hint and ns.RepCheck then
     local okRep, rep = pcall(ns.RepCheck.ForTask, ns.RepCheck, task)
     hint = okRep and rep or nil
     -- Fehler nicht verschlucken (Spieltest: Hinweis fehlte ohne jede Meldung), einmal melden

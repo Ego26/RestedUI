@@ -189,7 +189,7 @@ ns.DEFAULTS = {
     departure = true, -- „Bevor du gehst“
     party = true, -- Gruppe (Party Steps)
     -- Nutzer-Kommentare (CurseForge): Nebenbei oben (zugeklappt), Schrittnummern, Questnamen, Guide-Auswahl am Titel
-    sideTop = false, sideOpen = false, stepNumbers = true, questNames = true, xpProgress = true, guideHint = true, guideTabs = true, guideProgress = true, guideReopen = true, guardPlace = true, bankSkip = true, stepState = true, portrait = true,
+    sideTop = false, sideOpen = false, stepNumbers = true, questNames = true, xpProgress = true, guideHint = true, guideTabs = true, guideProgress = true, guideReopen = true, guardPlace = true, bankSkip = true, stepState = true, travelSkip = true, portrait = true,
     -- Ansicht: "normal", "compact" (Bedienung nur bei Maus) oder "focus" (Pille + Pfeil)
     view = "normal",
     -- Haken vor jeder Aufgabe, Klick hakt von Hand ab; Erledigtes bleibt abgehakt stehen (Nutzerwunsch)

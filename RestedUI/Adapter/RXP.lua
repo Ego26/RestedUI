@@ -433,6 +433,38 @@ function Adapter:NextStep()
   if rxp then rxp.NextStep() end
 end
 
+-- „Du bist schon da“ (ns.TravelStep, Spieltest 43-44 Tanaris): aktueller reiner Reise-Schritt, dessen Flugziel in
+-- deinem Gebiet liegt → Name des Gebiets aus dem Spiel, sonst nil. Überspringen nur per Knopf (GuideWindow).
+local fpNames
+function Adapter:AlreadyThere(step)
+  if not (rxp and ns.TravelStep and type(step) == "table" and step.active) then return nil end
+  if ns.db and ns.db.window and ns.db.window.travelSkip == false then return nil end
+  if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetMapInfo and type(rxp.GetMapId) == "function") then return nil end
+  if not fpNames then
+    local faction = (type(rxp.player) == "table" and rxp.player.faction) or (UnitFactionGroup and UnitFactionGroup("player"))
+    local db = type(rxp.FPDB) == "table" and rxp.FPDB[faction]
+    if type(db) ~= "table" then return nil end
+    fpNames = {}
+    for _, fp in pairs(db) do
+      if type(fp) == "table" and type(fp.name) == "string" then fpNames[#fpNames + 1] = fp.name end
+    end
+  end
+  local maps, m = {}, C_Map.GetBestMapForUnit("player")
+  for _ = 1, 10 do
+    if not m or m == 0 or maps[m] then break end
+    maps[m] = true
+    local info = C_Map.GetMapInfo(m)
+    m = info and info.parentMapID
+  end
+  local conv = type(rxp.mapConversion) == "table" and rxp.mapConversion or {}
+  local id = ns.TravelStep.AlreadyThere(step, fpNames, function(zone)
+    local raw = rxp.GetMapId(zone)
+    return raw and (conv[raw] or raw)
+  end, maps)
+  local info = id and C_Map.GetMapInfo(id)
+  return info and info.name or nil
+end
+
 -- Bank-Schritt ohne etwas zum Einlagern überspringen (ns.BankStep, Nutzerwunsch Gimblethorn; wie Zygor). Nur der
 -- aktuelle Schritt, einmal je Schritt – wer mit „Zurück“ hingeht, bleibt dort.
 local bankSkipped = {}
