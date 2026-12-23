@@ -24,10 +24,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   step with a quest still open. An objective or turn-in only counts
   when the quest is in your log, so a turn-in for a quest you never
   took doesn't send you back to the start of the guide. A tab keeps your place unless nothing
-  is left after it. A guide that is really finished opens at its end
-  with "Guide finished" in the header, so you can look back through it,
-  and "Next guide" moves on. If the next guide is already open in a tab,
-  RestedUI switches to that tab and closes the finished one. When you finish a guide while playing, RestedXP moves
+  is left after it. A guide that is really finished shows a "Guide
+  finished" card instead of its last step: which guide comes next, "Next
+  guide", "View steps" for the step list, and a link to send RestedXP
+  feedback on the guide. It stays there even when RestedXP's last step
+  would load the next guide by itself. "Back" takes you through the
+  steps. If the next guide is already open in a tab, "Next guide"
+  switches to that tab and closes the finished one. When you finish a guide while playing, RestedXP moves
   on by itself as before. Turn it off under Settings → Window → "Open
   older guides without skipping".
 - The step list shows which steps are still open. Click "Step X of Y"

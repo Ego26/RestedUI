@@ -1054,6 +1054,9 @@ function VM.Build(guide, activeSteps, currentIndex, upcoming, opts)
     -- selbst geöffneter, fertiger Guide bleibt am Ende stehen (Adapter:OpenGuide): sagen, dass er fertig ist
     if guide.heldAtEnd then
       vm.stepLabel, vm.progress, vm.atLast = L.GUIDE_FINISHED, 1, true
+      -- Abschlusskarte statt des letzten Schritts (Nutzerwunsch, wie Zygor); „Danach“ gibt es nicht mehr
+      vm.finished = { title = guide.displayName, nextTitle = guide.nextTitle }
+      vm.main, vm.next = nil, {}
     end
   end
   return vm

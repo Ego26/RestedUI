@@ -575,3 +575,93 @@ function GW:LayoutHearthHint(vm, cur, y, width)
   end
   return y
 end
+
+-- Abschlusskarte (Nutzerwunsch, wie Zygor): selbst geöffneter, fertiger Guide. Statt des letzten Schritts
+-- „Guide abgeschlossen“, der nächste Guide und die Wege weiter: „Nächster Guide“ (wechselt in den offenen Tab),
+-- „Schritte ansehen“ (Schrittliste mit Stand) und RestedXPs eigenes Feedback (die Guides sind von RestedXP).
+function GW:BuildFinishedCard(content)
+  local c = W.Panel(content, Theme.RADIUS.card, "card", "turnin")
+  c:SetBorder("turnin", 0.35)
+  c.icon = c:CreateTexture(nil, "ARTWORK")
+  ns.W.SetIcon(c.icon, Theme.Icon("done"), 16)
+  c.icon:SetVertexColor(Theme.RGBA("turnin"))
+  c.title = W.Text(c, 13, "semibold", "heading")
+  c.text = W.Text(c, 12, "regular", "text")
+  c.text:SetJustifyH("LEFT")
+  c.nextLine = W.Text(c, 12, "regular", "muted")
+  c.nextLine:SetJustifyH("LEFT")
+  c.thanks = W.Text(c, 11, "regular", "muted")
+  c.thanks:SetJustifyH("LEFT")
+  c.go = W.FollowOpacity(W.Button(c, L("NEXT_GUIDE"), "primary", function(btn)
+    if c.hasNext then ns.Adapter:LoadNextGuide() elseif ns.GuideMenu then ns.GuideMenu:Open(btn) end
+  end))
+  c.steps = W.FollowOpacity(W.Button(c, L("FINISHED_STEPS"), "secondary", function(btn)
+    if ns.StepList then ns.StepList:Toggle(btn) end
+  end))
+  c.feedback = CreateFrame("Button", nil, c)
+  c.feedback.label = W.Text(c.feedback, 11, "regular", "muted")
+  c.feedback.label:SetPoint("LEFT")
+  c.feedback:SetScript("OnEnter", function(b) b.label:SetTextColor(Theme.RGBA("gold")) end)
+  c.feedback:SetScript("OnLeave", function(b) b.label:SetTextColor(Theme.RGBA("muted")) end)
+  c.feedback:SetScript("OnClick", function() ns.Adapter:OpenFeedback() end)
+  c:Hide()
+  self.finishedCard = c
+end
+
+local function fitButton(b)
+  b:SetWidth(math.ceil((b.label:GetStringWidth() or 80) + 28))
+end
+
+function GW:LayoutFinished(fin, y, width)
+  local c = self.finishedCard
+  local w = placeCard(self, c, y, width)
+  local inner = w - 2 * CARD_PAD
+  c.icon:ClearAllPoints()
+  c.icon:SetPoint("TOPLEFT", CARD_PAD, -(CARD_PAD + 1))
+  c.title:ClearAllPoints()
+  c.title:SetPoint("TOPLEFT", CARD_PAD + 24, -CARD_PAD)
+  c.title:SetWidth(inner - 24)
+  c.title:SetText(L("GUIDE_FINISHED"))
+  local h = CARD_PAD + math.ceil(c.title:GetStringHeight() or 16) + 8
+  c.text:ClearAllPoints()
+  c.text:SetPoint("TOPLEFT", CARD_PAD, -h)
+  c.text:SetWidth(inner)
+  c.text:SetText(string.format(L("FINISHED_TEXT"), fin.title or ""))
+  h = h + math.ceil(c.text:GetStringHeight() or 14) + 4
+  c.hasNext = fin.nextTitle ~= nil
+  c.nextLine:SetShown(c.hasNext)
+  if c.hasNext then
+    c.nextLine:ClearAllPoints()
+    c.nextLine:SetPoint("TOPLEFT", CARD_PAD, -h)
+    c.nextLine:SetWidth(inner)
+    c.nextLine:SetText(string.format(L("FINISHED_NEXT"), fin.nextTitle))
+    h = h + math.ceil(c.nextLine:GetStringHeight() or 14) + 4
+  end
+  h = h + 8
+  c.go:SetLabel(c.hasNext and L("NEXT_GUIDE") or L("CHOOSE_GUIDE"))
+  fitButton(c.go)
+  c.go:ClearAllPoints()
+  c.go:SetPoint("TOPLEFT", c, "TOPLEFT", CARD_PAD, -h)
+  fitButton(c.steps)
+  c.steps:ClearAllPoints()
+  c.steps:SetPoint("LEFT", c.go, "RIGHT", 8, 0)
+  h = h + 28 + 10
+  c.thanks:ClearAllPoints()
+  c.thanks:SetPoint("TOPLEFT", CARD_PAD, -h)
+  c.thanks:SetWidth(inner)
+  c.thanks:SetText(L("FINISHED_THANKS"))
+  h = h + math.ceil(c.thanks:GetStringHeight() or 13) + 4
+  local fb = ns.Adapter:Can("feedback")
+  c.feedback:SetShown(fb)
+  if fb then
+    c.feedback.label:SetText(L("FINISHED_FEEDBACK"))
+    c.feedback:SetSize(math.ceil(c.feedback.label:GetStringWidth() or 120) + 4, 18)
+    c.feedback:ClearAllPoints()
+    c.feedback:SetPoint("TOPLEFT", c, "TOPLEFT", CARD_PAD, -h)
+    h = h + 18
+  end
+  h = h + CARD_PAD
+  c:SetHeight(h)
+  c:Show()
+  return h
+end

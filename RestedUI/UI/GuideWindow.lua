@@ -710,6 +710,7 @@ function GW:Create()
   buildSideAndNext(self, content)
   self:BuildPartyCard(content)
   self:BuildDepCard(content)
+  self:BuildFinishedCard(content)
   buildEmpty(self, f)
   buildFooter(self, f)
   buildGrip(self, f)
@@ -1530,6 +1531,11 @@ function GW:LayoutBody(vm, cur, parts, width)
   end
 
   local partyRows = readParty(vm)
+  if vm.finished then
+    y = y + self:LayoutFinished(vm.finished, y, width) + 10
+  elseif self.finishedCard then
+    self.finishedCard:Hide()
+  end
   if vm.main then
     y = y + self:LayoutCard(vm.main, y, partyRows) + 10
   else

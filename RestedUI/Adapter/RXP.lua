@@ -9,6 +9,7 @@ ns.Adapter = Adapter
 local rxp          -- RestedXP-Addon-Tabelle
 local events       -- AceEvent-Empfänger
 local ready = false
+local nextGuideOf  -- weiter unten (nächster Guide laut „#next“)
 
 -- Pfade, die beim Start vorhanden sein müssen (Reihenfolge = Prüfreihenfolge)
 local REQUIRED = {
@@ -311,7 +312,16 @@ function Adapter:GetGuide()
     stepCount = g.steps and #g.steps or 0,
     isEmpty = g.empty and true or false,
     heldAtEnd = Adapter.heldAtEnd and true or false,
+    -- Abschlusskarte: „Weiter mit …“
+    nextTitle = Adapter.heldAtEnd and Adapter:NextGuideTitle() or nil,
   }
+end
+
+function Adapter:NextGuideTitle()
+  local n = rxp and nextGuideOf(rxp.currentGuide)
+  if not n then return nil end
+  local ok, name = pcall(rxp.GetGuideName, n)
+  return (ok and name) or n.displayname or n.name
 end
 
 function Adapter:GetCurrentIndex()
@@ -435,7 +445,6 @@ end
 
 -- Aufräumen (ns.Cleanup): Quest-Gegenstände in den Taschen, die keine Quest im Log, kein kommender Guide-Schritt und
 -- keine offene Quest laut RestedXP mehr braucht
-local nextGuideOf -- weiter unten (nächster Guide laut „#next“)
 local function bagItems()
   local C = C_Container
   local numSlots = C and C.GetContainerNumSlots or GetContainerNumSlots
@@ -858,7 +867,11 @@ function Adapter:InstallGuideHold()
   local orig = fns.next
   fns.next = function(skip, guide, ...)
     local cur = rxp.currentGuide
-    if skip == nil and guide == nil and Adapter.hold and cur and cur.name == Adapter.hold then
+    -- weiter zum nächsten Guide: am Ende (ohne Werte) oder über den „.next“-Schritt am Guide-Ende (RestedXP ruft
+    -- dann next(Element-Tabelle) auf; Spieltest Tanaris: letzter Schritt „48 ·“ lud trotz Halten weiter)
+    local moving = (skip == nil and guide == nil)
+      or (type(skip) == "table" and type(skip.element) == "table" and skip.element.next ~= nil)
+    if moving and Adapter.hold and cur and cur.name == Adapter.hold then
       if not Adapter.heldAtEnd then
         Adapter.heldAtEnd = true
         queue(ns.E.STEP_CHANGED)
@@ -866,9 +879,9 @@ function Adapter:InstallGuideHold()
       return nil
     end
     -- beim Laden über eine falsche Nummer ans Ende geraten (andere Fassung): nicht weiter, RestorePlace stellt zurück
-    if skip == nil and guide == nil and Adapter.loadDepth > 0 and Adapter:PlaceTarget() then return nil end
+    if moving and Adapter.loadDepth > 0 and Adapter:PlaceTarget() then return nil end
     -- weiter zum nächsten Guide: die Tabs schließen den fertigen, wenn der nächste schon offen ist (GuideTabs)
-    if skip == nil and guide == nil and cur then Adapter.nextFrom = cur.key end
+    if moving and cur then Adapter.nextFrom = cur.key end
     local r = { orig(skip, guide, ...) }
     if rxp.currentGuide == cur then Adapter.nextFrom = nil end
     return unpack(r)

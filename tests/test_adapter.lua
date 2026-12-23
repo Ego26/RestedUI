@@ -1381,10 +1381,20 @@ return {
     rxp.functions.next()
     T.eq(rxp.calls.next, 0, "RestedXP springt nicht weiter")
     T.eq(ns.Adapter:GetGuide().heldAtEnd, true)
+    rxp.currentGuide.next = "46-47 Feralas"
+    rxp.GetGuideTable = function(_, name) if name == "46-47 Feralas" then return { name = name } end return raw end
+    rxp.GetGuideName = function(g) return "Anzeige " .. g.name end
+    T.eq(ns.Adapter:GetGuide().nextTitle, "Anzeige 46-47 Feralas", "Abschlusskarte nennt den nächsten Guide")
+    -- Spieltest: letzter Schritt ist RestedXPs „.next“ (Element ruft next(self-Tabelle) auf) → lud trotzdem weiter
+    local nextStep = { active = true }
+    rxp.functions.next({ step = nextStep, element = { next = "46-47 Feralas" } })
+    T.eq(rxp.calls.next, 0, "„.next“-Schritt des gehaltenen Guides lädt nicht weiter")
+    rxp.functions.next(false) -- Abfrage des Nachfolgers
+    T.eq(rxp.calls.next, 1, "Abfragen gehen durch")
     rxp.functions.next("Text", nil, "x") -- Aufrufe mit Werten gehen durch
-    T.eq(rxp.calls.next, 1)
+    T.eq(rxp.calls.next, 2)
     ns.Adapter:LoadNextGuide()
-    T.eq(rxp.calls.next, 2, "Knopf lädt den nächsten Guide")
+    T.eq(rxp.calls.next, 3, "Knopf lädt den nächsten Guide")
     T.eq(ns.Adapter:GetGuide().heldAtEnd, false)
     S.uninstall()
   end,

@@ -76,6 +76,16 @@ return {
     T.eq(vm.stepLabel, "Guide abgeschlossen"); T.eq(vm.atLast, true); T.eq(vm.progress, 1)
   end,
 
+  -- Nutzerwunsch (wie Zygor): fertiger Guide zeigt eine Abschlusskarte statt des letzten Schritts
+  ["Abschlusskarte statt Schritt: Guide und nächster Guide, kein „Danach“"] = function()
+    local g = { displayName = "45-46 Tanaris", stepCount = 48, isEmpty = false, heldAtEnd = true,
+      nextTitle = "46-47 Feralas" }
+    local vm = load().Build(g, { step(48) }, 48, { step(49) })
+    T.eq(vm.finished.title, "45-46 Tanaris"); T.eq(vm.finished.nextTitle, "46-47 Feralas")
+    T.eq(vm.main, nil); T.eq(#vm.next, 0)
+    T.eq(load().Build(g, { step(48) }, 48, {}, { preview = step(40) }).finished, nil, "Vorschau zeigt den Schritt")
+  end,
+
   ["stepLabel und progress"] = function()
     local vm = load().Build(guide, { step(3) }, 3, {})
     T.eq(vm.stepLabel, "Schritt 3 von 48")
