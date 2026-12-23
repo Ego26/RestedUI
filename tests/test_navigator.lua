@@ -641,4 +641,51 @@ return {
     ns2.Navigator:SetDeps(w2.deps)
     T.eq(ns2.Navigator:Compute(0).hint, "Flieg nach Lakeshire")
   end,
+
+  -- Spieltest Sturmwind (Ruhestein Theramore, Ziel Gadgetzan): oben stand „Unterwegs nach Ironforge“, nur weil man
+  -- am Bahneingang vorbeigelaufen ist. Die Tram fährt in einer eigenen Instanz – daneben stehen ist nicht einsteigen.
+  ["Tram: am Bahneingang vorbeigehen ist nicht unterwegs, weggehen plant neu"] = function()
+    local ns = load()
+    local sw = { wx = 100, wy = 0, instance = 0, name = "Stormwind" }
+    local ifo = { wx = 8000, wy = 0, instance = 0, name = "Ironforge" }
+    local w = world({ target = { wx = 8100, wy = 0, instance = 0 } })
+    w.deps.edges = function()
+      return { { kind = "tram", sec = 90, from = sw, to = ifo }, { kind = "tram", sec = 90, from = ifo, to = sw } }
+    end
+    ns.Navigator:SetDeps(w.deps)
+    T.eq(ns.Navigator:Compute(0).hint, "Nimm die Tram nach Ironforge")
+    w.player = { wx = 95, wy = 0, instance = 0 } -- am Eingang
+    T.eq(ns.Navigator:Compute(1).hint, "Nimm die Tram nach Ironforge")
+    w.player = { wx = 100, wy = 45, instance = 0 } -- daran vorbei, gleiche Instanz
+    local s = ns.Navigator:Compute(2)
+    T.eq(s.status, "ok", "nicht „Unterwegs“")
+    T.eq(s.hint, "Nimm die Tram nach Ironforge")
+    T.eq(s.point.wx, 100, "weiter zum Eingang")
+    -- Ziel ändert sich: neu planen (vorher blockierte der Unterwegs-Zustand das)
+    w.target = { wx = 300, wy = 300, instance = 0 }
+    s = ns.Navigator:Compute(3)
+    T.eq(s.status, "ok"); T.eq(s.point.wx, 300); T.eq(s.hint, nil)
+  end,
+
+  -- Spieltest Sturmwind → Gadgetzan, Ruhestein Theramore: der Ruhestein wurde gegen „zu Fuß von Theramore nach
+  -- Gadgetzan“ gerechnet. Ohne Reittier war das zu langsam → Tram/Schiff statt Ruhestein. Ab dem Heimatort zählt
+  -- der echte Weg (Flug), die Linie zeigt ihn auch.
+  ["Ruhestein auf den Kontinent des Ziels: ab dem Heimatort der echte Weg mit Flug"] = function()
+    local ns = load()
+    local TH = { id = 10, wx = 4000, wy = 10, instance = 1, known = true, name = "Theramore Isle, Dustwallow Marsh" }
+    local GZ = { id = 11, wx = 4000, wy = 3400, instance = 1, known = true, name = "Gadgetzan, Tanaris" }
+    local w = world({ target = { wx = 4000, wy = 3420, instance = 1 }, nodes = { TH, GZ },
+      flightTime = function(a, b) if a == 10 and b == 11 then return 100 end end })
+    local ship = { kind = "ship", sec = 240, from = { wx = 100, wy = 0, instance = 0, name = "Menethil" },
+                   to = { wx = 4050, wy = 0, instance = 1, name = "Theramore" } }
+    w.deps.edges = function() return { ship } end
+    w.deps.hearth = function() return { ready = true, name = "Theramore", point = { wx = 4000, wy = 0, instance = 1 } } end
+    ns.Navigator:SetDeps(w.deps)
+    local s = ns.Navigator:Compute(0)
+    T.eq(s.hearth, true, "Ruhestein statt Schiff")
+    T.eq(s.hint, "Benutze deinen Ruhestein: Theramore")
+    local kinds = {}
+    for _, l in ipairs(s.route.legs) do kinds[#kinds + 1] = l.kind end
+    T.eq(table.concat(kinds, ","), "hearth,walk,fly,walk")
+  end,
 }

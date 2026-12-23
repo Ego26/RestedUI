@@ -2,6 +2,29 @@
 
 Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- Am Eingang der Tiefenbahn vorbeizulaufen gilt nicht mehr als
+  Einsteigen. In Sturmwind wechselte der Pfeil auf „Unterwegs nach
+  Ironforge“, nur weil du an der Tram vorbeigegangen bist, und blieb
+  minutenlang dabei. Die Tram fährt in einer eigenen Instanz, deshalb
+  zählst du erst als eingestiegen, wenn du drin bist. Gehst du weg,
+  plant RestedUI den Weg neu.
+- Der Ruhestein rechnet ab dem Heimatort mit dem echten Weg. Mit
+  Ruhestein in Theramore und Ziel Gadgetzan verglich RestedUI ihn mit
+  dem Fußweg von Theramore nach Gadgetzan. Ohne Reittier wirkte das zu
+  langsam, und die Route sprang auf Tram und Schiff um. Jetzt zählt der
+  Flug ab Theramore, der Ruhestein wird gewählt, und die Linie auf der
+  Karte zeigt den Flug mit.
+- Die Flugkarte markiert dein Ziel schon beim ersten Öffnen. Beim
+  Flugmeister trägt RestedXP zuerst deine bekannten Flugpunkte ein,
+  danach plant RestedUI den Weg neu. Der Pfeil sagte schon „Flieg nach
+  Gadgetzan“, die Flugkarte blieb aber leer, bis du sie geschlossen und
+  wieder geöffnet hast. Jetzt erscheint die Markierung, sobald die neue
+  Route steht.
+
 ## [1.11.1] - 2026-12-22
 
 ### Behoben

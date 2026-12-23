@@ -2,6 +2,28 @@
 
 All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- Walking past the Deeprun Tram entrance no longer counts as boarding.
+  In Stormwind the arrow switched to "On the way to Ironforge" just
+  because you passed the tram, and stayed there for minutes. The tram
+  runs in its own instance, so RestedUI now only treats you as on board
+  once you are inside; if you walk away, it plans the way again.
+- The hearthstone counts the real way from your home. With your
+  hearthstone in Theramore and Gadgetzan as the goal, RestedUI compared
+  it against walking from Theramore to Gadgetzan. Without a mount that
+  looked too slow, so the route switched to the tram and the ship. Now
+  it counts the flight from Theramore, picks the hearthstone, and the
+  map line shows the flight too.
+- The flight map marks your destination the first time you open it.
+  When you open a flight master, RestedXP first records the flight
+  paths you know and RestedUI plans the way again. The arrow already
+  said "Fly to Gadgetzan" while the flight map stayed empty until you
+  closed and opened it again. It now updates as soon as the new route
+  is ready.
+
 ## [1.11.1] - 2026-12-22
 
 ### Fixed

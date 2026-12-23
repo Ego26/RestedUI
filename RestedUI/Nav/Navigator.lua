@@ -296,6 +296,11 @@ function Nav:SkipDoneLegs(player, replanned, now)
       return not replanned and player.instance == leg.from.instance and dist(player, leg.from) > Nav.FM_LEFT
     elseif player.instance == leg.to.instance and dist(player, leg.to) <= Nav.ARRIVE_RADIUS then
       self.leg, self.boarded = self.leg + 1, false
+    elseif leg.kind == "tram" and player.instance == leg.from.instance and dist(player, leg.from) > Nav.BOARD_RADIUS then
+      -- Bahneingang: die Tram fährt in einer eigenen Instanz – wer daneben weitergeht, ist nicht eingestiegen
+      -- (Spieltest Sturmwind: „Unterwegs nach Ironforge“). Weggegangen: neu planen wie beim Flugmeister
+      self.boarded = false
+      return not replanned and dist(player, leg.from) > Nav.FM_LEFT
     else
       if player.instance == leg.from.instance and dist(player, leg.from) <= Nav.BOARD_RADIUS then
         -- an der Anlegestelle (wartet ggf. auf das Schiff): Zeit ab hier zählen

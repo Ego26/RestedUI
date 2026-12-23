@@ -100,14 +100,19 @@ function TaxiHint:Start()
   ev:RegisterEvent("TAXIMAP_OPENED")
   ev:RegisterEvent("TAXIMAP_CLOSED")
   ev:RegisterEvent("PLAYER_CONTROL_GAINED")
+  local function show()
+    if not TaxiHint.open then return end
+    local ok, err = pcall(TaxiHint.Show, TaxiHint)
+    if not ok and ns.ReportError then ns.ReportError(err) end
+  end
   ev:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_CONTROL_GAINED" then TaxiHint.destId = nil; return end
-    if event == "TAXIMAP_CLOSED" then return TaxiHint:Hide() end
+    if event == "TAXIMAP_CLOSED" then TaxiHint.open = false; return TaxiHint:Hide() end
+    TaxiHint.open = true
     -- erst nach Blizzards Aufbau der Knoten-Knöpfe (gleiches Ereignis)
-    local function show()
-      local ok, err = pcall(TaxiHint.Show, TaxiHint)
-      if not ok and ns.ReportError then ns.ReportError(err) end
-    end
     if C_Timer and C_Timer.After then C_Timer.After(0, show) else show() end
   end)
+  -- Spieltest Theramore: beim Öffnen trägt RestedXP die Flugpunkte erst ein, danach plant RestedUI neu
+  -- („Flieg nach Gadgetzan“) → bei offener Flugkarte mit der neuen Route neu markieren
+  if ns.On and ns.E then ns.On(ns.E.NAV_CHANGED, show) end
 end

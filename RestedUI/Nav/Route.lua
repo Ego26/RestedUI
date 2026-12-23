@@ -364,9 +364,17 @@ function Route.Hearth(route, player, target, h, speed, opts, planFrom)
       legs = { hearth }
       for _, l in ipairs(rest.legs) do legs[#legs + 1] = l end
     else
-      if not (speed and speed > 0) then return route end
-      total = hs + dist(p, target) / speed
-      legs = { hearth, { kind = "walk", from = p, to = target } }
+      -- ab dem Heimatort der echte Weg (Spieltest Theramore → Gadgetzan: Flug, nicht zu Fuß); ohne planFrom laufen
+      local rest = planFrom and planFrom(p)
+      if rest and rest.total and rest.legs then
+        total = hs + rest.total
+        legs = { hearth }
+        for _, l in ipairs(rest.legs) do legs[#legs + 1] = l end
+      else
+        if not (speed and speed > 0) then return route end
+        total = hs + dist(p, target) / speed
+        legs = { hearth, { kind = "walk", from = p, to = target } }
+      end
     end
   elseif h.guide then
     legs = { { kind = "hearth", from = player, sec = hs, name = h.name } }
