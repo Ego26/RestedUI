@@ -23,7 +23,7 @@ function MO.UpcomingPins(steps, toWorld, enabled, numbers)
     if loc and loc.mapID and loc.x and loc.y then
       local ok, wx, wy, inst = pcall(toWorld, loc.mapID, loc.x / 100, loc.y / 100)
       -- jeder Schritt ein eigener Punkt, auch am selben Ort (Nutzer: Klick öffnet genau diesen Schritt);
-      -- MO.Layout stellt berührende nebeneinander
+      -- MO.Layout legt berührende zu einem Punkt zusammen
       if ok and wx and wy then
         out[#out + 1] = { wx = wx, wy = wy, instance = inst, step = s.index, stepData = s,
                           label = MO.PinNumber(s.index, numbers) }
@@ -237,10 +237,9 @@ local function snapDot(f, ph)
   local s = f:GetEffectiveScale()
   if not (cx and s and s > 0 and ph) then return end
   local per = s * ph / 768
-  local dx, dy = rawget(f, "shiftX") or 0, rawget(f, "shiftY") or 0
   local t = rawget(f, "badgeLabel") and rawget(f, "badgeText")
-  local g = MO.DotGeometry(cx + dx, cy + dy, size, per, t and t:GetStringWidth() or 0, t and t:GetStringHeight() or 0)
-  local x, y = dx + g.ox, dy + g.oy
+  local g = MO.DotGeometry(cx, cy, size, per, t and t:GetStringWidth() or 0, t and t:GetStringHeight() or 0)
+  local x, y = g.ox, g.oy
   local stacked = rawget(f, "stacked")
   local key = string.format("%.3f|%.3f|%.3f|%.3f|%.3f|%s", x, y, g.size, g.tox, g.toy, tostring(stacked))
   if rawget(f, "snapKey") == key then return end
@@ -291,8 +290,8 @@ local function crispCircles(f)
   end
 end
 
--- Karte verschoben/gezoomt: berührende Punkte nebeneinander (MO.Layout), überdeckte Ringe ausblenden; jedes
--- Bild neu aus den echten Lagen
+-- Karte verschoben/gezoomt: berührende Punkte zu einem zusammenlegen (MO.Layout), überdeckte Ringe ausblenden;
+-- jedes Bild neu aus den echten Lagen. Kein Punkt verlässt seinen Ort (wie RestedXP und Zygor)
 local setBadgeLabel, setStack -- unten (bei den Schrittpunkten)
 function MO.DeclutterWorld()
   local p, frames, items = pools.world, {}, {}
@@ -311,19 +310,8 @@ function MO.DeclutterWorld()
       end
     end
   end
-  if items[1] and MO.PlayerSpot then
-    local ok, spot = pcall(MO.PlayerSpot)
-    if ok and spot then
-      items[#items + 1] = { x = spot.x, y = spot.y, h = MO.NEXT_BADGE * 1.3 * items[1].s, prio = -1, player = true }
-    end
-  end
-  local hidden, offsets, groups = MO.Layout(items)
+  local hidden, groups = MO.Layout(items)
   for i, f in ipairs(frames) do
-    local o = offsets[i] or { 0, 0 }
-    local dx, dy = o[1] / items[i].s, o[2] / items[i].s
-    if math.abs(dx - (rawget(f, "shiftX") or 0)) > 0.01 or math.abs(dy - (rawget(f, "shiftY") or 0)) > 0.01 then
-      MO.ShiftPin(f, dx, dy)
-    end
     -- zusammengelegt: „86+“, Tooltip-Liste und Auswahl beim Klick (nur bei Änderung neu beschriften)
     local g, members = groups[i], nil
     if g and #g > 1 then
@@ -400,7 +388,6 @@ local function acquire(kind, texPath, size, r, g, b, a, tip)
   f.tex:SetVertexColor(r, g, b, a)
   -- nur Punkte mit Tooltip fangen die Maus (Linien-Anker und Punktlinien nicht)
   f.tip = tip
-  if (rawget(f, "shiftX") or 0) ~= 0 or (rawget(f, "shiftY") or 0) ~= 0 then MO.ShiftPin(f, 0, 0) end -- wiederverwendet
   if rawget(f, "snapKey") then -- eingerastete Größe abgeben (Pins werden für Ringe usw. wiederverwendet)
     f.snapKey = nil
     f.tex:ClearAllPoints()
@@ -501,11 +488,11 @@ end
 -- Punkte liegen nie übereinander. Berühren sie sich auf dem Bildschirm (auch über Nachbarn), werden sie EIN Punkt
 -- wie bei RestedXP („86+“; Reihen rutschten vom Ort weg). Er steht am Linienziel (prio 0),
 -- sonst am aktuellen Schritt (prio 1), sonst am frühesten; die anderen sind darin (Tooltip-Liste, Klick → Auswahl).
--- Kein Punkt verlässt seinen Ort – außer unter den eigenen Spielerpfeil (der liegt obenauf): dann direkt darunter.
--- Jedes Bild ein Durchgang aus den echten Lagen (kein Nachlaufen beim Zoomen). Ringe weichen Punkten und Ringen.
--- items { x, y, h, prio, num?, ring?, player? } in Bildschirmeinheiten → hidden { [i] = true } (Ringe und
--- zusammengelegte Punkte), offsets { [i] = { dx, dy } } (nur unter dem Spielerpfeil),
--- groups { [rep] = { Mitglieder nach Schrittnummer } }
+-- Kein Punkt verlässt seinen Ort, auch nicht unter dem eigenen Pfeil (der liegt obenauf, wie bei RestedXP und Zygor;
+-- Spieltest Tanaris: Ausweichen hing vom Zoom ab, die Punkte wanderten). Jedes Bild ein Durchgang aus den echten
+-- Lagen. Ringe weichen Punkten und Ringen.
+-- items { x, y, h, prio, num?, ring? } in Bildschirmeinheiten → hidden { [i] = true } (Ringe und zusammengelegte
+-- Punkte), groups { [rep] = { Mitglieder nach Schrittnummer } }
 MO.DOT_GAP = 3 -- Mindestabstand (Spieltest: mit 1 Pixel klebten 86 und 89 aneinander)
 function MO.Layout(items)
   local gap = MO.DOT_GAP
@@ -520,9 +507,9 @@ function MO.Layout(items)
   end
   local dots = {}
   for i, it in ipairs(items) do
-    if not (it.ring or it.player) then dots[#dots + 1] = i end
+    if not it.ring then dots[#dots + 1] = i end
   end
-  local hidden, offsets, groups, reps, seen = {}, {}, {}, {}, {}
+  local hidden, groups, reps, seen = {}, {}, {}, {}
   for _, i in ipairs(dots) do
     if not seen[i] then
       local g = { i }
@@ -545,19 +532,8 @@ function MO.Layout(items)
       reps[#reps + 1] = rep
     end
   end
-  for _, p in ipairs(items) do
-    if p.player then
-      for _, r in ipairs(reps) do
-        local it = items[r]
-        if touch(p, it) then offsets[r] = { 0, p.y - (p.h / 2 + it.h / 2 + gap) - it.y } end
-      end
-    end
-  end
   local kept = {}
-  for _, r in ipairs(reps) do
-    local it, o = items[r], offsets[r]
-    kept[#kept + 1] = { x = it.x + (o and o[1] or 0), y = it.y + (o and o[2] or 0), h = it.h }
-  end
+  for _, r in ipairs(reps) do kept[#kept + 1] = items[r] end
   for i, it in ipairs(items) do
     if it.ring then
       local clash = false
@@ -567,7 +543,7 @@ function MO.Layout(items)
       if clash then hidden[i] = true else kept[#kept + 1] = it end
     end
   end
-  return hidden, offsets, groups
+  return hidden, groups
 end
 
 -- nummerierter Punkt am Ort p (wenige Yards)? Dann markiert er das Ziel schon (Spieltest: der Zielring lag
@@ -747,19 +723,6 @@ local function toMap(mapID, azeroth, wx, wy, inst, mapInst)
     return MO.RectPoint(ax, ay, rc[1], rc[2], rc[3], rc[4])
   end
   return HBD:GetZoneCoordinatesFromWorld(wx, wy, mapID, true)
-end
-
--- Spielerpfeil auf der offenen Weltkarte in Bildschirmeinheiten { x, y } oder nil (nicht auf dieser Karte)
-function MO.PlayerSpot()
-  local wm, host = _G.WorldMapFrame, lineHosts.world
-  local pl = player()
-  if not (wm and wm.GetMapID and host and pl and pl.wx) then return nil end
-  local mapID = wm:GetMapID()
-  local x, y = toMap(mapID, mapID == MO.AZEROTH_MAP, pl.wx, pl.wy, pl.instance)
-  if not (x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1) then return nil end
-  local canvas = host:GetParent()
-  local es = canvas:GetEffectiveScale()
-  return { x = (canvas:GetLeft() + x * canvas:GetWidth()) * es, y = (canvas:GetTop() - y * canvas:GetHeight()) * es }
 end
 
 -- Weltkarte: alle Abschnitte auf die gezeigte Karte. Ebenen: Flecken < Linien < Pins (AREA_POI)
@@ -1048,9 +1011,8 @@ function setStack(f, on)
     rim:SetVertexColor(color("bg", 0.75))
     back:SetVertexColor(Theme.RGBA("gold", 0.6))
     local n, size = 3, rawget(f, "crispSize") or MO.NEXT_BADGE
-    local dx, dy = (rawget(f, "shiftX") or 0) + n, (rawget(f, "shiftY") or 0) + n
-    rim:ClearAllPoints(); rim:SetPoint("CENTER", f, "CENTER", dx, dy); rim:SetSize(size, size)
-    back:ClearAllPoints(); back:SetPoint("CENTER", f, "CENTER", dx, dy); back:SetSize(size - 3, size - 3)
+    rim:ClearAllPoints(); rim:SetPoint("CENTER", f, "CENTER", n, n); rim:SetSize(size, size)
+    back:ClearAllPoints(); back:SetPoint("CENTER", f, "CENTER", n, n); back:SetSize(size - 3, size - 3)
     crispCircles(f)
   end
   rim:SetShown(on); back:SetShown(on)
@@ -1065,7 +1027,7 @@ function setBadgeLabel(f, label)
   end
   if not t then
     t = f:CreateFontString(nil, "OVERLAY", nil, 3)
-    t:SetPoint("CENTER", f, "CENTER", rawget(f, "shiftX") or 0, rawget(f, "shiftY") or 0)
+    t:SetPoint("CENTER", f, "CENTER", 0, 0)
     f.badgeText = t
   end
   -- Größe passend zur Scheibe in ganzen Pixeln (crispCircles); Rückfall ohne Skala
@@ -1090,34 +1052,10 @@ local function stepBadge(f, nums, numbers)
   crispCircles(f)
   disc:SetVertexColor(Theme.RGBA("gold", 0.9))
   disc:Show()
-  -- Schritt dieses Punkts (Reihenfolge, wenn MO.Layout berührende Punkte nebeneinander stellt)
+  -- Schritt dieses Punkts (Reihenfolge in der Liste, wenn MO.Layout berührende Punkte zusammenlegt)
   f.badgeNums = nums
   f.baseLabel = MO.PinNumber(nums and nums[1], numbers)
   setBadgeLabel(f, f.baseLabel)
-end
-
--- Kreis samt Nummer und Mausfläche um dx, dy Einheiten versetzen (nebeneinander, MO.Layout); der Pin selbst bleibt
--- am Weltpunkt
-function MO.ShiftPin(f, dx, dy)
-  dy = dy or 0
-  f.shiftX, f.shiftY = dx, dy
-  f.tex:ClearAllPoints()
-  f.tex:SetPoint("TOPLEFT", f, "TOPLEFT", dx, dy)
-  f.tex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", dx, dy)
-  local disc, t = rawget(f, "badgeDisc"), rawget(f, "badgeText")
-  if disc then
-    disc:ClearAllPoints()
-    disc:SetPoint("TOPLEFT", f, "TOPLEFT", 1.5 + dx, -1.5 + dy)
-    disc:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1.5 + dx, 1.5 + dy)
-  end
-  if t then
-    t:ClearAllPoints()
-    t:SetPoint("CENTER", f, "CENTER", dx, dy)
-  end
-  if rawget(f, "stacked") then setStack(f, true) end
-  f.snapKey = nil
-  -- Mausfläche mitnehmen (Abstände: links, rechts, oben, unten)
-  if f.SetHitRectInsets then f:SetHitRectInsets(dx, -dx, -dy, dy) end
 end
 
 -- Ebenen auf der Minimap: Flecken (+1) < Linien (+2) < Ringe/Punkte (+5)

@@ -6,6 +6,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Die Schritt-Punkte auf der Weltkarte bleiben beim Zoomen an ihrem
+  Ort. Ein Punkt, der deinen eigenen Pfeil berührte, rückte direkt
+  darunter, und ob er ihn berührte, hing vom Zoom ab: Herausgezoomt
+  rutschte die 45 in Tanaris unter deinen Pfeil, hineingezoomt sprang
+  sie zurück. Wie bei RestedXP und Zygor verlassen Punkte ihren Ort
+  jetzt nie; stehst du auf einem, liegt dein Pfeil einfach obendrauf.
 - An einem Tram-Eingang oder einem Portal vorbeizulaufen gilt nicht
   mehr als Einsteigen. In Sturmwind wechselte der Pfeil auf „Unterwegs
   nach Ironforge“, nur weil du an der Tram vorbeigegangen bist, und

@@ -279,10 +279,10 @@ return {
   end,
   -- Nutzer (2026-12-07, wie RestedXP): Punkte, die sich auf dem Bildschirm berühren (auch über Nachbarn), werden
   -- EIN Punkt; er steht am Linienziel, sonst am wichtigsten/frühesten Schritt; die anderen sind ausgeblendet.
-  -- Layout → hidden, offsets, groups { [rep] = Mitglieder nach Nummer }
+  -- Layout → hidden, groups { [rep] = Mitglieder nach Nummer }
   ["Layout: berührende Punkte werden ein Punkt am Linienziel, Ringe weichen"] = function()
     local MO = load().MapOverlay
-    local hidden, off, groups = MO.Layout({
+    local hidden, groups = MO.Layout({
       { x = 0, y = 0, h = 20, prio = 0, num = 86 },
       { x = 0, y = 0, h = 20, prio = 2, num = 89 },
       { x = 15, y = 0, h = 20, prio = 2, num = 87 },
@@ -295,28 +295,29 @@ return {
     T.eq(table.concat(groups[1], ","), "1,3,4,2", "Liste nach Schrittnummer 86 87 88 89")
     T.eq(hidden[5], nil); T.eq(#groups[5], 1, "allein")
     T.eq(hidden[6], true, "Ring auf einem Punkt weicht"); T.eq(hidden[7], nil)
-    T.eq(next(off), nil, "kein Punkt verlässt seinen Ort")
   end,
   ["Layout: ohne Linienziel steht der Punkt am aktuellen, sonst am frühesten Schritt"] = function()
     local MO = load().MapOverlay
-    local hidden, _, groups = MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 87 },
+    local hidden, groups = MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 87 },
                                           { x = 5, y = 0, h = 20, prio = 1, num = 90 } })
     T.eq(hidden[1], true); T.eq(#groups[2], 2, "Wegpunkt des aktuellen Schritts (prio 1)")
-    hidden, _, groups = MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 89 },
+    hidden, groups = MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 89 },
                                     { x = 5, y = 0, h = 20, prio = 2, num = 87 } })
     T.eq(hidden[1], true); T.eq(table.concat(groups[2], ","), "2,1")
     hidden = MO.Layout({ { x = 0, y = 0, h = 20, prio = 2, num = 80 }, { x = 23, y = 0, h = 20, prio = 2, num = 81 } })
     T.eq(hidden[1], nil); T.eq(hidden[2], nil, "3 Pixel Abstand: zwei Punkte")
   end,
-  -- Spieltest: am Linienziel lag der eigene Pfeil auf der 86 → der Punkt steht direkt unter dem Pfeil
-  ["Layout: Spielerpfeil auf einem Punkt → Punkt direkt darunter"] = function()
-    local MO = load().MapOverlay
-    local _, off = MO.Layout({ { x = 0, y = 0, h = 20, prio = 0, num = 86 },
-                               { x = 0, y = 0, h = 26, prio = -1, player = true } })
-    T.eq(off[1][1], 0); T.eq(off[1][2], -(13 + 10 + 3)); T.eq(off[2], nil, "Spieler bleibt")
-    _, off = MO.Layout({ { x = 0, y = 0, h = 20, prio = 0, num = 86 },
-                         { x = 0, y = 100, h = 26, prio = -1, player = true } })
-    T.eq(off[1], nil, "Pfeil weit weg: nichts bewegt sich")
+  -- Spieltest Tanaris: herausgezoomt rückte die 45 unter den eigenen Pfeil, hineingezoomt stand sie an ihrem Ort –
+  -- die Punkte wanderten beim Zoomen. Wie RestedXP und Zygor: Punkte bleiben immer am Ort, der Pfeil liegt obenauf
+  ["Weltkarte: eigener Pfeil auf einem Punkt → Punkt bleibt an seinem Ort"] = function()
+    local ok, err, placed = drawWorld({ { index = 45, location = { mapID = 1442, x = 40, y = 40 } } },
+      { wx = 400, wy = 400, instance = 1 },
+      function(ns) ns.MapOverlay.PlayerSpot = function() return { x = 40, y = 40 } end end)
+    T.truthy(ok, tostring(err))
+    local dot
+    for _, f in ipairs(placed) do if rawget(f, "badgeNums") then dot = f end end
+    T.truthy(dot, "Punkt 45 gezeichnet")
+    T.eq(rawget(dot, "shiftX") or 0, 0); T.eq(rawget(dot, "shiftY") or 0, 0, "nicht unter den Pfeil gerückt")
   end,
   -- Spieltest: „86+“ sah in der Scheibe nicht gut aus → Nummer allein, dahinter schaut eine zweite Scheibe
   -- oben rechts hervor (Stapel), um ganze Pixel versetzt

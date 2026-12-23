@@ -6,6 +6,12 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- Step dots on the world map stay where they belong while you zoom.
+  A dot that touched your own arrow moved to just below it, and
+  whether it touched depended on the zoom, so zooming out pushed the
+  45 in Tanaris under your arrow and zooming in put it back. Like
+  RestedXP and Zygor, dots now never leave their place; your arrow
+  simply lies on top while you stand on one.
 - Walking past a tram entrance or a portal no longer counts as
   boarding. In Stormwind the arrow switched to "On the way to
   Ironforge" just because you passed the tram, and stayed there for
