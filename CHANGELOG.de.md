@@ -9,11 +9,12 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 - Vier neue Tasten unter Optionen → Tastenbelegung → RestedUI, alle
   unbelegt, bis du sie setzt: „Guide-Fenster ein/aus“, „Nächster
   Schritt“ (tut, was der Knopf unten tut: am Ende eines Guides lädt sie
-  den nächsten), „Zurück zum vorigen Schritt“ und „Guide wählen“. Zurück
-  und Guide wählen holen das Fenster zurück, auch aus dem Fokus-Modus,
-  ebenso die Fenster-Taste, solange der Fokus-Modus an ist. Dazu kommen
-  die zwei Tasten, die es schon gab: Fokus-Modus und NPC des Schritts
-  markieren.
+  den nächsten), „Vorheriger Schritt“ und „Guide wählen“. Vorheriger
+  Schritt und Guide wählen holen das Fenster zurück, auch aus dem
+  Fokus-Modus, ebenso die Fenster-Taste, solange der Fokus-Modus an ist.
+  Dazu kommen die zwei Tasten, die es schon gab, jetzt „Fokus-Modus
+  umschalten“ und „Schritt-NPC markieren“, damit die Namen in die Liste
+  passen.
 - Das Guide-Menü zeigt, wie weit du in jedem Guide bist: ein Häkchen,
   wenn du alle seine Quests abgegeben hast, sonst wie viele noch offen
   sind. Fährst du mit der Maus über einen Guide, siehst du, welche

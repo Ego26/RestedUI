@@ -7,12 +7,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 ### Added
 
 - Four new keys under Options → Key Bindings → RestedUI, all unbound
-  until you set them. "Show or hide the guide window", "Next step" (does
-  what the button at the bottom does: at the end of a guide it loads the
-  next one), "Back to the previous step" and "Choose a guide". Back and
-  Choose a guide bring the window back, even from focus mode, and so
-  does the window key while focus mode is on. They join the two keys
-  that were already there, focus mode and marking the step's NPC.
+  until you set them. "Toggle guide window", "Next step" (does what the
+  button at the bottom does: at the end of a guide it loads the next
+  one), "Previous step" and "Choose a guide". Previous step and Choose a
+  guide bring the window back, even from focus mode, and so does the
+  window key while focus mode is on. They join the two keys that were
+  already there, now named "Toggle focus mode" and "Mark the step's NPC"
+  so the names fit the list.
 - The guide menu shows how far you are in every guide: a check mark
   when you have turned in all of its quests, otherwise how many are
   still open. Hover a guide to see which quests are missing, with
