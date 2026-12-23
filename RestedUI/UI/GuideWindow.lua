@@ -1559,6 +1559,12 @@ function GW:LayoutBody(vm, cur, parts, width)
     y = layoutSideGroups(self, VM.SideGroups(vm.side, questTitle, self.questColors, self.sideKeep), y, self.arrowSide)
   end
 
+  -- „Aufräumen · …“ nur, wenn es etwas gibt (ns.CleanupUI)
+  if ns.CleanupUI then
+    local okC, ny = pcall(ns.CleanupUI.Layout, ns.CleanupUI, self, vm, y, width)
+    if okC then y = ny elseif ns.ReportError then ns.ReportError(ny) end
+  end
+
   return self:LayoutNext(vm, parts, y)
 end
 
@@ -1679,7 +1685,7 @@ end
 
 -- offene Menüs des Fensters halten Kopf und Knöpfe sichtbar
 local POPUPS = { "RestedUISettingsPopup", "RestedUIGuideMenu", "RestedUIStepList", "RestedUIContextMenu",
-  "RestedUIOptionList" }
+  "RestedUIOptionList", "RestedUICleanup" }
 local function popupOpen()
   for _, name in ipairs(POPUPS) do
     local p = _G[name]

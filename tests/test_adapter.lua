@@ -1242,6 +1242,49 @@ return {
     S.uninstall()
   end,
 
+  ["Aufräumen: Taschen, Questlog und kommende Guide-Schritte werden zusammengetragen"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide.steps[5].elements = { { tag = "collect", id = 30, questId = 105 } }
+    rxp.questItemList = { [40] = 999 }
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/Quest/Cleanup.lua", ns)
+    ns.QuestState = { IsCompleted = function(_, q) return q == 999 end, IsInLog = function() return false end }
+    local old = { C_Container = _G.C_Container, C_Item = _G.C_Item, GetNumQuestLogEntries = _G.GetNumQuestLogEntries,
+      GetQuestLogTitle = _G.GetQuestLogTitle, GetNumQuestLeaderBoards = _G.GetNumQuestLeaderBoards,
+      GetQuestLogLeaderBoard = _G.GetQuestLogLeaderBoard, GetQuestLogSelection = _G.GetQuestLogSelection,
+      SelectQuestLogEntry = _G.SelectQuestLogEntry, GetQuestLogQuestText = _G.GetQuestLogQuestText }
+    local bag = { [1] = 10, [2] = 20, [3] = 30, [4] = 40, [5] = 50 }
+    local names = { [10] = "Altes Ei", [20] = "Roc-Magen", [30] = "Feder", [40] = "Zahn", [50] = "Brief" }
+    _G.C_Container = {
+      GetContainerNumSlots = function(b) return b == 0 and 5 or 0 end,
+      GetContainerItemInfo = function(b, s) return bag[s] and { itemID = bag[s], stackCount = 1 } end,
+      GetContainerItemQuestInfo = function() return { isQuestItem = true } end,
+    }
+    _G.C_Item = {
+      GetItemInfoInstant = function(id) return id, "Quest", "", "", 1, 12, 0 end,
+      GetItemNameByID = function(id) return names[id] end,
+    }
+    _G.GetNumQuestLogEntries = function() return 2 end
+    _G.GetQuestLogTitle = function(i) return "Q" .. i, 40, nil, false end
+    _G.GetNumQuestLeaderBoards = function(i) return i == 1 and 1 or 0 end
+    _G.GetQuestLogLeaderBoard = function() return "Roc-Magen: 1/3", "item", false end
+    local sel = 2
+    _G.GetQuestLogSelection = function() return sel end
+    _G.SelectQuestLogEntry = function(i) sel = i end
+    _G.GetQuestLogQuestText = function() return sel == 2 and "Bringt diesen Brief zu Gimblethorn." or "", "" end
+    ns.Adapter:Init()
+    local ok, err = pcall(function()
+      local list = ns.Adapter:CleanupItems()
+      local got = {}
+      for _, e in ipairs(list) do got[#got + 1] = e.id end
+      T.eq(table.concat(got, ","), "10,40", "Magen: Ziel; Feder: kommt im Guide; Brief: Questtext; Zahn: Quest 999 fertig")
+      T.eq(sel, 2, "Auswahl im Questlog bleibt")
+    end)
+    for k, v in pairs(old) do _G[k] = v end
+    S.uninstall()
+    if not ok then error(err, 0) end
+  end,
+
   ["Bank-Schritt ohne etwas zum Einlagern: weiter, einmal je Schritt, Schalter aus = bleibt"] = function()
     local rxp = S.newRXP()
     local step = { stepId = 49, active = true, elements = {

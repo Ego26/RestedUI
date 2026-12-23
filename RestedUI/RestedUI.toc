@@ -49,6 +49,7 @@ Quest\GuideOpen.lua
 Quest\GuidePlace.lua
 Quest\BankStep.lua
 Quest\TravelStep.lua
+Quest\Cleanup.lua
 Quest\NpcBook.lua
 Quest\Gossip.lua
 Quest\QuestData.lua
@@ -69,6 +70,7 @@ UI\ContextMenu.lua
 UI\Shopping.lua
 UI\ShoppingList.lua
 UI\StepList.lua
+UI\Cleanup.lua
 UI\GuideWindow.lua
 UI\WindowCards.lua
 UI\SettingsPopover.lua

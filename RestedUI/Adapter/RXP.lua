@@ -433,6 +433,132 @@ function Adapter:NextStep()
   if rxp then rxp.NextStep() end
 end
 
+-- Aufräumen (ns.Cleanup): Quest-Gegenstände in den Taschen, die keine Quest im Log, kein kommender Guide-Schritt und
+-- keine offene Quest laut RestedXP mehr braucht
+local nextGuideOf -- weiter unten (nächster Guide laut „#next“)
+local function bagItems()
+  local C = C_Container
+  local numSlots = C and C.GetContainerNumSlots or GetContainerNumSlots
+  local info = C and C.GetContainerItemInfo or GetContainerItemInfo
+  local qinfo = C and C.GetContainerItemQuestInfo or GetContainerItemQuestInfo
+  local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+  local nameOf = (C_Item and C_Item.GetItemNameByID) or function(id) return (GetItemInfo(id)) end
+  local out = {}
+  if not (numSlots and info and instant) then return out end
+  for bag = 0, 4 do
+    for slot = 1, (numSlots(bag) or 0) do
+      local i = info(bag, slot)
+      local id, count
+      if type(i) == "table" then id, count = i.itemID, i.stackCount else id, count = select(10, info(bag, slot)), select(2, info(bag, slot)) end
+      if id then
+        local classID = select(6, instant(id))
+        local starter
+        if qinfo then
+          local q = qinfo(bag, slot)
+          local qid = type(q) == "table" and q.questID or select(2, qinfo(bag, slot))
+          if tonumber(qid) and qid > 0 then starter = qid end
+        end
+        out[#out + 1] = { id = id, name = nameOf(id), classID = classID, bag = bag, slot = slot, count = count,
+          starter = starter }
+      end
+    end
+  end
+  return out
+end
+
+-- Ziele und Texte aller Quests im Log; die Auswahl im Questlog bleibt, wie sie war
+local function questLogText()
+  local parts = {}
+  local n = GetNumQuestLogEntries and GetNumQuestLogEntries() or 0
+  local sel = GetQuestLogSelection and GetQuestLogSelection()
+  for i = 1, n do
+    local title, _, _, isHeader = GetQuestLogTitle(i)
+    if not isHeader then
+      parts[#parts + 1] = tostring(title or "")
+      for j = 1, (GetNumQuestLeaderBoards and GetNumQuestLeaderBoards(i) or 0) do
+        parts[#parts + 1] = tostring((GetQuestLogLeaderBoard(j, i)) or "")
+      end
+      if SelectQuestLogEntry and GetQuestLogQuestText then
+        SelectQuestLogEntry(i)
+        local desc, obj = GetQuestLogQuestText()
+        parts[#parts + 1] = tostring(desc or "") .. "\n" .. tostring(obj or "")
+      end
+    end
+  end
+  if sel and SelectQuestLogEntry then SelectQuestLogEntry(sel) end
+  return table.concat(parts, "\n")
+end
+
+-- Gegenstände, die der Guide ab dem aktuellen Schritt und die nächsten (geladenen) Guides noch nennen. Lieber zu
+-- viel: jede Nummer an einem Element zählt
+local function addElementItems(set, el)
+  for _, k in ipairs({ "id", "itemId", "itemID" }) do
+    if tonumber(el[k]) then set[tonumber(el[k])] = true end
+  end
+  for _, k in ipairs({ "items", "itemIds", "ids" }) do
+    if type(el[k]) == "table" then
+      for _, v in ipairs(el[k]) do if tonumber(v) then set[tonumber(v)] = true end end
+    end
+  end
+end
+
+local function guideItems()
+  local set = {}
+  local g = rxp and rxp.currentGuide
+  local okP, cur = pcall(rxp.GetGuideProgress)
+  local from = okP and tonumber(cur) or 1
+  local seen = {}
+  for n = 0, 3 do
+    if not g or seen[g] then break end
+    seen[g] = true
+    for i, step in ipairs(type(g.steps) == "table" and g.steps or {}) do
+      if n > 0 or i >= from then
+        for _, el in ipairs(type(step) == "table" and step.elements or {}) do
+          if type(el) == "table" then addElementItems(set, el) end
+        end
+      end
+    end
+    g = nextGuideOf(g)
+  end
+  return set
+end
+
+function Adapter:CleanupItems()
+  if not (rxp and ns.Cleanup) then return {} end
+  local isDone = function(q)
+    if ns.QuestState then return ns.QuestState:IsCompleted(q) end
+    return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(q) or false
+  end
+  return ns.Cleanup.Leftovers(bagItems(), {
+    logText = questLogText(), guideItems = guideItems(),
+    questOf = type(rxp.questItemList) == "table" and rxp.questItemList or {}, isDone = isDone,
+  })
+end
+
+-- RestedXPs „Verwaiste Quests aufräumen“: Zahl im Hintergrund ermitteln (RestedXPs eigener Suchlauf) bzw. sein
+-- Fenster öffnen. Im Hardcore-Modus und ohne Guide bietet RestedXP das nicht an.
+function Adapter:CanQuestCleanup()
+  local o = rxp and rxp.orphans
+  if not (type(o) == "table" and type(o.CanCleanup) == "function" and type(o.ShowCleanup) == "function") then return false end
+  local ok, can = pcall(o.CanCleanup, o)
+  return ok and can and true or false
+end
+
+function Adapter:CountOrphanQuests(cb)
+  local o = rxp and rxp.orphans
+  if not self:CanQuestCleanup() or o.scan or o.window or (InCombatLockdown and InCombatLockdown())
+    or type(o.Scan) ~= "function" or type(o.GetQuests) ~= "function" then return false end
+  o:Scan(o.GetQuests, function(_, list) cb(type(list) == "table" and #list or 0) end)
+  return true
+end
+
+function Adapter:ShowQuestCleanup()
+  if not self:CanQuestCleanup() then return end
+  -- ein laufender Suchlauf (auch der fürs Zählen) würde RestedXPs Fenster blockieren; er bricht ab, sobald scan wechselt
+  rxp.orphans.scan = nil
+  rxp.orphans:ShowCleanup()
+end
+
 -- „Du bist schon da“ (ns.TravelStep, Spieltest 43-44 Tanaris): aktueller reiner Reise-Schritt, dessen Flugziel in
 -- deinem Gebiet liegt → Name des Gebiets aus dem Spiel, sonst nil. Überspringen nur per Knopf (GuideWindow).
 local fpNames
@@ -1447,7 +1573,7 @@ end
 
 -- Nachfolger eines Guides wie RestedXP (functions.lua:3911ff): #next „A;B“, je Name „Gruppe\Name“
 -- oder Name in derselben Gruppe; der erste vorhandene zählt
-local function nextGuideOf(g)
+function nextGuideOf(g)
   if not (g and type(g.next) == "string" and type(rxp.GetGuideTable) == "function") then return nil end
   for entry in g.next:gmatch("%s*([^;]+)%s*") do
     local group, name = g.group or "", entry

@@ -37,6 +37,18 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   you're past them, as before. The heading counts the open steps.
   RestedXP's own list only greys out the steps behind you. Turn it off
   under Settings → Window → "Show open steps in the step list".
+- Clean up leftover quest items and quests. When you carry quest items
+  that nothing needs anymore, or have quests that are no longer on your
+  route, the window shows a small "Clean up · 3 items, 2 quests" line.
+  Click it for the list: every item with its tooltip and a "Delete"
+  button that asks first. An item only counts as leftover when no quest
+  in your log names it in its objectives or text, no coming step of your
+  guide or the next guides mentions it, it doesn't start a quest you
+  haven't done, and RestedXP doesn't tie it to an open quest. Below the
+  list, "Clean up quests" opens RestedXP's own window for quests that are
+  no longer on your route. RestedXP only offers that window through a
+  button in Blizzard's quest log, which map and quest log addons hide.
+  Turn it off under Settings → Window → "Offer to clean up".
 - "You're already there" on travel steps. When a step only takes you
   somewhere by hearthstone or flight and you're already in the zone it
   flies to, the flight line says "You're already in Tanaris" with a

@@ -40,6 +40,20 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   grau, sobald du an ihnen vorbei bist. Die Überschrift zählt die
   offenen Schritte. Abschalten unter Einstellungen → Fenster → „Offene
   Schritte in der Schrittliste zeigen“.
+- Übrige Quest-Gegenstände und Quests aufräumen. Trägst du
+  Quest-Gegenstände, die nichts mehr braucht, oder hast du Quests, die
+  nicht mehr zu deiner Route gehören, zeigt das Fenster eine kleine
+  Zeile „Aufräumen · 3 Gegenstände, 2 Quests“. Ein Klick öffnet die
+  Liste: jeder Gegenstand mit Tooltip und einem Knopf „Löschen“, der
+  vorher nachfragt. Übrig ist ein Gegenstand nur, wenn keine Quest in
+  deinem Log ihn in Zielen oder Text nennt, kein kommender Schritt
+  deines Guides oder der nächsten Guides ihn erwähnt, er keine Quest
+  startet, die du noch nicht gemacht hast, und RestedXP ihn keiner
+  offenen Quest zuordnet. Unter der Liste öffnet „Quests aufräumen“
+  RestedXPs eigenes Fenster für Quests, die nicht mehr zur Route
+  gehören. RestedXP bietet das sonst nur über einen Knopf im Questlog
+  von Blizzard an, den Karten- und Questlog-Addons verdecken.
+  Abschalten unter Einstellungen → Fenster → „Aufräumen anbieten“.
 - „Du bist schon da“ bei Reise-Schritten. Bringt dich ein Schritt nur
   per Ruhestein oder Flug irgendwohin und bist du schon in dem Gebiet,
   in das er fliegt, steht an der Flugzeile „Du bist schon in Tanaris“

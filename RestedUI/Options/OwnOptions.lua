@@ -106,6 +106,7 @@ function OO.Sections()
       { key = "bankSkip", label = "BANK_SKIP", kind = "toggle", path = { "window", "bankSkip" } },
       { key = "stepState", label = "STEP_STATE", kind = "toggle", path = { "window", "stepState" } },
       { key = "travelSkip", label = "TRAVEL_SKIP_OPT", kind = "toggle", path = { "window", "travelSkip" } },
+      { key = "cleanup", label = "CLEANUP_OPT", kind = "toggle", path = { "window", "cleanup" } },
       -- drei Ansichten statt Fokus-Schalter (Nutzer-Kommentar): Normal, Kompakt, Fokus
       { key = "view", label = "VIEW_MODE", kind = "cycle", path = { "window", "view" },
         values = { "normal", "compact", "focus" }, display = function(v) return ns.L["VIEW_" .. string.upper(v)] end,
