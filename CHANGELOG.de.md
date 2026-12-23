@@ -25,7 +25,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   beginnt jetzt beim ersten Schritt mit einer noch offenen Quest. Ein
   Questziel oder eine Abgabe zählt nur, wenn die Quest in deinem Log
   ist. Eine Abgabe für eine Quest, die du nie angenommen hast, schickt
-  dich also nicht an den Anfang des Guides zurück. Ein Tab behält deinen Platz, solange danach noch etwas offen ist. Ein
+  dich also nicht an den Anfang des Guides zurück, und ebenso wenig
+  ihre Folgequest im selben Schritt, die du dann gar nicht annehmen
+  kannst. Ein Tab behält deinen Platz, solange danach noch etwas offen
+  ist. Ein
   wirklich fertiger Guide zeigt statt seines letzten
   Schritts eine Karte „Guide abgeschlossen“: welcher Guide als Nächstes
   kommt, „Nächster Guide“, „Schritte ansehen“ für die Schrittliste und

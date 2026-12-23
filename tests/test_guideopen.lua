@@ -41,6 +41,21 @@ return {
     T.eq(GO.FirstOpen(steps, 1, state({}, { [7] = true })), 1)
   end,
 
+  -- Spieltest 45-46 Tanaris, Schritt 17 „Abgabe 1188, Annahme 1189“: 1188 nie angenommen, also gibt es die
+  -- Folgequest 1189 nicht – RestedXP überspringt den Schritt, RestedUI zählte ihn als offen
+  ["Folgequest hinter einer Abgabe, die du nicht machen kannst, zählt nicht als offen"] = function()
+    local GO = load()
+    local steps = { { elements = { tin(1188), acc(1189) } }, { elements = { go() } } }
+    local isDone, inLog = state({}, {})
+    T.eq(GO.FirstOpen(steps, 1, isDone, inLog), nil, "1188 weder im Log noch abgegeben")
+    T.eq(GO.StepState(steps[1], isDone, inLog), nil, "Schrittliste: kein „offen“")
+    T.eq(GO.FirstOpen(steps, 1, state({ [1188] = true }, {})), 1, "1188 abgegeben: 1189 annehmbar")
+    T.eq(GO.FirstOpen(steps, 1, state({}, { [1188] = true })), 1, "1188 im Log: abgeben ist offen")
+    local plan = GO.Plan({ { elements = { tin(1188), acc(1189) } }, { elements = { tin(5) } } }, 2,
+      state({ [5] = true }, {}))
+    T.eq(plan.finished, true, "fertiger Guide wird als fertig erkannt")
+  end,
+
   ["Abgabe mit mehreren Quests und Abgaben, die fehlen dürfen"] = function()
     local GO = load()
     local steps = {

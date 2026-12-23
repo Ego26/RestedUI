@@ -16,7 +16,7 @@ end
 -- steht in diesem Element noch etwas aus? nil = Element ohne Quest. Ziel und Abgabe nur mit Quest im Log: sonst
 -- kann man sie gar nicht machen (Spieltest 43-44 Tanaris: nie angenommene Abgabe am Anfang → Guide begann bei 1).
 -- Wird die Quest im selben Guide angenommen, ist schon die Annahme davor offen.
-local function open(el, isDone, inLog)
+local function open(el, isDone, inLog, blocked)
   if type(el) ~= "table" then return nil end
   local tag = el.tag
   if TURNIN[tag] then
@@ -29,15 +29,30 @@ local function open(el, isDone, inLog)
   end
   local id = tonumber(el.questId)
   if not id then return nil end
-  if tag == "accept" then return not isDone(id) and not inLog(id) end
+  if tag == "accept" then return not blocked and not isDone(id) and not inLog(id) end
   if tag == "complete" then return not isDone(id) and inLog(id) end
   return nil
+end
+
+-- Abgabe, die du nicht machen kannst (Quest weder im Log noch abgegeben): eine Annahme danach im selben Schritt ist
+-- ihre Folgequest und gibt es dann nicht (Spieltest 45-46 Tanaris, Schritt 17: Abgabe 1188, Annahme 1189)
+local function blocks(el, isDone, inLog)
+  if type(el) ~= "table" or not TURNIN[el.tag] then return false end
+  local any = false
+  for _, raw in ipairs(ids(el)) do
+    local id = tonumber(raw)
+    if id then
+      if isDone(id) or inLog(id) then return false end
+      any = true
+    end
+  end
+  return any
 end
 
 -- Stand eines Schritts für die Schrittliste: "open" (etwas machbar), "done" (alles Machbare erledigt) oder nil (kein
 -- Quest-Stand, z. B. Laufen oder eine Abgabe ohne Quest im Log)
 function GO.StepState(step, isDone, inLog)
-  local anyOpen, anyDone = false, false
+  local anyOpen, anyDone, blocked = false, false, false
   local function mark(id, canOpen)
     if isDone(id) then anyDone = true elseif canOpen then anyOpen = true end
   end
@@ -51,11 +66,12 @@ function GO.StepState(step, isDone, inLog)
       else
         local id = tonumber(el.questId)
         if id and el.tag == "accept" then
-          if inLog(id) then anyDone = true else mark(id, true) end
+          if inLog(id) then anyDone = true elseif not blocked then mark(id, true) end
         elseif id and el.tag == "complete" then
           mark(id, inLog(id))
         end
       end
+      blocked = blocked or blocks(el, isDone, inLog)
     end
   end
   return (anyOpen and "open") or (anyDone and "done") or nil
@@ -64,9 +80,10 @@ end
 -- erster Schritt ab from, in dem eine Quest noch angenommen, erledigt oder abgegeben werden muss
 function GO.FirstOpen(steps, from, isDone, inLog)
   for i = from or 1, #(steps or {}) do
-    local step = steps[i]
+    local step, blocked = steps[i], false
     for _, el in ipairs(type(step) == "table" and step.elements or {}) do
-      if open(el, isDone, inLog) then return i end
+      if open(el, isDone, inLog, blocked) then return i end
+      blocked = blocked or blocks(el, isDone, inLog)
     end
   end
   return nil

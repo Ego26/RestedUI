@@ -23,8 +23,9 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   straight away. A guide you pick in the menu now starts at the first
   step with a quest still open. An objective or turn-in only counts
   when the quest is in your log, so a turn-in for a quest you never
-  took doesn't send you back to the start of the guide. A tab keeps your place unless nothing
-  is left after it. A guide that is really finished shows a "Guide
+  took doesn't send you back to the start of the guide. The same goes
+  for its follow-up quest in the same step, which you can't pick up
+  then. A tab keeps your place unless nothing is left after it. A guide that is really finished shows a "Guide
   finished" card instead of its last step: which guide comes next, "Next
   guide", "View steps" for the step list, and a link to send RestedXP
   feedback on the guide. It stays there even when RestedXP's last step
