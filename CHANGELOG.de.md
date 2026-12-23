@@ -24,7 +24,7 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   RestedXP lud sofort den nächsten. Ein Guide, den du im Menü wählst,
   beginnt jetzt beim ersten Schritt mit einer noch offenen Quest. Ein
   Questziel oder eine Abgabe zählt nur, wenn die Quest in deinem Log
-  ist. Eine Abgabe für eine Quest, die du nie angenommen hast, schickt
+  ist, ein Questziel außerdem nur, solange es noch nicht erfüllt ist. Eine Abgabe für eine Quest, die du nie angenommen hast, schickt
   dich also nicht an den Anfang des Guides zurück, und ebenso wenig
   eine Quest, deren Vorquest du nie gemacht hast, etwa die Folgequest
   dieser Abgabe, die du dann gar nicht annehmen kannst. Vorquests kennt

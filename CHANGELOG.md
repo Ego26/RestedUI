@@ -22,7 +22,8 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   quest further back looked finished and RestedXP loaded the next one
   straight away. A guide you pick in the menu now starts at the first
   step with a quest still open. An objective or turn-in only counts
-  when the quest is in your log, so a turn-in for a quest you never
+  when the quest is in your log, and an objective only while it isn't
+  done yet, so a turn-in for a quest you never
   took doesn't send you back to the start of the guide. The same goes
   for a quest whose pre-quest you never did, such as the follow-up of
   that turn-in, which you can't pick up then. RestedUI knows pre-quests

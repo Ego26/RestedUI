@@ -16,8 +16,12 @@ end
 -- steht in diesem Element noch etwas aus? nil = Element ohne Quest. Ziel und Abgabe nur mit Quest im Log: sonst
 -- kann man sie gar nicht machen (Spieltest 43-44 Tanaris: nie angenommene Abgabe am Anfang → Guide begann bei 1).
 -- Wird die Quest im selben Guide angenommen, ist schon die Annahme davor offen.
--- canTake(id) → false, wenn eine Vorquest der Quest fehlt (nil = unbekannt, dann annehmbar)
-local function open(el, isDone, inLog, blocked, canTake)
+-- q (optional) = { canTake(id) → false, wenn eine Vorquest fehlt (nil = unbekannt, dann annehmbar);
+--   isReady(id) → true, wenn die Quest im Log abgabebereit ist (Ziele erfüllt) }
+local function cannotTake(q, id) return q and q.canTake and q.canTake(id) == false end
+local function ready(q, id) return q and q.isReady and q.isReady(id) and true or false end
+
+local function open(el, isDone, inLog, blocked, q)
   if type(el) ~= "table" then return nil end
   local tag = el.tag
   if TURNIN[tag] then
@@ -31,9 +35,10 @@ local function open(el, isDone, inLog, blocked, canTake)
   local id = tonumber(el.questId)
   if not id then return nil end
   if tag == "accept" then
-    return not blocked and not isDone(id) and not inLog(id) and not (canTake and canTake(id) == false)
+    return not blocked and not isDone(id) and not inLog(id) and not cannotTake(q, id)
   end
-  if tag == "complete" then return not isDone(id) and inLog(id) end
+  -- Ziele schon erfüllt: RestedXP überspringt den Schritt (Spieltest Tanaris, Schritt 33, Quest 1452)
+  if tag == "complete" then return not isDone(id) and inLog(id) and not ready(q, id) end
   return nil
 end
 
@@ -54,7 +59,7 @@ end
 
 -- Stand eines Schritts für die Schrittliste: "open" (etwas machbar), "done" (alles Machbare erledigt) oder nil (kein
 -- Quest-Stand, z. B. Laufen oder eine Abgabe ohne Quest im Log)
-function GO.StepState(step, isDone, inLog, canTake)
+function GO.StepState(step, isDone, inLog, q)
   local anyOpen, anyDone, blocked = false, false, false
   local function mark(id, canOpen)
     if isDone(id) then anyDone = true elseif canOpen then anyOpen = true end
@@ -70,9 +75,9 @@ function GO.StepState(step, isDone, inLog, canTake)
         local id = tonumber(el.questId)
         if id and el.tag == "accept" then
           if inLog(id) then anyDone = true
-          elseif not blocked and not (canTake and canTake(id) == false) then mark(id, true) end
+          elseif not blocked and not cannotTake(q, id) then mark(id, true) end
         elseif id and el.tag == "complete" then
-          mark(id, inLog(id))
+          if ready(q, id) then anyDone = true else mark(id, inLog(id)) end
         end
       end
       blocked = blocked or blocks(el, isDone, inLog)
@@ -82,11 +87,11 @@ function GO.StepState(step, isDone, inLog, canTake)
 end
 
 -- erster Schritt ab from, in dem eine Quest noch angenommen, erledigt oder abgegeben werden muss
-function GO.FirstOpen(steps, from, isDone, inLog, canTake)
+function GO.FirstOpen(steps, from, isDone, inLog, q)
   for i = from or 1, #(steps or {}) do
     local step, blocked = steps[i], false
     for _, el in ipairs(type(step) == "table" and step.elements or {}) do
-      if open(el, isDone, inLog, blocked, canTake) then return i end
+      if open(el, isDone, inLog, blocked, q) then return i end
       blocked = blocked or blocks(el, isDone, inLog)
     end
   end
@@ -104,8 +109,8 @@ end
 
 -- saved = RestedXPs gemerkter Schritt; how = "menu" (im Guide-Menü gewählt) oder "tab" (Tab gewechselt)
 -- → { step = Startschritt oder nil (RestedXP wie gewohnt), hold = am Ende stehen bleiben statt weiterspringen }
-function GO.Plan(steps, saved, isDone, inLog, how, canTake)
-  local first = GO.FirstOpen(steps, 1, isDone, inLog, canTake)
+function GO.Plan(steps, saved, isDone, inLog, how, q)
+  local first = GO.FirstOpen(steps, 1, isDone, inLog, q)
   -- alles erledigt: am Ende öffnen, „Guide abgeschlossen“ (Spieltest: fertiges Tanaris öffnete auf 46 von 48)
   if not first then
     local q = hasQuests(steps, isDone, inLog)
@@ -114,6 +119,6 @@ function GO.Plan(steps, saved, isDone, inLog, how, canTake)
   saved = tonumber(saved) or 1
   if first >= saved then return { hold = false } end
   -- Tab: dein Platz bleibt, solange dahinter noch etwas offen ist – sonst liefe RestedXP aus dem Guide hinaus
-  if how == "tab" and GO.FirstOpen(steps, saved, isDone, inLog, canTake) then return { hold = false } end
+  if how == "tab" and GO.FirstOpen(steps, saved, isDone, inLog, q) then return { hold = false } end
   return { step = first, hold = false }
 end

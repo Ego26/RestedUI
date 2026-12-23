@@ -651,9 +651,12 @@ function Adapter:GetStepStates()
   local function qid(id) return tonumber(rxp.GetQuestId and rxp.GetQuestId(id, g) or id) or id end
   local function isDone(id) return ns.QuestState:IsCompleted(qid(id)) end
   local function inLog(id) return ns.QuestState:IsInLog(qid(id)) end
-  local function canTake(id) return Adapter:CanTakeQuest(qid(id), g.group) end
+  local q = {
+    canTake = function(id) return Adapter:CanTakeQuest(qid(id), g.group) end,
+    isReady = function(id) return ns.QuestState.IsReady and ns.QuestState:IsReady(qid(id)) end,
+  }
   local out = {}
-  for i, step in ipairs(g.steps) do out[i] = ns.GuideOpen.StepState(step, isDone, inLog, canTake) end
+  for i, step in ipairs(g.steps) do out[i] = ns.GuideOpen.StepState(step, isDone, inLog, q) end
   return out
 end
 
@@ -819,8 +822,10 @@ local function planOpen(g, how)
   local function qid(id) return tonumber(rxp.GetQuestId and rxp.GetQuestId(id, f) or id) or id end
   local plan = ns.GuideOpen.Plan(steps, saved,
     function(id) return ns.QuestState:IsCompleted(qid(id)) end,
-    function(id) return ns.QuestState:IsInLog(qid(id)) end, how,
-    function(id) return Adapter:CanTakeQuest(qid(id), f.group or g.group) end)
+    function(id) return ns.QuestState:IsInLog(qid(id)) end, how, {
+      canTake = function(id) return Adapter:CanTakeQuest(qid(id), f.group or g.group) end,
+      isReady = function(id) return ns.QuestState.IsReady and ns.QuestState:IsReady(qid(id)) end,
+    })
   if plan and plan.step then
     local s = steps[plan.step]
     plan.stepId = s and s.stepId
