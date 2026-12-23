@@ -57,6 +57,20 @@ return {
     T.eq(#out.tasks[2].items, 2, "Name passt zu keinem → beide")
   end,
 
+  -- Spieltest 45-46 Tanaris (Bankier Gimblethorn): „.bankdeposit“ trägt die Gegenstände, die Zeilen darunter sind nur
+  -- Text mit Symbol – ohne Zuordnung kein Tooltip. Bank-Gegenstände gehören nicht in die Einkaufsliste (out.items).
+  ["Bank-Schritt: Textzeilen mit Symbol bekommen die Gegenstände der Bank-Zeile"] = function()
+    local M = load()
+    local icons = { [8684] = 133471, [5051] = 134344 }
+    local out = M.MapStep({ index = 49, elements = {
+      { tag = "bankdeposit", items = { 8684, 5051 }, text = "Pack folgende Items in deine Bank:" },
+      { textOnly = true, text = "|T133471:0|t[Fool's Stout Bericht]" },
+      { textOnly = true, text = "|T134344:0|t[Roc Gizzard] (Falls ihr welche habt)" },
+    } }, deps({ itemIcon = function(id) return icons[id] end }))
+    T.eq(out.tasks[2].items[1].id, 8684); T.eq(out.tasks[3].items[1].id, 5051)
+    T.eq(#out.items, 0, "nicht in der Einkaufsliste")
+  end,
+
   -- Schritt bei Auktionatorin Jaxon (Human 1-13): zwei .collect, Textzeile mit beiden Symbolen, [Wand] ist eine Gruppe
   ["AH-Schritt: Gegenstände am Schritt, Textzeile über das Symbol, [Zauberstab] bleibt Text"] = function()
     local M = load()

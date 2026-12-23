@@ -32,6 +32,21 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Dein Platz im Guide übersteht einen Reload. RestedXP liest einen Guide
+  nach einem Reload manchmal in einer anderen Fassung ein und findet
+  dann den Schritt nicht mehr, bei dem du warst. Es machte stattdessen
+  bei der bloßen Schrittnummer weiter und lief über alles Erledigte
+  hinweg, in 45-46 Tanaris von Schritt 38 auf 46 und beim nächsten
+  Reload gleich bis 46-47 Feralas. Das passiert auch ohne RestedUI.
+  RestedUI merkt sich jetzt, bei welchem Schritt du warst, an seinem
+  Inhalt und stellt dich wieder dorthin, oder auf den Schritt davor,
+  wenn es ihn in dieser Fassung nicht gibt. Abschalten unter
+  Einstellungen → Fenster → „Platz im Guide halten“.
+- Gegenstände in einem Bank-Schritt zeigen ihren Tooltip. In „Pack
+  folgende Items in deine Bank“ sind die Gegenstandszeilen bei RestedXP
+  nur Text, Drüberfahren tat nichts. Sie bekommen jetzt die Gegenstände
+  der Bank-Zeile, zugeordnet über ihr Symbol. In die Einkaufsliste
+  kommen Bank-Gegenstände nicht.
 - Die Flugkarte zeigt, wohin du fliegen sollst, auch wenn du das Ziel
   des Guides noch nicht gelernt hast. In Gadgetzan sagt der Guide:
   nach Feathermoon fliegen, oder nach Thalanaar, falls dir dieser

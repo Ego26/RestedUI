@@ -1100,6 +1100,86 @@ return {
     S.uninstall()
   end,
 
+  -- Platz schützen (Spieltest Tanaris, auch ohne RestedUI: zwei Fassungen nach /reload, Sprung bis Feralas)
+  ["Platz: jeder Schrittwechsel wird mit Inhalt gemerkt, beim Laden nicht"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide = { group = "R", name = "T", steps = {
+      { stepId = 11, elements = { { tag = "nil", text = "Sprich mit Pozzik" } } },
+      { stepId = 22, elements = { { tag = "accept", questId = 7, text = "Dunemaul Dues" } } },
+    } }
+    rxp.currentIndex = 2
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/Quest/GuidePlace.lua", ns)
+    ns.cdb = {}
+    function rxp:LoadGuide() rxp.currentIndex = 1; rxp.SetStep(1) end
+    ns.Adapter:Init()
+    rxp.SetStep(2)
+    local place = ns.cdb.places["R||T"]
+    T.eq(place.stepId, 22); T.eq(place.index, 2); T.truthy(place.sig:find("Dunemaul"))
+    rxp:LoadGuide({ name = "T" })
+    T.eq(ns.cdb.places["R||T"].stepId, 22, "Setzen beim Laden überschreibt den Platz nicht")
+    S.uninstall()
+  end,
+
+  ["Platz: andere Fassung nach dem Laden → derselbe Schritt, kein Sprung in den nächsten Guide"] = function()
+    local rxp = S.newRXP()
+    local A = {
+      { stepId = 101, elements = { { tag = "nil", text = "Sprich mit Pozzik" } } },
+      { stepId = 111, elements = { { tag = "accept", questId = 7, text = "Dunemaul Dues" } } },
+      { stepId = 122, elements = { { tag = "nil", text = "Sprich mit Gimblethorn" } } },
+    }
+    local B = {
+      { stepId = 201, elements = { { tag = "nil", text = "Sprich mit Pozzik" } } },
+      { stepId = 214, elements = { { tag = "nil", text = "Sprich mit Gimblethorn" } } },
+    }
+    rxp.currentGuide = { group = "R", name = "T", steps = A }
+    rxp.currentIndex = 3
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/Quest/GuidePlace.lua", ns)
+    ns.cdb = {}
+    ns.db = { window = {} }
+    function rxp:LoadGuide()
+      -- RestedXP: Kennung 122 fehlt in B → Nummer 3, auf 2 begrenzt, erledigt → nächster Guide
+      rxp.currentGuide = { group = "R", name = "T", steps = B }
+      rxp.currentIndex = 2
+      rxp.SetStep(2)
+      rxp.functions.next()
+    end
+    ns.Adapter:Init()
+    rxp.SetStep(3)
+    rxp.calls.SetStep = {}
+    rxp:LoadGuide({ name = "T" })
+    T.eq(rxp.calls.next, 0, "kein Sprung in den nächsten Guide")
+    T.eq(#rxp.calls.SetStep, 1, "nur RestedXPs eigenes Setzen: Gimblethorn ist in B schon Schritt 2")
+    -- Platz war Dunemaul (nur in A): in B zum Vorgänger Pozzik
+    rxp.currentGuide.steps, rxp.currentIndex = A, 2
+    rxp.SetStep(2)
+    rxp.calls.SetStep = {}
+    rxp:LoadGuide({ name = "T" })
+    T.eq(rxp.calls.SetStep[#rxp.calls.SetStep], 1)
+    T.eq(ns.cdb.places["R||T"].stepId, 111, "das Zurückstellen selbst ändert den Platz nicht")
+    S.uninstall()
+  end,
+
+  ["Platz: Schalter aus = RestedXP wie gewohnt"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide = { group = "R", name = "T", steps = {
+      { stepId = 1, elements = { { tag = "nil", text = "A" } } } } }
+    rxp.currentIndex = 1
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/Quest/GuidePlace.lua", ns)
+    ns.cdb = { places = { ["R||T"] = { stepId = 9, sig = "nil::A", index = 1, total = 1 } } }
+    ns.db = { window = { guardPlace = false } }
+    function rxp:LoadGuide() rxp.currentGuide = { group = "R", name = "T", steps = {
+      { stepId = 2, elements = { { tag = "nil", text = "B" } } }, { stepId = 3, elements = { { tag = "nil", text = "A" } } } } }
+      rxp.functions.next() end
+    ns.Adapter:Init()
+    rxp.calls.SetStep = {}
+    rxp:LoadGuide({ name = "T" })
+    T.eq(rxp.calls.next, 1); T.eq(#rxp.calls.SetStep, 0)
+    S.uninstall()
+  end,
+
   -- Alten Guide öffnen (Spieltest 45-46 Tanaris: gemerkt 48, offen 38 → RestedXP sprang zum nächsten Guide)
   ["Guide aus dem Menü: beginnt bei der ersten offenen Quest"] = function()
     local rxp = S.newRXP()

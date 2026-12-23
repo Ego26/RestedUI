@@ -30,6 +30,19 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- Your place in a guide survives a reload. RestedXP sometimes reads a
+  guide in a different version after a reload, and then it can't find
+  the step you were on. It continued from the bare step number instead
+  and ran over everything already done, in 45-46 Tanaris from step 38
+  to 46 and on the next reload straight into 46-47 Feralas. This also
+  happens without RestedUI. RestedUI now remembers which step you were
+  on by its content and puts you back on it, or on the step before it
+  when that version doesn't have it. Turn it off under Settings →
+  Window → "Keep my place in the guide".
+- Items in a bank step show their tooltip. In "Put these items in your
+  bank" the item lines are plain text in RestedXP, so hovering them did
+  nothing. They now get the items of the bank line, matched by their
+  icon. Bank items don't end up on the shopping list.
 - The flight map marks where to fly when you haven't learned the
   guide's destination yet. In Gadgetzan the guide says to fly to
   Feathermoon, or to Thalanaar if you don't have that flight path.

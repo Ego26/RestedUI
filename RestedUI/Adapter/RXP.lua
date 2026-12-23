@@ -229,8 +229,13 @@ function Adapter:Init()
   on("RXP_STEP_COMPLETE", ns.E.STEP_CHANGED)
   on("RXP_OBJECTIVE_COMPLETE", ns.E.TASKS_UPDATED)
 
-  hooksecurefunc(rxp, "SetStep", function() queue(ns.E.STEP_CHANGED) end)
+  hooksecurefunc(rxp, "SetStep", function()
+    queue(ns.E.STEP_CHANGED)
+    if Adapter.loadDepth == 0 and not Adapter.restoring then pcall(Adapter.RememberPlace, Adapter) end
+  end)
   Adapter:InstallGuideHold()
+  -- Guide schon vor RestedUI geladen: gemerkten Platz gleich prüfen
+  pcall(Adapter.RestorePlace, Adapter)
   hooksecurefunc(rxp, "SetElementComplete", function() queue(ns.E.TASKS_UPDATED) end)
   if type(rxp.SetElementIncomplete) == "function" then
     hooksecurefunc(rxp, "SetElementIncomplete", function() queue(ns.E.TASKS_UPDATED) end)
@@ -526,6 +531,51 @@ local function planOpen(g, how)
   return plan
 end
 
+-- Platz im Guide schützen (ns.GuidePlace; Spieltest Tanaris, auch ohne RestedUI nachgestellt): RestedXP liest einen
+-- Guide nach /reload abwechselnd in zwei Fassungen mit anderen Schritt-Kennungen ein und springt dann über die Nummer
+-- weiter, bis in den nächsten Guide. RestedUI merkt sich den Schritt mit Inhalt und stellt ihn nach dem Laden zurück.
+Adapter.loadDepth = 0
+local function placeKey(g) return tostring(g.group) .. "||" .. tostring(g.name) end
+local function guardOn()
+  return ns.GuidePlace and ns.cdb and not (ns.db and ns.db.window and ns.db.window.guardPlace == false)
+end
+
+function Adapter:RememberPlace()
+  local cur = rxp and rxp.currentGuide
+  if not (guardOn() and type(cur) == "table" and not cur.empty and type(cur.steps) == "table") then return end
+  local ok, idx = pcall(rxp.GetGuideProgress)
+  local place = ok and ns.GuidePlace.Remember(cur.steps, tonumber(idx))
+  if not place then return end
+  ns.cdb.places = ns.cdb.places or {}
+  ns.cdb.places[placeKey(cur)] = place
+end
+
+-- Stelle, an die der gemerkte Schritt in der geladenen Fassung gehört (nil = passt oder nicht auffindbar)
+function Adapter:PlaceTarget()
+  local cur = rxp and rxp.currentGuide
+  if not (guardOn() and type(cur) == "table" and type(cur.steps) == "table" and ns.cdb.places) then return nil end
+  if Adapter.skipRestore then return nil end
+  return ns.GuidePlace.Find(cur.steps, ns.cdb.places[placeKey(cur)])
+end
+
+function Adapter:RestorePlace()
+  local i = self:PlaceTarget()
+  Adapter.skipRestore = nil
+  if not i then return end
+  local ok, cur = pcall(rxp.GetGuideProgress)
+  if ok and tonumber(cur) == i then return end
+  Adapter.restoring = true
+  local okS, err = pcall(rxp.SetStep, i)
+  Adapter.restoring = false
+  if ns.gdb then
+    local log = ns.gdb.guideLoads or {}
+    ns.gdb.guideLoads = log
+    log[#log + 1] = string.format("  restored %s %s→%d", tostring(rxp.currentGuide.name), tostring(ok and cur), i)
+    while #log > 20 do table.remove(log, 1) end
+  end
+  if not okS then error(err, 0) end
+end
+
 -- how = "menu" (im Guide-Menü gewählt) oder "tab" (Tab gewechselt)
 function Adapter:OpenGuide(group, name, how)
   if not rxp then return end
@@ -536,7 +586,8 @@ function Adapter:OpenGuide(group, name, how)
     local ok, plan = pcall(planOpen, g, how)
     if not ok and ns.ReportError then ns.ReportError(plan) end
     if ok and plan then
-      if plan.step then rxp.SaveGuideProgress(g, plan.step, plan.stepId) end
+      -- selbst gewählter Startschritt geht vor dem gemerkten Platz
+      if plan.step then rxp.SaveGuideProgress(g, plan.step, plan.stepId); Adapter.skipRestore = true end
       if plan.hold then Adapter.hold = g.name end
     end
   end
@@ -559,7 +610,22 @@ function Adapter:InstallGuideHold()
       end
       return nil
     end
+    -- beim Laden über eine falsche Nummer ans Ende geraten (andere Fassung): nicht weiter, RestorePlace stellt zurück
+    if skip == nil and guide == nil and Adapter.loadDepth > 0 and Adapter:PlaceTarget() then return nil end
     return orig(skip, guide, ...)
+  end
+  -- Laden klammern: währenddessen wird kein Platz gemerkt, danach der gemerkte wiederhergestellt
+  local origLoad = rxp.LoadGuide
+  rxp.LoadGuide = function(self, ...)
+    Adapter.loadDepth = Adapter.loadDepth + 1
+    local r = { pcall(origLoad, self, ...) }
+    Adapter.loadDepth = Adapter.loadDepth - 1
+    if Adapter.loadDepth == 0 then
+      local okR, err = pcall(Adapter.RestorePlace, Adapter)
+      if not okR and ns.ReportError then ns.ReportError(err) end
+    end
+    if not r[1] then error(r[2], 0) end
+    return unpack(r, 2, table.maxn(r))
   end
   -- ein anderer Guide geladen (auch über RestedXP selbst): wieder RestedXPs Verhalten
   hooksecurefunc(rxp, "LoadGuide", function(_, g)

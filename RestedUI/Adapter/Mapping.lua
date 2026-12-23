@@ -110,6 +110,8 @@ function Mapping.TextItemRefs(text)
 end
 
 -- Gegenstand einer Sammel-Zeile (`.collect id,menge`), sonst nil
+local BANK_TAGS = { bankdeposit = true, bankwithdraw = true }
+
 local function collectItem(el)
   if el.tag ~= "collect" or not tonumber(el.id) then return nil end
   return { id = tonumber(el.id), qty = tonumber(el.qty) or 1, name = type(el.itemName) == "string" and el.itemName or nil }
@@ -253,6 +255,7 @@ function Mapping.MapStep(step, deps)
   local textOf = {}
   local seenUnits = {}
   local elements = step.elements or {}
+  local bankItems = {}
   local okC, ctx = pcall(function() return deps.stepContext and deps.stepContext(step) or nil end)
   ctx = okC and ctx or nil
   for i = 1, #elements do
@@ -273,6 +276,13 @@ function Mapping.MapStep(step, deps)
       end
       local item = collectItem(el)
       if item then out.items[#out.items + 1] = item end
+      -- „.bankdeposit/.bankwithdraw“: Gegenstände nur für Tooltips der Textzeilen (Spieltest Gimblethorn), nicht für
+      -- die Einkaufsliste
+      if BANK_TAGS[el.tag] and type(el.items) == "table" then
+        for _, id in ipairs(el.items) do
+          if tonumber(id) then bankItems[#bankItems + 1] = { id = tonumber(id), qty = 1, bank = true } end
+        end
+      end
       local task = Mapping.MapElement(el, deps, ctx)
       if task and not task.hidden then
         out.tasks[#out.tasks + 1] = task
@@ -280,7 +290,7 @@ function Mapping.MapStep(step, deps)
       end
     end
   end
-  Mapping.LinkTextItems(out, textOf, deps.itemIcon)
+  Mapping.LinkTextItems(out, textOf, deps.itemIcon, bankItems)
   Mapping.StranglethornPages(out, textOf, deps.itemIcon)
   if deps.npcResolver and not (out.npc and out.npc.id) then
     Mapping.ResolveNpc(out, deps.npcResolver)
@@ -302,14 +312,16 @@ end
 -- entscheidet; passt er zu keinem, kommen alle zur Auswahl – nie stillschweigend der falsche.
 local function sameName(a, b) return a and b and a:lower() == b:lower() end
 
-function Mapping.LinkTextItems(out, textOf, itemIcon)
-  if not itemIcon or #out.items == 0 then return end
+function Mapping.LinkTextItems(out, textOf, itemIcon, extra)
+  if not itemIcon or #out.items + #(extra or {}) == 0 then return end
   local byIcon = {}
-  for _, item in ipairs(out.items) do
-    local ok, icon = pcall(itemIcon, item.id)
-    if ok and icon then
-      byIcon[icon] = byIcon[icon] or {}
-      table.insert(byIcon[icon], item)
+  for _, list in ipairs({ out.items, extra or {} }) do
+    for _, item in ipairs(list) do
+      local ok, icon = pcall(itemIcon, item.id)
+      if ok and icon then
+        byIcon[icon] = byIcon[icon] or {}
+        table.insert(byIcon[icon], item)
+      end
     end
   end
   for _, task in ipairs(out.tasks) do

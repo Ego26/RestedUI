@@ -46,6 +46,7 @@ Quest\XPRate.lua
 Quest\GuideQuests.lua
 Quest\GuideProgress.lua
 Quest\GuideOpen.lua
+Quest\GuidePlace.lua
 Quest\NpcBook.lua
 Quest\Gossip.lua
 Quest\QuestData.lua
