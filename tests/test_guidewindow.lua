@@ -90,6 +90,39 @@ local function rowWith(pool, field, text)
 end
 
 return {
+  -- Spieltest: „das Fenster mit dem Aufräumen sehe ich gar nicht mehr“ – die Leiste läuft geschützt (pcall),
+  -- ein Fehler im Aufbau ließe sie stumm verschwinden
+  ["Aufräumen-Leiste wird gezeichnet: Rucksack, „Aufräumen“, Anzahl"] = function()
+    local ns
+    local GW = build(function(n, built)
+      ns = n
+      if not built then
+        T.loadAddonFile("RestedUI/Quest/Cleanup.lua", n)
+        T.loadAddonFile("RestedUI/UI/Cleanup.lua", n)
+        n.CleanupUI.items, n.CleanupUI.quests = { { id = 1, name = "Ei", count = 1, places = {} } }, 2
+      end
+    end)
+    T.eq(#ns.errors, 0, tostring(ns.errors[1]))
+    T.truthy(GW.cleanupRow, "Leiste gebaut")
+    T.eq(rawget(GW.cleanupRow, "shown"), true)
+    T.eq(rawget(GW.cleanupRow.count, "label"), "1 Gegenstand, 2 Quests")
+  end,
+
+  ["Abschluss wird gezeichnet: ohne Fehler, mit nächstem Guide und Feedback"] = function()
+    local ns
+    local GW = build(function(n)
+      ns = n
+      n.Adapter.GetGuide = function()
+        return { key = "g", displayName = "45-46 Tanaris", stepCount = 48, heldAtEnd = true, nextTitle = "46-47 Feralas" }
+      end
+      n.Adapter.Can = function() return true end
+    end)
+    T.eq(#ns.errors, 0, tostring(ns.errors[1]))
+    T.eq(rawget(GW.finishedCard, "shown"), true)
+    T.eq(rawget(GW.finishedCard.nextLine, "label"), "Weiter mit: 46-47 Feralas")
+    T.eq(rawget(GW.finishedCard.feedback, "shown"), true)
+  end,
+
   -- Spieltest: beim Skalieren rutschte das Fenster weg – die linke obere Ecke (Kopf) bleibt stehen
   ["Fenster skalieren: linke obere Ecke bleibt am selben Bildschirmort"] = function()
     local ns

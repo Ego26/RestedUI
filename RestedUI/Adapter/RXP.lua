@@ -653,7 +653,11 @@ function Adapter:GetStepStates()
   local function inLog(id) return ns.QuestState:IsInLog(qid(id)) end
   local q = {
     canTake = function(id) return Adapter:CanTakeQuest(qid(id), g.group) end,
-    isReady = function(id) return ns.QuestState.IsReady and ns.QuestState:IsReady(qid(id)) end,
+    isReady = function(id, obj, max)
+      local QS, n = ns.QuestState, qid(id)
+      if obj and QS.IsObjectiveDone then return QS:IsObjectiveDone(n, obj, max) end
+      return QS.IsReady and QS:IsReady(n)
+    end,
   }
   local out = {}
   for i, step in ipairs(g.steps) do out[i] = ns.GuideOpen.StepState(step, isDone, inLog, q) end
@@ -824,7 +828,11 @@ local function planOpen(g, how)
     function(id) return ns.QuestState:IsCompleted(qid(id)) end,
     function(id) return ns.QuestState:IsInLog(qid(id)) end, how, {
       canTake = function(id) return Adapter:CanTakeQuest(qid(id), f.group or g.group) end,
-      isReady = function(id) return ns.QuestState.IsReady and ns.QuestState:IsReady(qid(id)) end,
+      isReady = function(id, obj, max)
+        local QS, n = ns.QuestState, qid(id)
+        if obj and QS.IsObjectiveDone then return QS:IsObjectiveDone(n, obj, max) end
+        return QS.IsReady and QS:IsReady(n)
+      end,
     })
   if plan and plan.step then
     local s = steps[plan.step]
@@ -833,7 +841,7 @@ local function planOpen(g, how)
     local why = {}
     for _, el in ipairs(type(s) == "table" and s.elements or {}) do
       local id = type(el) == "table" and (el.questId or (type(el.ids) == "table" and table.concat(el.ids, "/")))
-      if id then why[#why + 1] = tostring(el.tag) .. " " .. tostring(id) end
+      if id then why[#why + 1] = tostring(el.tag) .. " " .. tostring(id) .. (el.obj and ("#" .. tostring(el.obj)) or "") end
     end
     plan.why = #why > 0 and table.concat(why, ", ") or nil
   end

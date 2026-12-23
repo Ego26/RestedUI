@@ -17,9 +17,11 @@ end
 -- kann man sie gar nicht machen (Spieltest 43-44 Tanaris: nie angenommene Abgabe am Anfang → Guide begann bei 1).
 -- Wird die Quest im selben Guide angenommen, ist schon die Annahme davor offen.
 -- q (optional) = { canTake(id) → false, wenn eine Vorquest fehlt (nil = unbekannt, dann annehmbar);
---   isReady(id) → true, wenn die Quest im Log abgabebereit ist (Ziele erfüllt) }
+--   isReady(id, obj, objMax) → true, wenn das Ziel obj (ohne: die ganze Quest) schon erfüllt ist }
 local function cannotTake(q, id) return q and q.canTake and q.canTake(id) == false end
-local function ready(q, id) return q and q.isReady and q.isReady(id) and true or false end
+local function ready(q, id, el)
+  return q and q.isReady and q.isReady(id, el and el.obj, el and el.objMax) and true or false
+end
 
 local function open(el, isDone, inLog, blocked, q)
   if type(el) ~= "table" then return nil end
@@ -38,7 +40,7 @@ local function open(el, isDone, inLog, blocked, q)
     return not blocked and not isDone(id) and not inLog(id) and not cannotTake(q, id)
   end
   -- Ziele schon erfüllt: RestedXP überspringt den Schritt (Spieltest Tanaris, Schritt 33, Quest 1452)
-  if tag == "complete" then return not isDone(id) and inLog(id) and not ready(q, id) end
+  if tag == "complete" then return not isDone(id) and inLog(id) and not ready(q, id, el) end
   return nil
 end
 
@@ -77,7 +79,7 @@ function GO.StepState(step, isDone, inLog, q)
           if inLog(id) then anyDone = true
           elseif not blocked and not cannotTake(q, id) then mark(id, true) end
         elseif id and el.tag == "complete" then
-          if ready(q, id) then anyDone = true else mark(id, inLog(id)) end
+          if ready(q, id, el) then anyDone = true else mark(id, inLog(id)) end
         end
       end
       blocked = blocked or blocks(el, isDone, inLog)

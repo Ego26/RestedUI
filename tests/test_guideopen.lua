@@ -80,6 +80,12 @@ return {
     T.eq(GO.FirstOpen(steps, 1, isDone, inLog, q), nil, "abgabebereit")
     T.eq(GO.StepState(steps[1], isDone, inLog, q), "done", "Schrittliste: erledigt")
     T.eq(GO.FirstOpen(steps, 1, isDone, inLog), 1, "ohne Wissen: offen wie bisher")
+    -- ein bestimmtes Ziel (RestedXPs .complete id,obj,objMax)
+    local one = { { elements = { { tag = "complete", questId = 1452, obj = 2, objMax = 3 } } } }
+    local seen
+    local q2 = { isReady = function(id, obj, max) seen = { id, obj, max } return obj == 2 end }
+    T.eq(GO.FirstOpen(one, 1, isDone, inLog, q2), nil, "Ziel 2 erfüllt")
+    T.eq(table.concat(seen, ","), "1452,2,3", "Ziel und Mindestzahl gehen mit")
   end,
 
   ["Abgabe mit mehreren Quests und Abgaben, die fehlen dürfen"] = function()

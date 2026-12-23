@@ -6,7 +6,7 @@ end
 
 local function clear()
   _G.C_QuestLog, _G.GetQuestLogIndexByID, _G.IsQuestFlaggedCompleted = nil, nil, nil
-  _G.GetNumQuestLogEntries, _G.GetQuestLogTitle = nil, nil
+  _G.GetNumQuestLogEntries, _G.GetQuestLogTitle, _G.GetQuestLogLeaderBoard = nil, nil, nil
 end
 
 return {
@@ -68,6 +68,24 @@ return {
     _G.GetQuestLogIndexByID = function(id) return id == 7 and 3 or 0 end
     _G.GetQuestLogTitle = function() return "Q", 10, nil, false, false, -1 end
     T.eq(load():IsReady(7), false)
+    clear()
+  end,
+
+  -- Spieltest Tanaris Schritt 33 „Ziel 1452“: RestedXPs .complete meint ein Ziel der Quest, nicht die ganze Quest
+  ["Einzelnes Ziel erfüllt: über die Ziel-Liste im Questlog, auch mit Mindestzahl"] = function()
+    _G.GetQuestLogIndexByID = function(id) return id == 1452 and 4 or 0 end
+    _G.GetQuestLogTitle = function() return "Q", 45, nil, false, false, nil end
+    local board = { { "Kopf: 1/1", "monster", true }, { "Haut: 3/8", "item", false } }
+    _G.GetQuestLogLeaderBoard = function(n, i)
+      if i ~= 4 or not board[n] then return nil end
+      return board[n][1], board[n][2], board[n][3]
+    end
+    local QS = load()
+    T.eq(QS:IsObjectiveDone(1452, 1), true)
+    T.eq(QS:IsObjectiveDone(1452, 2), false)
+    T.eq(QS:IsObjectiveDone(1452, 2, 3), true, "RestedXP verlangt nur 3")
+    T.eq(QS:IsObjectiveDone(1452, 3), false, "gibt es nicht")
+    T.eq(QS:IsObjectiveDone(99, 1), false, "nicht im Log")
     clear()
   end,
 

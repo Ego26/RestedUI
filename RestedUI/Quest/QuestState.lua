@@ -34,6 +34,20 @@ function QS:IsReady(id)
   return false
 end
 
+-- Ein Ziel der Quest erfüllt (RestedXPs .complete id,obj,objMax meint ein Ziel, Spieltest Tanaris Quest 1452):
+-- abgabebereit, laut Ziel-Liste im Log erledigt, oder mindestens objMax erreicht
+function QS:IsObjectiveDone(id, obj, objMax)
+  if self:IsReady(id) then return true end
+  local i = id and logIndex(id)
+  obj = tonumber(obj)
+  if not (i and i > 0 and obj and _G.GetQuestLogLeaderBoard) then return false end
+  local text, _, finished = _G.GetQuestLogLeaderBoard(obj, i)
+  if finished then return true end
+  local have = type(text) == "string" and tonumber(text:match("(%d+)%s*/%s*%d+"))
+  objMax = tonumber(objMax)
+  return (have and objMax and have >= objMax) and true or false
+end
+
 -- Quest im Questlog öffnen (Nutzer-Kommentar: Questname unter der Aufgabe anklickbar). Klassisches Questlog:
 -- öffnen und die Quest auswählen; moderner Client ohne Questlog-Fenster: Questkarte zur Quest. Nicht im Log: false.
 function QS:OpenInLog(id)
