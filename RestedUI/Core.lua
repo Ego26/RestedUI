@@ -663,9 +663,13 @@ function ns.DebugDump()
   if not okR then out("route err " .. tostring(errR)) end
   local okG, errG = pcall(dumpParty)
   if not okG then out("group err " .. tostring(errG)) end
+  if ns.Adapter and ns.Adapter.DebugGuideSteps then
+    local okS, lines = pcall(ns.Adapter.DebugGuideSteps, ns.Adapter)
+    for _, l in ipairs(okS and lines or { "guide err " .. tostring(lines) }) do out(l) end
+  end
   local ok, err = pcall(dumpAll)
   if not ok then out("dump err " .. tostring(err)) end
-  if ns.gdb then ns.gdb.lastDebug = debugLines end
+  if ns.gdb then ns.gdb.prevDebug, ns.gdb.lastDebug = ns.gdb.lastDebug, debugLines end
   debugLines = nil
 end
 

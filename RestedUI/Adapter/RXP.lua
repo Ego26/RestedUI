@@ -909,6 +909,52 @@ function Adapter:GetArrowVia()
   return out
 end
 
+-- /rui debug: Schritte des geladenen Guides, die RestedXP gerade ausblendet, mit ihren Merkmalen (Spieltest Tanaris:
+-- 52 Schritte in der Sitzung, 48 nach /reload – Schritt 38 „Dunemaul Dues“ war danach verschwunden)
+local STEP_FLAGS = { "dungeon", "dungeonskip", "maxlevel", "xprate", "season", "softcore", "hardcore", "group", "solo",
+  "ssf", "ah", "fresh", "veteran", "profession", "professionskip", "questguide", "speedrunguide", "disabled" }
+function Adapter:DebugGuideSteps()
+  local lines = {}
+  local cur = rxp and rxp.currentGuide
+  if type(cur) ~= "table" then return { "guide none" } end
+  local g = rxp.GetGuideTable and rxp.GetGuideTable(cur.group, cur.name)
+  if type(g) == "table" and type(g.steps) ~= "table" and rxp.FetchGuide then g = rxp:FetchGuide(g) end
+  local all = type(g) == "table" and type(g.steps) == "table" and g.steps or {}
+  local parsed = 0
+  for _, x in pairs(rxp.guides or {}) do if type(x) == "table" and type(x.steps) == "table" then parsed = parsed + 1 end end
+  lines[1] = string.format("guide %s group=%s shown=%d parsed=%d step=%s stepId=%s guidesParsed=%d", tostring(cur.name),
+    tostring(cur.group), #(cur.steps or {}), #all, tostring(rxp.GetGuideProgress and rxp.GetGuideProgress()),
+    tostring(RXPCData and RXPCData.currentStepId), parsed)
+  for i, step in ipairs(all) do
+    local ok, shown = pcall(rxp.IsStepShown, step, cur)
+    if ok and not shown then
+      local flags, texts = {}, {}
+      for _, k in ipairs(STEP_FLAGS) do
+        if step[k] ~= nil then flags[#flags + 1] = k .. "=" .. tostring(step[k]) end
+      end
+      for _, el in ipairs(step.elements or {}) do
+        if type(el) == "table" and el.text and #texts < 3 then texts[#texts + 1] = tostring(el.tag) .. ":" .. el.text end
+      end
+      lines[#lines + 1] = string.format("  hidden %d id=%s %s | %s", i, tostring(step.stepId), table.concat(flags, " "),
+        table.concat(texts, " / "))
+    end
+  end
+  for grp, t in pairs(rxp.dungeonOverride or {}) do
+    local parts = {}
+    for tag, on in pairs(t) do parts[#parts + 1] = tostring(tag) .. "=" .. tostring(on) end
+    table.sort(parts)
+    lines[#lines + 1] = "  override " .. tostring(grp) .. " " .. table.concat(parts, ",")
+  end
+  local prof = rxp.settings and rxp.settings.profile
+  if type(prof) == "table" and type(prof.dungeons) == "table" then
+    local on = {}
+    for tag, v in pairs(prof.dungeons) do if v then on[#on + 1] = tostring(tag) end end
+    table.sort(on)
+    lines[#lines + 1] = "  dungeons on: " .. table.concat(on, ",")
+  end
+  return lines
+end
+
 -- /rui debug: Pfeilziel (RestedXPs und unseres) und alle aktiven Wegpunkte desselben Schritts mit ihren Merkmalen
 function Adapter:DebugArrowStep()
   local lines = {}

@@ -1063,6 +1063,29 @@ return {
     S.uninstall()
   end,
 
+  -- /rui debug (Spieltest Tanaris: 52 Schritte im Spiel, 48 nach /reload): welche Schritte RestedXP ausblendet und warum
+  ["Diagnose: ausgeblendete Schritte des Guides mit Grund, Dungeon-Freigaben"] = function()
+    local rxp = S.newRXP()
+    rxp.currentGuide = { name = "43-44 Tanaris", group = "R", steps = { {}, {} } }
+    local parsed = { steps = {
+      { stepId = 1, elements = { { tag = "accept", questId = 7, text = "Dunemaul Dues" } } },
+      { stepId = 2, dungeon = "ZF", elements = { { tag = "accept", questId = 8, text = "Divino-matic Rod" } } },
+      { stepId = 3, elements = {} },
+    } }
+    rxp.GetGuideTable = function() return parsed end
+    rxp.IsStepShown = function(step) return step.dungeon == nil end
+    rxp.dungeonOverride = { R = { ZF = true } }
+    local ns = setup({ rxp = rxp })
+    ns.Adapter:Init()
+    local lines = table.concat(ns.Adapter:DebugGuideSteps(), "\n")
+    T.truthy(lines:find("guide 43%-44 Tanaris group=R shown=2 parsed=3"), lines)
+    T.truthy(lines:find("hidden 2 id=2 dungeon=ZF"), lines)
+    T.truthy(lines:find("Divino%-matic Rod"), lines)
+    T.truthy(lines:find("override R ZF=true"), lines)
+    T.eq(lines:find("hidden 1"), nil)
+    S.uninstall()
+  end,
+
   -- Alten Guide öffnen (Spieltest 45-46 Tanaris: gemerkt 48, offen 38 → RestedXP sprang zum nächsten Guide)
   ["Guide aus dem Menü: beginnt bei der ersten offenen Quest"] = function()
     local rxp = S.newRXP()
