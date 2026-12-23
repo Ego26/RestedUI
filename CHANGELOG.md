@@ -87,6 +87,10 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- RestedUI has its own entry in the key bindings, right next to
+  RestedXP. Its two keys, focus mode and marking the step's NPC, were
+  tucked away in the general "AddOns" section, so Options → Key
+  Bindings → RestedUI led nowhere.
 - Hiding RestedUI with the minimap button also hides the line from you
   to the target on the world map. The line kept following you on the
   map even though everything else was gone.

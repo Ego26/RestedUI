@@ -95,6 +95,10 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- RestedUI hat in der Tastenbelegung einen eigenen Eintrag, direkt neben
+  RestedXP. Seine zwei Tasten, Fokus-Modus und NPC des Schritts
+  markieren, steckten im allgemeinen Bereich „AddOns“, deshalb führte
+  Optionen → Tastenbelegung → RestedUI ins Leere.
 - Blendest du RestedUI über den Minimap-Knopf aus, verschwindet auch die
   Linie von dir zum Ziel auf der Weltkarte. Sie lief dort weiter mit dir
   mit, obwohl alles andere weg war.

@@ -1,6 +1,6 @@
 <Bindings>
-  <Binding name="RESTEDUI_FOCUS" header="RESTEDUI" category="ADDONS">
+  <Binding name="RESTEDUI_FOCUS" header="RESTEDUI" category="BINDING_HEADER_RESTEDUI">
     RestedUI_ToggleFocus()
   </Binding>
-  <Binding name="CLICK RestedUIMarkNpc:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK RestedUIMarkNpc:LeftButton" category="BINDING_HEADER_RESTEDUI"/>
 </Bindings>
