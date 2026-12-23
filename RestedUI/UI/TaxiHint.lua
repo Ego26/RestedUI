@@ -35,6 +35,23 @@ local function routeNodeId()
   return nil
 end
 
+-- Ziel des Flug-Schritts noch nicht gelernt: erster Flug der eigenen Planung dorthin (Flugpunkt-Netz wie der Pfeil)
+local function plannedNodeId(location)
+  local N, R = ns.Navigator, ns.Route
+  local d = N and N.deps
+  if not (location and d and d.playerPos and R and R.FlyNode and R.Plan and ns.Adapter.GetFlightNodes) then return nil end
+  local dest = R.FlyNode(location, ns.Adapter:GetFlightNodes())
+  local player = d.playerPos()
+  if not (dest and dest.wx and player and player.wx) then return nil end
+  local speed = d.speed and d.speed() or 0
+  local r = R.Plan(player, dest, d.nodes(), d.flightTime, speed > 0 and speed or 7, d.opts and d.opts() or nil,
+    d.edges and d.edges() or nil, d.islands and d.islands() or nil)
+  for _, leg in ipairs(r and r.legs or {}) do
+    if leg.kind == "fly" and leg.to and leg.to.id then return leg.to.id end
+  end
+  return nil
+end
+
 local function create(parent)
   local f = CreateFrame("Frame", nil, parent)
   f:SetSize(40, 40)
@@ -63,8 +80,14 @@ end
 function TaxiHint:Show()
   local frame = _G.TaxiFrame
   if not frame then return end
-  local want = { nodeId = routeNodeId(), location = ns.Adapter:GetFlyLocation() }
+  local location, hint = ns.Adapter:GetFlyLocation()
+  local want = { nodeId = routeNodeId(), location = location, hint = hint }
   if not (want.nodeId or want.location) then return self:Hide() end
+  -- Ersatz, falls das Ziel des Guides nicht auf der Karte steht (Spieltest Feathermoon → Thalanaar)
+  if location and not want.nodeId then
+    local ok, id = pcall(plannedNodeId, location)
+    want.planned = ok and id or nil
+  end
   local slot, label = ns.ViewModel.TaxiDestination(taxiNodes(), want, ns.Adapter:GetFlightNames())
   local button = slot and _G["TaxiButton" .. slot]
   if not button then return self:Hide() end

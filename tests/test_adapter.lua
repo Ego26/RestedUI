@@ -1044,6 +1044,15 @@ return {
     local ns = setup({ rxp = rxp })
     ns.Adapter:Init()
     T.eq(ns.Adapter:GetFlyLocation(), "IRONFORGE", "erledigte zählen nicht")
+    -- Spieltest Feathermoon: Texte des Schritts für den Ersatz („fliegt stattdessen nach Thalanaar“)
+    rxp.RXPFrame.activeSteps = { { elements = {
+      { tag = "goto", text = "Sprich mit Bera" },
+      { text = "Falls ihr die Flugroute nach Feathermoon nicht habt, fliegt nach Thalanaar" },
+      { tag = "fly", location = "FEATHERMOON", text = "Fliege nach Festung Feathermoon" },
+    } } }
+    local loc, text = ns.Adapter:GetFlyLocation()
+    T.eq(loc, "FEATHERMOON")
+    T.truthy(text and text:find("fliegt nach Thalanaar", 1, true), tostring(text))
     local names = ns.Adapter:GetFlightNames()
     T.eq(names[2], "Stormwind, Elwynn"); T.eq(names[7], "Menethil Harbor, Wetlands")
     rxp.RXPFrame.activeSteps = {}

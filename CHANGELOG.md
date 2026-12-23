@@ -6,6 +6,13 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
 
 ### Fixed
 
+- The flight map marks where to fly when you haven't learned the
+  guide's destination yet. In Gadgetzan the guide says to fly to
+  Feathermoon, or to Thalanaar if you don't have that flight path.
+  Without Feathermoon the flight map showed nothing at all. It now
+  marks the flight point the guide names instead ("Fly to Thalanaar
+  (destination not learned yet)"). If the guide names none, it marks
+  the one RestedUI's route would take.
 - The line on the small map in the step card starts at your arrow
   while you walk. It was only redrawn when the route changed, so its
   start stayed where you had been and the line no longer led from

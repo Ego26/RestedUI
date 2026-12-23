@@ -6,6 +6,13 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
 
 ### Behoben
 
+- Die Flugkarte zeigt, wohin du fliegen sollst, auch wenn du das Ziel
+  des Guides noch nicht gelernt hast. In Gadgetzan sagt der Guide:
+  nach Feathermoon fliegen, oder nach Thalanaar, falls dir dieser
+  Flugpunkt fehlt. Ohne Feathermoon zeigte die Flugkarte gar nichts.
+  Jetzt markiert sie den Flugpunkt, den der Guide als Ersatz nennt
+  („Flieg nach Thalanaar (Ziel noch nicht gelernt)“). Nennt er keinen,
+  markiert sie den, über den RestedUIs Route führen würde.
 - Die Linie auf der kleinen Karte in der Schrittkarte beginnt beim
   Laufen an deinem Pfeil. Sie wurde nur neu gezeichnet, wenn sich die
   Route änderte. Ihr Anfang blieb deshalb dort stehen, wo du vorher

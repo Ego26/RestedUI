@@ -779,6 +779,28 @@ return {
     T.eq(VM.TaxiDestination(nodes, {}, fpdb), nil)
   end,
 
+  -- Spieltest Gadgetzan (46-47 Feralas): „.fly Feathermoon“, der Flugpunkt fehlt noch, der Guide sagt „fliegt
+  -- stattdessen nach Thalanaar“ – die Flugkarte zeigte nichts. Ersatz: erst was der Guide nennt, sonst die eigene Planung
+  ["TaxiDestination: Ziel unbekannt → Ersatz aus dem Guide-Text, sonst geplanter Flugpunkt"] = function()
+    local VM = load()
+    local nodes = {
+      { slot = 1, id = 39, name = "Gadgetzan, Tanaris", reachable = false },
+      { slot = 2, id = 31, name = "Thalanaar, Feralas", reachable = true },
+      { slot = 3, id = 37, name = "Die Nijelspitze, Desolace", reachable = true },
+    }
+    local fpdb = { [31] = "Thalanaar, Feralas", [37] = "Nijel's Point, Desolace", [41] = "Feathermoon, Feralas" }
+    local hint = "Falls ihr die Flugroute nach Feathermoon nicht habt, fliegt stattdessen nach Thalanaar und lauft dann dorthin"
+    local s, label = VM.TaxiDestination(nodes, { location = "FEATHERMOON", hint = hint, planned = 37 }, fpdb)
+    T.eq(s, 2, "was der Guide nennt, vor der eigenen Planung")
+    T.eq(label, "Flieg nach Thalanaar (Ziel noch nicht gelernt)")
+    s, label = VM.TaxiDestination(nodes, { location = "FEATHERMOON", planned = 37 }, fpdb)
+    T.eq(s, 3, "ohne Tipp: geplanter Flugpunkt"); T.eq(label, "Flieg nach Die Nijelspitze (Ziel noch nicht gelernt)")
+    T.eq((VM.TaxiDestination(nodes, { location = "THALANAAR", hint = "Nijel's Point", planned = 37 }, fpdb)), 2,
+      "Ziel bekannt: der Guide-Ort gewinnt")
+    T.eq((VM.TaxiDestination(nodes, { location = "FEATHERMOON", hint = "Gadgetzan" }, fpdb)), nil,
+      "genannter Punkt nicht erreichbar (man steht dort)")
+  end,
+
   -- Spieltest: Karte ohne Erkundungsgrafik = leeres Pergament. Kacheln wie die Weltkarte:
   -- 256er-Raster, Randkacheln aus Dateien mit Zweierpotenz-Größe (Texturkoordinaten kürzen)
   ["OverlayTiles: Kacheln und Texturkoordinaten einer Erkundungsgrafik"] = function()

@@ -949,7 +949,13 @@ function Adapter:GetFlyLocation()
   for _, step in ipairs(list) do
     for _, el in ipairs(step.elements or {}) do
       if el.tag == "fly" and type(el.location) == "string" and not (el.completed or el.skip) then
-        return el.location
+        -- dazu die Texte des Schritts: dort nennt der Guide den Ersatz, falls der Flugpunkt fehlt
+        -- (Spieltest Feathermoon: „fliegt stattdessen nach Thalanaar“)
+        local texts = {}
+        for _, e in ipairs(step.elements) do
+          if type(e) == "table" and e ~= el and type(e.text) == "string" then texts[#texts + 1] = e.text end
+        end
+        return el.location, table.concat(texts, "\n")
       end
     end
   end

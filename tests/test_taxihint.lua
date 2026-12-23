@@ -42,8 +42,10 @@ local function setup()
   ns.Navigator = { GetState = function() return ns.state end }
   ns.Adapter = { GetFlyLocation = function() return nil end, GetFlightNames = function() return {} end }
   ns.ViewModel = { TaxiDestination = function(nodes, want)
+    ns.want = want
     for _, n in ipairs(nodes) do
-      if n.reachable and want.nodeId and n.id == want.nodeId then return n.slot, "Flieg nach " .. n.name end
+      local id = want.nodeId or want.planned
+      if n.reachable and id and n.id == id then return n.slot, "Flieg nach " .. n.name end
     end
   end }
   T.loadAddonFile("RestedUI/UI/TaxiHint.lua", ns)
@@ -77,5 +79,24 @@ return {
     ns.state = { status = "ok", route = { legs = { { kind = "fly", to = { id = 11 } } } } }
     ns.Fire("NAV_CHANGED")
     T.truthy(not (ns.TaxiHint.frame and ns.TaxiHint.frame:IsShown()))
+  end),
+
+  -- Spieltest Gadgetzan: „.fly Feathermoon“ ohne gelernten Flugpunkt – Text des Schritts (Ersatz laut Guide) und
+  -- der Flugpunkt, über den die eigene Planung zum unbekannten Ziel führt, gehen an TaxiDestination
+  ["Flugkarte: unbekanntes Ziel → Schritt-Text und geplanter Ersatz-Flugpunkt"] = run(function()
+    local ns = setup()
+    local dest = { id = 41, wx = 100, wy = 100, instance = 1 }
+    ns.Adapter.GetFlyLocation = function() return "FEATHERMOON", "fliegt stattdessen nach Thalanaar" end
+    ns.Adapter.GetFlightNodes = function() return { dest } end
+    ns.Route = { FlyNode = function(loc) return loc == "FEATHERMOON" and dest or nil end,
+                 Plan = function(_, to) return to == dest and { legs = { { kind = "walk" }, { kind = "fly", to = { id = 11 } } } } end }
+    ns.Navigator.deps = { playerPos = function() return { wx = 0, wy = 0, instance = 1 } end, nodes = function() return {} end,
+                          speed = function() return 7 end, flightTime = function() end }
+    ns.event("TAXIMAP_OPENED")
+    T.eq(ns.want.location, "FEATHERMOON")
+    T.eq(ns.want.hint, "fliegt stattdessen nach Thalanaar")
+    T.eq(ns.want.planned, 11, "erster Flug der Planung zum unbekannten Ziel")
+    T.truthy(ns.TaxiHint.frame and ns.TaxiHint.frame:IsShown(), "Thalanaar markiert")
+    T.eq(ns.TaxiHint.frame.point[2], _G.TaxiButton2)
   end),
 }

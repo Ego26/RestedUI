@@ -735,11 +735,30 @@ function VM.TaxiDestination(nodes, want, fpdbNames)
     local function has(name) return type(name) == "string" and name:upper():find(loc, 1, true) ~= nil end
     return has(fpdbNames[n.id]) or has(n.name)
   end
+  local full = want
   for _, pass in ipairs({ "route", "guide" }) do
-    if pass == "guide" then want = { location = want.location } end
+    if pass == "guide" then want = { location = full.location } end
     for _, n in ipairs(nodes or {}) do
       if n.reachable and hit(n) then
         return n.slot, string.format(ns.L.NAV_FLY_TO, shortPlace(n))
+      end
+    end
+  end
+  -- Ziel des Guides noch nicht gelernt (Spieltest Feathermoon): der Ersatz, den der Guide-Text nennt
+  -- („fliegt stattdessen nach Thalanaar“), sonst der Flugpunkt der eigenen Planung zum unbekannten Ziel
+  if not full.location then return nil end
+  local text = type(full.hint) == "string" and full.hint:lower() or nil
+  local function named(n)
+    for _, name in ipairs({ n.name, fpdbNames[n.id] }) do
+      local short = type(name) == "string" and (name:match("^([^,]+)") or name):lower()
+      if short and #short >= 4 and text:find(short, 1, true) then return true end
+    end
+    return false
+  end
+  for _, pass in ipairs({ "hint", "planned" }) do
+    for _, n in ipairs(nodes or {}) do
+      if n.reachable and ((pass == "hint" and text and named(n)) or (pass == "planned" and full.planned and n.id == full.planned)) then
+        return n.slot, string.format(ns.L.NAV_FLY_INSTEAD, shortPlace(n))
       end
     end
   end
