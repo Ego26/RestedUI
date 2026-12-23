@@ -71,6 +71,60 @@ return {
     T.eq(#out.items, 0, "nicht in der Einkaufsliste")
   end,
 
+  -- Nutzerwunsch: keine Deutsch-Englisch-Mischung. „[Roc Gizzard]“ im deutschen Guide → Name aus dem Spiel, nur wenn
+  -- der Gegenstand eindeutig ist; ohne Namen vom Spiel bleibt RestedXPs Text
+  ["Gegenstandsnamen in Klammern aus dem Spiel, nur eindeutig"] = function()
+    local M = load()
+    local icons = { [8684] = 133471, [5051] = 134344, [769] = 133970, [2672] = 133970 }
+    local names = { [8684] = "Bericht über Narrenbräu", [5051] = "Muskelmagen eines Rocs", [769] = "Eberfleisch",
+      [2672] = "Zähes Wolfsfleisch" }
+    local d = deps({ itemIcon = function(id) return icons[id] end, gameItemName = function(id) return names[id] end })
+    local out = M.MapStep({ index = 49, elements = {
+      { tag = "bankdeposit", items = { 8684, 5051 }, text = "Pack folgende Items in deine Bank:" },
+      { textOnly = true, text = "|T133471:0|t[Fool's Stout Bericht]" },
+      { textOnly = true, text = "|T134344:0|t[Roc Gizzard] (Falls ihr welche habt)" },
+    } }, d)
+    T.eq(out.tasks[2].text, "F:|T133471:0|t[Bericht über Narrenbräu]")
+    T.eq(out.tasks[3].text, "F:|T134344:0|t[Muskelmagen eines Rocs] (Falls ihr welche habt)")
+    out = M.MapStep({ index = 9, ah = "", elements = {
+      { textOnly = true, text = "Buy |T133970:0|t[Meat] for cooking" },
+      { tag = "collect", id = 769, qty = 10, text = "a" }, { tag = "collect", id = 2672, qty = 10, text = "b" },
+    } }, d)
+    T.eq(out.tasks[1].text, "F:Buy |T133970:0|t[Meat] for cooking", "zwei Gegenstände mit dem Symbol: bleibt")
+    d.gameItemName = function() return nil end
+    out = M.MapStep({ index = 49, elements = {
+      { tag = "bankdeposit", items = { 8684 }, text = "x" }, { textOnly = true, text = "|T133471:0|t[Fool's Stout Bericht]" },
+    } }, d)
+    T.eq(out.tasks[2].text, "F:|T133471:0|t[Fool's Stout Bericht]", "Spiel kennt den Namen noch nicht: bleibt")
+  end,
+
+  -- Spieltest Tanaris: „Akzeptiert die Quest Dunemaul Dues“ (englischer Name im deutschen Guide); RestedXPs eigenes
+  -- Fenster zeigt „Annehmen [Was die Dünenbrecher stahlen]“ (Einstellung activeStepsV2RenderQuestName)
+  ["Annahme/Abgabe mit Questname aus dem Spiel, wenn RestedXP es so zeigt"] = function()
+    local M = load()
+    local d = deps({ questActionText = function(el)
+      if el.tag == "accept" and el.title == "Was die Dünenbrecher stahlen" then return "Annehmen [" .. el.title .. "]" end
+    end })
+    local t = M.MapElement({ tag = "accept", questId = 7, title = "Was die Dünenbrecher stahlen",
+      text = "Akzeptiert die Quest Dunemaul Dues" }, d)
+    T.eq(t.text, "Annehmen [Was die Dünenbrecher stahlen]")
+    t = M.MapElement({ tag = "turnin", questId = 8, title = "", text = "Gebt die Quest Stoleys Schuld ab" }, d)
+    T.eq(t.text, "F:Gebt die Quest Stoleys Schuld ab", "ohne Spielnamen: Guide-Text")
+  end,
+
+  -- Nutzerwunsch Gimblethorn: zeigen, ob ich das überhaupt dabeihabe – nicht dabei = abgehakt (grau)
+  ["Bank-Schritt: Gegenstand nicht in den Taschen → Zeile abgehakt"] = function()
+    local M = load()
+    local icons = { [8684] = 133471, [5051] = 134344 }
+    local out = M.MapStep({ index = 49, elements = {
+      { tag = "bankdeposit", items = { 8684, 5051 }, text = "Pack folgende Items in deine Bank:" },
+      { textOnly = true, text = "|T133471:0|t[Fool's Stout Bericht]" },
+      { textOnly = true, text = "|T134344:0|t[Roc Gizzard] (Falls ihr welche habt)" },
+    } }, deps({ itemIcon = function(id) return icons[id] end, bagCount = function(id) return id == 5051 and 2 or 0 end }))
+    T.eq(out.tasks[2].completed, true); T.eq(out.tasks[2].info, false)
+    T.eq(out.tasks[3].completed, false, "Roc Gizzard dabei: offen")
+  end,
+
   -- Schritt bei Auktionatorin Jaxon (Human 1-13): zwei .collect, Textzeile mit beiden Symbolen, [Wand] ist eine Gruppe
   ["AH-Schritt: Gegenstände am Schritt, Textzeile über das Symbol, [Zauberstab] bleibt Text"] = function()
     local M = load()

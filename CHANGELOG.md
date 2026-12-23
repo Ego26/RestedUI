@@ -28,8 +28,24 @@ All notable changes to RestedUI. German version: `CHANGELOG.de.md`.
   on by itself as before. Turn it off under Settings → Window → "Open
   older guides without skipping".
 
+- Empty bank steps are skipped. Each item line of a bank step shows
+  whether you carry the item, and an item you don't carry is ticked off.
+  If you carry none of the items to put away, the step counts as done
+  and the guide moves on, so you don't walk to the banker for nothing.
+  Steps that also ask for something else, and steps that take items out
+  of the bank, stay as they are. Turn it off under Settings → Window →
+  "Skip empty bank steps".
+
 ### Fixed
 
+- Names in the guide come from your game. RestedXP's translated guides
+  often keep English names, like "[Roc Gizzard]" or "Akzeptiert die
+  Quest Dunemaul Dues". Items behind an item icon now show the game's
+  name when it's clear which item is meant. Accept and turn-in lines
+  look like RestedXP's own window when its "quest names" setting is on:
+  the game's word and the game's quest name, like "Annehmen [Was die
+  Dünenbrecher stahlen]". Where the game doesn't know a name yet,
+  RestedXP's text stays.
 - Your place in a guide survives a reload. RestedXP sometimes reads a
   guide in a different version after a reload, and then it can't find
   the step you were on. It continued from the bare step number instead

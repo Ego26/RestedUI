@@ -30,8 +30,26 @@ Alle nennenswerten Änderungen an RestedUI. Englische Fassung: `CHANGELOG.md`.
   weiter. Abschalten unter Einstellungen → Fenster → „Ältere Guides ohne
   Überspringen öffnen“.
 
+- Leere Bank-Schritte werden übersprungen. Jede Gegenstandszeile eines
+  Bank-Schritts zeigt, ob du den Gegenstand dabeihast, und was du nicht
+  dabeihast, ist abgehakt. Hast du keinen der Gegenstände zum Einlagern
+  dabei, gilt der Schritt als erledigt und der Guide geht weiter – kein
+  Weg zum Bankier umsonst. Schritte, die noch etwas anderes verlangen,
+  und Schritte, die etwas aus der Bank holen, bleiben, wie sie sind.
+  Abschalten unter Einstellungen → Fenster → „Leere Bank-Schritte
+  überspringen“.
+
 ### Behoben
 
+- Namen im Guide kommen aus deinem Spiel. RestedXPs übersetzte Guides
+  lassen Namen oft englisch, etwa „[Roc Gizzard]“ oder „Akzeptiert die
+  Quest Dunemaul Dues“. Gegenstände hinter einem Gegenstandssymbol
+  zeigen jetzt den Namen aus dem Spiel, wenn klar ist, welcher gemeint
+  ist. Annahme- und Abgabezeilen sehen aus wie in RestedXPs eigenem
+  Fenster, wenn dort die Einstellung für Questnamen an ist: Spielwort und
+  Questname aus dem Spiel, etwa „Annehmen [Was die Dünenbrecher
+  stahlen]“. Kennt das Spiel einen Namen noch nicht, bleibt RestedXPs
+  Text.
 - Dein Platz im Guide übersteht einen Reload. RestedXP liest einen Guide
   nach einem Reload manchmal in einer anderen Fassung ein und findet
   dann den Schritt nicht mehr, bei dem du warst. Es machte stattdessen

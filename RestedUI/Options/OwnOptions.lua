@@ -103,6 +103,7 @@ function OO.Sections()
         onChange = refreshWindow },
       { key = "guideReopen", label = "GUIDE_REOPEN", kind = "toggle", path = { "window", "guideReopen" } },
       { key = "guardPlace", label = "GUARD_PLACE", kind = "toggle", path = { "window", "guardPlace" } },
+      { key = "bankSkip", label = "BANK_SKIP", kind = "toggle", path = { "window", "bankSkip" } },
       -- drei Ansichten statt Fokus-Schalter (Nutzer-Kommentar): Normal, Kompakt, Fokus
       { key = "view", label = "VIEW_MODE", kind = "cycle", path = { "window", "view" },
         values = { "normal", "compact", "focus" }, display = function(v) return ns.L["VIEW_" .. string.upper(v)] end,

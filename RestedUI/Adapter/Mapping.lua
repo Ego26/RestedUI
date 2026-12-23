@@ -109,8 +109,9 @@ function Mapping.TextItemRefs(text)
   return out
 end
 
--- Gegenstand einer Sammel-Zeile (`.collect id,menge`), sonst nil
 local BANK_TAGS = { bankdeposit = true, bankwithdraw = true }
+
+-- Gegenstand einer Sammel-Zeile (`.collect id,menge`), sonst nil
 
 local function collectItem(el)
   if el.tag ~= "collect" or not tonumber(el.id) then return nil end
@@ -128,8 +129,13 @@ function Mapping.MapElement(el, deps, ctx)
     local ok, t, finished = pcall(deps.questObjective, el.questId, el.obj)
     if ok and hasText(t) then text, logDone = t, finished and true or false end
   end
+  -- Annahme/Abgabe wie RestedXPs eigenes Fenster: Spielwort + Questname aus dem Spiel (Spieltest Tanaris)
+  if not text and deps.questActionText then
+    local okQ, q = pcall(deps.questActionText, el)
+    if okQ and hasText(q) then text = q end
+  end
   if text then
-    -- schon gesetzt (Questlog)
+    -- schon gesetzt (Questlog oder Questname)
   elseif hasText(el.text) then
     text = deps.formatText(el.text, ctx)
     if el.tag == "zone" and el.map and deps.mapName then
@@ -291,6 +297,8 @@ function Mapping.MapStep(step, deps)
     end
   end
   Mapping.LinkTextItems(out, textOf, deps.itemIcon, bankItems)
+  Mapping.GameItemNames(out, textOf, deps)
+  Mapping.BankItemState(out, deps.bagCount)
   Mapping.StranglethornPages(out, textOf, deps.itemIcon)
   if deps.npcResolver and not (out.npc and out.npc.id) then
     Mapping.ResolveNpc(out, deps.npcResolver)
@@ -311,6 +319,49 @@ end
 -- Mehrere Gegenstände mit demselben Symbol (Review: Eber- und Wolfsfleisch, 133970): der Name hinter dem Symbol
 -- entscheidet; passt er zu keinem, kommen alle zur Auswahl – nie stillschweigend der falsche.
 local function sameName(a, b) return a and b and a:lower() == b:lower() end
+
+-- Bank-Zeilen (Gegenstände der „.bankdeposit“-Zeile): nicht in den Taschen → abgehakt (Nutzerwunsch Gimblethorn:
+-- „habe ich das überhaupt dabei?“)
+function Mapping.BankItemState(out, bagCount)
+  if not bagCount then return end
+  for _, task in ipairs(out.tasks) do
+    local items = task.items
+    if items and #items > 0 then
+      local bank, none = true, true
+      for _, item in ipairs(items) do
+        if not item.bank then bank = false end
+        local ok, n = pcall(bagCount, item.id)
+        if not ok or (tonumber(n) or 0) > 0 then none = false end
+      end
+      if bank and none then task.completed, task.info = true, false end
+    end
+  end
+end
+
+-- „[Name]“ hinter einem Gegenstandssymbol → Name aus dem Spiel (Nutzerwunsch: kein Deutsch-Englisch-Gemisch wie
+-- „[Roc Gizzard]“). Nur wenn genau ein Gegenstand der Zeile dieses Symbol hat und das Spiel den Namen kennt.
+function Mapping.GameItemNames(out, textOf, deps)
+  if not (deps.gameItemName and deps.itemIcon) then return end
+  for _, task in ipairs(out.tasks) do
+    if task.items and type(task.text) == "string" then
+      for _, ref in ipairs(Mapping.TextItemRefs(textOf[task])) do
+        local match, n = nil, 0
+        for _, item in ipairs(task.items) do
+          local ok, icon = pcall(deps.itemIcon, item.id)
+          if ok and icon == ref.icon then match, n = item, n + 1 end
+        end
+        if ref.name and n == 1 then
+          local ok, game = pcall(deps.gameItemName, match.id)
+          if ok and type(game) == "string" and game ~= "" and game ~= ref.name then
+            local from = "[" .. ref.name .. "]"
+            local a, b = task.text:find(from, 1, true)
+            if a then task.text = task.text:sub(1, a - 1) .. "[" .. game .. "]" .. task.text:sub(b + 1) end
+          end
+        end
+      end
+    end
+  end
+end
 
 function Mapping.LinkTextItems(out, textOf, itemIcon, extra)
   if not itemIcon or #out.items + #(extra or {}) == 0 then return end

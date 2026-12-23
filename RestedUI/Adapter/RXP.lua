@@ -158,8 +158,38 @@ local function itemIcon(id)
   return ok and tonumber(icon) or nil
 end
 
+-- Annahme/Abgabe wie RestedXPs Fenster (UI/V2/Core.lua updateElementRowText): mit dessen Einstellung
+-- activeStepsV2RenderQuestName „Annehmen [Questname]“ – Spielwort und Name aus dem Spiel statt Guide-Text
+-- (Spieltest Tanaris: „Akzeptiert die Quest Dunemaul Dues“ im deutschen Guide, RestedXP zeigte den deutschen Namen)
+local QUEST_ACTION = { accept = "ACCEPT", turnin = "TURN_IN_QUEST" }
+function Adapter.QuestActionText(el)
+  local word = type(el) == "table" and QUEST_ACTION[el.tag] and _G[QUEST_ACTION[el.tag]]
+  local prof = rxp and rxp.settings and rxp.settings.profile
+  if not (word and type(prof) == "table" and prof.activeStepsV2RenderQuestName) then return nil end
+  if type(el.title) ~= "string" or el.title == "" or not el.questId then return nil end
+  if type(rxp.EnsureQuestData) == "function" then
+    local ok, has = pcall(rxp.EnsureQuestData, el.questId)
+    if not (ok and has) then return nil end
+  end
+  return string.format("%s [%s]", word, el.title)
+end
+
+-- Gegenstandsname aus dem Spiel, wenn Namen in Spielsprache gezeigt werden (Schalter gameNames)
+local function gameItemName(id)
+  local GN = ns.GuideNames
+  local setting = ns.db and ns.db.window and ns.db.window.gameNames
+  if not (GN and GN.Active(GetLocale and GetLocale() or nil, setting)) then return nil end
+  return GN.ItemName(id)
+end
+
 local mapDeps = {
   itemIcon = itemIcon,
+  gameItemName = gameItemName,
+  bagCount = function(id)
+    local get = (C_Item and C_Item.GetItemCount) or GetItemCount
+    return get and get(id) or 0
+  end,
+  questActionText = function(el) return Adapter.QuestActionText(el) end,
   formatText = formatText,
   questObjective = questObjective,
   stepContext = stepContext,
@@ -243,6 +273,12 @@ function Adapter:Init()
   hooksecurefunc(rxp.RXPFrame.CurrentStepFrame, "UpdateText", function() queue(ns.E.TASKS_UPDATED) end)
   -- Zielstand aus dem Questlog (Mapping: Schritte, die nicht dran sind)
   events:RegisterEvent("QUEST_LOG_UPDATE", function() mapGen = mapGen + 1 end)
+  -- Taschen geändert: Bank-Zeilen neu abhaken, leeren Bank-Schritt überspringen
+  events:RegisterEvent("BAG_UPDATE_DELAYED", function()
+    mapGen = mapGen + 1
+    queue(ns.E.TASKS_UPDATED)
+    pcall(Adapter.CheckBankStep, Adapter)
+  end)
 
   ready = true
   ns.Fire(ns.E.ADAPTER_READY)
@@ -383,6 +419,26 @@ end
 -- Aktionen ------------------------------------------------------------------
 function Adapter:NextStep()
   if rxp then rxp.NextStep() end
+end
+
+-- Bank-Schritt ohne etwas zum Einlagern überspringen (ns.BankStep, Nutzerwunsch Gimblethorn; wie Zygor). Nur der
+-- aktuelle Schritt, einmal je Schritt – wer mit „Zurück“ hingeht, bleibt dort.
+local bankSkipped = {}
+function Adapter:CheckBankStep()
+  if not (rxp and ns.BankStep and rxp.currentGuide and Adapter.loadDepth == 0) then return end
+  if ns.db and ns.db.window and ns.db.window.bankSkip == false then return end
+  local ok, idx = pcall(rxp.GetGuideProgress)
+  local steps = rxp.currentGuide.steps
+  local step = ok and type(steps) == "table" and steps[tonumber(idx) or 0]
+  if not (type(step) == "table" and step.active) then return end
+  local key = tostring(rxp.currentGuide.name) .. "#" .. tostring(step.stepId or idx)
+  if bankSkipped[key] then return end
+  local get = (C_Item and C_Item.GetItemCount) or GetItemCount
+  if not get then return end
+  if ns.BankStep.NothingToDeposit(step, function(id) return get(id) end) then
+    bankSkipped[key] = true
+    rxp.NextStep()
+  end
 end
 
 -- Einzelner Schritt, nil bei versteckten oder leeren Schritten (z. B. „#label …“)
@@ -1659,3 +1715,7 @@ ns.On(ns.E.STEP_CHANGED, reapply)
 ns.On(ns.E.TASKS_UPDATED, reapplyCurrent)
 ns.On(ns.E.GUIDE_CHANGED, reapply)
 ns.On(ns.E.GUIDE_CHANGED, function() pcall(Adapter.LogGuideLoad, Adapter) end)
+-- neuer Schritt: kurz warten (RestedXP hakt die Bank-Zeile selbst erst ab), dann prüfen
+ns.On(ns.E.STEP_CHANGED, function()
+  if C_Timer then C_Timer.After(1, function() pcall(Adapter.CheckBankStep, Adapter) end) end
+end)

@@ -1180,6 +1180,54 @@ return {
     S.uninstall()
   end,
 
+  ["Questzeile wie RestedXPs Fenster: nur mit dessen Einstellung, Spielwort und Questname aus dem Spiel"] = function()
+    local rxp = S.newRXP()
+    rxp.settings = { profile = { activeStepsV2RenderQuestName = true } }
+    rxp.EnsureQuestData = function(id) return id ~= 9 end
+    local ns = setup({ rxp = rxp })
+    _G.ACCEPT, _G.TURN_IN_QUEST = "Annehmen", "Abgeben"
+    ns.Adapter:Init()
+    local f = ns.Adapter.QuestActionText
+    T.eq(f({ tag = "accept", questId = 7, title = "Was die Dünenbrecher stahlen" }), "Annehmen [Was die Dünenbrecher stahlen]")
+    T.eq(f({ tag = "turnin", questId = 8, title = "Stoleys Schuld" }), "Abgeben [Stoleys Schuld]")
+    T.eq(f({ tag = "turnin", questId = 9, title = "X" }), nil, "Questdaten fehlen")
+    T.eq(f({ tag = "accept", questId = 7, title = "" }), nil)
+    T.eq(f({ tag = "complete", questId = 7, title = "X" }), nil)
+    rxp.settings.profile.activeStepsV2RenderQuestName = false
+    T.eq(f({ tag = "accept", questId = 7, title = "X" }), nil, "RestedXP zeigt den Guide-Text")
+    _G.ACCEPT, _G.TURN_IN_QUEST = nil, nil
+    S.uninstall()
+  end,
+
+  -- Nutzerwunsch Gimblethorn: nichts dabei → kein Weg zur Bank
+  ["Bank-Schritt ohne etwas zum Einlagern: weiter, einmal je Schritt, Schalter aus = bleibt"] = function()
+    local rxp = S.newRXP()
+    local step = { stepId = 49, active = true, elements = {
+      { tag = "goto" }, { tag = "bankdeposit", items = { 8684 } } } }
+    rxp.currentGuide = { name = "T", group = "R", steps = { [49] = step } }
+    rxp.currentIndex = 49
+    local ns = setup({ rxp = rxp })
+    T.loadAddonFile("RestedUI/Quest/BankStep.lua", ns)
+    ns.db = { window = {} }
+    local have = 0
+    _G.GetItemCount = function() return have end
+    ns.Adapter:Init()
+    have = 1
+    ns.Adapter:CheckBankStep()
+    T.eq(rxp.calls.NextStep, 0, "Gegenstand dabei: zur Bank")
+    have = 0
+    ns.Adapter:CheckBankStep()
+    T.eq(rxp.calls.NextStep, 1)
+    ns.Adapter:CheckBankStep()
+    T.eq(rxp.calls.NextStep, 1, "nur einmal")
+    step.stepId = 50
+    ns.db.window.bankSkip = false
+    ns.Adapter:CheckBankStep()
+    T.eq(rxp.calls.NextStep, 1, "Schalter aus")
+    _G.GetItemCount = nil
+    S.uninstall()
+  end,
+
   -- Alten Guide öffnen (Spieltest 45-46 Tanaris: gemerkt 48, offen 38 → RestedXP sprang zum nächsten Guide)
   ["Guide aus dem Menü: beginnt bei der ersten offenen Quest"] = function()
     local rxp = S.newRXP()
